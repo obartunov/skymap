@@ -230,6 +230,28 @@ check("мышь: во время протяжки карточки нет", () =
   return "поворот карты карточкой не перебивается";
 });
 
+check("Мицар и Алькор: пара и заметка", () => {
+  const mi = byhr.get(5054), al = byhr.get(5062);
+  must(mi !== undefined && al !== undefined, "в каталоге нет Мицара или Алькора");
+  /* обе звезды обязаны быть именованы: смысл в паре, а не в одной звезде */
+  must(P.NAMED_BY_STAR.get(mi)?.[0] === "Мицар", "Мицар без имени");
+  must(P.NAMED_BY_STAR.get(al)?.[0] === "Алькор", "Алькор без имени");
+  const sep = Math.hypot((P.STARS.ra[al]-P.STARS.ra[mi])*15
+                         *Math.cos(P.STARS.dec[mi]*Math.PI/180),
+                         P.STARS.dec[al]-P.STARS.dec[mi])*60;
+  must(Math.abs(sep - 11.8) < 0.6, `разделение ${sep.toFixed(2)}′, ожидалось 11.8′`);
+  /* заметка о проверке зрения висит на обеих */
+  for (const [who, i] of [["Мицар", mi], ["Алькор", al]]){
+    const n = P.starInfo(i).find(r => r.note !== undefined);
+    must(n && /зрени/.test(n.note), `${who}: нет заметки о проверке зрения`);
+    must(n.year >= 1500 && n.url.startsWith("http"), `${who}: у заметки нет источника`);
+  }
+  /* Алькор слабее Мицара — иначе перепутаны местами */
+  must(P.STARS.mag[al] > P.STARS.mag[mi],
+       `Алькор ${P.STARS.mag[al]}, Мицар ${P.STARS.mag[mi]} — перепутаны`);
+  return `${sep.toFixed(1)}′, ${P.STARS.mag[mi].toFixed(1)}\u1D50 и ${P.STARS.mag[al].toFixed(1)}\u1D50`;
+});
+
 console.log('\nскопления:');
 check("данные на месте", () => {
   const C = globalThis.__cl.CLUSTERS;

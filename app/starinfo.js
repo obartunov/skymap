@@ -60,6 +60,22 @@ const AMENDED = (()=>{
   return m;
 })();
 
+/* Народные заметки по индексу звезды: одна заметка может висеть на
+   нескольких звёздах — у пары Мицар и Алькор она общая. */
+const LORE_BY_STAR = (()=>{
+  const m = new Map();
+  if (!BSC || typeof LORE === "undefined") return m;
+  const byHr = new Map();
+  for (let i=0;i<STARS.n;i++) byHr.set(BSC.hr[i], i);
+  for (const l of LORE){
+    for (const hr of (Array.isArray(l[1]) ? l[1] : [l[1]])){
+      const i = byHr.get(hr);
+      if (i !== undefined) m.set(i, {note:l[2], src:l[3], year:l[4], url:l[5]});
+    }
+  }
+  return m;
+})();
+
 /* Обозначение звезды: «α CMa» либо «9 CMa», иначе «HR 2491».
    Родительный падеж не строим — русское имя идёт отдельной строкой. */
 function starLabel(i){
@@ -106,6 +122,8 @@ function starInfo(i){
     if (am.mag) out.push({k:"в BSC", v: am.bscMag.toFixed(1) + "\u1D50"});
     out.push({note: am.note, src: am.src, year: am.year, url: am.url});
   }
+  const lore = LORE_BY_STAR.get(i);
+  if (lore) out.push({note: lore.note, src: lore.src, year: lore.year, url: lore.url});
   return out;
 }
 

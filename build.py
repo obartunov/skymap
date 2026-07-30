@@ -25,6 +25,7 @@ ORDER = [
  ("data/bsc.js",       None),          # метаданные звёзд из BSC5
  ("data/clusters.js",  None),          # звёздные скопления из OpenNGC
  ("data/amend.js",     None),          # поправки к BSC после 1991 года
+ ("data/lore.js",      None),          # народные заметки к объектам
  ("lib/astro.js",      "Астрономия"),
  ("lib/geom.js",       "Камера и проекция"),
  ("lib/precess.js",    "Единая система координат."),
