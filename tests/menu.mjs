@@ -3,7 +3,7 @@
    собираем все input и button из панели, потом сверяем, что для каждого
    есть проверка. Элемент без проверки — провал стенда. */
 import fs from 'fs';
-const html = fs.readFileSync("../dist/skymap.html", 'utf8');
+const html = fs.readFileSync(new URL('../dist/skymap.html', import.meta.url), 'utf8');
 const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 
 /* ── что вообще есть в разметке ── */

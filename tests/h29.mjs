@@ -1,5 +1,5 @@
 import fs from 'fs';
-const h=fs.readFileSync("../dist/skymap.html",'utf8');
+const h=fs.readFileSync(new URL('../dist/skymap.html', import.meta.url),'utf8');
 const blocks=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 class FakeCtx {
   constructor(){ this._f="#000"; this._s="#000"; this.canvas={}; this._font="12px x"; }
