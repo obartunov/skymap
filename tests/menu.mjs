@@ -399,6 +399,17 @@ check("fs", "кнопка «Во весь экран»", () => {
   document.fullscreenElement = null;
   return "вход и выход запрошены";
 });
+check("fsTop", "переключатель в правом верхнем углу", () => {
+  fsCalls.length = 0;
+  document.fullscreenElement = null;
+  fire("fsTop","click");
+  must(fsCalls.includes("request"), "вход в полный экран не запрошен");
+  document.fullscreenElement = {};
+  fire("fsTop","click");
+  must(fsCalls.includes("exit"), "выход из полного экрана не запрошен");
+  document.fullscreenElement = null;
+  return "тот же обработчик, вход и выход запрошены";
+});
 check("tilt", "кнопка датчика", () => {
   // на настольном экране кнопка скрыта и обработчика не имеет — это норма
   const f = (listeners["tilt"]||{}).click;

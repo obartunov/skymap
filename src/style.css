@@ -21,7 +21,7 @@
     --rule:      #3d0e0e;
     --panel:     rgba(14,2,2,.86);
   }
-  body.night #topbar, body.night #panel, body.night #note,
+  body.night #topbar, body.night #panel, body.night #note, body.night #fsTop,
   body.night #altbar, body.night #azbar, body.night .hint{
     filter:brightness(var(--dim,1));
   }
@@ -60,6 +60,17 @@
     display:grid;place-items:center;cursor:pointer;
   }
   #menu[aria-expanded=true]{color:#05080c;background:var(--ink);border-color:var(--ink)}
+  /* переключатель полного экрана в правом верхнем углу, той же коробкой */
+  #fsTop{
+    position:fixed;top:max(12px,env(safe-area-inset-top));right:14px;z-index:6;
+    width:34px;height:34px;
+    background:var(--panel);backdrop-filter:blur(14px);
+    border:1px solid var(--rule);border-radius:3px;
+    color:var(--ink);font:inherit;font-size:16px;line-height:1;
+    display:grid;place-items:center;cursor:pointer;
+  }
+  #fsTop.on{color:#05080c;background:var(--ink);border-color:var(--ink)}
+  #fsTop:focus-visible{outline:1px solid var(--spec-A);outline-offset:2px}
   #menu:focus-visible{outline:1px solid var(--spec-A);outline-offset:2px}
   #note{white-space:pre-line;
     position:fixed;z-index:7;left:14px;
@@ -194,6 +205,7 @@
   body.short #hud .dir{font-size:17px}
   body.short #hud .sub{display:none}
   body.short #menu{width:28px;height:28px;font-size:13px}
+  body.short #fsTop{width:28px;height:28px;font-size:14px;right:8px;top:6px}
   body.short #topbar{top:6px;left:8px;gap:8px}
   body.short #panel{top:42px;left:8px;width:236px;max-height:calc(100% - 52px)}
   body.short #note{top:42px;left:8px;font-size:10px}
