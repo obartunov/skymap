@@ -57,7 +57,11 @@
     </div>
     <div class="row">
       <label for="place">Место</label>
-      <input type="text" id="place" class="num" value="55.833, 37.617" spellcheck="false">
+      <div class="pair find">
+        <input type="text" id="place" class="num" value="55.833, 37.617" spellcheck="false">
+        <input type="text" id="city" placeholder="Город…" spellcheck="false" autocomplete="off">
+        <ul id="cityres" hidden></ul>
+      </div>
     </div>
     <div class="row">
       <label for="date">Дата</label>

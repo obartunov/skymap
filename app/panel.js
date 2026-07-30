@@ -48,3 +48,68 @@ placeEl.addEventListener("change", ()=>{
 const dateEl=document.getElementById("date"), timeEl=document.getElementById("time"),
       timeOut=document.getElementById("timeOut"), playBtn=document.getElementById("play");
 
+
+/* ── выбор места по имени: триграммный поиск по PLACES ──
+   Список: столицы стран, центры регионов России, восьмитысячники,
+   обсерватории. Данные и их проверка — data/places.js, places_check. */
+const cityEl=document.getElementById("city"), cityRes=document.getElementById("cityres");
+let PLACE_TRV=null;   // триграммы лениво: PLACES большой, а поле трогают не всегда
+/* варианты имени порознь, как в поиске: у «Эверест (Джомолунгма)»
+   триграммы всего имени размывают сходство ниже порога */
+function placeVariants(nm){
+  const vs=new Set([nm]);
+  const bare=nm.replace(/\s*\([^)]*\)\s*/g," ").trim();
+  if (bare) vs.add(bare);
+  for (const m of nm.matchAll(/\(([^)]*)\)/g)) vs.add(m[1]);
+  /* и каждое слово порознь — иначе «пулково» не найдёт «Пулковскую
+     обсерваторию»: триграммы второго слова топят сходство ниже порога.
+     Это word_similarity из pg_trgm, а не гибкость на глаз. */
+  for (const w of nm.split(/[\s,()]+/)) if (w.length>3) vs.add(w);
+  return [...vs];
+}
+function placeMatch(q){
+  const raw=q.trim().toLowerCase();
+  if (!raw) return [];
+  if (!PLACE_TRV) PLACE_TRV = PLACES.map(p=>
+    placeVariants(p[0]).concat(placeVariants(p[1])).map(trigrams));
+  const qt=trigrams(raw), out=[];
+  for (let i=0;i<PLACES.length;i++){
+    const p=PLACES[i];
+    const nl=p[0].toLowerCase(), el=p[1].toLowerCase();
+    let bonus=0;
+    if (nl.startsWith(raw)||el.startsWith(raw)) bonus=2;
+    else if (nl.includes(raw)||el.includes(raw)) bonus=1;
+    let sim=0;
+    for (const t of PLACE_TRV[i]){ const v=similarity(qt,t); if (v>sim) sim=v; }
+    if (!bonus && sim<TRGM_LIMIT) continue;
+    out.push({p, s:bonus+sim});
+  }
+  out.sort((a,b)=> b.s-a.s || a.p[0].length-b.p[0].length);
+  return out.slice(0,8).map(x=>x.p);
+}
+let cityList=[];
+function renderCity(){
+  if (!cityList.length){ cityRes.hidden=true; cityRes.innerHTML=""; return; }
+  cityRes.innerHTML = cityList.map((p,i)=>
+    `<li data-i="${i}"><span>${p[0]}<span class="kind">  ${p[1]}</span></span>`+
+    `<span class="kind">${p[4]}</span></li>`).join("");
+  cityRes.hidden=false;
+}
+function pickPlace(p){
+  if (!p) return;
+  cam.lat=p[2]; cam.longiWest=-p[3];
+  placeEl.value = `${p[2].toFixed(3)}, ${p[3].toFixed(3)}`;
+  cityEl.value = p[0];
+  cityList=[]; cityRes.hidden=true; cityRes.innerHTML="";
+  note(`${p[0]}: ${p[2].toFixed(2)}°, ${p[3].toFixed(2)}°`);
+  draw();
+}
+cityEl.addEventListener("input", ()=>{ cityList=placeMatch(cityEl.value); renderCity(); });
+cityEl.addEventListener("keydown", e=>{
+  if (e.key==="Enter"){ pickPlace(cityList[0] || placeMatch(cityEl.value)[0]); e.preventDefault(); }
+  else if (e.key==="Escape"){ cityList=[]; cityRes.hidden=true; cityEl.blur(); }
+  e.stopPropagation();
+});
+cityRes.addEventListener("click", e=>{
+  const li=e.target.closest("li"); if(li) pickPlace(cityList[+li.dataset.i]);
+});
