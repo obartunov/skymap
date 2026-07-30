@@ -119,12 +119,28 @@ def main():
     check(len(by_kind.get("гора", [])) == 14, "восьмитысячников не четырнадцать")
     check(len(by_kind.get("обсерватория", [])) >= 30, "обсерваторий меньше 30")
 
+    print("=== крупнейшие города мира ===")
+    got_en = {r[1] for r in rows}
+    BIG = ["Cape Town", "Sydney", "Melbourne", "Johannesburg", "São Paulo",
+           "Rio de Janeiro", "Auckland", "Perth", "Buenos Aires", "Lima",
+           "New York City", "Shanghai", "Mumbai", "Istanbul", "Lagos"]
+    miss = [n for n in BIG if n not in got_en]
+    check(not miss, f"нет крупнейших городов: {miss}")
+    south = [r for r in rows if r[2] < 0]
+    check(len(south) >= 100, f"мест в южном полушарии {len(south)} — мало")
+    print(f"  в южном полушарии {len(south)} мест из {len(rows)}")
+
     print("=== центры субъектов РФ: перечень целиком ===")
     got = {r[0] for r in by_kind.get("город", [])}
     missing = [n for n in RF_CENTERS if n not in got]
     check(not missing, f"нет в данных: {missing}")
-    print(f"  в перечне {len(RF_CENTERS)}, лишних сверх перечня {len(got - set(RF_CENTERS))} "
-          f"({sorted(got - set(RF_CENTERS))})")
+    # «город» теперь несёт и центры регионов, и крупнейшие города мира,
+    # поэтому перечисляем не всех лишних, а только те, что вне мирового
+    # списка и потому требуют присмотра
+    extra = got - set(RF_CENTERS)
+    watch = [n for n in ("Донецк", "Луганск", "Пятигорск") if n in extra]
+    print(f"  в перечне {len(RF_CENTERS)}, всего городов {len(got)}, "
+          f"сверх перечня {len(extra)}; под присмотром: {', '.join(watch) or 'нет'}")
 
     print("=== вершины ===")
     peaks = {r[1]: r for r in by_kind.get("гора", [])}
