@@ -207,6 +207,12 @@ function pickObject(cx, cy){
     test(toCam(STARS.ra[i], STARS.dec[i]), {kind:"звезда", i}, starRadius(m)*dpr);
   }
   for (const d of DEEPSKY) test(toCam(d[2], d[3]), {kind:"дипскай", d});
+  /* галактика ловится по всему пятну: у Туманности Андромеды это три
+     градуса, точкой в неё не попасть */
+  if (opt.dso) for (const d of DSO){
+    if (d[4] > view.mlim + 1.0) continue;
+    test(toCam(d[2], d[3]), {kind:"галактика", d}, dsoAxes(d).a);
+  }
   /* скопление ловится по всему пятну: у Плеяд это градусы, и захват
      размером со звезду означал бы, что мимо них нельзя не промахнуться */
   if (opt.cl) for (const c of CLUSTERS){
@@ -256,6 +262,17 @@ function objectInfo(o){
     if (fk) rows.push({k: fk.trad, v: folkLabel(fk)});
     if (code >= 0) rows.push({k:"код", v: BSC.cns[code]});
     if (fk) rows.push({note: fk.note, src: fk.src, year: fk.year, url: fk.url});
+    return rows;
+  }
+  if (o.kind === "галактика"){
+    const d = o.d, K = {G:"галактика", PN:"планетарная туманность",
+                        Neb:"туманность", HII:"область HII", SNR:"остаток сверхновой"};
+    const rows = [{head: d[0] || d[1], sub: d[0] ? d[1] : K[d[8]]}];
+    if (d[0]) rows.push({k:"тип", v:K[d[8]]});
+    rows.push({k:"величина", v:d[4].toFixed(1)+"\u1D50"});
+    const sz = v => v >= 60 ? (v/60).toFixed(1).replace(".",",")+"°" : Math.round(v)+"′";
+    if (d[5]) rows.push({k:"размер", v: d[6] && d[6] < d[5]
+      ? `${sz(d[5])} × ${sz(d[6])}` : sz(d[5])});
     return rows;
   }
   if (o.kind === "планета")

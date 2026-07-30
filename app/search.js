@@ -98,6 +98,9 @@ function buildIndex(){
       if (c) ix.push({name:f[3], en:c[0], kind:"скопление", ra:c[2], dec:c[3], mag:c[4]});
     }
   }
+  DSO.forEach(d=> ix.push({name: d[0] || d[1], en: d[1],
+                           kind: d[8]==="G" ? "галактика" : "туманность",
+                           ra: d[2], dec: d[3], mag: d[4]}));
   CLUSTERS.forEach(c=> ix.push({name: c[0] || c[1], en: c[1], kind:"скопление",
                                 ra: c[2], dec: c[3], mag: c[4]}));
   CONSTEL.forEach(([n,en,ra,dec])=> ix.push({name:n, en, kind:"созвездие", ra, dec}));

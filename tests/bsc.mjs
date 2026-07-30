@@ -33,6 +33,7 @@ global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
         .replace('window.SKYDATA','globalThis.SKYDATA').replace('window.BSCDATA','globalThis.BSCDATA');
 src+=`\nglobalThis.__cl={CLUSTERS,clusterRadius};
+globalThis.__dso={DSO,dsoAxes};
 globalThis.__fig=()=>figSpots;
 globalThis.__p={STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
         updateView,updateSky,draw,project,toCam,NAMED_BY_STAR,magLimit:()=>magLimit};`;
@@ -354,6 +355,30 @@ check("карточка созвездия", () => {
     must(r2.some(r => r.v && r.v.includes("Долан бурхн")), "нет народного имени");
   }
   return `${rows[0].head} · ${rows[0].sub}`;
+});
+
+check("галактики и туманности", () => {
+  const D = globalThis.__dso.DSO;
+  must(D.length > 100, `объектов ${D.length}`);
+  const byd = new Map(D.map(x=>[x[1], x]));
+  const m31 = byd.get("M31");
+  must(m31 && m31[0] === "Туманность Андромеды", `M31: ${m31 && m31[0]}`);
+  /* три градуса по большой оси — рисоваться обязана пятном, не точкой */
+  P.cam.date = new Date(Date.UTC(2026,0,15,21,0));
+  P.cam.az = 150; P.cam.alt = 55; P.updateView(); P.updateSky();
+  const ax = globalThis.__dso.dsoAxes(m31);
+  must(ax.a > 10, `полуось M31 на холсте ${ax.a.toFixed(1)} px — как у звезды`);
+  must(ax.b < ax.a, "M31 обязана быть вытянутой");
+  /* карточка */
+  const rows = P.objectInfo({kind:"галактика", d: m31});
+  must(rows[0].head === "Туманность Андромеды", `заголовок ${rows[0].head}`);
+  const get = k => (rows.find(r=>r.k===k)||{}).v;
+  must(get("тип") === "галактика", `тип ${get("тип")}`);
+  must(/×/.test(get("размер")), `размер ${get("размер")} — нет второй оси`);
+  /* юг: Магеллановы Облака на месте */
+  const lmc = D.find(x=>x[0] === "Большое Магелланово облако");
+  must(lmc && lmc[3] < -60, `Большое Магелланово: ${lmc && lmc[3]}`);
+  return `${D.length} объектов, M31 ${ax.a.toFixed(0)}×${ax.b.toFixed(0)} px, ${get("размер")}`;
 });
 
 console.log('\nскопления:');

@@ -84,7 +84,8 @@ function draw(){
   if (opt.bnd)  drawPolys(BOUNDS, "rgba(90,150,110,.5)", hair(0.7));
   if (opt.fig)  drawPolys(FIGPOLYS, "rgba(70,190,110,.72)", hair(1.0));
   ctx.globalAlpha = 1;
-  if (opt.cl) drawClusters();      // до звёзд: пятно — фон, звёзды поверх
+  if (opt.dso) drawDSO();          // до звёзд: пятно — фон, звёзды поверх
+  if (opt.cl) drawClusters();
   drawStars();
   if (opt.lum){ drawPlanets(); drawLuminaries(); }
   // Горизонт рисуется всегда: это единственная привязка к месту и
