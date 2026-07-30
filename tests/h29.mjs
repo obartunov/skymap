@@ -77,12 +77,13 @@ ds.sort((x,y)=>x-y);
 const mean=ds.reduce((s,x)=>s+x,0)/ds.length;
 console.log(`   среднее ${mean.toFixed(1)}', 95-й процентиль ${ds[Math.floor(.95*ds.length)].toFixed(1)}', максимум ${ds[ds.length-1].toFixed(1)}'`);
 
-// 4. поле «Место»
-console.log("\n4. поле «Место»");
+// 4. координаты через строку поиска места
+/* Поля координат больше нет: «Место» стало кнопкой «сейчас и здесь», а
+   числа вводятся в ту же строку, где ищут город. */
+console.log("\n4. координаты в строке поиска места");
 P.cam.date=new Date(Date.UTC(2026,6,29,21,6));
 for (const v of ["59.94, 30.31", "  -33.87 ; 151.21 ", "чепуха", "120, 0"]){
-  const before=[P.cam.lat, -P.cam.longiWest];
-  els['place'].value=v; L['place'].change();
+  els['city'].value=v; L['city'].change();
   console.log(`   "${v}"`.padEnd(24)+`-> широта ${P.cam.lat}, долгота ${(-P.cam.longiWest).toFixed(2)}   ${els['note'].textContent}`);
 }
 

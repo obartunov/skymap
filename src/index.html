@@ -35,10 +35,11 @@
     </div>
     <p class="cap">Где и когда</p>
     <div class="row">
-      <label for="place">Место</label>
+      <span class="lab">Место</span>
       <div class="pair find">
-        <input type="text" id="place" class="num" value="55.833, 37.617" spellcheck="false">
-        <input type="text" id="city" placeholder="Город…" spellcheck="false" autocomplete="off">
+        <button class="num place" id="place" title="Сейчас и здесь">55.833, 37.617</button>
+        <input type="text" id="city" placeholder="Город, гора, обсерватория или координаты"
+               spellcheck="false" autocomplete="off">
         <ul id="cityres" hidden></ul>
       </div>
     </div>
@@ -62,7 +63,6 @@
         <button class="t" data-rate="86400">сут</button>
       </div>
     </div>
-    <button class="act" id="now">Сейчас · здесь</button>
 
     <p class="cap">Как показывать</p>
     <div class="row">
@@ -99,7 +99,7 @@
       <button class="t" id="tGrad"  aria-pressed="true">Заря</button>
       <button class="t" id="tDay"   aria-pressed="false">Дневное небо</button>
       <button class="t" id="tNight" aria-pressed="false">Ночь</button>
-      <button class="t" id="tLeg"   aria-pressed="true">Шкала</button>
+      <button class="t" id="tLeg"   aria-pressed="false">Шкала</button>
     </div>
     <button class="act" id="fs">Во весь экран</button>
     <button class="act" id="tilt">Навести телефон на небо</button>
@@ -113,8 +113,8 @@
       <button class="t" id="tMw"    aria-pressed="true">Млечный Путь</button>
       <button class="t" id="tCl"    aria-pressed="true">Скопления</button>
       <button class="t" id="tMet"   aria-pressed="true">Потоки</button>
-      <button class="t" id="tBh"    aria-pressed="false">Чёрные дыры</button>
-      <button class="t" id="tSn"    aria-pressed="false">Сверхновые</button>
+      <button class="t" id="tBh"    aria-pressed="true">Чёрные дыры</button>
+      <button class="t" id="tSn"    aria-pressed="true">Сверхновые</button>
     </div>
   </div>
 </section>

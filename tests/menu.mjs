@@ -89,6 +89,7 @@ src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>ma
 new Function(src)();
 const P = globalThis.__p;
 const rate0 = P.playRate();   // до того, как стенд сам защёлкает скорости
+const opt0 = {...P.opt};      // и умолчания слоёв — до переключений
 
 /* ── вспомогательное ── */
 P.view.w=2000; P.view.h=1400; P.cam.az=31; P.cam.alt=30;
@@ -158,13 +159,29 @@ check("fov", "ползунок «Поле»", () => {
 });
 
 /* ── место ── */
-check("place", "поле «Место»", () => {
-  slide("place", "59.94, 30.31", "change");
+check("place", "кнопка «Место»", () => {
+  /* кнопка показывает точку, а нажатие ставит сейчас и здесь: отдельной
+     кнопки «Сейчас · здесь» больше нет */
+  P.cam.date = new Date(Date.UTC(2020,0,1));
+  fire("place","click");
+  must(Math.abs(Date.now() - P.cam.date.getTime()) < 5000, "время не стало текущим");
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  must(!/id="now"/.test(html), "отдельная кнопка «Сейчас · здесь» осталась в разметке");
+  must(/<button[^>]*id="place"/.test(html), "«Место» не кнопка");
+  return "нажатие = сейчас и здесь";
+});
+check("координаты в строке места", "ввод координат", () => {
+  /* поля координат больше нет — числа принимает строка поиска места */
+  slide("city", "59.94, 30.31", "change");
   must(Math.abs(P.cam.lat - 59.94) < 1e-6, `широта ${P.cam.lat}`);
-  slide("place", "чепуха", "change");
+  must(els["place"].textContent.includes("59.94"), `кнопка показывает «${els["place"].textContent}»`);
+  slide("city", "чепуха", "change");
   must(Math.abs(P.cam.lat - 59.94) < 1e-6, "мусор не должен менять координаты");
+  slide("city", "120, 0", "change");
+  must(Math.abs(P.cam.lat - 59.94) < 1e-6, "широта больше 90 не должна приниматься");
   P.cam.lat = 55.8333; P.cam.longiWest = -37.6167;
-  return "принимает верное, отвергает мусор";
+  els["city"].value = "";
+  return "принимает верное, отвергает мусор и запредельное";
 });
 
 /* ── дата и время ── */
@@ -427,6 +444,18 @@ check("порядок разделов панели", "иерархия пане
          `${id} не в разделе «где и когда»`);
   return caps.join(" -> ");
 });
+check("умолчания слоёв", "что включено при загрузке", () => {
+  /* снято при загрузке: стенд ниже сам переключает слои */
+  must(opt0.bh === true, "чёрные дыры выключены");
+  must(opt0.sn === true, "сверхновые выключены");
+  must(opt0.leg === false, "шкала включена");
+  /* разметка обязана согласовываться с кодом, иначе кнопка врёт о состоянии */
+  for (const [id, want] of [["tBh","true"],["tSn","true"],["tLeg","false"]]){
+    const m = new RegExp(`id="${id}"[^>]*aria-pressed="([^"]+)"`).exec(html);
+    must(m && m[1] === want, `${id}: в разметке ${m && m[1]}, в коде ${want}`);
+  }
+  return "чёрные дыры и сверхновые видны, шкала скрыта";
+});
 check("умолчание скорости хода", "скорость по умолчанию", () => {
   must(rate0 === 900, `${rate0} с/с при загрузке, ожидалось 900 (15 минут)`);
   const pressed = [...html.matchAll(/data-rate="(\d+)"([^>]*)>/g)]
@@ -462,13 +491,6 @@ check("menu", "кнопка меню", () => {
   fire("menu","click");
   return "открывает и закрывает";
 });
-check("now", "кнопка «Сейчас · здесь»", () => {
-  P.cam.date = new Date(Date.UTC(2020,0,1));
-  fire("now","click");
-  must(Math.abs(Date.now() - P.cam.date.getTime()) < 5000, "время не стало текущим");
-  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
-  return "ставит текущий момент";
-});
 check("city", "выбор места из списка", () => {
   // с опечаткой: триграммы обязаны вытащить Эверест из «эверист»
   els["city"].value = "эверист"; fire("city","input");
@@ -479,7 +501,7 @@ check("city", "выбор места из списка", () => {
   els["city"].value = "пулково"; fire("city","input");
   (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
   must(Math.abs(P.cam.lat-59.771)<0.01, `Пулково дало широту ${P.cam.lat}`);
-  must(els["place"].value.startsWith("59.771"), "поле координат не обновилось");
+  must(els["place"].textContent.startsWith("59.771"), "кнопка места не обновилась");
   els["city"].value = "Ouagadougou"; fire("city","input");
   (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
   must(Math.abs(P.cam.lat-12.366)<0.01, "латиница (Уагадугу) не сработала");

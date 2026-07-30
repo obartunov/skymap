@@ -29,22 +29,28 @@ fovEl.addEventListener("input", ()=>{
   if (cam.dome) setDome(false, true);
   setFov(want);
 });
+/* «Место» — кнопка: показывает точку, а нажатие ставит сейчас и здесь.
+   Обработчик нажатия висит в time.js, где живёт useHere и время.
+   Ручной ввод координат никуда не делся: строка поиска ниже принимает
+   «широта, долгота» наравне с именем места — иначе с исчезновением поля
+   пропала бы единственная возможность задать точку числами. */
 const placeEl=document.getElementById("place");
-/* Обработчика у поля не было: пользователь мог вписать координаты, а карта
-   продолжала считать точку из geolocation либо московскую по умолчанию. */
-placeEl.addEventListener("change", ()=>{
-  const m = placeEl.value.trim()
-    .match(/^([+-]?\d+(?:[.,]\d+)?)\s*[,;\s]\s*([+-]?\d+(?:[.,]\d+)?)$/);
-  if (!m){ note("Место задаётся как «широта, долгота»"); return; }
+function setPlaceLabel(lat, lon){
+  placeEl.textContent = `${lat.toFixed(3)}, ${lon.toFixed(3)}`;
+}
+function parseCoords(s){
+  const m = s.trim().match(/^([+-]?\d+(?:[.,]\d+)?)\s*[,;\s]\s*([+-]?\d+(?:[.,]\d+)?)$/);
+  if (!m) return null;
   const lat = parseFloat(m[1].replace(",", ".")), lon = parseFloat(m[2].replace(",", "."));
-  if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180){
-    note("Широта до ±90°, долгота до ±180°"); return;
-  }
+  if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  return {lat, lon};
+}
+function applyCoords(lat, lon){
   cam.lat = lat; cam.longiWest = -lon;
-  placeEl.value = `${lat.toFixed(3)}, ${lon.toFixed(3)}`;
+  setPlaceLabel(lat, lon);
   note(`Небо для ${lat.toFixed(2)}°, ${lon.toFixed(2)}°`);
   draw();
-});
+}
 const dateEl=document.getElementById("date"), timeEl=document.getElementById("time"),
       timeOut=document.getElementById("timeOut"), playBtn=document.getElementById("play");
 
@@ -95,18 +101,35 @@ function renderCity(){
     `<span class="kind">${p[4]}</span></li>`).join("");
   cityRes.hidden=false;
 }
+/* координаты, введённые в строку поиска, применяются сразу: место
+   в списке искать незачем, точка уже названа числами */
+function tryCoords(){
+  const c = parseCoords(cityEl.value);
+  if (!c) return false;
+  applyCoords(c.lat, c.lon);
+  cityList=[]; cityRes.hidden=true; cityRes.innerHTML="";
+  return true;
+}
 function pickPlace(p){
   if (!p) return;
   cam.lat=p[2]; cam.longiWest=-p[3];
-  placeEl.value = `${p[2].toFixed(3)}, ${p[3].toFixed(3)}`;
+  setPlaceLabel(p[2], p[3]);
   cityEl.value = p[0];
   cityList=[]; cityRes.hidden=true; cityRes.innerHTML="";
   note(`${p[0]}: ${p[2].toFixed(2)}°, ${p[3].toFixed(2)}°`);
   draw();
 }
-cityEl.addEventListener("input", ()=>{ cityList=placeMatch(cityEl.value); renderCity(); });
+cityEl.addEventListener("input", ()=>{
+  /* похоже на координаты — список не показываем: искать нечего */
+  if (parseCoords(cityEl.value)){ cityList=[]; cityRes.hidden=true; return; }
+  cityList=placeMatch(cityEl.value); renderCity();
+});
+cityEl.addEventListener("change", ()=>{ tryCoords(); });
 cityEl.addEventListener("keydown", e=>{
-  if (e.key==="Enter"){ pickPlace(cityList[0] || placeMatch(cityEl.value)[0]); e.preventDefault(); }
+  if (e.key==="Enter"){
+    if (!tryCoords()) pickPlace(cityList[0] || placeMatch(cityEl.value)[0]);
+    e.preventDefault();
+  }
   else if (e.key==="Escape"){ cityList=[]; cityRes.hidden=true; cityEl.blur(); }
   e.stopPropagation();
 });

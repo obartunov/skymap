@@ -246,7 +246,7 @@ function useHere(auto){
   navigator.geolocation.getCurrentPosition(pos=>{
     cam.lat = pos.coords.latitude;
     cam.longiWest = -pos.coords.longitude;
-    placeEl.value = `${cam.lat.toFixed(3)}, ${pos.coords.longitude.toFixed(3)}`;
+    setPlaceLabel(cam.lat, pos.coords.longitude);
     located = true;
     note(`Небо для ${cam.lat.toFixed(2)}°, ${pos.coords.longitude.toFixed(2)}°`);
     draw();
@@ -258,7 +258,9 @@ function useHere(auto){
   }, {timeout:9000, maximumAge:600000, enableHighAccuracy:false});
 }
 
-document.getElementById("now").addEventListener("click",()=>{
+/* «Сейчас и здесь» переехало на саму кнопку места: отдельная кнопка
+   делала то же самое и занимала строку. */
+placeEl.addEventListener("click",()=>{
   stopPlay();
   cam.date=new Date(); syncTimeInputs();
   draw();

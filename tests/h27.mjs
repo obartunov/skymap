@@ -38,7 +38,9 @@ let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window
 src+=`\nglobalThis.__p={draw,cam,view,opt,updateView,dprNow,zoomNow};`;
 new Function(src)();
 const P=globalThis.__p;
-P.opt.nam=true; P.opt.sn=true; P.opt.bh=true;
+/* стенд о размерах подписей — он сам включает всех, кто подписи рисует,
+   включая шкалу, и не зависит от умолчаний: их меняют по другим поводам */
+P.opt.nam=true; P.opt.sn=true; P.opt.bh=true; P.opt.leg=true;
 P.cam.date=new Date(Date.UTC(2026,6,29,21,0)); P.cam.az=31;
 function probe(cssW, cssH, dpr, fov, dome){
   cvs.clientWidth=cssW; cvs.clientHeight=cssH;
