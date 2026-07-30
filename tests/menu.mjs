@@ -85,7 +85,7 @@ let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
           .replace('window.SKYDATA','globalThis.SKYDATA');
 src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>magLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>playing,playRate:()=>playRate,
-        searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs,
+        searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs,lst,
         NAMED_STARS:()=>NAMED_STARS,toCam,project};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -532,6 +532,35 @@ check("год виден всегда", "год в дате", () => {
        "день недели не прячется, строка не влезет");
   return "год остаётся, день недели прячется";
 });
+check("небо не прыгает на крупных скоростях", "поворот за кадр", () => {
+  /* Целых солнечных суток мало: звёздное время уходит на 3м56с в сутки,
+     и на веку за кадр набегало шесть звёздных часов — небо прыгало на
+     90 градусов, хотя время суток стояло. Шагаем целыми звёздными
+     сутками (звёзды стоят точно), а когда и Солнце начинает мелькать —
+     целым годом. */
+  if (P.playing()) fire("play","click");
+  const turn = span => {
+    P.cam.date = new Date(Date.UTC(2026,6,30,21,0));
+    (listeners["rate"+span]||{}).click?.();
+    frames = []; fire("play","click");
+    let f = frames.pop(); f(0);
+    let prev = null, worst = 0;
+    for (let k = 1; k <= 10; k++){
+      f = frames.pop(); f(k*250);
+      const s = ((P.lst(P.cam.date, P.cam.longiWest) % 24) + 24) % 24;
+      if (prev !== null){ let d = Math.abs(s - prev); if (d > 12) d = 24 - d; worst = Math.max(worst, d); }
+      prev = s;
+    }
+    fire("play","click");
+    return worst*15;
+  };
+  for (const span of [2629800, 31557600, 3155760000])
+    must(turn(span) < 0.01, `на промежутке ${span} небо поворачивается на ${turn(span).toFixed(1)}° за кадр`);
+  must(turn(86400) > 0.5, "на сутках небо не поворачивается вовсе — вращения не видно");
+  (listeners["rate86400"]||{}).click?.();
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  return "от месяца и выше звёзды стоят, на сутках вращаются";
+});
 check("шаг веками", "экранное время и мелькание", () => {
   /* Промежуток проходит за постоянное экранное время, поэтому за две
      секунды из века набегает его десятая часть. Главное же — порог
@@ -552,7 +581,11 @@ check("шаг веками", "экранное время и мелькание"
   const cent = run(3155760000, 8);
   const years = cent.getFullYear() - 2026;
   must(Math.abs(years - 10) <= 2, `за две секунды прошло ${years} лет, ожидалось около десяти`);
-  must(cent.getUTCHours() === 21 && cent.getUTCMinutes() === 0,
+  /* шаг — целый год звёздными сутками (366 их = 365.2422 солнечных),
+     поэтому время суток сносит на минуты за век, а не стоит намертво;
+     важно, что не на часы */
+  const off = Math.abs((cent.getUTCHours()*60 + cent.getUTCMinutes()) - 21*60);
+  must(Math.min(off, 1440-off) <= 30,
        `на веку время суток уехало на ${cent.getUTCHours()}:${cent.getUTCMinutes()}`);
   /* сутки за экранное время — ниже порога, время идёт непрерывно */
   const day = run(86400, 4);
