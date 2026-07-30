@@ -85,7 +85,8 @@ let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
           .replace('window.SKYDATA','globalThis.SKYDATA');
 src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>magLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>playing,playRate:()=>playRate,
-        searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs};`;
+        searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs,
+        NAMED_STARS:()=>NAMED_STARS,toCam,project};`;
 new Function(src)();
 const P = globalThis.__p;
 const rate0 = P.playRate();   // до того, как стенд сам защёлкает скорости
@@ -258,6 +259,29 @@ check("ползунок суток виден", "ползунок на фоне 
   const thumb = /#runBar::-webkit-slider-thumb\{([^}]*)\}/.exec(html);
   must(thumb && /box-shadow/.test(thumb[1]), "у ручки нет тени");
   return "дорожка видна, ручка отделена от неба";
+});
+check("today", "кнопка «Дата»", () => {
+  P.cam.date = new Date(Date.UTC(2020,0,1,12,0));
+  fire("today","click");
+  const n = new Date();
+  must(P.cam.date.getFullYear() === n.getFullYear() && P.cam.date.getMonth() === n.getMonth()
+       && P.cam.date.getDate() === n.getDate(), `дата ${P.cam.date.toISOString()}`);
+  /* время дня не трогает */
+  must(P.cam.date.getHours() === 15 || P.cam.date.getUTCHours() === 12,
+       "нажатие на «Дата» сдвинуло время суток");
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  return "ставит сегодняшнее число";
+});
+check("nowTime", "кнопка «Время»", () => {
+  P.cam.date = new Date(Date.UTC(2020,0,1,3,7));
+  fire("nowTime","click");
+  const n = new Date();
+  must(Math.abs(P.cam.date.getHours()*60 + P.cam.date.getMinutes()
+                - (n.getHours()*60 + n.getMinutes())) <= 1,
+       `время ${P.cam.date.getHours()}:${P.cam.date.getMinutes()}`);
+  must(P.cam.date.getFullYear() === 2020, "нажатие на «Время» сдвинуло дату");
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  return "ставит текущее время, дату не трогает";
 });
 check("run", "показ даты и времени над картой", () => {
   const box = document.getElementById("run");
@@ -570,17 +594,41 @@ check("умолчание скорости хода", "скорость по у�
        `в разметке отмечены: ${pressed}`);
   return "сутки за экранное время";
 });
+check("вращение вокруг полюса", "купол вертится вокруг Полярной", () => {
+  /* «Всё небо» значит взгляд в зенит: горизонт по ободу, а небо за сутки
+     оборачивается вокруг полюса. Полярная стоит на месте — она и есть
+     ось; если поедет она, вращение вокруг полюса сломано. */
+  P.cam.dome = true; P.cam.alt = 90; P.cam.az = 180;
+  P.cam.lat = 55.75; P.cam.longiWest = -37.6;
+  const pol = P.NAMED_STARS().find(s => s[0] === "Полярная");
+  const p = {x:0, y:0};
+  let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+  for (let hh = 0; hh < 24; hh += 3){
+    P.cam.date = new Date(Date.UTC(2026,0,15,hh,0));
+    P.updateView(); P.updateSky();
+    const v = P.toCam(pol[2], pol[3]);
+    must(v.alt > 0, `в ${hh}ч Полярная ушла под горизонт — купол смотрит не в зенит`);
+    P.project(v, p);
+    minx = Math.min(minx, p.x); maxx = Math.max(maxx, p.x);
+    miny = Math.min(miny, p.y); maxy = Math.max(maxy, p.y);
+  }
+  const wob = Math.max(maxx-minx, maxy-miny);
+  must(wob < P.view.w*0.02, `Полярная гуляет на ${wob.toFixed(0)} px — небо вертится не вокруг неё`);
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  return `Полярная стоит в пределах ${wob.toFixed(0)} px за сутки`;
+});
 check("tDome", "переключатель вида", () => {
-  P.cam.dome = true; P.cam.alt = 0; P.updateView();
+  P.cam.dome = true; P.cam.alt = 90; P.updateView();
   fire("tDome","click");
   must(!P.cam.dome, "не вышел из купола");
   /* в свободном режиме задираем взгляд и возвращаемся: купол обязан
-     снова лечь на горизонт, а не унести с собой набранный наклон */
+     смотреть в зенит — это и есть «всё небо», горизонт по ободу, — а не
+     уносить с собой набранный наклон */
   P.cam.alt = 47; P.updateView();
   fire("tDome","click");
   must(P.cam.dome, "не вернулся");
-  must(P.cam.alt === 0, `высота в куполе ${P.cam.alt}, ожидался 0`);
-  must(+els["alt"].value === 0, `ползунок высоты показывает ${els["alt"].value}`);
+  must(P.cam.alt === 90, `высота в куполе ${P.cam.alt}, ожидался зенит`);
+  must(+els["alt"].value === 90, `ползунок высоты показывает ${els["alt"].value}`);
   /* подпись обязана быть постоянной: менявшаяся была разной ширины и
      перекладывала сетку кнопок — панель дёргалась при переключении */
   const t0 = els["tDome"].textContent;
@@ -588,7 +636,7 @@ check("tDome", "переключатель вида", () => {
   must(els["tDome"].textContent === t0,
        `подпись сменилась на «${els["tDome"].textContent}» — панель будет дёргаться`);
   fire("tDome","click");
-  return "купол ложится на горизонт, подпись не меняется";
+  return "купол смотрит в зенит, подпись не меняется";
 });
 check("menu", "кнопка меню", () => {
   const was = els["panel"].hidden;

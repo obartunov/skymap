@@ -121,6 +121,23 @@ function step(ts){
   playRaf=requestAnimationFrame(step);
 }
 playBtn.addEventListener("click", ()=> playing ? stopPlay() : startPlay());
+/* Подписи строк «Дата» и «Время» — сами кнопки: нажатие ставит
+   сегодняшнее число и текущее время. Отдельной кнопки «Сейчас» больше
+   нет, а искать нынешний момент через календарь неудобно. */
+document.getElementById("today").addEventListener("click", ()=>{
+  stopPlay();
+  const n = new Date(), d = new Date(cam.date);
+  d.setFullYear(n.getFullYear(), n.getMonth(), n.getDate());
+  cam.date = d; syncTimeInputs(); updateSky(); draw();
+  note("Сегодняшняя дата", 1400);
+});
+document.getElementById("nowTime").addEventListener("click", ()=>{
+  stopPlay();
+  const n = new Date(), d = new Date(cam.date);
+  d.setHours(n.getHours(), n.getMinutes(), n.getSeconds(), 0);
+  cam.date = d; syncTimeInputs(); updateSky(); draw();
+  note("Текущее время", 1400);
+});
 {
   const rev = document.getElementById("rev");
   rev.addEventListener("click", ()=>{
