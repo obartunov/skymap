@@ -17,8 +17,11 @@ const runTime = document.getElementById("runTime");
 const runBar = document.getElementById("runBar");
 function syncRun(){
   const d = cam.date;
-  runDate.textContent = `${d.getDate()} ${MONTHS_GEN[d.getMonth()]} ${d.getFullYear()}, `
-                      + WEEKDAYS[d.getDay()];
+  /* год и день недели — в span: на узком экране их прячет CSS, чтобы
+     шапка не упёрлась в кнопку полного экрана */
+  runDate.innerHTML = `${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`
+    + `<span class="yr"> ${d.getFullYear()}</span>`
+    + `<span class="wd">, ${WEEKDAYS[d.getDay()]}</span>`;
   /* без секунд: на глаз они только мельтешат, а минут для чтения хватает */
   runTime.textContent = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
   runBar.value = d.getHours()*60 + d.getMinutes();

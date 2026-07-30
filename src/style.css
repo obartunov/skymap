@@ -21,8 +21,10 @@
     --rule:      #3d0e0e;
     --panel:     rgba(14,2,2,.86);
   }
+  /* #run лежит внутри #topbar и затемняется вместе с ним: отдельным
+     правилом фильтр наложился бы вторым слоем */
   body.night #topbar, body.night #panel, body.night #note, body.night #fsTop,
-  body.night #card, body.night #run,
+  body.night #card,
   body.night #altbar, body.night #azbar, body.night .hint{
     filter:brightness(var(--dim,1));
   }
@@ -52,6 +54,8 @@
   #topbar{
     position:fixed;top:max(12px,env(safe-area-inset-top));left:14px;z-index:6;
     display:flex;align-items:center;gap:11px;
+    /* правее — кнопка полного экрана; шапке туда нельзя */
+    max-width:calc(100vw - 76px);
   }
   #menu{
     flex:0 0 34px;width:34px;height:34px;
@@ -214,20 +218,18 @@
     #azbar{left:16px;right:52px;bottom:calc(max(16px,env(safe-area-inset-bottom)))}
     #altbar{height:min(36vh,220px)}
   }
-  /* Дата и время — в левом верхнем углу, следом за градусами: там же,
-     где остальные показания, и не спорят ни с панелью, ни с картой.
-     Ползунок суток идёт под ними, шириной со строку. Видны всегда:
-     время здесь главная величина, от неё зависит всё на карте. */
+  /* Дата и время — справа от градусов, в одной строке с ними: показания
+     читаются одним взглядом. Блок стоит третьим в шапке, за отступом,
+     чтобы не слипался с показаниями направления. Ползунок суток идёт
+     под ними, шириной со сам блок. */
   #run{
-    position:fixed;z-index:6;left:14px;
-    top:max(76px,calc(env(safe-area-inset-top) + 70px));
-    width:206px;pointer-events:none;
+    margin-left:8px;padding-left:14px;border-left:1px solid var(--rule);
+    min-width:0;overflow:hidden;pointer-events:none;
   }
-  #run .rd{font-size:10px;letter-spacing:.08em;color:var(--ink-dim)}
-  #run .rt{font-size:20px;line-height:1.1;color:var(--ink);margin-top:1px;
-           text-shadow:0 1px 12px rgba(0,0,0,.5)}
+  #run .rd{font-size:10px;letter-spacing:.06em;color:var(--ink-dim);white-space:nowrap}
+  #run .rt{font-size:22px;line-height:1.1;color:var(--ink);margin-top:1px}
   #runBar{
-    -webkit-appearance:none;appearance:none;width:100%;height:14px;margin-top:4px;
+    -webkit-appearance:none;appearance:none;width:100%;height:12px;margin-top:2px;
     background:transparent;opacity:.45;pointer-events:auto;cursor:pointer;
   }
   #runBar::-webkit-slider-runnable-track{height:1px;background:var(--rule)}
@@ -238,11 +240,15 @@
   #runBar::-moz-range-thumb{width:9px;height:9px;border-radius:50%;
     background:var(--ink);border:none}
   #runBar:focus-visible{outline:1px solid var(--spec-A);outline-offset:3px}
-  /* Открытая панель начинается там же слева и накрывает показ; панель
-     важнее, пока открыта, поэтому показ уходит в полутон. */
-  #panel:not([hidden]) ~ #run{opacity:.25}
-  body.short #run{top:42px;left:8px;width:170px}
-  body.short #run .rt{font-size:15px}
+  /* Узкий экран: шапка не должна упираться в кнопку полного экрана
+     справа, поэтому день недели и год прячем — дата и так узнаётся,
+     а время остаётся главным. */
+  @media (max-width:560px){
+    #run .rd .wd, #run .rd .yr{display:none}
+    #run{padding-left:10px;margin-left:6px}
+    #run .rt{font-size:18px}
+  }
+  body.short #run .rt{font-size:16px}
   body.short #run .rd{font-size:9px}
 
   /* карточка объекта: наведение мышью, долгое нажатие пальцем */

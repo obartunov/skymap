@@ -190,13 +190,30 @@ check("play", "кнопка «Ход»", () => {
   must(!P.playing(), "не остановился");
   return "пуск и стоп";
 });
+check("место показа времени", "дата и время в шапке", () => {
+  /* просили справа от градусов, в одной строке — значит внутри шапки,
+     после показаний направления и перед кнопкой полного экрана */
+  const bar = html.indexOf('<div id="topbar">');
+  const barEnd = html.indexOf('</div>', html.indexOf('id="hudSub"'));
+  const run = html.indexOf('id="run"');
+  const hud = html.indexOf('id="hud"');
+  const fs = html.indexOf('id="fsTop"');
+  must(bar >= 0 && run > bar, "показ времени вне шапки");
+  must(run > hud, "показ времени стоит раньше показаний направления");
+  must(run < fs, "показ времени оказался после кнопки полного экрана");
+  must(!/#run\{[^}]*position:fixed/.test(html),
+       "показ времени всё ещё позиционируется отдельно от шапки");
+  return "в шапке, справа от градусов";
+});
 check("run", "показ даты и времени над картой", () => {
   const box = document.getElementById("run");
   must(!box.hidden, "показ спрятан");
   if (P.playing()) fire("play", "click");
   P.cam.date = new Date(2026, 7, 13, 23, 45, 7);
   P.syncTimeInputs();
-  const d = document.getElementById("runDate").textContent;
+  /* дата пишется через innerHTML: год и день недели лежат в span, чтобы
+     CSS прятал их на узком экране. Снимаем текст без разметки. */
+  const d = document.getElementById("runDate").innerHTML.replace(/<[^>]*>/g, "");
   const t = document.getElementById("runTime").textContent;
   must(d.includes("13 августа 2026"), `дата «${d}»`);
   must(d.includes("четверг"), `нет дня недели: «${d}»`);
