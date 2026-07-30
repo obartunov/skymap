@@ -126,6 +126,27 @@ def main():
         check(abs(o[5]-maj) <= max(2.0, maj*0.05), f"{d}: большая ось {o[5]}′ против {maj}′")
     print(f"  проверено {sum(1 for v in KNOWN.values() if v)}: место, величина, размер")
 
+    print("=== известный пробел: яркие объекты без V-величины ===")
+    lost = []
+    for r in raw:
+        if r["Type"] not in KINDS or not r["RA"].strip():
+            continue
+        v, b = r["V-Mag"].strip(), r["B-Mag"].strip()
+        if v or not b:
+            continue
+        try:
+            bb = float(b)
+        except ValueError:
+            continue
+        if bb <= 8:
+            lost.append((desig(r), bb, r["Common names"].split(",")[0]))
+    lost.sort(key=lambda x: x[1])
+    print(f"  ярче 8 величины по B и без V — {len(lost)}, поэтому в данные не попали:")
+    for d, b, nm in lost[:6]:
+        print(f"    {d:10s} B={b:4.1f}  {nm}")
+    check(len(lost) <= 25, f"пробел вырос до {len(lost)} объектов — источник изменился")
+    print("  среди них туманность Киля: главный южный объект карта не рисует")
+
     sys.exit(1 if FAIL else 0)
 
 
