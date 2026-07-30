@@ -31,3 +31,25 @@ function constellationAt(raH, decDeg){
     if (p.dec >= b[2] && p.ra >= b[0] && p.ra < b[1]) return b[3];
   return "";                       // не бывает: таблица покрывает всё небо
 }
+
+/* ── собственные движения звёзд ──
+   Каталог даёт места на J2000. При уходе от нашего времени звёзды
+   расходятся: Арктур за тысячу лет проходит 0.63 градуса — больше
+   поперечника Луны, — а Groombridge 1830 почти два. Без поправки рисунок
+   созвездий в прошлом был бы сегодняшним, что и есть подделка.
+   pmRA у BSC — это мю_альфа·cos(дельта), поэтому по прямому восхождению
+   делим на cos(дельта). */
+let pmYears = 0;                       // лет от J2000 до показываемой даты
+function updatePM(){
+  pmYears = (julianDay(cam.date) - 2451545.0)/365.25;
+}
+function starRA(i){
+  if (!BSC || !pmYears) return STARS.ra[i];
+  const c = Math.cos(STARS.dec[i]*D2R);
+  if (Math.abs(c) < 1e-4) return STARS.ra[i];
+  return STARS.ra[i] + BSC.pmr[i]*pmYears/c/54000;   // 3600*15
+}
+function starDec(i){
+  if (!BSC || !pmYears) return STARS.dec[i];
+  return STARS.dec[i] + BSC.pmd[i]*pmYears/3600;
+}

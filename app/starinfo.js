@@ -32,11 +32,20 @@ const BSC = (()=>{
     const o = 2 + 5*k, i = nv.getUint16(o,true), pk = nv.getUint16(o+2,true);
     names.set(i, {bay: pk & 31, sup: (pk>>5) & 15, cns: pk>>9, flam: nv.getUint8(o+4)});
   }
+  /* собственные движения: разрежённо в файле, плотно в памяти — так
+     цикл отрисовки читает массив, а не ищет по таблице */
+  const pmr = new Float32Array(STARS.n), pmd = new Float32Array(STARS.n);
+  const mv = raw("pm");
+  for (let k=0, n=mv.getUint16(0,true); k<n; k++){
+    const o = 2 + 6*k, i = mv.getUint16(o,true);
+    pmr[i] = mv.getInt16(o+2,true)/1000;      // мю_альфа·cos(дельта), "/год
+    pmd[i] = mv.getInt16(o+4,true)/1000;      // мю_дельта, "/год
+  }
   const pv = raw("plx"), plx = new Map();
   for (let k=0, n=pv.getUint16(0,true); k<n; k++)
     plx.set(pv.getUint16(2+4*k,true), pv.getUint16(4+4*k,true));
   const fb = new Uint8Array(raw("flags").buffer);
-  return {hr, sp, spTab, names, plx,
+  return {hr, sp, spTab, names, plx, pmr, pmd,
           flag: i => (fb[i>>2] >> (2*(i&3))) & 3,
           cns: D.cns.split(","), cnsRu: D.cnsRu.split(","),
           cnsLat: D.cnsLat.split(",")};
@@ -130,7 +139,7 @@ function starInfo(i){
      и стоит в обозначении. Народное имя идёт второй строкой той же
      ячейки: отдельной строкой оно спорило бы с собственным именем
      объекта, у которого пометка та же. */
-  out.push(constelRow(STARS.ra[i], STARS.dec[i]));
+  out.push(constelRow(starRA(i), starDec(i)));
   const own = NAMED_BY_STAR.get(i);
   const fh = own && FOLK_STAR.get(own[0]);
   if (fh) out.push({k: fh.trad, v: folkLabel(fh)});
@@ -160,7 +169,7 @@ function starInfo(i){
   }
   const lore = LORE_BY_STAR.get(i);
   if (lore) out.push({note: lore.note, src: lore.src, year: lore.year, url: lore.url});
-  const code = constellationAt(STARS.ra[i], STARS.dec[i]);
+  const code = constellationAt(starRA(i), starDec(i));
   const ki = BSC ? BSC.cns.indexOf(code) : -1;
   const fn = fh || (ki >= 0 && FOLK_CNS.get(BSC.cnsRu[ki]));
   if (fn) out.push({note: fn.note, src: fn.src, year: fn.year, url: fn.url});
@@ -204,7 +213,7 @@ function pickObject(cx, cy){
   for (let i=0;i<STARS.n;i++){
     const m = STARS.mag[i];
     if (m > magLimit) continue;
-    test(toCam(STARS.ra[i], STARS.dec[i]), {kind:"звезда", i}, starRadius(m)*dpr);
+    test(toCam(starRA(i), starDec(i)), {kind:"звезда", i}, starRadius(m)*dpr);
   }
   /* галактика ловится по всему пятну: у Туманности Андромеды это три
      градуса, точкой в неё не попасть */

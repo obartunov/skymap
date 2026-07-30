@@ -35,7 +35,7 @@ let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
 src+=`\nglobalThis.__cl={CLUSTERS,clusterRadius};
 globalThis.__dso={DSO,dsoAxes};
 globalThis.__fig=()=>figSpots;
-globalThis.__p={STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
+globalThis.__p={starRA,starDec,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
         updateView,updateSky,draw,project,toCam,NAMED_BY_STAR,magLimit:()=>magLimit};`;
 new Function(src)();
 const P=globalThis.__p, C=globalThis.__card;
@@ -102,6 +102,31 @@ check("имя собственное поверх обозначения", () =>
   must(r.sub.includes("α CMa") && r.sub.includes("Sirius"), `подпись «${r.sub}»`);
   must(P.NAMED_BY_STAR.size >= 75, `сшито имён ${P.NAMED_BY_STAR.size}, ожидалось не меньше 75`);
   return `Сириус: ${r.sub}`;
+});
+check("собственные движения", () => {
+  /* Каталог даёт места на J2000; при уходе в прошлое звёзды обязаны
+     разойтись. Проверяем по опубликованным движениям: Арктур
+     2.28"/год, Groombridge 1830 — 7.06"/год. */
+  const arc = byhr.get(5340), gro = byhr.get(4550);
+  must(arc !== undefined && gro !== undefined, "нет HR 5340 или 4550");
+  const at = (i, year) => {
+    P.cam.date = new Date(Date.UTC(year,0,1));
+    P.updateSky();
+    return {ra: P.starRA(i), dec: P.starDec(i)};
+  };
+  const sep = (a,b) => Math.hypot((b.ra-a.ra)*15*Math.cos(a.dec*Math.PI/180),
+                                  b.dec-a.dec)*3600;
+  const a0 = at(arc, 2000), a1 = at(arc, 3000);
+  const d = sep(a0, a1);
+  must(Math.abs(d - 2280) < 120, `Арктур за 1000 лет прошёл ${d.toFixed(0)}", ожидалось около 2280"`);
+  const g = sep(at(gro, 2000), at(gro, 3000));
+  must(Math.abs(g - 7060) < 300, `Groombridge 1830 прошёл ${g.toFixed(0)}", ожидалось около 7060"`);
+  /* на сегодняшнюю дату поправка ничтожна и место совпадает с каталожным */
+  const now = at(arc, 2026);
+  must(sep(now, {ra:P.STARS.ra[arc], dec:P.STARS.dec[arc]}) < 70,
+       "на наше время поправка не должна заметно двигать звезду");
+  P.cam.date = new Date(Date.UTC(2026,0,15,21,0)); P.updateSky();
+  return `Арктур ${(d/3600).toFixed(2)}° за тысячу лет, Groombridge ${(g/3600).toFixed(2)}°`;
 });
 check("созвездие есть у каждой звезды", () => {
   /* раньше строка созвездия была лишь у трети — у тех, чьё обозначение
@@ -187,7 +212,15 @@ check("звезда под указателем находится", () => {
     tried++;
     const o = C.pick(s.x, s.y);
     must(o && o.kind === "звезда", `на месте звезды ${P.starLabel(i)} ничего не найдено`);
-    must(o.i === i || P.STARS.mag[o.i] <= P.STARS.mag[i],
+    /* у тесных пар вроде гамма-1 и гамма-2 Андромеды упакованные
+       координаты совпадают, и какая из них окажется ближе — дело
+       округления. Требуем либо ту же звезду, либо не слабее, либо
+       стоящую практически там же. */
+    const same = o.i === i;
+    const near = Math.hypot((P.STARS.ra[o.i]-P.STARS.ra[i])*15
+                            *Math.cos(P.STARS.dec[i]*Math.PI/180),
+                            P.STARS.dec[o.i]-P.STARS.dec[i]) < 0.02;
+    must(same || near || P.STARS.mag[o.i] <= P.STARS.mag[i],
          `вместо ${P.starLabel(i)} найдена более слабая ${P.starLabel(o.i)}`);
     done++;
   }

@@ -16,6 +16,7 @@ function limitingMag(h){
   return 99;
 }
 function updateSky(){
+  updatePM();                    // собственные движения зависят от даты
   const S = sunPos(julianDay(cam.date));
   const v = toCamNow(S.ra, S.dec);
   const alt = Math.asin(Math.max(-1,Math.min(1,v.alt)))/D2R;
@@ -131,7 +132,7 @@ function drawStars(){
     // гаснут не разом, а по мере приближения к текущему пределу
     const a = Math.min(1, Math.max(0, (view.mlim + 0.6 - m)/1.2));
     if (a <= 0.02) continue;
-    const v = toCam(STARS.ra[i], STARS.dec[i]);
+    const v = toCam(starRA(i), starDec(i));
     if (v.alt < 0 || v.y <= view.cut) continue;
     project(v,p);
     if (p.x<-20||p.x>view.w+20||p.y<-20||p.y>view.h+20) continue;
