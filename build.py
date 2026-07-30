@@ -21,6 +21,7 @@ SRC  = os.path.join(ROOT, "skymap.html")   # для режима split, если
 # Порядок здесь же задаёт порядок склейки.
 ORDER = [
  ("data/catalog.js",   None),          # каталоги, вынесенные из кода
+ ("data/places.js",    None),          # места для выбора точки наблюдения
  ("lib/astro.js",      "Астрономия"),
  ("lib/geom.js",       "Камера и проекция"),
  ("lib/precess.js",    "Единая система координат."),
