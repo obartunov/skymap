@@ -236,17 +236,30 @@
   }
   #run .rd{font-size:10px;letter-spacing:.06em;color:var(--ink-dim);white-space:nowrap}
   #run .rt{font-size:22px;line-height:1.1;color:var(--ink);margin-top:1px}
+  /* Ползунок лежит прямо на небе. Общая прозрачность гасила и дорожку, и
+     ручку: дорожки в один пиксель не было видно вовсе, а ручка читалась
+     как точка, прилипшая к краю купола. Поэтому прозрачности на всём
+     элементе нет — она задана каждой части отдельно, дорожка стала
+     заметной, а под ручкой и дорожкой лежит тёмная тень: над светлым
+     небом и над тёмным они одинаково читаются как прибор, а не как
+     пятно на карте. */
   #runBar{
     -webkit-appearance:none;appearance:none;width:100%;height:12px;margin-top:2px;
-    background:transparent;opacity:.45;pointer-events:auto;cursor:pointer;
+    background:transparent;pointer-events:auto;cursor:pointer;
   }
-  #runBar::-webkit-slider-runnable-track{height:1px;background:var(--rule)}
-  #runBar::-moz-range-track{height:1px;background:var(--rule)}
+  #runBar::-webkit-slider-runnable-track{
+    height:2px;border-radius:1px;background:rgba(232,238,244,.32);
+    box-shadow:0 1px 3px rgba(0,0,0,.6)}
+  #runBar::-moz-range-track{
+    height:2px;border-radius:1px;background:rgba(232,238,244,.32);
+    box-shadow:0 1px 3px rgba(0,0,0,.6)}
   #runBar::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
-    width:9px;height:9px;margin-top:-4px;border-radius:50%;
-    background:var(--ink);border:none}
+    width:9px;height:9px;margin-top:-3.5px;border-radius:50%;
+    background:var(--ink);border:none;
+    box-shadow:0 0 0 1px rgba(0,0,0,.55), 0 1px 4px rgba(0,0,0,.5)}
   #runBar::-moz-range-thumb{width:9px;height:9px;border-radius:50%;
-    background:var(--ink);border:none}
+    background:var(--ink);border:none;
+    box-shadow:0 0 0 1px rgba(0,0,0,.55), 0 1px 4px rgba(0,0,0,.5)}
   #runBar:focus-visible{outline:1px solid var(--spec-A);outline-offset:3px}
   /* Узкий экран: шапка не должна упираться в кнопку полного экрана
      справа, поэтому день недели и год прячем — дата и так узнаётся,
