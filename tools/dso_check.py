@@ -126,6 +126,24 @@ def main():
         check(abs(o[5]-maj) <= max(2.0, maj*0.05), f"{d}: большая ось {o[5]}′ против {maj}′")
     print(f"  проверено {sum(1 for v in KNOWN.values() if v)}: место, величина, размер")
 
+    print("=== рукописный DEEPSKY покрыт целиком ===")
+    # он больше не идёт ни в поиск, ни под указатель — иначе объект
+    # находится дважды; но остаётся источником русских имён, поэтому
+    # каждая его запись обязана иметь пару в dso.js или clusters.js
+    txt = open(os.path.join(ROOT, "data", "catalog.js"), encoding="utf-8").read()
+    body = re.search(r"const DEEPSKY = \[\n(.*?)\];", txt, re.S).group(1)
+    deep = [json.loads(ln.strip().rstrip(",")) for ln in body.split("\n")
+            if ln.strip().startswith("[")]
+    cl_rows = load("clusters.js", "CLUSTERS")
+    orphan = []
+    for d in deep:
+        near = any(abs(d[2]-x[2]) < 0.05 and abs(d[3]-x[3]) < 0.5
+                   for x in ours + cl_rows)
+        if not near:
+            orphan.append(d[0])
+    check(not orphan, f"в DEEPSKY есть объекты, которых больше нигде нет: {orphan}")
+    print(f"  все {len(deep)} записи имеют пару в dso.js или clusters.js")
+
     print("=== известный пробел: яркие объекты без V-величины ===")
     lost = []
     for r in raw:

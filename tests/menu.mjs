@@ -492,6 +492,19 @@ check("menu", "кнопка меню", () => {
   fire("menu","click");
   return "открывает и закрывает";
 });
+check("объект не двоится в поиске", "без повторов", () => {
+  /* Туманность Андромеды была и в рукописном DEEPSKY, и в dso.js —
+     и находилась дважды */
+  els["q"].value = "андромеды"; fire("q","input");
+  const items = [...els["qres"].innerHTML.matchAll(/<li/g)].length;
+  const m31 = [...els["qres"].innerHTML.matchAll(/Туманность Андромеды/g)].length;
+  must(m31 <= 1, `«Туманность Андромеды» в списке ${m31} раза`);
+  els["q"].value = "плеяды"; fire("q","input");
+  const pl = [...els["qres"].innerHTML.matchAll(/>Плеяды</g)].length;
+  must(pl <= 1, `«Плеяды» в списке ${pl} раза`);
+  els["q"].value = ""; fire("q","input");
+  return "Андромеда и Плеяды по одному разу";
+});
 check("поиск по народному имени", "калмыцкие имена в поиске", () => {
   els["q"].value = "долан бурхн"; fire("q","input");
   must(!els["qres"].hidden, "список не показался");

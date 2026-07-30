@@ -206,7 +206,6 @@ function pickObject(cx, cy){
     if (m > magLimit) continue;
     test(toCam(STARS.ra[i], STARS.dec[i]), {kind:"звезда", i}, starRadius(m)*dpr);
   }
-  for (const d of DEEPSKY) test(toCam(d[2], d[3]), {kind:"дипскай", d});
   /* галактика ловится по всему пятну: у Туманности Андромеды это три
      градуса, точкой в неё не попасть */
   if (opt.dso) for (const d of DSO){
@@ -239,8 +238,6 @@ function pickObject(cx, cy){
 /* Строки карточки для любого объекта. */
 function objectInfo(o){
   if (o.kind === "звезда") return starInfo(o.i);
-  if (o.kind === "дипскай")
-    return [{head:o.d[0], sub:o.d[1]}, {k:"величина", v:o.d[4].toFixed(1)+"\u1D50"}];
   if (o.kind === "скопление"){
     const c = o.c, K = {OCl:"рассеянное скопление", GCl:"шаровое скопление",
                         "Cl+N":"скопление с туманностью"};
