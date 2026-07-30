@@ -89,10 +89,11 @@ let frames=[]; global.requestAnimationFrame=f=>{frames.push(f);return 1;};
 global.cancelAnimationFrame=()=>{};
 
 let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
-          .replace('window.SKYDATA','globalThis.SKYDATA');
+          .replace('window.SKYDATA','globalThis.SKYDATA')
+              .replace('window.BSCDATA','globalThis.BSCDATA');
 src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>magLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>playing,playRate:()=>playRate,
-        searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs,lst,
+        searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs,lst,starRA,starDec,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,toCam,project};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -558,6 +559,52 @@ check("на ходу тяжёлые слои грубее", "работа за �
   must(after === stop, `после остановки ${after} против ${stop} — полное качество не вернулось`);
   P.view.w = 2000; P.view.h = 1400;
   return `на ходу на ${(100*(stop-go)/stop).toFixed(0)}% меньше работы`;
+});
+check("что меняется на каждой скорости", "договор о режимах", () => {
+  /* Одного «поворот 0°» мало: надо развести общий поворот поля, ход
+     часов, сезон и форму созвездий. Форму меряем относительно — угловым
+     расстоянием между двумя звёздами: иначе общий прецессионный сдвиг
+     сойдёт за перестройку рисунка. */
+  if (P.playing()) fire("play","click");
+  /* Арктур и Алиот: расстояние между ними меряем по местам с
+     собственными движениями — по каталожным оно от прецессии не
+     меняется вовсе, поворот углов не трогает */
+  const byhr = new Map();
+  for (let i = 0; i < P.STARS.n; i++) byhr.set(P.BSC.hr[i], i);
+  const iA = byhr.get(5340), iB = byhr.get(4905);
+  const gap = () => {
+    const d2r = Math.PI/180;
+    const ra1 = P.starRA(iA)*15*d2r, de1 = P.starDec(iA)*d2r;
+    const ra2 = P.starRA(iB)*15*d2r, de2 = P.starDec(iB)*d2r;
+    const c = Math.sin(de1)*Math.sin(de2) + Math.cos(de1)*Math.cos(de2)*Math.cos(ra1-ra2);
+    return Math.acos(Math.max(-1, Math.min(1, c)))/d2r;
+  };
+  const probe = span => {
+    P.cam.date = new Date(Date.UTC(2026,6,30,21,0));
+    (listeners["rate"+span]||{}).click?.();
+    P.updateView(); P.updateSky();
+    const t0 = P.cam.date.getTime(), g0 = gap();
+    frames = []; fire("play","click");
+    let f = frames.pop(); f(0);
+    for (let k = 1; k <= 40; k++){ f = frames.pop(); f(k*250); }
+    fire("play","click");
+    P.updateSky();
+    const d = P.cam.date;
+    return {days: (d.getTime()-t0)/86400000,
+            clock: Math.abs((d.getUTCHours()*60+d.getUTCMinutes()) - 21*60),
+            shape: Math.abs(gap() - g0)};
+  };
+  const day = probe(86400), cent = probe(3155760000), mil = probe(31557600000);
+  /* сутки: часы идут */
+  must(day.clock > 30, `на сутках часы почти стоят (${day.clock} мин)`);
+  /* век: часы почти на месте, форма ещё не изменилась */
+  must(cent.clock < 60, `на веку часы уехали на ${cent.clock} мин`);
+  must(cent.shape < 0.05, `на веку форма изменилась на ${cent.shape.toFixed(3)}° — слишком много`);
+  /* тысяча лет: форма меняется заметно — ради этого режим и нужен */
+  must(mil.shape > 0.1, `за тысячу лет форма изменилась лишь на ${mil.shape.toFixed(3)}°`);
+  (listeners["rate86400"]||{}).click?.();
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  return `век: форма ${cent.shape.toFixed(3)}°, тысяча лет: ${mil.shape.toFixed(2)}°`;
 });
 check("небо не прыгает на крупных скоростях", "поворот за кадр", () => {
   /* Целых солнечных суток мало: звёздное время уходит на 3м56с в сутки,
