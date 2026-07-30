@@ -382,6 +382,22 @@ check("now", "кнопка «Сейчас · здесь»", () => {
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return "ставит текущий момент";
 });
+check("city", "выбор места из списка", () => {
+  // с опечаткой: триграммы обязаны вытащить Эверест из «эверист»
+  els["city"].value = "эверист"; fire("city","input");
+  must(!els["cityres"].hidden, "список мест не показался");
+  (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
+  must(Math.abs(P.cam.lat-27.988)<0.01 && Math.abs(P.cam.longiWest+86.925)<0.01,
+       `Эверест дал ${P.cam.lat}, ${-P.cam.longiWest}`);
+  els["city"].value = "пулково"; fire("city","input");
+  (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
+  must(Math.abs(P.cam.lat-59.771)<0.01, `Пулково дало широту ${P.cam.lat}`);
+  must(els["place"].value.startsWith("59.771"), "поле координат не обновилось");
+  els["city"].value = "Ouagadougou"; fire("city","input");
+  (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
+  must(Math.abs(P.cam.lat-12.366)<0.01, "латиница (Уагадугу) не сработала");
+  return "опечатка, кириллица и латиница ведут в точку";
+});
 check("q", "строка поиска", () => {
   els["q"].value = "вега"; fire("q","input");
   must(!els["qres"].hidden, "список результатов не показался");
