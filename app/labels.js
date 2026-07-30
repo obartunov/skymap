@@ -92,6 +92,10 @@ function resize(){
   view.h = Math.round(vp.h*dpr);
   cvs.width = view.w; cvs.height = view.h;
   const ins = insets(); view.topInset = ins.top; view.botInset = ins.bot;
+  /* Низкий холст: вёрстка сжимается по тому же числу, что и карта.
+     Раньше это решал медиазапрос CSS — другой источник, который мог
+     разойтись с размером холста именно там, где это опаснее всего. */
+  document.body.classList.toggle("short", view.cssH < 340);
   view.cx = view.w/2; view.cy = view.h/2;
   draw();
 }

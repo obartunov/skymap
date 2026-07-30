@@ -183,15 +183,20 @@
   }
   #azbar input[type=range]{width:100%}
   .cap{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim)}
-  /* очень низкий холст: лист встроенного браузера в ландшафте.
-     Полоса азимута и подсказка отнимают то немногое, что есть. */
-  @media (max-height:320px){
-    #azbar,.hint{display:none}
-    #altbar{height:min(62vh,150px);right:10px}
-    #hud .dir{font-size:18px}
-    #hud .sub{display:none}
-    #panel{max-height:calc(100dvh - 60px)}
+  /* Очень низкий холст: лист встроенного браузера в ландшафте.
+     Признак ставится из JS классом body.short, а не медиазапросом:
+     размер холста и вёрстка обязаны опираться на один и тот же источник,
+     иначе они разойдутся именно там, где это опаснее всего. */
+  body.short{
   }
+  body.short #azbar, body.short .hint{display:none}
+  body.short #altbar{height:calc(100% - 96px);top:52px;transform:none;right:10px}
+  body.short #hud .dir{font-size:17px}
+  body.short #hud .sub{display:none}
+  body.short #menu{width:28px;height:28px;font-size:13px}
+  body.short #topbar{top:6px;left:8px;gap:8px}
+  body.short #panel{top:42px;left:8px;width:236px;max-height:calc(100% - 52px)}
+  body.short #note{top:42px;left:8px;font-size:10px}
   @media (max-width:720px){
     #azbar{left:16px;right:52px;bottom:calc(max(16px,env(safe-area-inset-bottom)))}
     #altbar{height:min(36vh,220px)}
