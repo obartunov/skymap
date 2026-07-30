@@ -81,6 +81,23 @@ function buildIndex(){
   DEEPSKY.forEach(([n,en,ra,dec,m])=> ix.push({name:n, en, kind:"объект", ra, dec, mag:m}));
   /* скопления: у безымянных обозначение идёт и как имя, и как англ. —
      «m13» тогда находится наравне с «M13» */
+  /* народные имена ищутся наравне с обычными: карта народная, и «долан
+     бурхн» должно приводить к Большой Медведице. Ключ — русское имя
+     объекта, поэтому искать его надо в тех же таблицах, что и всё
+     остальное; где написания нет, искать нечего. */
+  if (typeof FOLK !== "undefined") for (const f of FOLK){
+    if (!f[3]) continue;
+    if (f[1] === "созвездие"){
+      const c = CONSTEL.find(x => x[0] === f[2]);
+      if (c) ix.push({name:f[3], en:c[0], kind:"созвездие", ra:c[2], dec:c[3]});
+    } else if (f[1] === "звезда"){
+      const s = NAMED_STARS.find(x => x[0] === f[2]);
+      if (s) ix.push({name:f[3], en:s[0], kind:"звезда", ra:s[2], dec:s[3]});
+    } else if (f[1] === "скопление"){
+      const c = CLUSTERS.find(x => x[0] === f[2]);
+      if (c) ix.push({name:f[3], en:c[0], kind:"скопление", ra:c[2], dec:c[3], mag:c[4]});
+    }
+  }
   CLUSTERS.forEach(c=> ix.push({name: c[0] || c[1], en: c[1], kind:"скопление",
                                 ra: c[2], dec: c[3], mag: c[4]}));
   CONSTEL.forEach(([n,en,ra,dec])=> ix.push({name:n, en, kind:"созвездие", ra, dec}));

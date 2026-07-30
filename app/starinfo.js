@@ -60,6 +60,21 @@ const AMENDED = (()=>{
   return m;
 })();
 
+/* Народные названия: по коду созвездия, по HR звезды, по обозначению
+   скопления. Показываются в карточке отдельной строкой. */
+const FOLK_CNS = new Map(), FOLK_STAR = new Map(), FOLK_CL = new Map();
+if (typeof FOLK !== "undefined") for (const f of FOLK){
+  const rec = {trad:f[0], name:f[3], mean:f[4], note:f[5], src:f[6], year:f[7], url:f[8]};
+  if (f[1] === "созвездие") FOLK_CNS.set(f[2], rec);
+  else if (f[1] === "звезда") FOLK_STAR.set(f[2], rec);
+  else if (f[1] === "скопление") FOLK_CL.set(f[2], rec);
+}
+/* «Долан бурхн · Семь будд», а если калмыцкое написание не сообщено —
+   один перевод, без выдумывания слова */
+function folkLabel(f){
+  return f.name ? (f.mean ? `${f.name} · ${f.mean}` : f.name) : f.mean;
+}
+
 /* Народные заметки по индексу звезды: одна заметка может висеть на
    нескольких звёздах — у пары Мицар и Алькор она общая. */
 const LORE_BY_STAR = (()=>{
@@ -97,7 +112,16 @@ function starInfo(i){
             sub: named ? label + " · " + named[1] : ""});
   if (!BSC) return out;
   const n = BSC.names.get(i);
-  if (n && n.cns) out.push({k:"созвездие", v: BSC.cnsRu[n.cns-1]});
+  /* народное имя созвездия идёт в самой строке созвездия: отдельной
+     строкой оно спорило бы с собственным именем объекта, у которого
+     пометка та же */
+  if (n && n.cns){
+    const ru = BSC.cnsRu[n.cns-1], f = FOLK_CNS.get(ru);
+    out.push({k:"созвездие", v: f ? `${ru} · ${folkLabel(f)}` : ru});
+  }
+  const own = NAMED_BY_STAR.get(i);
+  const fh = own && FOLK_STAR.get(own[0]);
+  if (fh) out.push({k: fh.trad, v: folkLabel(fh)});
   out.push({k:"величина", v: STARS.mag[i].toFixed(1) + "\u1D50"});
   const sp = BSC.spTab[BSC.sp[i]];
   if (sp){
@@ -124,6 +148,8 @@ function starInfo(i){
   }
   const lore = LORE_BY_STAR.get(i);
   if (lore) out.push({note: lore.note, src: lore.src, year: lore.year, url: lore.url});
+  const fn = fh || (n && n.cns && FOLK_CNS.get(BSC.cnsRu[n.cns-1]));
+  if (fn) out.push({note: fn.note, src: fn.src, year: fn.year, url: fn.url});
   return out;
 }
 
@@ -195,9 +221,12 @@ function objectInfo(o){
                         "Cl+N":"скопление с туманностью"};
     const rows = [{head: c[0] || c[1], sub: c[0] ? c[1] : K[c[6]]}];
     if (c[0]) rows.push({k:"тип", v:K[c[6]]});
+    const f = FOLK_CL.get(c[0]);        // ключ — русское имя скопления
+    if (f) rows.push({k: f.trad, v: folkLabel(f)});
     rows.push({k:"величина", v:c[4].toFixed(1)+"\u1D50"});
     if (c[5]) rows.push({k:"размер", v: c[5] >= 60
       ? (c[5]/60).toFixed(1).replace(".",",")+"°" : Math.round(c[5])+"′"});
+    if (f) rows.push({note: f.note, src: f.src, year: f.year, url: f.url});
     return rows;
   }
   if (o.kind === "планета")

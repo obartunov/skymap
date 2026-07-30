@@ -491,6 +491,17 @@ check("menu", "кнопка меню", () => {
   fire("menu","click");
   return "открывает и закрывает";
 });
+check("поиск по народному имени", "калмыцкие имена в поиске", () => {
+  els["q"].value = "долан бурхн"; fire("q","input");
+  must(!els["qres"].hidden, "список не показался");
+  must(/Большая Медведица|Долан бурхн/.test(els["qres"].innerHTML),
+       `по «долан бурхн» нашлось: ${els["qres"].innerHTML.slice(0,90)}`);
+  els["q"].value = "алтн"; fire("q","input");
+  must(/Полярная|Алтн/.test(els["qres"].innerHTML),
+       `по «алтн» нашлось: ${els["qres"].innerHTML.slice(0,90)}`);
+  els["q"].value = ""; fire("q","input");
+  return "«долан бурхн» ведёт к Большой Медведице";
+});
 check("city", "выбор места из списка", () => {
   // с опечаткой: триграммы обязаны вытащить Эверест из «эверист»
   els["city"].value = "эверист"; fire("city","input");

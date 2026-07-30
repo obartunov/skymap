@@ -78,7 +78,8 @@ check("эталонные звёзды", () => {
     must(P.starLabel(i) === lab, `HR ${hr}: обозначение «${P.starLabel(i)}», ожидалось «${lab}»`);
     const rows = P.starInfo(i);
     const get = k => (rows.find(r=>r.k===k)||{}).v;
-    must(get("созвездие") === cnsRu, `HR ${hr}: созвездие «${get("созвездие")}», ожидалось «${cnsRu}»`);
+    must(get("созвездие").split(" · ")[0] === cnsRu,
+         `HR ${hr}: созвездие «${get("созвездие")}», ожидалось «${cnsRu}»`);
     must(get("спектр").startsWith(sp), `HR ${hr}: спектр «${get("спектр")}», ожидалось «${sp}»`);
     must(get("HR") === String(hr), `HR ${hr}: в карточке HR «${get("HR")}»`);
     if (ly !== null){
@@ -250,6 +251,32 @@ check("Мицар и Алькор: пара и заметка", () => {
   must(P.STARS.mag[al] > P.STARS.mag[mi],
        `Алькор ${P.STARS.mag[al]}, Мицар ${P.STARS.mag[mi]} — перепутаны`);
   return `${sep.toFixed(1)}′, ${P.STARS.mag[mi].toFixed(1)}\u1D50 и ${P.STARS.mag[al].toFixed(1)}\u1D50`;
+});
+
+check("калмыцкие имена", () => {
+  const dub = byhr.get(4301);            // Дубхе — звезда Большой Медведицы
+  must(dub !== undefined, "нет HR 4301");
+  const rows = P.starInfo(dub);
+  /* имя созвездия — в самой строке созвездия */
+  const c = rows.find(r => r.k === "созвездие");
+  must(c && c.v.includes("Долан бурхн"), `у звезды Медведицы нет имени: ${c && c.v}`);
+  must(c.v.includes("Семь будд"), `нет перевода: ${c.v}`);
+  const f = c;
+  /* пояснение с источником — там же, отдельной строкой */
+  const n = rows.filter(r => r.note !== undefined).pop();
+  must(n && n.src.includes("Бакаева") && n.year === 2020, `источник: ${n && n.src}`);
+  /* у Полярной — своё имя, не по созвездию */
+  const pol = P.starInfo(byhr.get(424)).find(r => r.k === "калмыцкая");
+  must(pol && pol.v.includes("Алтн һасн"), `Полярная: ${pol && pol.v}`);
+  /* у Алькора написание не сообщено — показываем один перевод, не выдумываем */
+  const alc = P.starInfo(byhr.get(5062)).find(r => r.k === "калмыцкая");
+  must(alc && alc.v === "Украденная звезда", `Алькор: ${alc && alc.v}`);
+  /* скопление */
+  const C = globalThis.__cl.CLUSTERS;
+  const pl = P.objectInfo({kind:"скопление", c: C.find(x => x[1] === "M45")});
+  const pf = pl.find(r => r.k === "калмыцкая");
+  must(pf && pf.v.includes("Мичид"), `Плеяды: ${pf && pf.v}`);
+  return `${f.v}; Полярная — ${pol.v}`;
 });
 
 console.log('\nскопления:');
