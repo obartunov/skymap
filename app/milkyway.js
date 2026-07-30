@@ -46,17 +46,22 @@ function drawMilkyWay(){
   const tw = 1 - view.level;                 // днём его не видно
   if (tw <= 0.02) return;
   const sprite = mwBlob();
-  const r = Math.max(6, view.K*Math.tan(1.9*D2R));   // пятно чуть шире ячейки
+  /* На ходу берём каждую вторую ячейку, а пятно расширяем в корень из
+     двух: суммарная светимость сохраняется, рисунок диффузного слоя
+     глаз не различает, а вызовов вдвое меньше — это треть всей работы
+     кадра. После остановки рисуется полностью. */
+  const step = moving() ? 2 : 1;
+  const r = Math.max(6, view.K*Math.tan(1.9*D2R)) * (step > 1 ? Math.SQRT2 : 1);
   const p={x:0,y:0};
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   let prevA=-1;
-  for (let i=0;i<MW.n;i++){
+  for (let i=0;i<MW.n;i+=step){
     const w = toCam(MW.ra[i], MW.dec[i]);
     if (w.alt < 0 || w.y <= view.cut) continue;
     project(w,p);
     if (p.x<-r||p.x>view.w+r||p.y<-r||p.y>view.h+r) continue;
-    const al = MW.lvl[i]/255*0.7*tw*(night ? nightLevel : 1);
+    const al = MW.lvl[i]/255*0.7*tw*(night ? nightLevel : 1)*(step>1 ? step/2 : 1);
     if (al !== prevA){ ctx.globalAlpha = al; prevA = al; }
     ctx.drawImage(sprite, p.x-r, p.y-r, 2*r, 2*r);
   }

@@ -38,9 +38,14 @@ function drawGradient(){
   // цвет у горизонта: ночью синева зари, днём наоборот побледнее фона
   const bg = [lerp(0,84,lv),  lerp(0,132,lv),  lerp(0,197,lv)];
   const hz = [lerp(0,170,lv), lerp(0,196,lv),  lerp(GRAD_MAX,228,lv)];
-  for (let k=0;k<GRAD_STEPS;k++){
-    const a = GRAD_TOP*k/GRAD_STEPS;
-    const t = tw*(1 - k/GRAD_STEPS);
+  /* Во время хода полос вчетверо меньше. Заря — плавная растяжка, её
+     ступени и так неразличимы; на ходу тем более, а девяносто шесть
+     заливок за кадр карта отдаёт даром. После остановки рисуется
+     полностью. */
+  const steps = moving() ? GRAD_STEPS/4 : GRAD_STEPS;
+  for (let k=0;k<steps;k++){
+    const a = GRAD_TOP*k/steps;
+    const t = tw*(1 - k/steps);
     const c = `rgb(${lerp(bg[0],hz[0],t)},${lerp(bg[1],hz[1],t)},${lerp(bg[2],hz[2],t)})`;
     fillRegion(a, c, false);
   }

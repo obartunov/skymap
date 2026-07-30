@@ -32,6 +32,13 @@ FakeCtx.prototype.lineTo=function(){ moves++; };
 for (const m of ["save","restore","beginPath","closePath","ellipse","rect",
                  "fill","fillRect","clip","translate","rotate"])
   FakeCtx.prototype[m]=function(){};
+/* счётчик рисующих вызовов — обёрткой поверх готовых, чтобы не отнять у
+   стенда его собственные счётчики точек, обводок и подписей */
+let ops = 0;
+for (const m of ["fill","fillRect","stroke","drawImage","arc","fillText"]){
+  const prev = FakeCtx.prototype[m] || function(){};
+  FakeCtx.prototype[m] = function(...a){ ops++; return prev.apply(this, a); };
+}
 const main = new FakeCtx();
 
 const listeners = {}, attrs = {}, classes = new Set();
@@ -531,6 +538,26 @@ check("год виден всегда", "год в дате", () => {
   must(/\.wd\{display:none\}/.test(narrow[1].replace(/\s+/g, "")),
        "день недели не прячется, строка не влезет");
   return "год остаётся, день недели прячется";
+});
+check("на ходу тяжёлые слои грубее", "работа за кадр", () => {
+  /* Заря и Млечный Путь — диффузные: на ходу их можно рисовать грубее,
+     глаз считывает плавность по звёздам. Требуем, чтобы работы за кадр
+     стало заметно меньше и чтобы в покое всё вернулось. */
+  P.view.w = 2880; P.view.h = 1800;
+  P.cam.dome = true; P.cam.alt = 90;
+  P.cam.date = new Date(Date.UTC(2026,6,30,20,0));
+  P.updateView(); P.updateSky();
+  if (P.playing()) fire("play","click");
+  const drawOps = () => { ops = 0; P.draw(); return ops; };
+  const stop = drawOps();
+  frames = []; fire("play","click");
+  const go = drawOps();
+  fire("play","click");
+  const after = drawOps();
+  must(go < stop*0.9, `на ходу ${go} операций против ${stop} в покое — не легче`);
+  must(after === stop, `после остановки ${after} против ${stop} — полное качество не вернулось`);
+  P.view.w = 2000; P.view.h = 1400;
+  return `на ходу на ${(100*(stop-go)/stop).toFixed(0)}% меньше работы`;
 });
 check("небо не прыгает на крупных скоростях", "поворот за кадр", () => {
   /* Целых солнечных суток мало: звёздное время уходит на 3м56с в сутки,
