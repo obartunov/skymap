@@ -71,6 +71,8 @@ let playing=false, playRaf=0, playRate=900, playPrev=null;    // 15 мин, 1 ч
 /* направление хода: вперёд или в прошлое. Подпись кнопки постоянна,
    состояние показано нажатостью — иначе строка меняла бы ширину. */
 let playDir = 1;
+const YEAR = 31557600;                 // юлианский год в секундах
+let dayAcc = 0;                        // накопленная дробная часть суток
 function stopPlay(){
   if (!playing) return;
   playing=false;
@@ -88,7 +90,21 @@ function step(ts){
   if (playPrev===null) playPrev=ts;           // ts может быть ровно 0
   const dt = Math.min(ts-playPrev, 250);      // после сворачивания вкладки не прыгаем
   playPrev = ts;
-  cam.date = new Date(cam.date.getTime() + dt*playRate*playDir);
+  /* От года в секунду и быстрее время идёт целыми сутками: иначе за
+     кадр проскакивает несколько часов, небо мигает днём и ночью, и за
+     этой рябью не разглядеть того, ради чего и крутят века, — как
+     расходятся звёзды и уплывает полюс. Дробная часть копится, чтобы
+     скорость оставалась верной. */
+  if (playRate >= YEAR){
+    dayAcc += dt*playRate*playDir/86400000;
+    const whole = Math.trunc(dayAcc);
+    if (whole){
+      dayAcc -= whole;
+      cam.date = new Date(cam.date.getTime() + whole*86400000);
+    }
+  } else {
+    cam.date = new Date(cam.date.getTime() + dt*playRate*playDir);
+  }
   farPastWarn();
   syncTimeInputs();
   draw();
@@ -128,7 +144,7 @@ for (const b of document.querySelectorAll("[data-rate]")){
   b.addEventListener("click", ()=>{
     for (const x of document.querySelectorAll("[data-rate]")) x.setAttribute("aria-pressed","false");
     b.setAttribute("aria-pressed","true");
-    playRate = +b.dataset.rate;
+    playRate = +b.dataset.rate; dayAcc = 0;
   });
 }
 addEventListener("keydown", e=>{

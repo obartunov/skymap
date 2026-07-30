@@ -494,6 +494,30 @@ check("умолчания слоёв", "что включено при загр�
   }
   return "чёрные дыры и сверхновые видны, шкала скрыта";
 });
+check("шаг веками", "крупные скорости", () => {
+  /* век в секунду: за пару секунд обязано пройти около двух веков, а
+     местное время суток остаться прежним — иначе небо мигает днём и
+     ночью и за рябью не видно ни расхождения звёзд, ни ухода полюса */
+  if (P.playing()) fire("play","click");
+  const t0 = new Date(Date.UTC(2026,6,30,21,0));
+  P.cam.date = new Date(t0);
+  const cent = rateEls.find(e => +e.dataset.rate === 3155760000);
+  must(cent, "нет скорости «век»");
+  (listeners["rate3155760000"]||{}).click?.();
+  frames = []; fire("play","click");
+  /* шаг кадра обрезается 250 мс, чтобы после сворачивания вкладки небо
+     не прыгало, поэтому две секунды набираем восемью кадрами */
+  let f = frames.pop(); f(0);
+  for (let k = 1; k <= 8; k++){ f = frames.pop(); f(k*250); }
+  const years = (P.cam.date.getFullYear() - 2026);
+  must(Math.abs(years - 200) <= 3, `прошло ${years} лет вместо двухсот`);
+  must(P.cam.date.getUTCHours() === 21 && P.cam.date.getUTCMinutes() === 0,
+       `время суток уехало на ${P.cam.date.getUTCHours()}:${P.cam.date.getUTCMinutes()}`);
+  fire("play","click");
+  (listeners["rate900"]||{}).click?.();
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  return `${years} лет за две секунды, время суток на месте`;
+});
 check("rev", "ход в прошлое", () => {
   /* время обязано именно убывать, а не просто менять подпись кнопки */
   if (P.playing()) fire("play","click");
