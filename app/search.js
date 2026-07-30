@@ -79,6 +79,10 @@ function buildIndex(){
   PLANETS.forEach((P,i)=> ix.push({name:P[0], en:PLANETS_EN[i], kind:"планета", i}));
   NAMED_STARS.forEach(([n,en,ra,dec])=> ix.push({name:n, en, kind:"звезда", ra, dec}));
   DEEPSKY.forEach(([n,en,ra,dec,m])=> ix.push({name:n, en, kind:"объект", ra, dec, mag:m}));
+  /* скопления: у безымянных обозначение идёт и как имя, и как англ. —
+     «m13» тогда находится наравне с «M13» */
+  CLUSTERS.forEach(c=> ix.push({name: c[0] || c[1], en: c[1], kind:"скопление",
+                                ra: c[2], dec: c[3], mag: c[4]}));
   CONSTEL.forEach(([n,en,ra,dec])=> ix.push({name:n, en, kind:"созвездие", ra, dec}));
   SHOWERS.forEach(([n,en,ra,dec],i)=> ix.push({name:n, en, kind:"поток", ra, dec, i}));
   HOLES.forEach(([n,en,ra,dec,m,note])=> ix.push({name:n, en, kind:"чёрная дыра", ra, dec, note}));

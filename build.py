@@ -23,6 +23,7 @@ ORDER = [
  ("data/catalog.js",   None),          # каталоги, вынесенные из кода
  ("data/places.js",    None),          # места для выбора точки наблюдения
  ("data/bsc.js",       None),          # метаданные звёзд из BSC5
+ ("data/clusters.js",  None),          # звёздные скопления из OpenNGC
  ("lib/astro.js",      "Астрономия"),
  ("lib/geom.js",       "Камера и проекция"),
  ("lib/precess.js",    "Единая система координат."),
@@ -32,6 +33,7 @@ ORDER = [
  ("lib/sunmoon.js",    "Солнце и Луна."),
  ("lib/planets.js",    "Планеты. Метод Шлютера"),
  ("app/search.js",     "Поиск ярких объектов."),
+ ("app/clusters.js",   "Звёздные скопления."),
  ("app/starinfo.js",   "Метаданные звёзд из BSC5."),
  ("app/milkyway.js",   "Млечный Путь."),
  ("app/showers.js",    "Метеорные потоки."),

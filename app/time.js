@@ -123,7 +123,7 @@ function bindToggle(id,key){
 }
 bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
 bindToggle("tGrad","grad");
-bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tLum","lum"); bindToggle("tMw","mw"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn"); bindToggle("tDay","day");
+bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tLum","lum"); bindToggle("tMw","mw"); bindToggle("tCl","cl"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn"); bindToggle("tDay","day");
 
 /* ночной режим и его яркость */
 {

@@ -32,7 +32,8 @@ function flush(){ const fs_=[...timers.values()]; timers.clear(); fs_.forEach(f=
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
         .replace('window.SKYDATA','globalThis.SKYDATA').replace('window.BSCDATA','globalThis.BSCDATA');
-src+=`\nglobalThis.__p={STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
+src+=`\nglobalThis.__cl={CLUSTERS,clusterRadius};
+globalThis.__p={STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
         updateView,updateSky,draw,project,toCam,NAMED_BY_STAR,magLimit:()=>magLimit};`;
 new Function(src)();
 const P=globalThis.__p, C=globalThis.__card;
@@ -216,6 +217,41 @@ check("мышь: во время протяжки карточки нет", () =
   return "поворот карты карточкой не перебивается";
 });
 
+console.log('\nскопления:');
+check("данные на месте", () => {
+  const C = globalThis.__cl.CLUSTERS;
+  must(C.length > 200, `скоплений ${C.length}`);
+  const byd = new Map(C.map(c=>[c[1], c]));
+  for (const d of ["M45","C041","M44","M13","M7","NGC869"])
+    must(byd.has(d), `нет ${d}`);
+  must(byd.get("M45")[0] === "Плеяды", "у M45 нет русского имени");
+  must(C.every((c,i)=> i===0 || C[i-1][4] <= c[4]), "порядок по величине нарушен");
+  return `${C.length} скоплений, ${C.filter(c=>c[0]).length} с именами`;
+});
+check("Плеяды рисуются пятном по своему размеру", () => {
+  const C = globalThis.__cl.CLUSTERS, pl = C.find(c=>c[1]==="M45");
+  /* 150 угловых минут — это два с половиной градуса: радиус на холсте
+     обязан быть заметно больше звёздного кружка */
+  P.cam.date = new Date(Date.UTC(2026,0,15,21,0));
+  P.cam.az = 170; P.cam.alt = 45; P.updateView(); P.updateSky();
+  const r = globalThis.__cl.clusterRadius(pl[5]);
+  must(r > 8, `радиус Плеяд на холсте ${r.toFixed(1)} — как у звезды`);
+  const rm13 = globalThis.__cl.clusterRadius(C.find(c=>c[1]==="M13")[5]);
+  must(r > rm13*3, `Плеяды (${r.toFixed(1)}) не крупнее M13 (${rm13.toFixed(1)}) втрое`);
+  return `Плеяды ${r.toFixed(0)} px, M13 ${rm13.toFixed(0)} px`;
+});
+check("карточка скопления", () => {
+  const C = globalThis.__cl.CLUSTERS;
+  const rows = P.objectInfo({kind:"скопление", c: C.find(c=>c[1]==="M13")});
+  const get = k => (rows.find(r=>r.k===k)||{}).v;
+  must(rows[0].head === "Скопление Геркулеса", `заголовок «${rows[0].head}»`);
+  must(get("тип") === "шаровое скопление", `тип «${get("тип")}»`);
+  must(get("величина"), "нет величины");
+  must(get("размер"), "нет размера");
+  const anon = P.objectInfo({kind:"скопление", c: C.find(c=>!c[0] && c[6]==="OCl")});
+  must(/^(NGC|IC|M|Mel|C)\d/.test(anon[0].head), `у безымянного заголовок «${anon[0].head}»`);
+  return `M13: ${get("тип")}, ${get("величина")}, ${get("размер")}`;
+});
 console.log("");
 if (fails){ console.log(`итог: ПРОВАЛОВ ${fails}`); process.exit(1); }
 console.log("итог: все проверки прошли");

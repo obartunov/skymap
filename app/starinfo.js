@@ -125,6 +125,12 @@ function pickObject(cx, cy){
     test(toCam(STARS.ra[i], STARS.dec[i]), {kind:"звезда", i}, starRadius(m)*dpr);
   }
   for (const d of DEEPSKY) test(toCam(d[2], d[3]), {kind:"дипскай", d});
+  /* скопление ловится по всему пятну: у Плеяд это градусы, и захват
+     размером со звезду означал бы, что мимо них нельзя не промахнуться */
+  if (opt.cl) for (const c of CLUSTERS){
+    if (c[4] > view.mlim + 0.5) continue;
+    test(toCam(c[2], c[3]), {kind:"скопление", c}, clusterRadius(c[5]));
+  }
   const jd = julianDay(cam.date), dd = jd - 2451543.5;
   for (const pl of PLANETS){
     const q = planetPos(pl, dd);
@@ -142,6 +148,16 @@ function objectInfo(o){
   if (o.kind === "звезда") return starInfo(o.i);
   if (o.kind === "дипскай")
     return [{head:o.d[0], sub:o.d[1]}, {k:"величина", v:o.d[4].toFixed(1)+"\u1D50"}];
+  if (o.kind === "скопление"){
+    const c = o.c, K = {OCl:"рассеянное скопление", GCl:"шаровое скопление",
+                        "Cl+N":"скопление с туманностью"};
+    const rows = [{head: c[0] || c[1], sub: c[0] ? c[1] : K[c[6]]}];
+    if (c[0]) rows.push({k:"тип", v:K[c[6]]});
+    rows.push({k:"величина", v:c[4].toFixed(1)+"\u1D50"});
+    if (c[5]) rows.push({k:"размер", v: c[5] >= 60
+      ? (c[5]/60).toFixed(1).replace(".",",")+"°" : Math.round(c[5])+"′"});
+    return rows;
+  }
   if (o.kind === "планета")
     return [{head:o.pl[0], sub:"планета"}, {k:"величина", v:o.q.mag.toFixed(1)+"\u1D50"}];
   if (o.kind === "солнце") return [{head:"Солнце", sub:"светило"}];
