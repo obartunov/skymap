@@ -1,0 +1,4 @@
+dist/
+.pkg/
+*.tar.gz
+node_modules/

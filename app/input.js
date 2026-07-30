@@ -1,0 +1,148 @@
+/* ══════════════════════════════════════════════════════════════════
+   Управление: тянуть — повернуть голову, щипок/колесо — поле зрения
+   ══════════════════════════════════════════════════════════════════ */
+const pts = new Map();
+let last=null, pinch0=null, hintTimer=null;
+
+function fadeHint(){
+  const h=document.getElementById("hint");
+  if (hintTimer) return;
+  hintTimer = setTimeout(()=>{ h.style.opacity="0"; },400);
+}
+let tapStart = null, tapMoved = 0;
+cvs.addEventListener("pointerdown", e=>{
+  cvs.setPointerCapture(e.pointerId);
+  if (pts.size===0){ tapStart={x:e.clientX,y:e.clientY}; tapMoved=0; }
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  cvs.classList.add("drag");
+  document.getElementById("panel").classList.add("hide");
+  if (pts.size===2){
+    const [a,b]=[...pts.values()];
+    pinch0={d:Math.hypot(a.x-b.x,a.y-b.y), fov:cam.fov};
+  }
+  last={x:e.clientX,y:e.clientY};
+  fadeHint();
+});
+cvs.addEventListener("pointermove", e=>{
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+
+  if (pts.size===2 && pinch0){
+    const [a,b]=[...pts.values()];
+    const d=Math.hypot(a.x-b.x,a.y-b.y);
+    const k = pinch0.d/Math.max(d,1);
+    if (cam.dome){
+      if (Math.abs(Math.log(k)) < 0.06) return;   // порог, чтобы не срываться с двух пальцев
+      setDome(false, true);                        // купол фиксирован — уходим в свободный
+      pinch0.fov = cam.fov;
+    }
+    setFov(pinch0.fov * k);
+    return;
+  }
+  if (!last) return;
+  // градусов на пиксель — так, чтобы при любом зуме небо шло за пальцем
+  const degPerPx = (cam.dome ? 180 : cam.fov) / Math.max(1, view.cssW);
+  tapMoved += Math.hypot(e.clientX-last.x, e.clientY-last.y);
+  cam.az  = norm360(cam.az  - (e.clientX-last.x)*degPerPx);
+  cam.alt = clamp(cam.alt + (e.clientY-last.y)*degPerPx, cam.dome?0:-20, 90);
+  last={x:e.clientX,y:e.clientY};
+  syncAim(); draw();
+});
+function endPtr(e){
+  // короткое нажатие без протяжки — это тап по метке, а не поворот
+  if (pts.size===1 && tapStart && tapMoved < 10){
+    const dpr = dprNow();
+    const r = cvs.getBoundingClientRect ? cvs.getBoundingClientRect() : {left:0, top:0};
+    const x = (e.clientX - r.left)*dpr, y = (e.clientY - r.top)*dpr;
+    for (const h of hitSpots){
+      if (Math.hypot(x-h.x, y-h.y) <= h.r){
+        cam.az = norm360(h.az);
+        if (cam.dome) cam.alt = clamp(cam.alt, 0, 90);
+        syncAim(); draw();
+        note(`Поворот на ${h.lab}`, 1600);
+        break;
+      }
+    }
+  }
+  tapStart = null;
+  pts.delete(e.pointerId);
+  if (pts.size<2) pinch0=null;
+  if (pts.size===0){
+    last=null; cvs.classList.remove("drag");
+    document.getElementById("panel").classList.remove("hide");
+  }
+}
+cvs.addEventListener("pointerup",endPtr);
+cvs.addEventListener("pointercancel",endPtr);
+
+cvs.addEventListener("wheel", e=>{
+  e.preventDefault();
+  if (cam.dome) setDome(false, true);
+  setFov(cam.fov * Math.exp(e.deltaY*0.0012));
+  fadeHint();
+},{passive:false});
+
+addEventListener("keydown", e=>{
+  const step = e.shiftKey ? 10 : 2;
+  const lo = cam.dome?0:-20;
+  if (e.key==="ArrowLeft")  { cam.az=norm360(cam.az-step); syncAim(); draw(); }
+  else if (e.key==="ArrowRight"){ cam.az=norm360(cam.az+step); syncAim(); draw(); }
+  else if (e.key==="ArrowUp")   { cam.alt=clamp(cam.alt+step,lo,90); syncAim(); draw(); }
+  else if (e.key==="ArrowDown") { cam.alt=clamp(cam.alt-step,lo,90); syncAim(); draw(); }
+  else if (e.key==="+"||e.key==="="){ if(cam.dome) setDome(false,true); setFov(cam.fov/1.15); }
+  else if (e.key==="-"){ if(cam.dome) setDome(false,true); setFov(cam.fov*1.15); }
+  else return;
+  e.preventDefault();
+});
+
+const altEl=document.getElementById("alt"), azEl=document.getElementById("az");
+/* ползунок направления считает от севера, cam.az — от юга (как azimuth в CGI) */
+function syncAim(){
+  altEl.value = cam.alt.toFixed(1);
+  azEl.value  = (((cam.az+180)%360)+360)%360;
+}
+altEl.addEventListener("input", ()=>{ cam.alt=+altEl.value; draw(); });
+azEl .addEventListener("input", ()=>{ cam.az=norm360(+azEl.value-180); draw(); });
+
+{
+  const b=document.getElementById("tDome");
+  /* Переключение режима. При уходе из купола направление в центре экрана
+     сохраняем: в куполе центр проекции лежит на горизонте, а не в середине
+     холста, поэтому иначе вид скакнёт. Точка на вертикальной оси экрана,
+     отстоящая на v в единицах проекции, отвечает углу 2·atan(v) от оси
+     взгляда — стереографическая проекция это даёт точно. */
+  function centerAlt(){
+    if (!cam.dome) return cam.alt;
+    const v = (view.cy - view.h/2)/view.K;
+    return clamp(cam.alt + 2*Math.atan(v)/D2R, -20, 90);
+  }
+  setDome = function(on, keepCenter){
+    if (cam.dome === on) return;
+    const a = keepCenter ? centerAlt() : cam.alt;
+    // поле, дающее тот же масштаб, что вписанный купол, — иначе при
+    // переключении картинка скачком меняет размер
+    const L = Math.max(view.w, view.h)/2;
+    const equivFov = clamp(4*Math.atan(L/view.K)/D2R, 10, 190);
+    cam.dome = on;
+    if (on) cam.alt = clamp(cam.alt, 0, 90);
+    else  { cam.alt = a; cam.fov = equivFov; }
+    b.textContent = on ? "Вид: купол" : "Вид: свободный";
+    b.setAttribute("aria-pressed", String(on));
+    // в куполе показываем фактические 180°, чтобы подпись не врала
+    const shown = on ? 180 : cam.fov;
+    fovEl.value = shown.toFixed(0);
+    fovOut.textContent = `${shown.toFixed(0)}°`;
+    syncAim(); draw();
+  };
+  b.addEventListener("click", ()=> setDome(!cam.dome, true));
+}
+
+const norm360 = v => ((v%360)+360)%360;
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+function setFov(f){
+  cam.fov = clamp(f,10,190);
+  fovEl.value = cam.fov.toFixed(0);
+  fovOut.textContent = `${cam.fov.toFixed(0)}°`;
+  draw();
+}
+

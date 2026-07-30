@@ -1,0 +1,208 @@
+
+  :root{
+    /* палитра взята из самой карты: градиент зари и спектральные классы звёзд */
+    --glow:      #000076;   /* blue_gr[0] из makegrad.c: rgb(0,0,118)     */
+    --spec-O:    #00ffff;
+    --spec-A:    #ffffff;
+    --spec-K:    #ff8000;
+    --ink:       #c8d2dc;
+    --ink-dim:   #6b7885;
+    --rule:      #1d2731;
+    --panel:     rgba(6,9,13,.82);
+  }
+  /* ночной режим: только красный, никакого белого и синего */
+  body.night{
+    --glow:      #2a0000;
+    --spec-O:    #ff5555;
+    --spec-A:    #ff6666;
+    --spec-K:    #ff3300;
+    --ink:       #ff4d4d;
+    --ink-dim:   #9e2222;
+    --rule:      #3d0e0e;
+    --panel:     rgba(14,2,2,.86);
+  }
+  body.night #topbar, body.night #panel, body.night #note,
+  body.night #altbar, body.night #azbar, body.night .hint{
+    filter:brightness(var(--dim,1));
+  }
+  body.night #menu[aria-expanded=true],
+  body.night .t[aria-pressed=true],
+  body.night .act.on{color:#0d0000}
+  body.night .runlab[aria-pressed=true]{color:var(--spec-O)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#000}
+  body{
+    font:400 13px/1.45 ui-sans-serif,system-ui,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;
+  }
+  /* моноширинный только для показаний прибора */
+  .num{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+       font-variant-numeric:tabular-nums;letter-spacing:.02em}
+
+  /* размер задаётся из JS в пикселях: 100dvh во встроенных браузерах
+     обновляется ненадёжно, и при повороте холст оставался портретным */
+  #sky{position:fixed;inset:0;display:block;touch-action:none;cursor:grab}
+  #sky.drag{cursor:grabbing}
+
+  /* ── показания: угол, на который смотришь ── */
+  /* ── шапка: кнопка меню и показания, всё в левом верхнем углу ── */
+  #topbar{
+    position:fixed;top:max(12px,env(safe-area-inset-top));left:14px;z-index:6;
+    display:flex;align-items:center;gap:11px;
+  }
+  #menu{
+    flex:0 0 34px;width:34px;height:34px;
+    background:var(--panel);backdrop-filter:blur(14px);
+    border:1px solid var(--rule);border-radius:3px;
+    color:var(--ink);font:inherit;font-size:15px;line-height:1;
+    display:grid;place-items:center;cursor:pointer;
+  }
+  #menu[aria-expanded=true]{color:#05080c;background:var(--ink);border-color:var(--ink)}
+  #menu:focus-visible{outline:1px solid var(--spec-A);outline-offset:2px}
+  #note{white-space:pre-line;
+    position:fixed;z-index:7;left:14px;
+    top:calc(max(12px,env(safe-area-inset-top)) + 44px);
+    max-width:calc(100vw - 28px);
+    padding:6px 10px;font-size:11px;letter-spacing:.02em;color:var(--ink);
+    background:var(--panel);backdrop-filter:blur(14px);
+    border:1px solid var(--rule);border-radius:3px;
+    transition:opacity .35s ease;
+  }
+  #note[hidden]{display:none}
+  #note.fade{opacity:0}
+  #hud{pointer-events:none;user-select:none}
+  #hud .dir{font-size:26px;font-weight:200;letter-spacing:.06em;line-height:1}
+  #hud .sub{margin-top:3px;font-size:10px;color:var(--ink-dim);letter-spacing:.08em}
+
+  /* ── панель ── */
+  #panel{
+    position:fixed;left:14px;z-index:5;
+    top:calc(max(12px,env(safe-area-inset-top)) + 44px);
+    width:268px;max-width:calc(100vw - 28px);
+    max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - 118px);
+    overflow-y:auto;overscroll-behavior:contain;
+    background:var(--panel);backdrop-filter:blur(14px);
+    border:1px solid var(--rule);border-radius:3px;
+    transition:opacity .18s ease;
+  }
+  #panel.hide{opacity:.12}
+  #panel > .body{padding:12px 14px 14px;display:grid;gap:11px}
+
+
+  .row{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:10px}
+  .row[hidden]{display:none}
+  .row label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
+  /* «Ход» — он же пуск и стоп. Надпись не меняется, иначе панель прыгает;
+     состояние показано цветом */
+  .runlab{
+    font:inherit;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+    background:none;border:0;padding:0;text-align:left;cursor:pointer;
+    color:var(--ink-dim);
+  }
+  .runlab[aria-pressed=true]{color:var(--spec-O)}
+  .runlab:focus-visible{outline:1px solid var(--spec-A);outline-offset:2px}
+  .row output{font-size:12px;text-align:right;min-width:52px;color:var(--ink)}
+  .row .pair{display:flex;align-items:center;gap:9px}
+
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:1px;
+    background:var(--rule);outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:11px;height:11px;border-radius:50%;
+    background:var(--ink);cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:11px;height:11px;border:0;border-radius:50%;background:var(--ink);cursor:pointer;
+  }
+
+  input[type=text],input[type=datetime-local]{
+    width:100%;background:transparent;border:0;border-bottom:1px solid var(--rule);
+    color:var(--ink);font:inherit;font-size:12px;padding:3px 0;outline:none;
+  }
+  input:focus-visible{border-bottom-color:var(--spec-A)}
+
+  /* ── поиск ── */
+  .find{position:relative}
+  .find input{
+    width:100%;background:transparent;border:0;border-bottom:1px solid var(--rule);
+    color:var(--ink);font:inherit;font-size:12px;padding:4px 0;outline:none;
+  }
+  .find input:focus-visible{border-bottom-color:var(--spec-A)}
+  .find input::placeholder{color:var(--ink-dim)}
+  #qres{
+    position:absolute;left:-6px;right:-6px;top:100%;margin-top:5px;z-index:5;
+    list-style:none;background:var(--panel);backdrop-filter:blur(14px);
+    border:1px solid var(--rule);border-radius:2px;max-height:236px;overflow:auto;
+  }
+  #qres li{
+    display:flex;justify-content:space-between;gap:8px;align-items:baseline;
+    padding:6px 9px;cursor:pointer;font-size:12px;
+  }
+  #qres li:hover,#qres li[aria-selected=true]{background:rgba(200,212,220,.09)}
+  #qres .kind{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
+  #qres .alt{font-size:10px;color:var(--ink-dim);white-space:nowrap}
+  #qres .alt.up{color:var(--spec-O)}
+  .toggles{display:flex;flex-wrap:wrap;gap:5px}
+  .chips{display:flex;flex-wrap:wrap;gap:4px}
+  .chips .t{padding:4px 7px}
+  .t{
+    font-size:10px;letter-spacing:.09em;text-transform:uppercase;
+    padding:4px 8px;border:1px solid var(--rule);border-radius:2px;
+    background:transparent;color:var(--ink-dim);cursor:pointer;
+  }
+  .t[aria-pressed=true]{color:#05080c;background:var(--ink);border-color:var(--ink)}
+  .t:focus-visible{outline:1px solid var(--spec-A);outline-offset:1px}
+
+  .act{
+    width:100%;font:inherit;font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    padding:7px;background:transparent;border:1px solid var(--rule);border-radius:2px;
+    color:var(--ink-dim);cursor:pointer;
+  }
+  .act:hover{color:var(--ink);border-color:var(--ink-dim)}
+  .act:focus-visible{outline:1px solid var(--spec-A);outline-offset:1px}
+  .act.on{color:#05080c;background:var(--spec-O);border-color:var(--spec-O)}
+  #tilt{display:none}
+
+  /* ── куда смотрю: справа высота, снизу направление ── */
+  #altbar{
+    position:fixed;right:14px;top:50%;transform:translateY(-50%);
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+    height:min(46vh,320px);
+  }
+  #altbar input[type=range]{
+    writing-mode:vertical-lr;direction:rtl;
+    -webkit-appearance:slider-vertical;appearance:slider-vertical;
+    width:2px;height:100%;flex:1;
+  }
+  #azbar{
+    position:fixed;left:16px;right:64px;
+    bottom:max(16px,env(safe-area-inset-bottom));
+  }
+  #azbar input[type=range]{width:100%}
+  .cap{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim)}
+  /* очень низкий холст: лист встроенного браузера в ландшафте.
+     Полоса азимута и подсказка отнимают то немногое, что есть. */
+  @media (max-height:320px){
+    #azbar,.hint{display:none}
+    #altbar{height:min(62vh,150px);right:10px}
+    #hud .dir{font-size:18px}
+    #hud .sub{display:none}
+    #panel{max-height:calc(100dvh - 60px)}
+  }
+  @media (max-width:720px){
+    #azbar{left:16px;right:52px;bottom:calc(max(16px,env(safe-area-inset-bottom)))}
+    #altbar{height:min(36vh,220px)}
+  }
+  .hint{
+    position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));
+    font-size:10px;letter-spacing:.09em;color:var(--ink-dim);text-align:right;
+    pointer-events:none;transition:opacity .5s ease;
+  }
+  @media (max-width:520px){
+    #hud .dir{font-size:22px}
+    .hint{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}

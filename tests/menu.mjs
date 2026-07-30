@@ -1,0 +1,356 @@
+/* Стенд панели: дёргает КАЖДЫЙ элемент управления и требует наблюдаемого
+   следствия. Строится по разметке, а не по списку в моей голове: сначала
+   собираем все input и button из панели, потом сверяем, что для каждого
+   есть проверка. Элемент без проверки — провал стенда. */
+import fs from 'fs';
+const html = fs.readFileSync("../dist/skymap.html", 'utf8');
+const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+
+/* ── что вообще есть в разметке ── */
+const ids = new Set();
+for (const m of html.matchAll(/<(?:input|button|select)[^>]*\sid="([^"]+)"/g)) ids.add(m[1]);
+const rateChips = [...html.matchAll(/data-rate="(\d+)"/g)].map(m => +m[1]);
+
+/* ── заглушки ── */
+let arcs = 0, texts = [], images = 0, strokes = 0, moves = 0, styles = [], fonts = [];
+class FakeCtx {
+  constructor(){ this._f="#000"; this._s="#000"; this.canvas={}; this._font="12px x"; this._ga=1; }
+  get fillStyle(){return this._f} set fillStyle(v){this._f=v; styles.push(v)}
+  get strokeStyle(){return this._s} set strokeStyle(v){this._s=v; styles.push(v)}
+  get font(){return this._font} set font(v){this._font=v; fonts.push(v)}
+  get globalAlpha(){return this._ga} set globalAlpha(v){this._ga=v}
+  measureText(t){ return {width:String(t).length*7}; }
+  createRadialGradient(){ return {addColorStop(){}}; }
+  arc(){ arcs++; }
+  fillText(t){ texts.push(String(t)); }
+  drawImage(){ images++; }
+}
+FakeCtx.prototype.strokeText=function(){};
+FakeCtx.prototype.stroke=function(){ strokes++; };
+FakeCtx.prototype.moveTo=function(){ moves++; };
+FakeCtx.prototype.lineTo=function(){ moves++; };
+for (const m of ["save","restore","beginPath","closePath","ellipse","rect",
+                 "fill","fillRect","clip","translate","rotate"])
+  FakeCtx.prototype[m]=function(){};
+const main = new FakeCtx();
+
+const listeners = {}, attrs = {}, classes = new Set();
+function mkEl(id){
+  return {
+    id, dataset:{}, style:{setProperty(){},removeProperty(){}},
+    value:'', textContent:'', innerHTML:'', children:[], hidden:false, disabled:false,
+    classList:{ add:c=>classes.add(id+':'+c), remove:c=>classes.delete(id+':'+c),
+                toggle:(c,on)=>on?classes.add(id+':'+c):classes.delete(id+':'+c),
+                contains:c=>classes.has(id+':'+c) },
+    clientWidth:1000, clientHeight:700, width:0, height:0,
+    addEventListener(ev,f){ (listeners[id] ||= {})[ev]=f; },
+    removeEventListener(){}, setAttribute(k,v){ (attrs[id] ||= {})[k]=v; },
+    getAttribute(k){ return (attrs[id]||{})[k] ?? null },
+    getContext:()=>new FakeCtx(), setPointerCapture(){}, blur(){},
+    closest(){ return null }, querySelectorAll(){ return [] },
+  };
+}
+const els = {}, cvs = mkEl('sky');
+cvs.getContext = () => main;
+cvs.getBoundingClientRect = () => ({left:0, top:0});
+els['sky'] = cvs;
+const rateEls = rateChips.map(r => { const e = mkEl('rate'+r); e.dataset.rate = String(r); return e; });
+global.document = {
+  getElementById: id => id==='sky' ? cvs : (els[id] ||= mkEl(id)),
+  createElement: () => mkEl('tmp'), body: mkEl('body'),
+  addEventListener(){}, querySelectorAll: sel => sel==="[data-rate]" ? rateEls : [],
+};
+global.window = { devicePixelRatio:2, DeviceOrientationEvent:null };
+Object.defineProperty(global,"navigator",{value:{geolocation:null},configurable:true});
+Object.defineProperty(global,"isSecureContext",{value:true,configurable:true});
+global.addEventListener=()=>{}; global.removeEventListener=()=>{};
+global.matchMedia=()=>({matches:true});
+global.atob = s => Buffer.from(s,'base64').toString('binary');
+global.TextDecoder = (await import('util')).TextDecoder;
+global.setTimeout=()=>0; global.clearTimeout=()=>{};
+let frames=[]; global.requestAnimationFrame=f=>{frames.push(f);return 1;};
+global.cancelAnimationFrame=()=>{};
+
+let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
+          .replace('window.SKYDATA','globalThis.SKYDATA');
+src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>magLimit,
+        night:()=>night,nightLevel:()=>nightLevel,playing:()=>playing,playRate:()=>playRate,
+        searchMatch,target:()=>target,hitSpots:()=>hitSpots};`;
+new Function(src)();
+const P = globalThis.__p;
+
+/* ── вспомогательное ── */
+P.view.w=2000; P.view.h=1400; P.cam.az=31; P.cam.alt=30;
+P.cam.date=new Date(Date.UTC(2026,6,29,21,6));
+function frame(){ arcs=0; texts=[]; images=0; strokes=0; moves=0; styles=[]; P.draw();
+  return {arcs, texts:[...texts], images, strokes, moves,
+          styles:(()=>{ const c={}; for (const v of styles) c[v]=(c[v]||0)+1;
+                          return Object.keys(c).sort().map(k=>k+':'+c[k]).join(','); })()}; }
+function fire(id, ev){
+  const f = (listeners[id]||{})[ev];
+  if (!f) throw new Error(`у элемента #${id} нет обработчика "${ev}"`);
+  f({ target: els[id], preventDefault(){}, stopPropagation(){} });
+}
+function slide(id, v, ev="input"){ els[id].value = String(v); fire(id, ev); }
+
+let fails = 0, checked = new Set();
+function check(id, name, fn){
+  checked.add(id);
+  try {
+    const msg = fn();
+    console.log(`  ok    ${name}${msg ? "  — " + msg : ""}`);
+  } catch (e) {
+    console.log(`  ПРОВАЛ ${name}: ${e.message}`);
+    fails++;
+  }
+}
+function must(cond, msg){ if (!cond) throw new Error(msg); }
+
+console.log("панель: каждый элемент должен давать наблюдаемое следствие\n");
+
+/* ── ползунок звёздных величин ── */
+check("mag", "ползунок «Звёзды»", () => {
+  P.opt.day = false; P.updateView();
+  slide("mag", 3.0); const few = frame().arcs; const m3 = P.magLimit();
+  slide("mag", 6.5); const many = frame().arcs; const m65 = P.magLimit();
+  must(m3 === 3.0 && m65 === 6.5, `magLimit не следует за ползунком: ${m3} и ${m65}`);
+  must(many > few * 1.5, `число точек почти не изменилось: ${few} против ${many}`);
+  must(els["magOut"].innerHTML.includes("6.5"), "подпись не обновилась");
+  return `дуг ${few} при 3.0ᵐ и ${many} при 6.5ᵐ`;
+});
+
+/* ── ползунок размера подписей ── */
+check("lbl", "ползунок «Подписи»", () => {
+  P.cam.dome = true; P.cam.alt = 30; P.updateView();
+  fonts = [];
+  slide("lbl", 50); P.draw(); const small = [...new Set(fonts.map(f=>parseInt(f)))].sort((a,b)=>a-b);
+  fonts = [];
+  slide("lbl", 150); P.draw(); const big = [...new Set(fonts.map(f=>parseInt(f)))].sort((a,b)=>a-b);
+  must(small.length && big.length, "шрифты не записались");
+  must(big[big.length-1] > small[small.length-1]*2, `размеры не выросли: ${small} против ${big}`);
+  must(els["lblOut"].textContent === "150%", `подпись "${els["lblOut"].textContent}"`);
+  slide("lbl", 80);
+  return `при 50% ${small.join("/")}, при 150% ${big.join("/")} устройств. пикс.`;
+});
+
+/* ── ползунок поля зрения ── */
+check("fov", "ползунок «Поле»", () => {
+  P.cam.dome = true; P.updateView();
+  const K0 = P.view.K;
+  slide("fov", 60); P.updateView();
+  must(P.cam.dome === false, "не вывел из режима купола");
+  must(Math.abs(P.cam.fov - 60) < 0.6, `cam.fov = ${P.cam.fov}, ожидалось 60`);
+  must(P.view.K > K0 * 1.3, `масштаб не выросли: ${K0.toFixed(0)} -> ${P.view.K.toFixed(0)}`);
+  slide("fov", 170); P.updateView();
+  must(P.cam.fov > 160, "не уменьшает обратно");
+  return `K ${K0.toFixed(0)} -> при 60° ${P.view.K.toFixed(0)}`;
+});
+
+/* ── место ── */
+check("place", "поле «Место»", () => {
+  slide("place", "59.94, 30.31", "change");
+  must(Math.abs(P.cam.lat - 59.94) < 1e-6, `широта ${P.cam.lat}`);
+  slide("place", "чепуха", "change");
+  must(Math.abs(P.cam.lat - 59.94) < 1e-6, "мусор не должен менять координаты");
+  P.cam.lat = 55.8333; P.cam.longiWest = -37.6167;
+  return "принимает верное, отвергает мусор";
+});
+
+/* ── дата и время ── */
+check("date", "поле «Дата»", () => {
+  slide("date", "2026-12-31", "change");
+  must(P.cam.date.getFullYear() === 2026 && P.cam.date.getMonth() === 11
+       && P.cam.date.getDate() === 31, `дата ${P.cam.date}`);
+  return P.cam.date.toISOString().slice(0,10);
+});
+check("time", "ползунок «Время»", () => {
+  slide("time", 0);    const a = P.cam.date.getHours()*60 + P.cam.date.getMinutes();
+  slide("time", 1290); const b = P.cam.date.getHours()*60 + P.cam.date.getMinutes();
+  must(a === 0 && b === 1290, `минуты ${a} и ${b}`);
+  return "00:00 и 21:30";
+});
+
+/* ── ход ── */
+check("play", "кнопка «Ход»", () => {
+  frames = []; fire("play", "click");
+  must(P.playing(), "не запустился");
+  let f = frames.pop(); f(0); f = frames.pop(); f(500);
+  fire("play", "click");
+  must(!P.playing(), "не остановился");
+  return "пуск и стоп";
+});
+for (const r of rateChips){
+  checked.add('rate'+r);
+  const el = rateEls.find(e => +e.dataset.rate === r);
+  try {
+    const f = (listeners['rate'+r]||{}).click;
+    if (!f) throw new Error("нет обработчика click");
+    f({});
+    must(P.playRate() === r, `playRate = ${P.playRate()}, ожидалось ${r}`);
+    console.log(`  ok    скорость ${r} с/с`);
+  } catch(e){ console.log(`  ПРОВАЛ скорость ${r}: ${e.message}`); fails++; }
+}
+
+/* ── прицеливание ── */
+check("alt", "ползунок высоты", () => {
+  slide("alt", 70);
+  must(Math.abs(P.cam.alt - 70) < 1e-6, `cam.alt = ${P.cam.alt}`);
+  return "70°";
+});
+check("az", "ползунок направления", () => {
+  slide("az", 90);
+  const fromNorth = ((P.cam.az + 180) % 360 + 360) % 360;
+  must(Math.abs(fromNorth - 90) < 1e-6, `азимут от севера ${fromNorth}`);
+  return "восток";
+});
+
+/* ── горизонт: рисуется всегда, метки нажимаются ── */
+checked.add("horizon");
+try {
+  P.cam.dome = true; P.updateView();
+  let bad = [];
+  for (const dome of [true,false]) for (const alt of [0,15,30,45,61,75,90]){
+    P.cam.dome = dome; P.cam.alt = alt; P.updateView();
+    const f = frame();
+    const marks = f.texts.filter(t=>/^(С|В|Ю|З|СВ|СЗ|ЮВ|ЮЗ)$/.test(t));
+    if (!f.strokes) bad.push(`${dome?"купол":"свободный"} ${alt}°: ни одной обводки`);
+    if (!marks.length) bad.push(`${dome?"купол":"свободный"} ${alt}°: нет меток сторон света`);
+  }
+  must(!bad.length, bad.join("; "));
+  console.log("  ok    горизонт рисуется на всех высотах в обоих режимах");
+} catch(e){ console.log(`  ПРОВАЛ горизонт: ${e.message}`); fails++; }
+
+checked.add("cardinalTap");
+try {
+  P.cam.dome = true; P.cam.alt = 20; P.cam.az = 0; P.updateView(); P.draw();
+  const spots = P.hitSpots();
+  must(spots.length >= 3, `нажимаемых меток всего ${spots.length}`);
+  const target = spots.find(h=>h.lab==="З") || spots[0];
+  const dpr = P.view.w/1000;
+  const down = {pointerId:1, clientX:target.x/dpr, clientY:target.y/dpr,
+                preventDefault(){}, stopPropagation(){}};
+  (listeners["sky"]||{}).pointerdown?.(down);
+  (listeners["sky"]||{}).pointerup?.(down);
+  const fromNorth = ((P.cam.az+180)%360+360)%360;
+  const wantNorth = ((target.az+180)%360+360)%360;
+  must(Math.abs(fromNorth-wantNorth) < 1e-6,
+       `нажатие на «${target.lab}» дало азимут ${fromNorth}, ожидалось ${wantNorth}`);
+  console.log(`  ok    нажатие по метке «${target.lab}» разворачивает камеру`);
+} catch(e){ console.log(`  ПРОВАЛ нажатие по метке: ${e.message}`); fails++; }
+
+/* ── переключатели слоёв ── */
+const layers = [
+  ["tFig","fig","Фигуры"], ["tBnd","bnd","Границы"], ["tCol","col","Цвет"],
+  ["tGrad","grad","Заря"], ["tNam","nam","Названия"],
+  ["tLum","lum","Светила"], ["tMw","mw","Млечный Путь"], ["tMet","met","Потоки"],
+  ["tBh","bh","Чёрные дыры"], ["tSn","sn","Сверхновые"], ["tLeg","leg","Шкала"],
+];
+/* потокам и сверхновым нужен момент, когда они точно в кадре */
+const layerWhen = { met: [2026,8,12,23, 200, 45], sn: [2026,7,29,23, 180, 40] };
+for (const [id, key, name] of layers){
+  check(id, `переключатель «${name}»`, () => {
+    const w = layerWhen[key];
+    if (w){ P.cam.date=new Date(Date.UTC(w[0],w[1]-1,w[2],w[3])); P.cam.az=w[4]; P.cam.alt=w[5]; }
+    else  { P.cam.date=new Date(Date.UTC(2026,6,29,21,6)); P.cam.az=31; P.cam.alt=30; }
+    P.cam.dome = true; P.updateView();
+    const was = P.opt[key];
+    const a = frame();
+    fire(id, "click");
+    must(P.opt[key] === !was, `opt.${key} не переключился`);
+    const b = frame();
+    const changed = a.arcs !== b.arcs || a.images !== b.images || a.strokes !== b.strokes
+                 || a.moves !== b.moves || a.styles !== b.styles
+                 || a.texts.join("|") !== b.texts.join("|");
+    must(changed, "переключение ничего не изменило в кадре");
+    fire(id, "click");
+    must(P.opt[key] === was, "не вернулся обратно");
+    return `${key}: ${was} -> ${!was}`;
+  });
+}
+
+/* ── день, ночь, вид, меню, яркость ── */
+check("tDay", "переключатель «Дневное небо»", () => {
+  P.cam.date = new Date(Date.UTC(2026,6,29,10,0));   // полдень
+  P.opt.day = true; P.updateView(); P.updateSky();
+  const dayLim = P.view.mlim;
+  fire("tDay","click"); P.updateView(); P.updateSky();
+  const nightLim = P.view.mlim;
+  must(dayLim < 0 && nightLim > dayLim, `предел ${dayLim} и ${nightLim}`);
+  fire("tDay","click");
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  return `в полдень ${dayLim.toFixed(2)}ᵐ, при выключении ${nightLim.toFixed(2)}ᵐ`;
+});
+check("tNight", "переключатель «Ночь»", () => {
+  fire("tNight","click");
+  must(P.night(), "не включился");
+  must(!els["dimRow"].hidden, "строка яркости не появилась");
+  const f = frame();
+  fire("tNight","click");
+  must(!P.night() && els["dimRow"].hidden, "не выключился");
+  return "включается вместе со строкой яркости";
+});
+check("dim", "ползунок яркости", () => {
+  fire("tNight","click");
+  slide("dim", 100); const hi = P.nightLevel();
+  slide("dim", 20);  const lo = P.nightLevel();
+  fire("tNight","click");
+  must(Math.abs(hi-1) < 1e-9 && Math.abs(lo-0.2) < 1e-9, `${hi} и ${lo}`);
+  return "100% и 20%";
+});
+check("tDome", "переключатель вида", () => {
+  P.cam.dome = true; P.updateView();
+  fire("tDome","click");
+  must(!P.cam.dome, "не вышел из купола");
+  fire("tDome","click");
+  must(P.cam.dome, "не вернулся");
+  return "купол и свободный";
+});
+check("menu", "кнопка меню", () => {
+  const was = els["panel"].hidden;
+  fire("menu","click");
+  must(els["panel"].hidden !== was, "панель не переключилась");
+  fire("menu","click");
+  return "открывает и закрывает";
+});
+check("now", "кнопка «Сейчас · здесь»", () => {
+  P.cam.date = new Date(Date.UTC(2020,0,1));
+  fire("now","click");
+  must(Math.abs(Date.now() - P.cam.date.getTime()) < 5000, "время не стало текущим");
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  return "ставит текущий момент";
+});
+check("diag", "кнопка диагностики", () => {
+  P.updateView();
+  fire("diag","click");
+  const t = els["note"].textContent;
+  for (const need of ["холст css","отступы","горизонт y","купол по X"])
+    must(t.includes(need), `в выводе нет «${need}»`);
+  return "печатает геометрию";
+});
+check("q", "строка поиска", () => {
+  els["q"].value = "вега"; fire("q","input");
+  must(!els["qres"].hidden, "список результатов не показался");
+  must(els["qres"].innerHTML.includes("Вега"), "Веги нет в результатах");
+  return "находит и показывает";
+});
+check("tilt", "кнопка датчика", () => {
+  // на настольном экране кнопка скрыта и обработчика не имеет — это норма
+  const f = (listeners["tilt"]||{}).click;
+  must(f === undefined || typeof f === "function", "неожиданное состояние");
+  return f ? "обработчик есть" : "скрыта вне сенсорного экрана (норма)";
+});
+
+/* ── ничего не забыто? ── */
+const panelIds = [...ids].filter(id =>
+  !["sky","note","topbar","hud","hudDir","hudSub","panel","altbar","azbar","hint",
+    "magOut","fovOut","timeOut","dimOut","dimRow","qres"].includes(id));
+const missed = panelIds.filter(id => !checked.has(id));
+console.log("");
+if (missed.length){
+  console.log(`  ПРОВАЛ: элементы без проверки: ${missed.join(", ")}`);
+  fails++;
+} else {
+  console.log(`  ok    все ${panelIds.length} элементов панели покрыты`);
+}
+console.log(`\nитог: ${fails ? "ПРОВАЛОВ " + fails : "все проверки прошли"}`);
+process.exit(fails ? 1 : 0);

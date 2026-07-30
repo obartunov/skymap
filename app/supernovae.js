@@ -1,0 +1,114 @@
+/* ══════════════════════════════════════════════════════════════════
+   Галактические сверхновые. Показываем, где вспыхивали: SN 1006 была
+   ярче всего, что человек записал, а Крабовидная туманность — остаток
+   вспышки 1054 года, которую видели днём три недели.
+   ══════════════════════════════════════════════════════════════════ */
+function drawSNe(){
+  const p={x:0,y:0};
+  ctx.save();
+  ctx.font = labelFont(12);
+  ctx.textAlign="center";
+  const R = px(4, 0.35);
+  for (const S of SNE){
+    const v=toCam(S[2],S[3]);
+    if (v.alt<0 || v.y<=view.cut) continue;
+    project(v,p);
+    if (p.x<-30||p.x>view.w+30||p.y<-30||p.y>view.h+30) continue;
+    const seen = S[5] < 90;                 // 99 — вспышку не наблюдали
+    ctx.globalAlpha = seen ? 0.95 : 0.5;
+    ctx.strokeStyle = "rgba(255,190,120,.92)";
+    ctx.lineWidth = hair(0.8);
+    for (let k=0;k<4;k++){
+      const t=k*Math.PI/4;
+      ctx.beginPath();
+      ctx.moveTo(p.x-Math.cos(t)*R, p.y-Math.sin(t)*R);
+      ctx.lineTo(p.x+Math.cos(t)*R, p.y+Math.sin(t)*R);
+      ctx.stroke();
+    }
+    if (opt.nam){
+      ctx.fillStyle="rgba(255,205,150,.9)";
+      label(seen ? `${S[4]} · ${S[5]>0?"+":""}${S[5]}ᵐ` : `${S[4]}`, p.x, p.y - R*2.1, ctx.fillStyle, 5);
+    }
+  }
+  ctx.restore();
+}
+
+/* ── шкала величин и спектральных классов (skyc.c:2055-2077) ── */
+const SPECLAB=["O","B","A","F","G","K","M"];
+function drawLegend(){
+  const u = px(15, 0);            // шаг
+  const x0=view.w - u*0.9, y0=view.h - u*2.6;
+  ctx.save();
+  ctx.font=`${Math.round(u*0.62)}px ui-monospace,Menlo,monospace`;
+  ctx.textAlign="center"; ctx.textBaseline="middle";
+
+  // спектральные классы — справа
+  for (let i=6;i>=0;i--){
+    const x=x0-(6-i)*u;
+    ctx.fillStyle=SPECTR[i];
+    ctx.beginPath(); ctx.arc(x,y0,u*0.22,0,7); ctx.fill();
+    ctx.fillStyle="rgba(200,212,220,.65)";
+    ctx.fillText(SPECLAB[i],x,y0+u*0.78);
+  }
+  // звёздные величины — левее
+  const nm=Math.floor(magLimit);
+  const xm=x0-7*u-u*0.6;
+  for (let i=0;i<=nm;i++){
+    const x=xm-(nm-i)*u;
+    ctx.fillStyle="#fff";
+    ctx.beginPath(); ctx.arc(x,y0,Math.max(0.7,starRadius(i)*view.w/1280*0.9),0,7); ctx.fill();
+    ctx.fillStyle="rgba(200,212,220,.65)";
+    ctx.fillText(String(i),x,y0+u*0.78);
+  }
+  ctx.restore();
+}
+
+function draw(){
+  updateView();
+  updateSky();
+  const lv = Math.pow(view.level, 1.5);
+  ctx.fillStyle = `rgb(${lerp(0,84,lv)},${lerp(0,132,lv)},${lerp(0,197,lv)})`;
+  ctx.fillRect(0,0,view.w,view.h);
+  if (cam.dome){
+    ctx.save();
+    ctx.beginPath(); ctx.arc(view.cx,view.cy,view.K,0,7); ctx.clip();
+  }
+  if (opt.grad) drawGradient();
+  if (opt.mw)   drawMilkyWay();
+  ctx.globalAlpha = 1 - 0.72*view.level;
+  // сетка убрана: горизонта и меток сторон света для ориентировки хватает.
+  // Вернуть — раскомментировать здесь, тела drawGrid/drawGridHoriz ниже
+  // тоже в комментарии, и добавить кнопку в панель.
+  // if (opt.grid===1) drawGridHoriz();
+  // else if (opt.grid===2) drawGrid();
+  if (opt.bnd)  drawPolys(BOUNDS, "rgba(90,150,110,.5)", hair(0.7));
+  if (opt.fig)  drawPolys(FIGPOLYS, "rgba(70,190,110,.72)", hair(1.0));
+  ctx.globalAlpha = 1;
+  drawStars();
+  if (opt.lum){ drawPlanets(); drawLuminaries(); }
+  // Горизонт рисуется всегда: это единственная привязка к месту и
+  // направлению. Выключатель был к тому же половинчатым — гасил линию
+  // и буквы, но не заливку земли, так что небо от земли отделялось
+  // всё равно.
+  drawGround(); drawHorizon();
+  ctx.globalAlpha = 1 - 0.72*view.level;
+  if (opt.nam) drawFigureNames();
+  ctx.globalAlpha = 1;
+  if (cam.dome){
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle="rgba(200,212,220,.4)";
+    ctx.lineWidth=hair(0.9);
+    ctx.beginPath(); ctx.arc(view.cx,view.cy,view.K,0,7); ctx.stroke();
+    ctx.restore();
+  }
+  if (opt.sn)  drawSNe();
+  if (opt.bh)  drawHoles();
+  if (opt.met) drawShowers();
+  drawTarget();
+  flushLabels();
+  // на низком холсте шкала занимает непропорционально много места
+  if (opt.leg && view.cssH >= 260) drawLegend();
+  updateHud();
+}
+

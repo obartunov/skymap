@@ -1,0 +1,68 @@
+/* ══════════════════════════════════════════════════════════════════
+   Отрисовка
+   ══════════════════════════════════════════════════════════════════ */
+const cvs = document.getElementById("sky");
+const rawCtx = cvs.getContext("2d",{alpha:false});
+let night = false;
+let nightLevel = 0.55;      // яркость ночного режима, 0.1 … 1.0
+
+/* Ночной режим: всё рисуется красным, чтобы не сбивать адаптацию глаза.
+   Цвет заменяется по яркости, поэтому относительная светимость слоёв
+   сохраняется: белая звезда даёт 255, голубая 179, синева зари 13.
+   Перехват стоит на присвоении fillStyle и strokeStyle — так не нужно
+   править два десятка мест, где цвет выбирается. */
+function nightColor(c){
+  if (typeof c !== "string") return c;
+  let r, g, b, a = 1, m;
+  if ((m = c.match(/^#([0-9a-f]{3})$/i))){
+    r = parseInt(m[1][0],16)*17; g = parseInt(m[1][1],16)*17; b = parseInt(m[1][2],16)*17;
+  } else if ((m = c.match(/^#([0-9a-f]{6})$/i))){
+    r = parseInt(m[1].slice(0,2),16); g = parseInt(m[1].slice(2,4),16); b = parseInt(m[1].slice(4,6),16);
+  } else if ((m = c.match(/^rgba?\(([^)]+)\)$/i))){
+    const v = m[1].split(",").map(x=>parseFloat(x));
+    [r,g,b] = v; if (v.length > 3) a = v[3];
+  } else return c;
+  const L = Math.round((0.299*r + 0.587*g + 0.114*b) * nightLevel);
+  return a >= 1 ? `rgb(${L},0,0)` : `rgba(${L},0,0,${a})`;
+}
+
+const _bound = new Map();
+const ctx = new Proxy(rawCtx, {
+  get(t, k){
+    const v = t[k];
+    if (typeof v !== "function") return v;
+    let f = _bound.get(k);
+    if (!f){ f = v.bind(t); _bound.set(k, f); }
+    return f;
+  },
+  set(t, k, v){
+    t[k] = (night && (k === "fillStyle" || k === "strokeStyle")) ? nightColor(v) : v;
+    return true;
+  }
+});
+const opt = {fig:true,bnd:false,col:true,grad:true,hor:true,
+// opt.hor больше нет: горизонт не отключается
+             nam:true,grid:0,leg:true,lum:true,day:true,mw:true,met:true,bh:false,sn:false};   // grid: 0 нет, 1 высоты, 2 экватор
+let magLimit = 5.0;
+let setDome;          // присваивается ниже, в блоке переключателя вида
+let labelScale = 0.8;   // размер подписей, ползунок в панели
+
+/* Размеры подписей и значков.
+   view.w — устройственные пиксели: на телефоне 390 CSS x dpr 3 = 1170.
+   Шрифт как view.w/95 даёт 4 CSS-пикселя, то есть нечитаемо, тогда как
+   на ноутбуке при dpr 2 та же формула даёт 10. Поэтому размеры задаются
+   в CSS-пикселях и умножаются на dpr. Зависимость от зума мягкая:
+   при увеличении вдвое подписи растут на 16%. */
+function dprNow(){ return view.w / Math.max(1, view.cssW || view.w); }
+function zoomNow(){ return Math.max(1, view.K / (Math.max(view.w, view.h)/2)); }
+function px(cssPx, zoomPow){
+  return cssPx * dprNow() * Math.pow(zoomNow(), zoomPow === undefined ? 0.22 : zoomPow);
+}
+/* Общий множитель размера подписей. По умолчанию 0.8: на телефоне при
+   единице буквы слишком выделяются. Обводка тоньше пропорционально —
+   2.2 CSS-пикселя вокруг 13-пиксельной буквы делали её жирной. */
+function labelFont(cssPx){
+  return `${Math.max(8, Math.round(px(cssPx*labelScale)))}px ui-sans-serif,system-ui,sans-serif`;
+}
+function hair(cssPx){ return Math.max(1, px(cssPx === undefined ? 0.7 : cssPx, 0)); }
+

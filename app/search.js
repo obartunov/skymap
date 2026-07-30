@@ -1,0 +1,148 @@
+/* ══════════════════════════════════════════════════════════════════
+   Поиск ярких объектов.
+   Имён нет ни в дереве skyc, ни в присланных данных, поэтому каталог
+   внесён вручную и проверен: звёзды отождествлены с bs.bin (худшее
+   расхождение 0.46'), объекты глубокого неба — по принадлежности
+   созвездию через cns_pick() из constel.h. См. objects_check.py.
+   ══════════════════════════════════════════════════════════════════ */
+let target = null;         // на что наведено: {name, kind, ra, dec} либо планета
+
+/* горизонтальные координаты объекта: азимут от юга, как cam.az */
+function horizontal(raH, decDeg, now){
+  const v = now ? toCamNowRaw(raH, decDeg) : toCamRaw(raH, decDeg);
+  return { alt: Math.asin(Math.max(-1,Math.min(1,v.z)))/D2R,
+           az:  Math.atan2(v.x, v.y)/D2R };
+}
+/* горизонтальные составляющие без поворота камеры */
+function _horizComp(xe, ye, ze){
+  const cH = view.cth*xe + view.sth*ye;
+  const sH = view.sth*xe - view.cth*ye;
+  return { x: sH, y: cH*view.slat - ze*view.clat, z: cH*view.clat + ze*view.slat };
+}
+function toCamNowRaw(raH, decDeg){
+  const a=raH*15*D2R, d=decDeg*D2R, cd=Math.cos(d);
+  return _horizComp(cd*Math.cos(a), cd*Math.sin(a), Math.sin(d));
+}
+function toCamRaw(raH, decDeg){
+  const a=raH*15*D2R, d=decDeg*D2R, cd=Math.cos(d);
+  const x0=cd*Math.cos(a), y0=cd*Math.sin(a), z0=Math.sin(d), P=view.prec;
+  return _horizComp(P[0]*x0+P[1]*y0+P[2]*z0, P[3]*x0+P[4]*y0+P[5]*z0, P[6]*x0+P[7]*y0+P[8]*z0);
+}
+/* положение записи каталога на текущий момент */
+/* Возвращает координаты и систему, в которой они даны: движущиеся тела
+   считаются на дату, каталоги хранятся в J2000. */
+function resolve(e){
+  if (e.kind==="планета"){
+    const q = planetPos(PLANETS[e.i], julianDay(cam.date)-2451543.5);
+    return {ra:q.ra, dec:q.dec, now:true};
+  }
+  if (e.kind==="светило"){
+    const jd=julianDay(cam.date);
+    const q = e.i===0 ? sunPos(jd) : moonTopo(moonPos(jd));
+    return {ra:q.ra, dec:q.dec, now:true};
+  }
+  return {ra:e.ra, dec:e.dec, now:false};
+}
+const PLANETS_EN = ["Mercury","Venus","Mars","Jupiter","Saturn","Uranus","Neptune"];
+
+/* ── Триграммы как в pg_trgm: слово дополняется двумя пробелами слева и
+   одним справа, мера сходства — пересечение делить на объединение.
+   show_trgm('word') = {"  w"," wo","wor","ord","rd "} ── */
+function trigrams(str){
+  const s = str.toLowerCase().replace(/ё/g,"е").replace(/[^0-9a-zа-я]+/gu, " ").trim();
+  const out = new Set();
+  if (!s) return out;
+  for (const w of s.split(/\s+/)){
+    if (!w) continue;
+    const p = "  " + w + " ";
+    for (let i=0; i+3<=p.length; i++) out.add(p.slice(i,i+3));
+  }
+  return out;
+}
+function similarity(a, b){
+  if (!a.size || !b.size) return 0;
+  let inter = 0;
+  for (const t of a) if (b.has(t)) inter++;
+  return inter/(a.size + b.size - inter);
+}
+const TRGM_LIMIT = 0.3;                    // порог по умолчанию в pg_trgm
+
+function buildIndex(){
+  const ix=[];
+  ix.push({name:"Солнце", en:"Sun",  kind:"светило", i:0});
+  ix.push({name:"Луна",   en:"Moon", kind:"светило", i:1});
+  PLANETS.forEach((P,i)=> ix.push({name:P[0], en:PLANETS_EN[i], kind:"планета", i}));
+  NAMED_STARS.forEach(([n,en,ra,dec])=> ix.push({name:n, en, kind:"звезда", ra, dec}));
+  DEEPSKY.forEach(([n,en,ra,dec,m])=> ix.push({name:n, en, kind:"объект", ra, dec, mag:m}));
+  CONSTEL.forEach(([n,en,ra,dec])=> ix.push({name:n, en, kind:"созвездие", ra, dec}));
+  SHOWERS.forEach(([n,en,ra,dec])=> ix.push({name:n, en, kind:"поток", ra, dec}));
+  HOLES.forEach(([n,en,ra,dec,m,note])=> ix.push({name:n, en, kind:"чёрная дыра", ra, dec, note}));
+  SNE.forEach(([n,en,ra,dec,yr,m,des])=> ix.push({name:n, en, kind:"сверхновая", ra, dec, note:des}));
+  /* варианты имени считаем порознь: у «Плеяды (M45)» обозначение иначе
+     раздувает объединение и топит сходство ниже порога */
+  for (const e of ix){
+    const vs = new Set();
+    for (const nm of [e.name, e.en]){
+      vs.add(nm);
+      const bare = nm.replace(/\s*\([^)]*\)\s*/g," ").trim();
+      if (bare) vs.add(bare);
+      for (const m of nm.matchAll(/\(([^)]*)\)/g)) vs.add(m[1]);
+      const lead = nm.match(/^(M\d+)\s+(.+)$/);
+      if (lead){ vs.add(lead[1]); vs.add(lead[2]); }
+    }
+    e.vars = [...vs].filter(Boolean);
+    e.trv  = e.vars.map(trigrams);
+  }
+  return ix;
+}
+const SEARCH_INDEX = buildIndex();
+
+function searchMatch(q){
+  const raw = q.trim().toLowerCase();
+  if (!raw) return [];
+  const qt = trigrams(raw);
+  const scored = [];
+  for (const e of SEARCH_INDEX){
+    const nl = e.name.toLowerCase(), el = e.en.toLowerCase();
+    // точное вхождение важнее похожести: оно означает, что опечатки нет
+    let bonus = 0;
+    if (nl.startsWith(raw) || el.startsWith(raw)) bonus = 2;
+    else if (nl.includes(raw) || el.includes(raw)) bonus = 1;
+    let sim = 0;
+    for (const t of e.trv){ const v = similarity(qt, t); if (v > sim) sim = v; }
+    if (!bonus && sim < TRGM_LIMIT) continue;
+    scored.push({e, s: bonus + sim, sim});
+  }
+  scored.sort((a,b)=> b.s - a.s || a.e.name.length - b.e.name.length);
+  return scored.slice(0,8).map(x=>{ x.e.sim = x.sim; return x.e; });
+}
+function aimAt(e){
+  updateView();
+  const c = resolve(e);
+  const h = horizontal(c.ra, c.dec, c.now);
+  cam.az  = norm360(h.az);
+  cam.alt = clamp(h.alt, cam.dome?0:-20, 90);
+  target = e;
+  syncAim(); draw();
+  return h;
+}
+function drawTarget(){
+  if (!target) return;
+  const c = resolve(target);
+  const v = c.now ? toCamNow(c.ra, c.dec) : toCam(c.ra, c.dec);
+  if (v.y <= view.cut) return;
+  const p = project(v,{x:0,y:0});
+  const r = px(16, 0.3);
+  ctx.save();
+  ctx.strokeStyle="rgba(0,255,255,.85)";
+  ctx.lineWidth=hair(1.1);
+  ctx.beginPath(); ctx.arc(p.x,p.y,r,0,7); ctx.stroke();
+  for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    ctx.beginPath();
+    ctx.moveTo(p.x+dx*r*1.35, p.y+dy*r*1.35);
+    ctx.lineTo(p.x+dx*r*1.9,  p.y+dy*r*1.9);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+

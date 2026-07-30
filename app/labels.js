@@ -1,0 +1,102 @@
+/* ══════════════════════════════════════════════════════════════════
+   Расстановка подписей.
+   При широком поле видно четыре десятка созвездий, и подписи начинают
+   наезжать друг на друга. Поэтому они не рисуются на месте, а копятся
+   и выкладываются одним проходом: по возрастанию приоритета, каждая
+   следующая отбрасывается, если её рамка пересеклась с уже выложенной.
+   Так же поступают с подписями на картах.
+   Приоритеты: 0 стороны света, 1 Солнце и Луна, 2 планеты,
+   3 метеорные потоки, 4 созвездия (крупные раньше мелких),
+   5 сверхновые и чёрные дыры.
+   ══════════════════════════════════════════════════════════════════ */
+const _labels = [];
+function label(text, x, y, style, prio, font){
+  _labels.push({text, x, y, style, prio, font: font || ctx.font});
+}
+let _labelStats = null, _labelDebug = false;
+function flushLabels(){
+  if (_labelDebug) _labelStats = {cand: _labels.map(l=>[l.text,l.prio]), placed: []};
+  if (!_labels.length) return;
+  _labels.sort((a,b)=> a.prio - b.prio);
+  const placed = [];
+  const pad = px(2, 0);
+  ctx.save();
+  ctx.textAlign = "center";
+  for (const L of _labels){
+    ctx.font = L.font;
+    const w = ctx.measureText(L.text).width;
+    const h = parseFloat(L.font) || px(12);
+    // Светила и планеты у края не выбрасываем, а сдвигаем внутрь: потерять
+    // Сатурн ради правила об обрезке — плохая мена. Остальные подписи
+    // у края лучше не показывать вовсе, чем показать половину слова.
+    let cx = L.x, cy = L.y;
+    if (L.prio <= 2){
+      cx = Math.min(Math.max(cx, w/2 + pad), view.w - w/2 - pad);
+      cy = Math.min(Math.max(cy, h*0.85),    view.h - h*0.35);
+    }
+    const x0 = cx - w/2 - pad, x1 = cx + w/2 + pad;
+    const y0 = cy - h*0.85,    y1 = cy + h*0.35;
+    if (x0 < 0 || x1 > view.w || y0 < 0 || y1 > view.h) continue;
+    let clash = false;
+    for (const q of placed){
+      if (x0 < q[2] && x1 > q[0] && y0 < q[3] && y1 > q[1]){ clash = true; break; }
+    }
+    if (clash) continue;
+    placed.push([x0,y0,x1,y1]);
+    if (_labelDebug) _labelStats.placed.push(L.text);
+    ctx.lineWidth = px(1.3*labelScale, 0);
+    ctx.strokeStyle = "rgba(0,0,0,.72)";
+    ctx.lineJoin = "round";
+    ctx.strokeText(L.text, cx, cy);
+    ctx.fillStyle = L.style;
+    ctx.fillText(L.text, cx, cy);
+  }
+  ctx.restore();
+  _labels.length = 0;
+}
+
+/* Запас под шапку сверху и под полосу азимута со шкалой снизу.
+   В устройственных пикселях, потому что вся отрисовка идёт в них. */
+/* Запас под шапку и под нижние органы управления. Абсолютные 56 и 74
+   CSS-пикселя годятся на нормальном экране, но лист встроенного браузера
+   в ландшафте бывает высотой около 200 CSS — там они съедают 65% холста
+   и на небо остаётся четверть. Поэтому берём долю от высоты с потолком. */
+function insets(){
+  const d = dprNow();
+  const H = view.cssH || (view.h/Math.max(d,1));
+  return { top: Math.round(Math.min(56, H*0.11)*d),
+           bot: Math.round(Math.min(74, H*0.16)*d) };
+}
+
+/* Размер берём из окна, а не из вычисленного CSS: во встроенном браузере
+   100dvh обновляется с задержкой или не обновляется вовсе, и при повороте
+   холст оставался портретным — ветка ландшафта тогда просто не включалась,
+   а карта шла полосой посередине. Здесь размер задаётся явно, в пикселях. */
+/* Источник размера. innerHeight во встроенном браузере возвращает высоту
+   вместе с областью под полосой приложения, а видно меньше — карта уезжает
+   под неё. visualViewport сообщает именно видимую часть, поэтому он в
+   приоритете; innerWidth/Height остаются запасным вариантом. */
+function viewportSize(){
+  const vv = window.visualViewport;
+  const w = Math.round((vv && vv.width  > 0 ? vv.width  : 0) || window.innerWidth  || cvs.clientWidth  || 800);
+  const h = Math.round((vv && vv.height > 0 ? vv.height : 0) || window.innerHeight || cvs.clientHeight || 600);
+  return {w, h};
+}
+function resize(){
+  const dpr = Math.min(window.devicePixelRatio||1, 2.5);
+  const vp = viewportSize();
+  cvs.style.width  = vp.w + "px";
+  cvs.style.height = vp.h + "px";
+  view.cssW = vp.w; view.cssH = vp.h;
+  view.w = Math.round(vp.w*dpr);
+  view.h = Math.round(vp.h*dpr);
+  cvs.width = view.w; cvs.height = view.h;
+  const ins = insets(); view.topInset = ins.top; view.botInset = ins.bot;
+  view.cx = view.w/2; view.cy = view.h/2;
+  draw();
+}
+
+/* заря: вложенные окружности (в оригинале 60 ступеней, здесь 96 — на
+   современном экране бандинг заметен), blue = 118·(1 − alt/18°) — makegrad.c:79,94 */
+const GRAD_TOP = 18, GRAD_STEPS = 96, GRAD_MAX = 118;
+

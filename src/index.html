@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Карта неба — прототип</title>
+@@STYLE@@
+</head>
+<body>
+
+<canvas id="sky"></canvas>
+
+<div id="note" hidden></div>
+<div id="topbar">
+  <button id="menu" aria-expanded="false" aria-controls="panel" aria-label="Меню">☰</button>
+  <div id="hud">
+    <div class="dir num" id="hudDir">—</div>
+    <div class="sub num" id="hudSub"></div>
+  </div>
+</div>
+
+<section id="panel" hidden>
+  <div class="body">
+    <div class="find">
+      <input type="text" id="q" placeholder="Найти: планету, звезду, созвездие"
+             spellcheck="false" autocomplete="off">
+      <ul id="qres" hidden></ul>
+    </div>
+    <div class="row">
+      <label for="mag">Звёзды</label>
+      <div class="pair">
+        <input type="range" id="mag" min="2" max="8" step="0.1" value="5">
+        <output class="num" id="magOut">5.0<sup>m</sup></output>
+      </div>
+    </div>
+    <div class="row">
+      <label for="fov">Поле</label>
+      <div class="pair">
+        <input type="range" id="fov" min="10" max="190" step="1" value="150">
+        <output class="num" id="fovOut">150°</output>
+      </div>
+    </div>
+    <div class="row">
+      <label for="lbl">Подписи</label>
+      <div class="pair">
+        <input type="range" id="lbl" min="50" max="150" step="5" value="80">
+        <output class="num" id="lblOut">80%</output>
+      </div>
+    </div>
+    <div class="row" id="dimRow" hidden>
+      <label for="dim">Яркость</label>
+      <div class="pair">
+        <input type="range" id="dim" min="10" max="100" step="1" value="55">
+        <output class="num" id="dimOut">55%</output>
+      </div>
+    </div>
+    <div class="row">
+      <label for="place">Место</label>
+      <input type="text" id="place" class="num" value="55.833, 37.617" spellcheck="false">
+    </div>
+    <div class="row">
+      <label for="date">Дата</label>
+      <input type="date" id="date" class="num">
+    </div>
+    <div class="row">
+      <label for="time">Время</label>
+      <div class="pair">
+        <input type="range" id="time" min="0" max="1439" step="1" value="720">
+        <output class="num" id="timeOut">—</output>
+      </div>
+    </div>
+    <div class="row">
+      <button class="runlab" id="play" aria-pressed="false">Ход</button>
+      <div class="chips">
+        <button class="t" data-rate="900">15</button>
+        <button class="t" data-rate="3600" aria-pressed="true">1ч</button>
+        <button class="t" data-rate="21600">6ч</button>
+        <button class="t" data-rate="86400">сут</button>
+      </div>
+    </div>
+    <div class="toggles">
+      <button class="t" id="tFig"   aria-pressed="true">Фигуры</button>
+      <button class="t" id="tBnd"   aria-pressed="false">Границы</button>
+      <button class="t" id="tCol"   aria-pressed="true">Цвет</button>
+      <button class="t" id="tGrad"  aria-pressed="true">Заря</button>
+      <button class="t" id="tNam"   aria-pressed="true">Названия</button>
+      <button class="t" id="tLum"   aria-pressed="true">Светила</button>
+      <button class="t" id="tMw"    aria-pressed="true">Млечный Путь</button>
+      <button class="t" id="tMet"   aria-pressed="true">Потоки</button>
+      <button class="t" id="tBh"    aria-pressed="false">Чёрные дыры</button>
+      <button class="t" id="tSn"    aria-pressed="false">Сверхновые</button>
+      <button class="t" id="tDay"   aria-pressed="true">Дневное небо</button>
+      <button class="t" id="tNight" aria-pressed="false">Ночь</button>
+      <button class="t" id="tLeg"   aria-pressed="true">Шкала</button>
+      <button class="t" id="tDome" aria-pressed="true" style="min-width:112px">Вид: купол</button>
+    </div>
+    <button class="act" id="now">Сейчас · здесь</button>
+    <button class="act" id="diag">Диагностика вёрстки</button>
+    <button class="act" id="tilt">Навести телефон на небо</button>
+  </div>
+</section>
+
+<div id="altbar">
+  <span class="cap">зенит</span>
+  <input type="range" id="alt" min="0" max="90" step="0.5" value="0"
+         aria-label="Высота центра вида: горизонт — зенит">
+  <span class="cap">горизонт</span>
+</div>
+
+<div id="azbar">
+  <input type="range" id="az" min="0" max="360" step="0.5" value="180"
+         aria-label="Направление взгляда">
+</div>
+
+<div class="hint" id="hint">тяни — поворот · колесо — поле зрения</div>
+

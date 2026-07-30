@@ -1,0 +1,277 @@
+/* ══════════════════════════════════════════════════════════════════
+   Время. Ползунок ходит по времени суток и даты не трогает; дата
+   меняется своим полем; пуск ведёт время вперёд и сам перелистывает
+   дату через полночь.
+   ══════════════════════════════════════════════════════════════════ */
+const p2 = n => String(n).padStart(2,"0");
+
+function syncTimeInputs(){
+  const d = cam.date;
+  timeEl.value = d.getHours()*60 + d.getMinutes();
+  timeOut.textContent = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  dateEl.value = `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+}
+
+/* ползунок: меняем только часы и минуты, календарный день остаётся */
+timeEl.addEventListener("input", ()=>{
+  stopPlay();
+  const m = +timeEl.value;
+  const d = new Date(cam.date);
+  d.setHours(Math.floor(m/60), m%60, 0, 0);
+  cam.date = d;
+  timeOut.textContent = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  draw();
+});
+
+/* поле даты: меняем только день, время суток остаётся */
+dateEl.addEventListener("change", ()=>{
+  const [y,mo,dd] = dateEl.value.split("-").map(Number);
+  if (!y) return;
+  stopPlay();
+  const d = new Date(cam.date);
+  d.setFullYear(y, mo-1, dd);
+  cam.date = d;
+  draw();
+});
+
+/* ── ход ── */
+let playing=false, playRaf=0, playRate=3600, playPrev=null;   // 15 мин, 1 ч, 6 ч, сутки за секунду
+function stopPlay(){
+  if (!playing) return;
+  playing=false;
+  if (playRaf) cancelAnimationFrame(playRaf);
+  playBtn.setAttribute("aria-pressed","false");
+}
+function startPlay(){
+  if (playing) return;
+  playing=true; playPrev=null;
+  playBtn.setAttribute("aria-pressed","true");
+  playRaf=requestAnimationFrame(step);
+}
+function step(ts){
+  if (!playing) return;
+  if (playPrev===null) playPrev=ts;           // ts может быть ровно 0
+  const dt = Math.min(ts-playPrev, 250);      // после сворачивания вкладки не прыгаем
+  playPrev = ts;
+  cam.date = new Date(cam.date.getTime() + dt*playRate);
+  syncTimeInputs();
+  draw();
+  playRaf=requestAnimationFrame(step);
+}
+playBtn.addEventListener("click", ()=> playing ? stopPlay() : startPlay());
+for (const b of document.querySelectorAll("[data-rate]")){
+  b.addEventListener("click", ()=>{
+    for (const x of document.querySelectorAll("[data-rate]")) x.setAttribute("aria-pressed","false");
+    b.setAttribute("aria-pressed","true");
+    playRate = +b.dataset.rate;
+  });
+}
+addEventListener("keydown", e=>{
+  if (e.key===" " && e.target===document.body){ e.preventDefault(); playing?stopPlay():startPlay(); }
+});
+
+/* ── строка поиска ── */
+const qEl=document.getElementById("q"), qRes=document.getElementById("qres");
+let qList=[], qSel=-1;
+function renderRes(){
+  if (!qList.length){ qRes.hidden=true; qRes.innerHTML=""; return; }
+  updateView();
+  qRes.innerHTML = qList.map((e,i)=>{
+    const c=resolve(e), h=horizontal(c.ra,c.dec,c.now);
+    const up = h.alt>=0;
+    return `<li data-i="${i}" aria-selected="${i===qSel}">`
+         + `<span>${e.name}<span class="kind">  ${e.en} · ${e.kind}</span></span>`
+         + `<span class="alt${up?" up":""}">${up?"+":""}${h.alt.toFixed(0)}°</span></li>`;
+  }).join("");
+  qRes.hidden=false;
+}
+function pick(i){
+  const e=qList[i]; if(!e) return;
+  const h=aimAt(e);
+  qEl.value=e.name; qList=[]; qSel=-1; qRes.hidden=true; qEl.blur();
+  if (h.alt < 0) hudSub.textContent = `${e.name}: под горизонтом, ${h.alt.toFixed(0)}°`;
+}
+qEl.addEventListener("input", ()=>{ qList=searchMatch(qEl.value); qSel=qList.length?0:-1; renderRes(); });
+qEl.addEventListener("focus", ()=>{ if(qEl.value){ qList=searchMatch(qEl.value); renderRes(); } });
+qEl.addEventListener("keydown", e=>{
+  if (e.key==="ArrowDown"){ qSel=Math.min(qSel+1,qList.length-1); renderRes(); e.preventDefault(); }
+  else if (e.key==="ArrowUp"){ qSel=Math.max(qSel-1,0); renderRes(); e.preventDefault(); }
+  else if (e.key==="Enter"){ pick(qSel<0?0:qSel); e.preventDefault(); }
+  else if (e.key==="Escape"){ qEl.value=""; qList=[]; qRes.hidden=true; target=null; draw(); qEl.blur(); }
+  e.stopPropagation();
+});
+qRes.addEventListener("click", e=>{
+  const li=e.target.closest("li"); if(li) pick(+li.dataset.i);
+});
+
+function bindToggle(id,key){
+  const b=document.getElementById(id);
+  b.addEventListener("click",()=>{
+    opt[key]=!opt[key];
+    b.setAttribute("aria-pressed",String(opt[key]));
+    draw();
+  });
+}
+bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
+bindToggle("tGrad","grad");
+bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tLum","lum"); bindToggle("tMw","mw"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn"); bindToggle("tDay","day");
+
+/* ночной режим и его яркость */
+{
+  const b=document.getElementById("tNight");
+  const row=document.getElementById("dimRow");
+  const dimEl=document.getElementById("dim"), dimOut=document.getElementById("dimOut");
+  function applyDim(){
+    nightLevel = Math.max(0.05, (parseFloat(dimEl.value)||55)/100);
+    dimOut.textContent = `${dimEl.value}%`;
+    // интерфейс гасим тем же множителем: иначе при тусклой карте
+    // панель начинает слепить сама
+    document.body.style.setProperty("--dim", nightLevel.toFixed(2));
+    if (night) draw();
+  }
+  dimEl.addEventListener("input", applyDim);
+  b.addEventListener("click",()=>{
+    night = !night;
+    document.body.classList.toggle("night", night);
+    b.setAttribute("aria-pressed", String(night));
+    row.hidden = !night;
+    draw();
+  });
+  applyDim();
+}
+
+/* сетка убрана из панели
+/ * Сетка — обычный переключатель, показывает высоты: альмукантараты через
+   15° и вертикалы через 30°. Экваториальная (drawGrid, dgrids из старого
+   CGI) из панели убрана — в горизонтальной рамке она ложится косыми
+   дугами и для «вышел на балкон» ничего не говорит. Код остался:
+   присвоить opt.grid = 2, и она рисуется. * /
+{
+  const b=document.getElementById("tGrid");
+  b.addEventListener("click",()=>{
+    opt.grid = opt.grid ? 0 : 1;
+    b.setAttribute("aria-pressed",String(opt.grid>0));
+    draw();
+  });
+}
+*/
+
+/* меню: на широком экране открыто, на телефоне закрыто — чтобы небо
+   было видно целиком, а панель вызывалась одной кнопкой */
+{
+  const btn=document.getElementById("menu"), pan=document.getElementById("panel");
+  function setMenu(on){
+    pan.hidden = !on;
+    btn.setAttribute("aria-expanded", String(on));
+  }
+  btn.addEventListener("click", ()=> setMenu(pan.hidden));
+  addEventListener("keydown", e=>{
+    if (e.key==="Escape" && !pan.hidden && e.target===document.body) setMenu(false);
+  });
+  setMenu(matchMedia("(min-width:721px)").matches);
+}
+
+/* ── короткие сообщения под шапкой ── */
+const noteEl=document.getElementById("note");
+let noteTimer=0;
+function note(text, ms=4000){
+  clearTimeout(noteTimer);
+  noteEl.textContent=text; noteEl.hidden=false; noteEl.classList.remove("fade");
+  if (ms) noteTimer=setTimeout(()=>{
+    noteEl.classList.add("fade");
+    noteTimer=setTimeout(()=>{ noteEl.hidden=true; }, 400);
+  }, ms);
+}
+
+/* ── место наблюдения ──
+   На телефоне спрашиваем координаты сразу при открытии: смысл карты в том,
+   чтобы выйти и увидеть своё небо, а не московское.
+   Геолокация требует защищённого контекста: по file:// браузеры её не дают,
+   поэтому такой случай распознаём отдельно и говорим прямо. */
+let located=false;
+function useHere(auto){
+  if (!navigator.geolocation){
+    if (!auto) note("Геолокация в этом браузере недоступна");
+    return;
+  }
+  if (typeof isSecureContext !== "undefined" && !isSecureContext){
+    note(auto ? "Место по умолчанию: геолокация работает только по https"
+              : "Геолокация требует https — по file:// браузер её не даёт", 6000);
+    return;
+  }
+  if (auto) note("Определяю место…", 0);
+  navigator.geolocation.getCurrentPosition(pos=>{
+    cam.lat = pos.coords.latitude;
+    cam.longiWest = -pos.coords.longitude;
+    placeEl.value = `${cam.lat.toFixed(3)}, ${pos.coords.longitude.toFixed(3)}`;
+    located = true;
+    note(`Небо для ${cam.lat.toFixed(2)}°, ${pos.coords.longitude.toFixed(2)}°`);
+    draw();
+  }, err=>{
+    const why = err.code===1 ? "Доступ к месту не разрешён"
+              : err.code===2 ? "Место определить не удалось"
+              : "Определение места заняло слишком долго";
+    note(`${why} — показываю небо для точки из панели`, 5000);
+  }, {timeout:9000, maximumAge:600000, enableHighAccuracy:false});
+}
+
+/* Печатает то, что код считает про геометрию. Нужно потому, что стенды
+   подменяют браузер и вёрстку не видят: числа с устройства — единственный
+   способ отличить одну причину от другой. */
+document.getElementById("diag").addEventListener("click",()=>{
+  const vv = window.visualViewport;
+  const d = dprNow();
+  const g = almucantar(0);
+  const horY = g ? (g.line ? view.cy - view.K*g.v
+                           : view.cy + view.K*Math.tan(Math.max(0,cam.alt)*D2R/2)) : NaN;
+  const lines = [
+    `окно ${window.innerWidth}x${window.innerHeight}`,
+    vv ? `visualViewport ${Math.round(vv.width)}x${Math.round(vv.height)} off ${Math.round(vv.offsetTop)}` : "visualViewport нет",
+    `холст css ${view.cssW}x${view.cssH}, пикс ${view.w}x${view.h}, dpr ${d.toFixed(2)}`,
+    `отступы верх ${view.topInset} низ ${view.botInset}`,
+    `режим ${cam.dome ? "купол" : "свободный"}, K ${view.K.toFixed(0)}, cy ${view.cy.toFixed(0)}`,
+    `купол по X ${(view.cx-view.K).toFixed(0)}..${(view.cx+view.K).toFixed(0)}`,
+    `горизонт y ${isFinite(horY) ? horY.toFixed(0) : "?"} из ${view.h}, запас снизу ${isFinite(horY) ? (view.h-horY).toFixed(0) : "?"}`,
+  ];
+  note(lines.join("\n"), 30000);
+  if (navigator.clipboard) navigator.clipboard.writeText(lines.join("\n")).catch(()=>{});
+});
+
+document.getElementById("now").addEventListener("click",()=>{
+  stopPlay();
+  cam.date=new Date(); syncTimeInputs();
+  draw();
+  useHere(false);
+});
+
+/* ── навести телефон на небо ── */
+const tiltBtn=document.getElementById("tilt");
+let tiltOn=false;
+function orient(e){
+  if (e.alpha==null) return;
+  // компас -> азимут от юга; наклон -> высота
+  const azNorth = (e.webkitCompassHeading!=null) ? e.webkitCompassHeading : (360-e.alpha);
+  cam.az  = norm360(azNorth+180);
+  cam.alt = clamp(90-Math.abs(e.beta||0), cam.dome?0:-20, 90);
+  syncAim();
+  draw();
+}
+if (window.DeviceOrientationEvent && matchMedia("(pointer:coarse)").matches){
+  tiltBtn.style.display="block";
+  tiltBtn.addEventListener("click", async ()=>{
+    if (tiltOn){
+      removeEventListener("deviceorientation",orient);
+      tiltOn=false; tiltBtn.classList.remove("on");
+      tiltBtn.textContent="Навести телефон на небо"; return;
+    }
+    try{
+      if (typeof DeviceOrientationEvent.requestPermission==="function"){
+        const r=await DeviceOrientationEvent.requestPermission();
+        if (r!=="granted"){ tiltBtn.textContent="Датчик не разрешён"; return; }
+      }
+      addEventListener("deviceorientation",orient);
+      tiltOn=true; tiltBtn.classList.add("on"); tiltBtn.textContent="Отпустить · вернуть ручное";
+    }catch(err){ tiltBtn.textContent="Датчик недоступен"; }
+  });
+}
+
