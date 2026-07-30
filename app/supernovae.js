@@ -27,7 +27,10 @@ function drawSNe(){
     }
     if (opt.nam){
       ctx.fillStyle="rgba(255,205,150,.9)";
-      label(seen ? `${S[4]} · ${S[5]>0?"+":""}${S[5]}ᵐ` : `${S[4]}`, p.x, p.y - R*2.1, ctx.fillStyle, 5);
+      /* пишем имя целиком: «SN 1604», а не голый год — год без «SN»
+         читается как что угодно */
+      label(seen ? `${S[0]} · ${S[5]>0?"+":""}${S[5]}ᵐ` : S[0],
+            p.x, p.y - R*2.1, ctx.fillStyle, 5);
     }
   }
   ctx.restore();

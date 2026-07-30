@@ -2,6 +2,7 @@
    попадание указателя, поведение мыши и пальца. */
 import fs from 'fs';
 const h=fs.readFileSync(new URL('../dist/skymap.html', import.meta.url),'utf8');
+const html=h;
 const blocks=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const ctx=new Proxy({},{get:(t,k)=>{ if(k==='canvas')return{};
   if(k==='createRadialGradient'||k==='createLinearGradient') return ()=>({addColorStop(){}});
@@ -399,9 +400,31 @@ check("карточка сверхновой", () => {
   must(/-6/.test(get("в максимуме")), `блеск «${get("в максимуме")}»`);
   must(/днём/.test(get("в максимуме")), "не сказано, что была видна днём");
   must(get("остаток") === "G184.6-5.8", `остаток «${get("остаток")}»`);
-  /* и по ней попадают указателем */
+  /* по значку обязан попадать указатель — карточки не было видно именно
+     потому, что ловилось только у самого центра. Камеру наводим
+     перебором: важно, чтобы точка оказалась в кадре, а не где именно. */
+  P.opt.sn = true; P.cam.dome = false; P.cam.fov = 90;
   P.cam.date = new Date(Date.UTC(2026,0,15,21,0));
-  P.cam.az = 180; P.cam.alt = 45; P.updateView(); P.updateSky(); P.draw();
+  const q = {x:0, y:0}, dpr = P.view.w/1040;
+  let hit = null;
+  for (const az of [0,45,90,135,180,225,270,315]){
+    for (const alt of [20,40,60]){
+      P.cam.az = az; P.cam.alt = alt; P.updateView(); P.updateSky();
+      const v = P.toCam(s[2], s[3]);
+      if (v.alt <= 0) continue;
+      P.project(v, q);
+      if (q.x < 40 || q.y < 40 || q.x > P.view.w-40 || q.y > P.view.h-40) continue;
+      const o = C.pick(q.x/dpr, q.y/dpr);
+      if (o && o.kind === "сверхновая"){ hit = o; break; }
+    }
+    if (hit) break;
+  }
+  must(hit && hit.sn[0] === "SN 1054",
+       `по значку SN 1054 указатель ничего не поймал`);
+  /* подпись на карте — с именем, а не голым годом */
+  must(/label\(seen \? `\$\{S\[0\]\}/.test(html), "подпись всё ещё без «SN»");
+  P.cam.dome = true; P.cam.alt = 0;
+  P.cam.date = new Date(Date.UTC(2026,0,15,21,0));
   return `${rows[0].head}: ${get("созвездие")}, ${get("в максимуме")}`;
 });
 check("карточка созвездия", () => {

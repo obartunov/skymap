@@ -241,7 +241,9 @@ function pickObject(cx, cy){
   /* сверхновые: рисуются, а карточки не было — тот же пропуск, что был
      у скоплений и галактик */
   if (opt.sn) for (const S of SNE)
-    test(toCam(S[2], S[3]), {kind:"сверхновая", sn:S}, px(10,0.1));
+    /* значок сверхновой — лучистая звёздочка радиусом R; ловим по ней
+       целиком, иначе попасть можно было только в самый центр */
+    test(toCam(S[2], S[3]), {kind:"сверхновая", sn:S}, px(16,0.14));
   const s = sunPos(jd), mo = moonTopo(moonPos(jd));
   test(toCamNow(s.ra, s.dec), {kind:"солнце", q:s}, px(14,0.12));
   test(toCamNow(mo.ra, mo.dec), {kind:"луна", q:mo, jd}, px(14,0.12));
