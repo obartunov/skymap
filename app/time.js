@@ -68,6 +68,9 @@ dateEl.addEventListener("change", ()=>{
 
 /* ── ход ── */
 let playing=false, playRaf=0, playRate=900, playPrev=null;    // 15 мин, 1 ч, 6 ч, сутки за секунду
+/* направление хода: вперёд или в прошлое. Подпись кнопки постоянна,
+   состояние показано нажатостью — иначе строка меняла бы ширину. */
+let playDir = 1;
 function stopPlay(){
   if (!playing) return;
   playing=false;
@@ -85,12 +88,34 @@ function step(ts){
   if (playPrev===null) playPrev=ts;           // ts может быть ровно 0
   const dt = Math.min(ts-playPrev, 250);      // после сворачивания вкладки не прыгаем
   playPrev = ts;
-  cam.date = new Date(cam.date.getTime() + dt*playRate);
+  cam.date = new Date(cam.date.getTime() + dt*playRate*playDir);
+  farPastWarn();
   syncTimeInputs();
   draw();
   playRaf=requestAnimationFrame(step);
 }
 playBtn.addEventListener("click", ()=> playing ? stopPlay() : startPlay());
+{
+  const rev = document.getElementById("rev");
+  rev.addEventListener("click", ()=>{
+    playDir = -playDir;
+    rev.setAttribute("aria-pressed", String(playDir < 0));
+    note(playDir < 0 ? "Ход в прошлое" : "Ход вперёд", 1400);
+  });
+}
+/* Далеко от нашего времени рисунок неба приблизителен: собственные
+   движения звёзд не учтены вовсе, а Арктур за тысячу лет проходит по
+   небу около двух градусов. Прецессия матрицей IAU 1976 тоже считана на
+   века, а не на тысячелетия. Предупреждаем один раз за сеанс, чтобы
+   записка не мельтешила при каждом кадре. */
+let warned = false;
+function farPastWarn(){
+  const yr = cam.date.getFullYear();
+  if (warned || Math.abs(yr - 2026) <= 200) return;
+  warned = true;
+  note("Дальше двух веков рисунок неба приблизителен: "
+     + "собственные движения звёзд не учтены", 6000);
+}
 /* Тап по небу во время хода — пауза, следующий тап — продолжение.
    Флаг отличает паузу тапом от остановки кнопкой: если ход не шёл,
    тап по небу не должен внезапно запускать время. */

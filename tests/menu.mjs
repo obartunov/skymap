@@ -494,6 +494,30 @@ check("умолчания слоёв", "что включено при загр�
   }
   return "чёрные дыры и сверхновые видны, шкала скрыта";
 });
+check("rev", "ход в прошлое", () => {
+  /* время обязано именно убывать, а не просто менять подпись кнопки */
+  if (P.playing()) fire("play","click");
+  const t0 = new Date(Date.UTC(2026,6,30,21,0));
+  P.cam.date = new Date(t0);
+  fire("rev","click");
+  frames = []; fire("play","click");
+  let f = frames.pop(); f(0); f = frames.pop(); f(1000);
+  const back = P.cam.date.getTime();
+  must(back < t0.getTime(), `время не убыло: ${P.cam.date.toISOString()}`);
+  /* обратно вперёд */
+  fire("rev","click");
+  P.cam.date = new Date(t0);
+  f = frames.pop(); f(2000); f = frames.pop(); f(3000);
+  must(P.cam.date.getTime() > t0.getTime(), "после возврата время не растёт");
+  fire("play","click");
+  /* подпись постоянна: меняющаяся дёргала бы строку */
+  const lab = els["rev"].textContent;
+  fire("rev","click");
+  must(els["rev"].textContent === lab, `подпись сменилась на «${els["rev"].textContent}»`);
+  fire("rev","click");
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  return `за секунду назад на ${((t0.getTime()-back)/60000).toFixed(0)} минут`;
+});
 check("умолчание скорости хода", "скорость по умолчанию", () => {
   must(rate0 === 900, `${rate0} с/с при загрузке, ожидалось 900 (15 минут)`);
   const pressed = [...html.matchAll(/data-rate="(\d+)"([^>]*)>/g)]
