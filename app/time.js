@@ -5,12 +5,42 @@
    ══════════════════════════════════════════════════════════════════ */
 const p2 = n => String(n).padStart(2,"0");
 
+/* Показ хода времени: дата и время крупно над картой. Месяц словом —
+   на бегу «13 августа» читается, а «13.08» приходится расшифровывать. */
+const MONTHS_GEN = ["января","февраля","марта","апреля","мая","июня","июля",
+                    "августа","сентября","октября","ноября","декабря"];
+const WEEKDAYS = ["воскресенье","понедельник","вторник","среда","четверг",
+                  "пятница","суббота"];
+const runBox = document.getElementById("run");
+const runDate = document.getElementById("runDate");
+const runTime = document.getElementById("runTime");
+const runBar = document.getElementById("runBar");
+function syncRun(){
+  if (runBox.hidden) return;
+  const d = cam.date;
+  runDate.textContent = `${d.getDate()} ${MONTHS_GEN[d.getMonth()]} ${d.getFullYear()}, `
+                      + WEEKDAYS[d.getDay()];
+  /* секунды показываем: на быстром ходу без них время выглядит замершим */
+  runTime.textContent = `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+  runBar.value = d.getHours()*60 + d.getMinutes();
+}
 function syncTimeInputs(){
   const d = cam.date;
   timeEl.value = d.getHours()*60 + d.getMinutes();
   timeOut.textContent = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
   dateEl.value = `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+  syncRun();
 }
+/* ползунок под крупным временем: ведёт себя как в панели — ставит часы и
+   минуты, календарный день не трогает, и ход при этом останавливается */
+runBar.addEventListener("input", ()=>{
+  stopPlay();
+  const m = +runBar.value;
+  const d = new Date(cam.date);
+  d.setHours(Math.floor(m/60), m%60, 0, 0);
+  cam.date = d;
+  syncTimeInputs(); updateSky(); draw();
+});
 
 /* ползунок: меняем только часы и минуты, календарный день остаётся */
 timeEl.addEventListener("input", ()=>{
@@ -41,11 +71,13 @@ function stopPlay(){
   playing=false;
   if (playRaf) cancelAnimationFrame(playRaf);
   playBtn.setAttribute("aria-pressed","false");
+  runBox.hidden = true;
 }
 function startPlay(){
   if (playing) return;
   playing=true; playPrev=null; tapPaused=false;
   playBtn.setAttribute("aria-pressed","true");
+  runBox.hidden = false; syncRun();
   playRaf=requestAnimationFrame(step);
 }
 function step(ts){

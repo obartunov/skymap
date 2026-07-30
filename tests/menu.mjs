@@ -189,6 +189,35 @@ check("play", "кнопка «Ход»", () => {
   must(!P.playing(), "не остановился");
   return "пуск и стоп";
 });
+check("run", "показ даты и времени при ходе", () => {
+  const box = document.getElementById("run");
+  if (P.playing()) fire("play", "click");
+  must(box.hidden, "показ висит в покое");
+  P.cam.date = new Date(2026, 7, 13, 23, 45, 7);
+  frames = []; fire("play", "click");
+  must(!box.hidden, "при ходе показ не появился");
+  /* первый кадр с ts=0 задаёт точку отсчёта и время не двигает */
+  const f = frames.pop(); f(0);
+  const d = document.getElementById("runDate").textContent;
+  const t = document.getElementById("runTime").textContent;
+  must(d.includes("13 августа 2026"), `дата «${d}»`);
+  must(d.includes("четверг"), `нет дня недели: «${d}»`);
+  must(t === "23:45:07", `время «${t}»`);
+  fire("play", "click");
+  must(box.hidden, "после остановки показ не убрался");
+  return `${d}, ${t}`;
+});
+checked.add("runBar");
+check("runBar", "ползунок под крупным временем", () => {
+  fire("play", "click");
+  const bar = document.getElementById("runBar");
+  bar.value = 6*60 + 30;
+  fire("runBar", "input");
+  must(!P.playing(), "ход не остановился при перетаскивании");
+  must(P.cam.date.getHours() === 6 && P.cam.date.getMinutes() === 30,
+       `время стало ${P.cam.date.getHours()}:${P.cam.date.getMinutes()}`);
+  return "ставит время суток и останавливает ход";
+});
 for (const r of rateChips){
   checked.add('rate'+r);
   const el = rateEls.find(e => +e.dataset.rate === r);
