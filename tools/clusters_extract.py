@@ -1,17 +1,14 @@
 #!/usr/bin/env python3
 """Звёздные скопления из OpenNGC -> data/clusters.js.
 
-ИЗВЕСТНЫЙ ДЕФЕКТ ДАННЫХ (величины шаровых скоплений).
-  Величины шаровых в OpenNGC расходятся с каталогом Харриса
-  (Harris 1996, издание 2010, physics.mcmaster.ca/~harris/mwgc.dat)
-  до 1.4 величины: омега Центавра V_t=3.68 против 5.33 в OpenNGC,
-  M22 5.10 против 6.17, NGC 3201 6.75 против 8.24.
-  Следствие: самые яркие шаровые выходят на карте слабее, чем в
-  действительности, и раньше гаснут при светлом небе; NGC 3201 вообще
-  не попадает в выборку до 8-й величины.
-  Закрывается подстановкой V_t Харриса для типа GCl — отдельная
-  задача, требующая загрузки mwgc.dat. До тех пор величины шаровых
-  считать приблизительными; рассеянных это не касается.
+Величины шаровых берутся не из OpenNGC, а из каталога Харриса
+(Harris 1996, издание 2010): в OpenNGC они расходятся с ним до 1.6
+величины (омега Центавра 5.33 против 3.68, M22 6.17 против 5.10,
+NGC 3201 8.24 против 6.75), а величина здесь решает, видно объект или
+нет. Машиночитаемая копия Харриса — gc_cat.txt из bersavosh/GC_cat;
+её верность первоисточнику physics.mcmaster.ca/~harris/mwgc.dat
+проверяется в clusters_check по пятнадцати значениям, выписанным из
+первоисточника.
 
 Источник: mattiaverga/OpenNGC (NGC.csv и addendum.csv) — сводка NGC/IC и
 внекаталожных объектов с типом, величиной, размером и координатами.
@@ -31,6 +28,8 @@ import csv, io, json, os, re, sys, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 BASE = "https://raw.githubusercontent.com/mattiaverga/OpenNGC/master/database_files/"
+HARRIS = ("https://raw.githubusercontent.com/bersavosh/GC_cat/master/gc_cat.txt",
+          "gc_cat.txt")
 KINDS = {"OCl": "рассеянное", "GCl": "шаровое", "Cl+N": "с туманностью"}
 MAGLIM = 8.0
 
@@ -63,6 +62,29 @@ def fetch(name, folder=None):
         return open(os.path.join(folder, name), encoding="utf-8").read()
     with urllib.request.urlopen(BASE + name, timeout=60) as f:
         return f.read().decode("utf-8")
+
+
+def harris_vt(folder=None):
+    """Интегральная величина V_t шаровых по Харрису: имя NGC -> величина."""
+    import csv as _csv
+    if folder:
+        txt = open(os.path.join(folder, HARRIS[1]), encoding="utf-8").read()
+    else:
+        with urllib.request.urlopen(HARRIS[0], timeout=60) as f:
+            txt = f.read().decode("utf-8")
+    out = {}
+    for r in _csv.DictReader(io.StringIO(txt), delimiter=" ",
+                             quotechar='"', skipinitialspace=True):
+        v = (r.get("V_t") or "").strip().strip('"')
+        if v:
+            out[r["Name"].strip()] = float(v)
+    return out
+
+
+def ngc_key(row):
+    """Имя каталога в написании Харриса: NGC0104 -> NGC104, IC4499 -> IC4499."""
+    m = re.fullmatch(r"(NGC|IC)(\d+)([A-Za-z]?)", row["Name"].strip())
+    return f"{m.group(1)}{int(m.group(2))}" if m and not m.group(3) else None
 
 
 def desig(row):
@@ -104,16 +126,30 @@ def main():
     rows = []
     for name in ("NGC.csv", "addendum.csv"):
         rows += list(csv.DictReader(io.StringIO(fetch(name, folder)), delimiter=";"))
-    out, skipped = [], 0
+    vt = harris_vt(folder)
+    out, skipped, from_harris, gcl_miss = [], 0, 0, []
     for r in rows:
         if r["Type"] not in KINDS or not r["RA"].strip():
             continue
         v, manual = vmag(r)
+        harris = False
+        if r["Type"] == "GCl":
+            k = ngc_key(r)
+            if k in vt:
+                v = vt[k]                  # величина шарового — по Харрису
+                harris = True
         if v is None:
             skipped += 1
             continue
         if v > MAGLIM:
             continue
+        if r["Type"] == "GCl":
+            # Харрис — каталог шаровых Млечного Пути; скопления Магеллановых
+            # Облаков в него не входят и остаются с величиной OpenNGC
+            if harris:
+                from_harris += 1
+            else:
+                gcl_miss.append(desig(r))
         d = desig(r)
         size = float(r["MajAx"]) if r["MajAx"].strip() else 0.0
         out.append([RU.get(d, ""), d, round(hms(r["RA"]), 4), round(dms(r["Dec"]), 3),
@@ -130,7 +166,9 @@ def main():
    {MAGLIM:.0f}-й величины — то, что видно глазом и в бинокль. Величина у Гиад
    и Волос Вероники вписана руками: в OpenNGC её нет, они слишком
    рассыпаны. Русские имена — только у известных, остальные опознаются
-   обозначением. Проверка — tools/clusters_check.py.
+   обозначением. Величины шаровых — из каталога Харриса (Harris 1996,
+   издание 2010), а не из OpenNGC: там они расходятся до 1.6 величины.
+   Проверка — tools/clusters_check.py.
    Поля: имя ru (может быть пусто), обозначение, RA(ч), Dec(град),
    величина, большая ось в угловых минутах, тип OpenNGC. */
 const CLUSTERS = [
@@ -140,6 +178,8 @@ const CLUSTERS = [
     named = sum(1 for c in out if c[0])
     print(f"скоплений {len(out)}: " + ", ".join(f"{KINDS[k]} {v}" for k, v in sorted(kinds.items())))
     print(f"  с русским именем {named}, без величины пропущено {skipped}")
+    print(f"  величин шаровых по Харрису: {from_harris}" +
+          (f"; у Харриса нет: {gcl_miss}" if gcl_miss else ""))
     print(f"data/clusters.js: {len(js)/1024:.1f} КБ")
 
 
