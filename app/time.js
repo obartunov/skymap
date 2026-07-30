@@ -233,6 +233,28 @@ document.getElementById("now").addEventListener("click",()=>{
   useHere(false);
 });
 
+/* ── полноэкранный режим ── */
+{
+  const btn = document.getElementById("fs");
+  const de  = document.documentElement || {};
+  const req = de.requestFullscreen || de.webkitRequestFullscreen;
+  if (!req){
+    btn.style.display = "none";                 // iPhone: API нет
+  } else {
+    const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+    const syncFs = () => {
+      btn.textContent = fsEl() ? "Выйти из полного экрана" : "Во весь экран";
+      resize(); setTimeout(resize, 250);        // как при повороте экрана
+    };
+    btn.addEventListener("click", ()=>{
+      if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else Promise.resolve(req.call(de)).catch(()=> note("Полный экран не разрешён", 3000));
+    });
+    document.addEventListener("fullscreenchange", syncFs);
+    document.addEventListener("webkitfullscreenchange", syncFs);
+  }
+}
+
 /* ── навести телефон на небо ── */
 const tiltBtn=document.getElementById("tilt");
 let tiltOn=false;

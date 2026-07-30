@@ -55,10 +55,14 @@ cvs.getContext = () => main;
 cvs.getBoundingClientRect = () => ({left:0, top:0});
 els['sky'] = cvs;
 const rateEls = rateChips.map(r => { const e = mkEl('rate'+r); e.dataset.rate = String(r); return e; });
+const fsCalls = [];
 global.document = {
   getElementById: id => id==='sky' ? cvs : (els[id] ||= mkEl(id)),
   createElement: () => mkEl('tmp'), body: mkEl('body'),
   addEventListener(){}, querySelectorAll: sel => sel==="[data-rate]" ? rateEls : [],
+  documentElement: { requestFullscreen(){ fsCalls.push("request"); } },
+  exitFullscreen(){ fsCalls.push("exit"); },
+  fullscreenElement: null,
 };
 global.window = { devicePixelRatio:2, DeviceOrientationEvent:null };
 Object.defineProperty(global,"navigator",{value:{geolocation:null},configurable:true});
@@ -383,6 +387,17 @@ check("q", "строка поиска", () => {
   must(!els["qres"].hidden, "список результатов не показался");
   must(els["qres"].innerHTML.includes("Вега"), "Веги нет в результатах");
   return "находит и показывает";
+});
+check("fs", "кнопка «Во весь экран»", () => {
+  fsCalls.length = 0;
+  document.fullscreenElement = null;
+  fire("fs","click");
+  must(fsCalls.includes("request"), "вход в полный экран не запрошен");
+  document.fullscreenElement = {};
+  fire("fs","click");
+  must(fsCalls.includes("exit"), "выход из полного экрана не запрошен");
+  document.fullscreenElement = null;
+  return "вход и выход запрошены";
 });
 check("tilt", "кнопка датчика", () => {
   // на настольном экране кнопка скрыта и обработчика не имеет — это норма
