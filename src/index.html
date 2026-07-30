@@ -14,14 +14,16 @@
 <div id="topbar">
   <button id="menu" aria-expanded="false" aria-controls="panel" aria-label="Меню">☰</button>
   <div id="hud">
-    <div class="dir num" id="hudDir">—</div>
+    <div class="top">
+      <div class="dir num" id="hudDir">—</div>
+      <div class="dir num" id="runTime">—</div>
+    </div>
     <div class="sub num" id="hudSub"></div>
-  </div>
-  <div id="run">
-    <div class="rd" id="runDate">—</div>
-    <div class="rt num" id="runTime">—</div>
-    <input type="range" id="runBar" min="0" max="1439" step="1" value="720"
-           aria-label="Время суток">
+    <div id="run">
+      <div class="rd" id="runDate">—</div>
+      <input type="range" id="runBar" min="0" max="1439" step="1" value="720"
+             aria-label="Время суток">
+    </div>
   </div>
 </div>
 <button id="fsTop" aria-label="Во весь экран">⛶</button>

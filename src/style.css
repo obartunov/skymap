@@ -89,6 +89,9 @@
   #note[hidden]{display:none}
   #note.fade{opacity:0}
   #hud{pointer-events:none;user-select:none}
+  /* направление и время — одной строкой и одним кеглем: это два показания
+     одного рода, и глаз снимает их разом */
+  #hud .top{display:flex;align-items:baseline;gap:16px}
   #hud .dir{font-size:26px;font-weight:200;letter-spacing:.06em;line-height:1}
   #hud .sub{margin-top:3px;font-size:10px;color:var(--ink-dim);letter-spacing:.08em}
 
@@ -230,12 +233,9 @@
      читаются одним взглядом. Блок стоит третьим в шапке, за отступом,
      чтобы не слипался с показаниями направления. Ползунок суток идёт
      под ними, шириной со сам блок. */
-  #run{
-    margin-left:8px;padding-left:14px;border-left:1px solid var(--rule);
-    min-width:0;overflow:hidden;pointer-events:none;
-  }
+  /* дата и ползунок суток идут под показаниями, самим временем выше */
+  #run{margin-top:5px;width:206px;max-width:100%;pointer-events:none}
   #run .rd{font-size:10px;letter-spacing:.06em;color:var(--ink-dim);white-space:nowrap}
-  #run .rt{font-size:22px;line-height:1.1;color:var(--ink);margin-top:1px}
   /* Ползунок лежит прямо на небе. Общая прозрачность гасила и дорожку, и
      ручку: дорожки в один пиксель не было видно вовсе, а ручка читалась
      как точка, прилипшая к краю купола. Поэтому прозрачности на всём
@@ -266,10 +266,10 @@
      а время остаётся главным. */
   @media (max-width:560px){
     #run .rd .wd, #run .rd .yr{display:none}
-    #run{padding-left:10px;margin-left:6px}
-    #run .rt{font-size:18px}
+    #run{width:170px}
+    #hud .top{gap:11px}
   }
-  body.short #run .rt{font-size:16px}
+  body.short #run{margin-top:3px;width:160px}
   body.short #run .rd{font-size:9px}
 
   /* карточка объекта: наведение мышью, долгое нажатие пальцем */
