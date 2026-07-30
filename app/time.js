@@ -44,7 +44,7 @@ function stopPlay(){
 }
 function startPlay(){
   if (playing) return;
-  playing=true; playPrev=null;
+  playing=true; playPrev=null; tapPaused=false;
   playBtn.setAttribute("aria-pressed","true");
   playRaf=requestAnimationFrame(step);
 }
@@ -59,6 +59,15 @@ function step(ts){
   playRaf=requestAnimationFrame(step);
 }
 playBtn.addEventListener("click", ()=> playing ? stopPlay() : startPlay());
+/* Тап по небу во время хода — пауза, следующий тап — продолжение.
+   Флаг отличает паузу тапом от остановки кнопкой: если ход не шёл,
+   тап по небу не должен внезапно запускать время. */
+let tapPaused = false;
+function tapPlayToggle(){
+  if (playing){ stopPlay(); tapPaused = true; note("Пауза — тап по небу продолжит", 1600); return true; }
+  if (tapPaused){ startPlay(); note("Ход", 1200); return true; }
+  return false;
+}
 for (const b of document.querySelectorAll("[data-rate]")){
   b.addEventListener("click", ()=>{
     for (const x of document.querySelectorAll("[data-rate]")) x.setAttribute("aria-pressed","false");
@@ -157,13 +166,15 @@ bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tLum","lum"); bi
 */
 
 /* меню: на широком экране открыто, на телефоне закрыто — чтобы небо
-   было видно целиком, а панель вызывалась одной кнопкой */
+   было видно целиком, а панель вызывалась одной кнопкой. setMenu
+   объявлен снаружи блока: его дёргает и двойной тап по небу. */
+let setMenu;
 {
   const btn=document.getElementById("menu"), pan=document.getElementById("panel");
-  function setMenu(on){
+  setMenu = function(on){
     pan.hidden = !on;
     btn.setAttribute("aria-expanded", String(on));
-  }
+  };
   btn.addEventListener("click", ()=> setMenu(pan.hidden));
   addEventListener("keydown", e=>{
     if (e.key==="Escape" && !pan.hidden && e.target===document.body) setMenu(false);

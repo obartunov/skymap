@@ -67,7 +67,13 @@ global.addEventListener=()=>{}; global.removeEventListener=()=>{};
 global.matchMedia=()=>({matches:true});
 global.atob = s => Buffer.from(s,'base64').toString('binary');
 global.TextDecoder = (await import('util')).TextDecoder;
-global.setTimeout=()=>0; global.clearTimeout=()=>{};
+/* таймеры собираются, а не глотаются: тап по небу выполняет действие
+   с задержкой (различение одинарного и двойного), и стенд обязан уметь
+   эту задержку "промотать" */
+const timers=new Map(); let timerId=0;
+global.setTimeout=(f)=>{ timers.set(++timerId,f); return timerId; };
+global.clearTimeout=(id)=>{ timers.delete(id); };
+function flushTimers(){ const fs=[...timers.values()]; timers.clear(); fs.forEach(f=>f()); }
 let frames=[]; global.requestAnimationFrame=f=>{frames.push(f);return 1;};
 global.cancelAnimationFrame=()=>{};
 
@@ -231,12 +237,65 @@ try {
                 preventDefault(){}, stopPropagation(){}};
   (listeners["sky"]||{}).pointerdown?.(down);
   (listeners["sky"]||{}).pointerup?.(down);
+  flushTimers();   // одинарный тап срабатывает после задержки различения
   const fromNorth = ((P.cam.az+180)%360+360)%360;
   const wantNorth = ((target.az+180)%360+360)%360;
   must(Math.abs(fromNorth-wantNorth) < 1e-6,
        `нажатие на «${target.lab}» дало азимут ${fromNorth}, ожидалось ${wantNorth}`);
   console.log(`  ok    нажатие по метке «${target.lab}» разворачивает камеру`);
 } catch(e){ console.log(`  ПРОВАЛ нажатие по метке: ${e.message}`); fails++; }
+
+/* тап в точку неба, где нет нажимаемых меток */
+function tapSky(n=1){
+  const dpr = P.view.w/1000;
+  let cx=500, cy=250;                       // ищем место вдали от меток
+  outer: for (let y=150; y<600; y+=50) for (let x=150; x<900; x+=50){
+    const px=x*dpr, py=y*dpr;
+    if (P.hitSpots().every(h=>Math.hypot(px-h.x,py-h.y) > h.r+20)){ cx=x; cy=y; break outer; }
+  }
+  for (let i=0;i<n;i++){
+    const ev={pointerId:9, clientX:cx, clientY:cy, preventDefault(){}, stopPropagation(){}};
+    (listeners["sky"]||{}).pointerdown?.(ev);
+    (listeners["sky"]||{}).pointerup?.(ev);
+  }
+}
+
+checked.add("dblTap");
+try {
+  const pan = document.getElementById("panel");
+  /* ход запущен: если бы первый тап двойного просочился как одинарный,
+     он поставил бы паузу — это и есть наблюдаемая утечка */
+  if (!P.playing()) fire("play","click");
+  const was = pan.hidden;
+  tapSky(2);                                   // двойной: меню переключается сразу
+  must(pan.hidden === !was, `двойной тап не переключил меню (hidden ${pan.hidden})`);
+  flushTimers();
+  must(P.playing(), "после двойного тапа просочилось одинарное действие: ход встал");
+  must(pan.hidden === !was, "отложенное действие сбило состояние меню");
+  tapSky(2); flushTimers();
+  must(pan.hidden === was, "повторный двойной тап не вернул меню");
+  fire("play","click");                        // вернуть ход в исходное состояние
+  console.log("  ok    двойной тап по небу показывает и прячет меню");
+} catch(e){ console.log(`  ПРОВАЛ двойной тап: ${e.message}`); fails++; }
+
+checked.add("tapPause");
+try {
+  if (P.playing()) fire("play","click");
+  timers.clear();
+  tapSky(1); flushTimers();
+  must(!P.playing(), "тап при выключенном ходе запустил время");
+  fire("play","click");
+  must(P.playing(), "кнопка не запустила ход");
+  tapSky(1); flushTimers();
+  must(!P.playing(), "тап во время хода не остановил его");
+  tapSky(1); flushTimers();
+  must(P.playing(), "тап после паузы тапом не продолжил ход");
+  fire("play","click");
+  must(!P.playing(), "кнопка не остановила ход");
+  tapSky(1); flushTimers();
+  must(!P.playing(), "после остановки кнопкой тап не должен запускать ход");
+  console.log("  ok    тап: пауза и продолжение хода, без самозапуска");
+} catch(e){ console.log(`  ПРОВАЛ тап-пауза: ${e.message}`); fails++; }
 
 /* ── переключатели слоёв ── */
 const layers = [

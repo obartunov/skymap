@@ -48,20 +48,38 @@ cvs.addEventListener("pointermove", e=>{
   last={x:e.clientX,y:e.clientY};
   syncAim(); draw();
 });
+/* Тапы по небу. Одинарный — поворот на метку под пальцем, а во время
+   хода времени пауза/продолжение. Двойной — показать/спрятать меню.
+   Одинарное действие выполняется с задержкой 280 мс: иначе первый
+   тап двойного успевал бы сработать сам по себе. */
+let tapTimer = 0, tapPrev = null;
+function singleTap(cx, cy){
+  const dpr = dprNow();
+  const r = cvs.getBoundingClientRect ? cvs.getBoundingClientRect() : {left:0, top:0};
+  const x = (cx - r.left)*dpr, y = (cy - r.top)*dpr;
+  for (const h of hitSpots){
+    if (Math.hypot(x-h.x, y-h.y) <= h.r){
+      cam.az = norm360(h.az);
+      if (cam.dome) cam.alt = clamp(cam.alt, 0, 90);
+      syncAim(); draw();
+      note(`Поворот на ${h.lab}`, 1600);
+      return;
+    }
+  }
+  tapPlayToggle();
+}
 function endPtr(e){
-  // короткое нажатие без протяжки — это тап по метке, а не поворот
+  // короткое нажатие без протяжки — тап, а не поворот
   if (pts.size===1 && tapStart && tapMoved < 10){
-    const dpr = dprNow();
-    const r = cvs.getBoundingClientRect ? cvs.getBoundingClientRect() : {left:0, top:0};
-    const x = (e.clientX - r.left)*dpr, y = (e.clientY - r.top)*dpr;
-    for (const h of hitSpots){
-      if (Math.hypot(x-h.x, y-h.y) <= h.r){
-        cam.az = norm360(h.az);
-        if (cam.dome) cam.alt = clamp(cam.alt, 0, 90);
-        syncAim(); draw();
-        note(`Поворот на ${h.lab}`, 1600);
-        break;
-      }
+    const now = e.timeStamp || Date.now();
+    if (tapPrev && now - tapPrev.t < 300 &&
+        Math.hypot(e.clientX - tapPrev.x, e.clientY - tapPrev.y) < 30){
+      clearTimeout(tapTimer); tapTimer = 0; tapPrev = null;   // двойной
+      setMenu(document.getElementById("panel").hidden);
+    } else {
+      tapPrev = {x: e.clientX, y: e.clientY, t: now};
+      const cx = e.clientX, cy = e.clientY;
+      tapTimer = setTimeout(()=>{ tapTimer = 0; tapPrev = null; singleTap(cx, cy); }, 280);
     }
   }
   tapStart = null;
