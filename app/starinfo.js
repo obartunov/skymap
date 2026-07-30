@@ -248,7 +248,7 @@ function objectInfo(o){
     if (!shown) return;
     shown = null; box.hidden = true; box.innerHTML = "";
   }
-  function showCard(o, cx, cy){
+  function showCard(o, cx, cy, byFinger){
     const rows = objectInfo(o);
     if (!rows.length) return;
     box.innerHTML = rows.map(r => {
@@ -260,10 +260,24 @@ function objectInfo(o){
       return `<div class="r"><span>${r.k}</span><span>${r.v}</span></div>`;
     }).join("");
     box.hidden = false;
-    /* к курсору, но не за край экрана */
     const w = box.offsetWidth || 190, h = box.offsetHeight || 90;
-    box.style.left = Math.max(6, Math.min(innerWidth - w - 6, cx + 14)) + "px";
-    box.style.top  = Math.max(6, Math.min(innerHeight - h - 6, cy + 14)) + "px";
+    /* Мышь: справа-снизу от курсора, курсор мал и ничего не закрывает.
+       Палец: слева-сверху — под пальцем карточку не видно, рука закрывает
+       и то, что ниже. Если слева или сверху не помещается, отступаем на
+       противоположную сторону, а не упираемся в край. */
+    let x, y;
+    if (byFinger){
+      const pad = 18;
+      x = cx - w - pad;
+      if (x < 6) x = cx + pad;                    // у левого края — вправо
+      y = cy - h - pad;
+      if (y < 6) y = cy + pad;                    // у верхнего края — вниз
+    } else {
+      x = cx + 14;
+      y = cy + 14;
+    }
+    box.style.left = Math.max(6, Math.min(innerWidth - w - 6, x)) + "px";
+    box.style.top  = Math.max(6, Math.min(innerHeight - h - 6, y)) + "px";
     shown = o;
   }
   /* мышь: наведение. Палец сюда не попадает — у него нет hover */
@@ -283,7 +297,7 @@ function objectInfo(o){
       holdTimer = 0;
       if (tapMoved >= 10) return;                // это протяжка, а не нажатие
       const o = pickObject(cx, cy);
-      if (o) showCard(o, cx, cy);
+      if (o) showCard(o, cx, cy, true);
     }, 450);
   });
   const endHold = () => { clearTimeout(holdTimer); holdTimer = 0; };
