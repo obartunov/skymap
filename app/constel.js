@@ -43,6 +43,19 @@ let pmYears = 0;                       // лет от J2000 до показыв�
 function updatePM(){
   pmYears = (julianDay(cam.date) - 2451545.0)/365.25;
 }
+/* Место звезды на произвольную эпоху — им рисуется слой сравнения.
+   Прецессию берём ТЕКУЩУЮ, а не эпохи сравнения: прецессия поворачивает
+   всё небо разом, и от такого сравнения рябило бы целиком, а показать
+   надо собственное движение звезды — то, что действительно изменилось. */
+function starRAAt(i, years){
+  if (!BSC) return STARS.ra[i];
+  const c = Math.cos(STARS.dec[i]*D2R);
+  if (Math.abs(c) < 1e-4) return STARS.ra[i];
+  return STARS.ra[i] + BSC.pmr[i]*years/c/54000;
+}
+function starDecAt(i, years){
+  return BSC ? STARS.dec[i] + BSC.pmd[i]*years/3600 : STARS.dec[i];
+}
 function starRA(i){
   if (!BSC || !pmYears) return STARS.ra[i];
   const c = Math.cos(STARS.dec[i]*D2R);
@@ -52,4 +65,41 @@ function starRA(i){
 function starDec(i){
   if (!BSC || !pmYears) return STARS.dec[i];
   return STARS.dec[i] + BSC.pmd[i]*pmYears/3600;
+}
+
+
+let cmpDate = null;                    // отмеченный момент сравнения
+/* ── слой сравнения: где эти же звёзды стояли в отмеченный момент ──
+   Рисуем тусклую точку на старом месте и волосок к нынешнему. Глазу
+   нужна неподвижная точка отсчёта: без неё медленное движение не
+   читается вовсе, а увеличивать его искусственно нельзя. */
+function drawCompare(){
+  if (!BSC || cmpDate === null) return;
+  const years = (julianDay(cmpDate) - 2451545.0)/365.25;
+  if (Math.abs(years - pmYears) < 1) return;      // сравнивать не с чем
+  const p = {x:0, y:0}, q = {x:0, y:0};
+  ctx.save();
+  ctx.strokeStyle = "rgba(150,190,255,.55)";
+  ctx.fillStyle   = "rgba(150,190,255,.75)";
+  ctx.lineWidth = hair(0.7);
+  let shown = 0;
+  for (let i=0;i<STARS.n;i++){
+    if (STARS.mag[i] > Math.min(magLimit, 4.5)) continue;   // только заметные
+    /* toCam возвращает ОБЩИЙ буфер _v — второй вызов затирает первый.
+       Поэтому проецируем каждый результат сразу, как делает drawStars,
+       и не держим два "вектора" одновременно. */
+    const vNow = toCam(starRA(i), starDec(i));
+    if (vNow.alt < 0 || vNow.y <= view.cut) continue;
+    project(vNow, p);
+    const vOld = toCam(starRAAt(i, years), starDecAt(i, years));
+    if (vOld.alt < 0 || vOld.y <= view.cut) continue;
+    project(vOld, q);
+    const d = Math.hypot(p.x-q.x, p.y-q.y);
+    if (d < 1.5) continue;                        // сдвиг меньше пикселя
+    ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(1, hair(1.2)), 0, 7); ctx.fill();
+    shown++;
+  }
+  ctx.restore();
+  view.cmpShown = shown;
 }

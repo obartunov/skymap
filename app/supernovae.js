@@ -94,6 +94,7 @@ function draw(){
   if (opt.dso) drawDSO();          // до звёзд: пятно — фон, звёзды поверх
   if (opt.cl) drawClusters();
   drawStars();
+  if (opt.cmp) drawCompare();      // где эти звёзды стояли в отмеченный момент
   if (opt.lum){ drawPlanets(); drawLuminaries(); }
   // Горизонт рисуется всегда: это единственная привязка к месту и
   // направлению. Выключатель был к тому же половинчатым — гасил линию

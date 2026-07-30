@@ -94,7 +94,7 @@ let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
 src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>magLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>playing,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs,lst,starRA,starDec,BSC,STARS,
-        NAMED_STARS:()=>NAMED_STARS,toCam,project};`;
+        NAMED_STARS:()=>NAMED_STARS,toCam,project,cmpDate:()=>cmpDate};`;
 new Function(src)();
 const P = globalThis.__p;
 const rate0 = P.playRate();   // до того, как стенд сам защёлкает скорости
@@ -559,6 +559,60 @@ check("на ходу тяжёлые слои грубее", "работа за �
   must(after === stop, `после остановки ${after} против ${stop} — полное качество не вернулось`);
   P.view.w = 2000; P.view.h = 1400;
   return `на ходу на ${(100*(stop-go)/stop).toFixed(0)}% меньше работы`;
+});
+check("mark", "кнопка «Отметить»", () => {
+  /* отмечает нынешний момент как точку сравнения и сразу включает
+     сравнение — иначе пришлось бы жать две кнопки подряд */
+  P.opt.cmp = false;
+  P.cam.date = new Date(Date.UTC(1026,0,1,21,0));
+  fire("mark","click");
+  must(P.opt.cmp === true, "сравнение не включилось");
+  must(/1026/.test(els["note"].textContent), `записка: «${els["note"].textContent}»`);
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  return "отмечает момент и включает сравнение";
+});
+check("tCmp", "слой сравнения", () => {
+  /* след рисуется только там, где звезда действительно сдвинулась;
+     сравнение с тем же моментом не должно рисовать ничего */
+  P.cam.dome = true; P.cam.alt = 0; P.cam.az = 180;
+  /* июльский вечер: тогда над горизонтом Арктур и другие быстрые
+     звёзды — в январе они под ним, и сравнивать было бы нечего */
+  P.cam.date = new Date(Date.UTC(2026,6,15,21,0));
+  fire("mark","click");                       // отметили нынешний момент
+  P.updateView(); P.updateSky();
+  /* меряем сам слой: один и тот же кадр со сравнением и без него —
+     иначе в счёт попадут другие звёзды над горизонтом */
+  ops = 0; P.draw(); const withCmp0 = ops;
+  P.opt.cmp = false; ops = 0; P.draw(); const without0 = ops;
+  must(withCmp0 === without0, `сравнение с тем же моментом рисует ${withCmp0-without0} лишних вызовов`);
+  /* берём десять тысяч лет: за тысячу сдвиг ярких звёзд на этом холсте
+     меньше полутора пикселей, и след намеренно не рисуется — он бы лгал
+     о точности. Режима такой длины в карте нет, это условие проверки. */
+  P.cam.date = new Date(Date.UTC(12026,6,15,21,0));
+  P.updateSky();
+  ops = 0; P.draw(); const without = ops;
+  P.opt.cmp = true; ops = 0; P.draw(); const withCmp = ops;
+  must(withCmp > without, `за десять тысяч лет след не появился (${withCmp} против ${without})`);
+  P.opt.cmp = false;
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.updateSky();
+  return `след из ${P.view.cmpShown} звёзд; со своим же моментом ничего не рисует`;
+});
+check("авто-отметка", "начало хода — точка сравнения", () => {
+  /* пуск хода запоминает свой момент как точку сравнения — но только
+     пока сравнение выключено: явную «Отметить» пуск не затирает */
+  P.opt.cmp = false;
+  P.cam.date = new Date(Date.UTC(2026,6,20,22,0));
+  fire("play","click"); fire("play","click");       // пуск и остановка
+  const auto = P.cmpDate();
+  must(auto && auto.getTime() === Date.UTC(2026,6,20,22,0),
+       "момент пуска не запомнился");
+  P.opt.cmp = true;                                  // как после «Отметить»
+  P.cam.date = new Date(Date.UTC(2027,0,1,0,0));
+  fire("play","click"); fire("play","click");
+  must(P.cmpDate().getTime() === auto.getTime(), "пуск хода затёр явную отметку");
+  P.opt.cmp = false;
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  return "пуск запоминает момент; явную отметку не трогает";
 });
 check("что меняется на каждой скорости", "договор о режимах", () => {
   /* Одного «поворот 0°» мало: надо развести общий поворот поля, ход

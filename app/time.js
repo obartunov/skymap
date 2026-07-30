@@ -98,6 +98,9 @@ function stopPlay(){
 function startPlay(){
   if (playing) return;
   playing=true; playPrev=null; tapPaused=false;
+  /* начало хода запоминается как точка сравнения — но только пока
+     сравнение не включено: явную «Отметить» пуск хода не затирает */
+  if (!opt.cmp) cmpDate = new Date(cam.date);
   playBtn.setAttribute("aria-pressed","true");
   playRaf=requestAnimationFrame(step);
 }
@@ -242,7 +245,16 @@ function bindToggle(id,key){
 }
 bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
 bindToggle("tGrad","grad");
-bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tLum","lum"); bindToggle("tMw","mw"); bindToggle("tCl","cl"); bindToggle("tDso","dso"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn"); bindToggle("tDay","day");
+bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tLum","lum"); bindToggle("tMw","mw"); bindToggle("tCl","cl"); bindToggle("tDso","dso"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn"); bindToggle("tDay","day"); bindToggle("tCmp","cmp");
+/* «Отметить» — запомнить нынешний момент как точку сравнения и сразу
+   включить сравнение: иначе пришлось бы жать две кнопки подряд. */
+document.getElementById("mark").addEventListener("click", ()=>{
+  cmpDate = new Date(cam.date);
+  opt.cmp = true;
+  document.getElementById("tCmp").setAttribute("aria-pressed","true");
+  note(`Отмечено: ${cmpDate.getFullYear()} год. Сравнение включено`, 2200);
+  updateSky(); draw();
+});
 
 /* ночной режим и его яркость */
 {
