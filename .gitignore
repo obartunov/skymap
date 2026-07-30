@@ -1,4 +1,2 @@
-dist/
-.pkg/
-*.tar.gz
-node_modules/
+__pycache__/
+*.pyc
