@@ -41,6 +41,25 @@ const BSC = (()=>{
           cns: D.cns.split(","), cnsRu: D.cnsRu.split(",")};
 })();
 
+/* Поправки к BSC по индексу звезды. Величина, если задана, подменяет
+   каталожную сразу при загрузке: она решает, рисуется звезда или нет.
+   Каталожную запоминаем — карточка показывает обе. */
+const AMENDED = (()=>{
+  const m = new Map();
+  if (!BSC || typeof AMEND === "undefined") return m;
+  const byHr = new Map();
+  for (let i=0;i<STARS.n;i++) byHr.set(BSC.hr[i], i);
+  for (const a of AMEND){
+    const i = byHr.get(a[1]);
+    if (i === undefined) continue;
+    const rec = {name:a[0], mag:a[2], note:a[3], src:a[4], year:a[5], url:a[6],
+                 bscMag: STARS.mag[i]};
+    if (a[2]) STARS.mag[i] = a[2];
+    m.set(i, rec);
+  }
+  return m;
+})();
+
 /* Обозначение звезды: «α CMa» либо «9 CMa», иначе «HR 2491».
    Родительный падеж не строим — русское имя идёт отдельной строкой. */
 function starLabel(i){
@@ -79,9 +98,14 @@ function starInfo(i){
                  + " св. лет" + (p < 25 ? " (грубо)" : "")});
   }
   const f = BSC.flag(i);
-  if (f & 1) out.push({k:"", v:"кратная"});
+  const am = AMENDED.get(i);
+  if ((f & 1) || (am && am.mag === 0)) out.push({k:"", v:"кратная"});
   if (f & 2) out.push({k:"", v:"переменная"});
   out.push({k:"HR", v: String(BSC.hr[i])});
+  if (am){
+    if (am.mag) out.push({k:"в BSC", v: am.bscMag.toFixed(1) + "\u1D50"});
+    out.push({note: am.note, src: am.src, year: am.year, url: am.url});
+  }
   return out;
 }
 
@@ -180,9 +204,14 @@ function objectInfo(o){
   function showCard(o, cx, cy){
     const rows = objectInfo(o);
     if (!rows.length) return;
-    box.innerHTML = rows.map(r => r.head !== undefined
-      ? `<div class="h">${r.head}</div>` + (r.sub ? `<div class="s">${r.sub}</div>` : "")
-      : `<div class="r"><span>${r.k}</span><span>${r.v}</span></div>`).join("");
+    box.innerHTML = rows.map(r => {
+      if (r.head !== undefined)
+        return `<div class="h">${r.head}</div>` + (r.sub ? `<div class="s">${r.sub}</div>` : "");
+      if (r.note !== undefined)
+        return `<div class="n">${r.note}</div>`
+             + `<div class="src">${r.src}, ${r.year}</div>`;
+      return `<div class="r"><span>${r.k}</span><span>${r.v}</span></div>`;
+    }).join("");
     box.hidden = false;
     /* к курсору, но не за край экрана */
     const w = box.offsetWidth || 190, h = box.offsetHeight || 90;

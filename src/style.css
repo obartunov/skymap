@@ -250,6 +250,9 @@
   }
   #card .h{font-size:13px;letter-spacing:.02em}
   #card .s{font-size:10px;color:var(--ink-dim);letter-spacing:.06em;margin-bottom:4px}
+  #card .n{margin-top:6px;padding-top:6px;border-top:1px solid var(--rule);
+           font-size:10px;line-height:1.5;color:var(--ink-dim)}
+  #card .src{font-size:9px;letter-spacing:.05em;color:var(--ink-dim);opacity:.75;margin-top:3px}
   #card .r{display:flex;gap:8px;justify-content:space-between}
   #card .r span:first-child{color:var(--ink-dim);letter-spacing:.06em}
   #card .r span:last-child{text-align:right}
