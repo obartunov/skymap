@@ -378,14 +378,6 @@ check("now", "кнопка «Сейчас · здесь»", () => {
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return "ставит текущий момент";
 });
-check("diag", "кнопка диагностики", () => {
-  P.updateView();
-  fire("diag","click");
-  const t = els["note"].textContent;
-  for (const need of ["холст css","отступы","горизонт y","купол по X"])
-    must(t.includes(need), `в выводе нет «${need}»`);
-  return "печатает геометрию";
-});
 check("q", "строка поиска", () => {
   els["q"].value = "вега"; fire("q","input");
   must(!els["qres"].hidden, "список результатов не показался");

@@ -226,28 +226,6 @@ function useHere(auto){
   }, {timeout:9000, maximumAge:600000, enableHighAccuracy:false});
 }
 
-/* Печатает то, что код считает про геометрию. Нужно потому, что стенды
-   подменяют браузер и вёрстку не видят: числа с устройства — единственный
-   способ отличить одну причину от другой. */
-document.getElementById("diag").addEventListener("click",()=>{
-  const vv = window.visualViewport;
-  const d = dprNow();
-  const g = almucantar(0);
-  const horY = g ? (g.line ? view.cy - view.K*g.v
-                           : view.cy + view.K*Math.tan(Math.max(0,cam.alt)*D2R/2)) : NaN;
-  const lines = [
-    `окно ${window.innerWidth}x${window.innerHeight}`,
-    vv ? `visualViewport ${Math.round(vv.width)}x${Math.round(vv.height)} off ${Math.round(vv.offsetTop)}` : "visualViewport нет",
-    `холст css ${view.cssW}x${view.cssH}, пикс ${view.w}x${view.h}, dpr ${d.toFixed(2)}`,
-    `отступы верх ${view.topInset} низ ${view.botInset}`,
-    `режим ${cam.dome ? "купол" : "свободный"}, K ${view.K.toFixed(0)}, cy ${view.cy.toFixed(0)}`,
-    `купол по X ${(view.cx-view.K).toFixed(0)}..${(view.cx+view.K).toFixed(0)}`,
-    `горизонт y ${isFinite(horY) ? horY.toFixed(0) : "?"} из ${view.h}, запас снизу ${isFinite(horY) ? (view.h-horY).toFixed(0) : "?"}`,
-  ];
-  note(lines.join("\n"), 30000);
-  if (navigator.clipboard) navigator.clipboard.writeText(lines.join("\n")).catch(()=>{});
-});
-
 document.getElementById("now").addEventListener("click",()=>{
   stopPlay();
   cam.date=new Date(); syncTimeInputs();

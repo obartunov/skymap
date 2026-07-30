@@ -47,7 +47,8 @@ function run(lbl){
 }
 P.cam.date=new Date(Date.UTC(2026,6,29,21,0)); run("ночь, взгляд на юг");
 P.cam.alt=80; run("ночь, почти зенит");
-P.cam.alt=25; P.cam.date=new Date(Date.UTC(2026,6,29,10,0)); run("полдень (должно гаснуть)");
+P.cam.alt=25; P.cam.date=new Date(Date.UTC(2026,6,29,10,0));
+P.opt.day=true; run("полдень (должно гаснуть)"); P.opt.day=false;  // дневное небо теперь выключено по умолчанию
 P.cam.date=new Date(Date.UTC(2026,6,29,21,0));
 L['tMw'].click(); run("переключатель выключен");
 L['tMw'].click(); L['tNight'].click(); run("ночной режим");
