@@ -214,38 +214,36 @@
     #azbar{left:16px;right:52px;bottom:calc(max(16px,env(safe-area-inset-bottom)))}
     #altbar{height:min(36vh,220px)}
   }
-  /* Дата и время крупно над картой, под ними полупрозрачный ползунок
-     суток. Видны всегда: время здесь — главная величина, от неё зависит
-     всё, что на карте. */
+  /* Дата и время — в левом верхнем углу, следом за градусами: там же,
+     где остальные показания, и не спорят ни с панелью, ни с картой.
+     Ползунок суток идёт под ними, шириной со строку. Видны всегда:
+     время здесь главная величина, от неё зависит всё на карте. */
   #run{
-    position:fixed;z-index:6;left:50%;transform:translateX(-50%);
-    top:max(58px,calc(env(safe-area-inset-top) + 52px));
-    width:min(420px,72vw);text-align:center;pointer-events:none;
+    position:fixed;z-index:6;left:14px;
+    top:max(76px,calc(env(safe-area-inset-top) + 70px));
+    width:206px;pointer-events:none;
   }
-  #run .rd{font-size:13px;letter-spacing:.14em;color:var(--ink-dim);text-transform:uppercase}
-  #run .rt{font-size:34px;line-height:1.05;color:var(--ink);
-           text-shadow:0 1px 14px rgba(0,0,0,.55)}
+  #run .rd{font-size:10px;letter-spacing:.08em;color:var(--ink-dim)}
+  #run .rt{font-size:20px;line-height:1.1;color:var(--ink);margin-top:1px;
+           text-shadow:0 1px 12px rgba(0,0,0,.5)}
   #runBar{
-    -webkit-appearance:none;appearance:none;width:100%;height:14px;margin-top:6px;
+    -webkit-appearance:none;appearance:none;width:100%;height:14px;margin-top:4px;
     background:transparent;opacity:.45;pointer-events:auto;cursor:pointer;
   }
-  #runBar::-webkit-slider-runnable-track{height:2px;background:var(--rule)}
-  #runBar::-moz-range-track{height:2px;background:var(--rule)}
+  #runBar::-webkit-slider-runnable-track{height:1px;background:var(--rule)}
+  #runBar::-moz-range-track{height:1px;background:var(--rule)}
   #runBar::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
-    width:11px;height:11px;margin-top:-4.5px;border-radius:50%;
+    width:9px;height:9px;margin-top:-4px;border-radius:50%;
     background:var(--ink);border:none}
-  #runBar::-moz-range-thumb{width:11px;height:11px;border-radius:50%;
+  #runBar::-moz-range-thumb{width:9px;height:9px;border-radius:50%;
     background:var(--ink);border:none}
   #runBar:focus-visible{outline:1px solid var(--spec-A);outline-offset:3px}
-  /* На узком экране открытая панель и показ времени спорят за место:
-     панель шириной 236 px, показ по центру — они налезают. Панель
+  /* Открытая панель начинается там же слева и накрывает показ; панель
      важнее, пока открыта, поэтому показ уходит в полутон. */
-  @media (max-width:640px){
-    #panel:not([hidden]) ~ #run{opacity:.25}
-  }
-  body.short #run{top:44px;width:min(320px,80vw)}
-  body.short #run .rt{font-size:24px}
-  body.short #run .rd{font-size:11px}
+  #panel:not([hidden]) ~ #run{opacity:.25}
+  body.short #run{top:42px;left:8px;width:170px}
+  body.short #run .rt{font-size:15px}
+  body.short #run .rd{font-size:9px}
 
   /* карточка объекта: наведение мышью, долгое нажатие пальцем */
   #card{

@@ -88,6 +88,7 @@ src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>ma
         searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs};`;
 new Function(src)();
 const P = globalThis.__p;
+const rate0 = P.playRate();   // до того, как стенд сам защёлкает скорости
 
 /* ── вспомогательное ── */
 P.view.w=2000; P.view.h=1400; P.cam.az=31; P.cam.alt=30;
@@ -392,6 +393,31 @@ check("dim", "ползунок яркости", () => {
   must(Math.abs(hi-1) < 1e-9 && Math.abs(lo-0.2) < 1e-9, `${hi} и ${lo}`);
   return "100% и 20%";
 });
+check("порядок разделов панели", "иерархия панели", () => {
+  /* от главного к частному: где и когда -> как показывать -> что показывать.
+     «Что показывать» обязан быть последним разделом. */
+  const caps = [...html.matchAll(/<p class="cap">([^<]+)<\/p>/g)].map(m => m[1]);
+  must(caps.length === 3, `разделов ${caps.length}: ${caps}`);
+  must(caps[0] === "Где и когда" && caps[1] === "Как показывать"
+       && caps[2] === "Что показывать", `порядок: ${caps}`);
+  const last = html.lastIndexOf('<p class="cap">Что показывать</p>');
+  for (const id of ["tFig","tBnd","tNam","tLum","tMw","tCl","tMet","tBh","tSn"])
+    must(html.indexOf(`id="${id}"`) > last, `${id} не в разделе «что показывать»`);
+  for (const id of ["tDome","tCol","tGrad","tDay","tNight","tLeg","fov","mag","lbl"])
+    must(html.indexOf(`id="${id}"`) < last, `${id} оказался ниже «что показывать»`);
+  for (const id of ["place","date","time","play","now"])
+    must(html.indexOf(`id="${id}"`) < html.indexOf('<p class="cap">Как показывать</p>'),
+         `${id} не в разделе «где и когда»`);
+  return caps.join(" -> ");
+});
+check("умолчание скорости хода", "скорость по умолчанию", () => {
+  must(rate0 === 900, `${rate0} с/с при загрузке, ожидалось 900 (15 минут)`);
+  const pressed = [...html.matchAll(/data-rate="(\d+)"([^>]*)>/g)]
+    .filter(m => m[2].includes('aria-pressed="true"')).map(m => +m[1]);
+  must(pressed.length === 1 && pressed[0] === 900,
+       `в разметке отмечены: ${pressed}`);
+  return "15 минут в секунду";
+});
 check("tDome", "переключатель вида", () => {
   P.cam.dome = true; P.cam.alt = 0; P.updateView();
   fire("tDome","click");
@@ -403,7 +429,14 @@ check("tDome", "переключатель вида", () => {
   must(P.cam.dome, "не вернулся");
   must(P.cam.alt === 0, `высота в куполе ${P.cam.alt}, ожидался 0`);
   must(+els["alt"].value === 0, `ползунок высоты показывает ${els["alt"].value}`);
-  return "купол ложится на горизонт, свободный сохраняет центр";
+  /* подпись обязана быть постоянной: менявшаяся была разной ширины и
+     перекладывала сетку кнопок — панель дёргалась при переключении */
+  const t0 = els["tDome"].textContent;
+  fire("tDome","click");
+  must(els["tDome"].textContent === t0,
+       `подпись сменилась на «${els["tDome"].textContent}» — панель будет дёргаться`);
+  fire("tDome","click");
+  return "купол ложится на горизонт, подпись не меняется";
 });
 check("menu", "кнопка меню", () => {
   const was = els["panel"].hidden;

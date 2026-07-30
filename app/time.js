@@ -64,7 +64,7 @@ dateEl.addEventListener("change", ()=>{
 });
 
 /* ── ход ── */
-let playing=false, playRaf=0, playRate=3600, playPrev=null;   // 15 мин, 1 ч, 6 ч, сутки за секунду
+let playing=false, playRaf=0, playRate=900, playPrev=null;    // 15 мин, 1 ч, 6 ч, сутки за секунду
 function stopPlay(){
   if (!playing) return;
   playing=false;
