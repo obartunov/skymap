@@ -67,12 +67,26 @@ dateEl.addEventListener("change", ()=>{
 });
 
 /* ── ход ── */
-let playing=false, playRaf=0, playRate=900, playPrev=null;    // 15 мин, 1 ч, 6 ч, сутки за секунду
+/* Скорость задана не «сколько неба за секунду», а «за какое экранное
+   время показать выбранный промежуток»: экран меняется всегда одинаково
+   быстро, меняется только смысл движения. Иначе выбор скорости был
+   выбором степени мелькания.
+   Промежуток целиком проходит за SCREEN секунд. */
+const SCREEN = 20;
+let playing=false, playRaf=0, playSpan=86400, playPrev=null;
+let playRate = playSpan/SCREEN;
 /* направление хода: вперёд или в прошлое. Подпись кнопки постоянна,
    состояние показано нажатостью — иначе строка меняла бы ширину. */
 let playDir = 1;
-const YEAR = 31557600;                 // юлианский год в секундах
 let dayAcc = 0;                        // накопленная дробная часть суток
+/* Небо поворачивается на 15 градусов в час. Если за кадр набегает
+   больше градуса, вращение рассыпается в мелькание: и звёзды прыгают, и
+   заря дёргается. Поэтому выше этого предела суточное вращение не
+   показываем вовсе — время идёт целыми сутками, и видно то, ради чего
+   такую скорость и включают: как ползут Солнце с Луной, расходятся
+   звёзды, уходит полюс. */
+const MAX_STEP = 3600/15;              // секунд неба на градус поворота
+const SMOOTH_LIMIT = MAX_STEP*60;      // при 60 кадрах в секунду
 function stopPlay(){
   if (!playing) return;
   playing=false;
@@ -90,12 +104,8 @@ function step(ts){
   if (playPrev===null) playPrev=ts;           // ts может быть ровно 0
   const dt = Math.min(ts-playPrev, 250);      // после сворачивания вкладки не прыгаем
   playPrev = ts;
-  /* От года в секунду и быстрее время идёт целыми сутками: иначе за
-     кадр проскакивает несколько часов, небо мигает днём и ночью, и за
-     этой рябью не разглядеть того, ради чего и крутят века, — как
-     расходятся звёзды и уплывает полюс. Дробная часть копится, чтобы
-     скорость оставалась верной. */
-  if (playRate >= YEAR){
+  /* Дробная часть суток копится, чтобы скорость оставалась верной. */
+  if (playRate > SMOOTH_LIMIT){
     dayAcc += dt*playRate*playDir/86400000;
     const whole = Math.trunc(dayAcc);
     if (whole){
@@ -140,11 +150,11 @@ function tapPlayToggle(){
   if (tapPaused){ startPlay(); note("Ход", 1200); return true; }
   return false;
 }
-for (const b of document.querySelectorAll("[data-rate]")){
+for (const b of document.querySelectorAll("[data-span]")){
   b.addEventListener("click", ()=>{
-    for (const x of document.querySelectorAll("[data-rate]")) x.setAttribute("aria-pressed","false");
+    for (const x of document.querySelectorAll("[data-span]")) x.setAttribute("aria-pressed","false");
     b.setAttribute("aria-pressed","true");
-    playRate = +b.dataset.rate; dayAcc = 0;
+    playSpan = +b.dataset.span; playRate = playSpan/SCREEN; dayAcc = 0;
   });
 }
 addEventListener("keydown", e=>{

@@ -9,7 +9,7 @@ const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]
 /* ── что вообще есть в разметке ── */
 const ids = new Set();
 for (const m of html.matchAll(/<(?:input|button|select)[^>]*\sid="([^"]+)"/g)) ids.add(m[1]);
-const rateChips = [...html.matchAll(/data-rate="(\d+)"/g)].map(m => +m[1]);
+const rateChips = [...html.matchAll(/data-span="(\d+)"/g)].map(m => +m[1]);
 
 /* ── заглушки ── */
 let arcs = 0, texts = [], images = 0, strokes = 0, moves = 0, styles = [], fonts = [];
@@ -54,12 +54,12 @@ const els = {}, cvs = mkEl('sky');
 cvs.getContext = () => main;
 cvs.getBoundingClientRect = () => ({left:0, top:0});
 els['sky'] = cvs;
-const rateEls = rateChips.map(r => { const e = mkEl('rate'+r); e.dataset.rate = String(r); return e; });
+const rateEls = rateChips.map(r => { const e = mkEl('rate'+r); e.dataset.span = String(r); return e; });
 const fsCalls = [];
 global.document = {
   getElementById: id => id==='sky' ? cvs : (els[id] ||= mkEl(id)),
   createElement: () => mkEl('tmp'), body: mkEl('body'),
-  addEventListener(){}, querySelectorAll: sel => sel==="[data-rate]" ? rateEls : [],
+  addEventListener(){}, querySelectorAll: sel => sel==="[data-span]" ? rateEls : [],
   documentElement: { requestFullscreen(){ fsCalls.push("request"); } },
   exitFullscreen(){ fsCalls.push("exit"); },
   fullscreenElement: null,
@@ -293,14 +293,17 @@ check("runBar", "ползунок под крупным временем", () =>
 });
 for (const r of rateChips){
   checked.add('rate'+r);
-  const el = rateEls.find(e => +e.dataset.rate === r);
+  const el = rateEls.find(e => +e.dataset.span === r);
   try {
     const f = (listeners['rate'+r]||{}).click;
     if (!f) throw new Error("нет обработчика click");
     f({});
-    must(P.playRate() === r, `playRate = ${P.playRate()}, ожидалось ${r}`);
-    console.log(`  ok    скорость ${r} с/с`);
-  } catch(e){ console.log(`  ПРОВАЛ скорость ${r}: ${e.message}`); fails++; }
+    /* промежуток проходит за постоянное экранное время: скорость — это
+       промежуток, делённый на него, а не число из разметки */
+    must(Math.abs(P.playRate() - r/20) < 1,
+         `playRate = ${P.playRate()}, ожидалось ${r/20} (промежуток за 20 с)`);
+    console.log(`  ok    промежуток ${r} с за экранное время`);
+  } catch(e){ console.log(`  ПРОВАЛ промежуток ${r}: ${e.message}`); fails++; }
 }
 
 /* ── прицеливание ── */
@@ -494,29 +497,35 @@ check("умолчания слоёв", "что включено при загр�
   }
   return "чёрные дыры и сверхновые видны, шкала скрыта";
 });
-check("шаг веками", "крупные скорости", () => {
-  /* век в секунду: за пару секунд обязано пройти около двух веков, а
-     местное время суток остаться прежним — иначе небо мигает днём и
-     ночью и за рябью не видно ни расхождения звёзд, ни ухода полюса */
+check("шаг веками", "экранное время и мелькание", () => {
+  /* Промежуток проходит за постоянное экранное время, поэтому за две
+     секунды из века набегает его десятая часть. Главное же — порог
+     мелькания: пока за кадр небо поворачивается меньше чем на градус,
+     идёт непрерывное время и сутки видны; выше порога суточное вращение
+     не показываем вовсе, время идёт целыми сутками. */
   if (P.playing()) fire("play","click");
   const t0 = new Date(Date.UTC(2026,6,30,21,0));
-  P.cam.date = new Date(t0);
-  const cent = rateEls.find(e => +e.dataset.rate === 3155760000);
-  must(cent, "нет скорости «век»");
-  (listeners["rate3155760000"]||{}).click?.();
-  frames = []; fire("play","click");
-  /* шаг кадра обрезается 250 мс, чтобы после сворачивания вкладки небо
-     не прыгало, поэтому две секунды набираем восемью кадрами */
-  let f = frames.pop(); f(0);
-  for (let k = 1; k <= 8; k++){ f = frames.pop(); f(k*250); }
-  const years = (P.cam.date.getFullYear() - 2026);
-  must(Math.abs(years - 200) <= 3, `прошло ${years} лет вместо двухсот`);
-  must(P.cam.date.getUTCHours() === 21 && P.cam.date.getUTCMinutes() === 0,
-       `время суток уехало на ${P.cam.date.getUTCHours()}:${P.cam.date.getUTCMinutes()}`);
-  fire("play","click");
-  (listeners["rate900"]||{}).click?.();
+  const run = (span, frames_) => {
+    P.cam.date = new Date(t0);
+    (listeners["rate"+span]||{}).click?.();
+    frames = []; fire("play","click");
+    let f = frames.pop(); f(0);
+    for (let k = 1; k <= frames_; k++){ f = frames.pop(); f(k*250); }
+    fire("play","click");
+    return P.cam.date;
+  };
+  const cent = run(3155760000, 8);
+  const years = cent.getFullYear() - 2026;
+  must(Math.abs(years - 10) <= 2, `за две секунды прошло ${years} лет, ожидалось около десяти`);
+  must(cent.getUTCHours() === 21 && cent.getUTCMinutes() === 0,
+       `на веку время суток уехало на ${cent.getUTCHours()}:${cent.getUTCMinutes()}`);
+  /* сутки за экранное время — ниже порога, время идёт непрерывно */
+  const day = run(86400, 4);
+  must(day.getUTCHours() !== 21 || day.getUTCMinutes() !== 0,
+       "на сутках время суток не сдвинулось — вращение не показывается");
+  (listeners["rate86400"]||{}).click?.();
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
-  return `${years} лет за две секунды, время суток на месте`;
+  return `век — целыми сутками, сутки — непрерывно`;
 });
 check("rev", "ход в прошлое", () => {
   /* время обязано именно убывать, а не просто менять подпись кнопки */
@@ -543,12 +552,12 @@ check("rev", "ход в прошлое", () => {
   return `за секунду назад на ${((t0.getTime()-back)/60000).toFixed(0)} минут`;
 });
 check("умолчание скорости хода", "скорость по умолчанию", () => {
-  must(rate0 === 900, `${rate0} с/с при загрузке, ожидалось 900 (15 минут)`);
-  const pressed = [...html.matchAll(/data-rate="(\d+)"([^>]*)>/g)]
+  must(Math.abs(rate0 - 86400/20) < 1, `${rate0} при загрузке, ожидалось 86400/20`);
+  const pressed = [...html.matchAll(/data-span="(\d+)"([^>]*)>/g)]
     .filter(m => m[2].includes('aria-pressed="true"')).map(m => +m[1]);
-  must(pressed.length === 1 && pressed[0] === 900,
+  must(pressed.length === 1 && pressed[0] === 86400,
        `в разметке отмечены: ${pressed}`);
-  return "15 минут в секунду";
+  return "сутки за экранное время";
 });
 check("tDome", "переключатель вида", () => {
   P.cam.dome = true; P.cam.alt = 0; P.updateView();
