@@ -33,6 +33,7 @@ global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
         .replace('window.SKYDATA','globalThis.SKYDATA').replace('window.BSCDATA','globalThis.BSCDATA');
 src+=`\nglobalThis.__cl={CLUSTERS,clusterRadius};
+globalThis.__fig=()=>figSpots;
 globalThis.__p={STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
         updateView,updateSky,draw,project,toCam,NAMED_BY_STAR,magLimit:()=>magLimit};`;
 new Function(src)();
@@ -100,6 +101,24 @@ check("имя собственное поверх обозначения", () =>
   must(r.sub.includes("α CMa") && r.sub.includes("Sirius"), `подпись «${r.sub}»`);
   must(P.NAMED_BY_STAR.size >= 75, `сшито имён ${P.NAMED_BY_STAR.size}, ожидалось не меньше 75`);
   return `Сириус: ${r.sub}`;
+});
+check("созвездие есть у каждой звезды", () => {
+  /* раньше строка созвездия была лишь у трети — у тех, чьё обозначение
+     содержит код; теперь созвездие берётся из границ */
+  let без = 0, всего = 0;
+  for (let i = 0; i < P.STARS.n; i += 37){
+    всего++;
+    const c = P.starInfo(i).find(r => r.k === "созвездие");
+    if (!c || !/ · /.test(c.v)) без++;
+  }
+  must(без === 0, `без созвездия ${без} из ${всего}`);
+  /* ро Орла ушла собственным движением в Дельфина, имя осталось прежним */
+  const rho = byhr.get(7724);
+  const rows = P.starInfo(rho);
+  must(P.starLabel(rho) === "ρ Aql", `обозначение «${P.starLabel(rho)}»`);
+  must(rows.find(r => r.k === "созвездие").v === "Дельфин · Delphinus",
+       `созвездие ро Орла: ${rows.find(r => r.k === "созвездие").v}`);
+  return `${всего} звёзд подряд — у всех есть созвездие; ро Орла в Дельфине`;
 });
 check("безымянная звезда опознаётся по HR", () => {
   let i = -1;
@@ -310,6 +329,31 @@ check("калмыцкие имена", () => {
   const pf = pl.find(r => r.k === "калмыцкая");
   must(pf && pf.v.includes("Мичид"), `Плеяды: ${pf && pf.v}`);
   return `${f.v}; Полярная — ${pol.v}`;
+});
+
+check("карточка созвездия", () => {
+  /* имя созвездия на холсте — тоже объект: по нему попадают и получают
+     карточку с русским, латинским и народным именем */
+  P.cam.date = new Date(Date.UTC(2026,0,15,21,0));
+  P.cam.az = 0; P.cam.alt = 45; P.opt.nam = true;
+  P.updateView(); P.updateSky(); P.draw();
+  const spots = globalThis.__fig();
+  must(spots.length > 3, `имён созвездий в кадре: ${spots.length}`);
+  const s = spots.find(f => f.fig.ru === "Кассиопея") || spots[0];
+  const dpr = P.view.w/1040;
+  const o = C.pick(s.x/dpr, s.y/dpr);
+  must(o && o.kind === "созвездие", `по имени «${s.fig.ru}» нашлось: ${o && o.kind}`);
+  const rows = P.objectInfo(o);
+  must(rows[0].head === s.fig.ru, `заголовок «${rows[0].head}»`);
+  must(rows[0].sub === s.fig.en, `латинское имя «${rows[0].sub}»`);
+  must(rows.some(r => r.k === "код"), "нет кода IAU");
+  /* у Большой Медведицы обязано быть и калмыцкое имя */
+  const uma = spots.find(f => f.fig.ru === "Большая Медведица");
+  if (uma){
+    const r2 = P.objectInfo({kind:"созвездие", fig: uma.fig});
+    must(r2.some(r => r.v && r.v.includes("Долан бурхн")), "нет народного имени");
+  }
+  return `${rows[0].head} · ${rows[0].sub}`;
 });
 
 console.log('\nскопления:');

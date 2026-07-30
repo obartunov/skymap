@@ -92,6 +92,15 @@ const LORE_BY_STAR = (()=>{
   return m;
 })();
 
+/* Строка созвездия для точки: русское имя, латинское и народное. */
+function constelRow(raH, decDeg){
+  const code = constellationAt(raH, decDeg);
+  const k = BSC ? BSC.cns.indexOf(code) : -1;
+  const ru = k >= 0 ? BSC.cnsRu[k] : code, lat = k >= 0 ? BSC.cnsLat[k] : code;
+  const f = FOLK_CNS.get(ru);
+  return {k:"созвездие", v: `${ru} · ${lat}`, v2: f ? folkLabel(f) : ""};
+}
+
 /* Обозначение звезды: «α CMa» либо «9 CMa», иначе «HR 2491».
    Родительный падеж не строим — русское имя идёт отдельной строкой. */
 function starLabel(i){
@@ -113,15 +122,15 @@ function starInfo(i){
             sub: named ? label + " · " + named[1] : ""});
   if (!BSC) return out;
   const n = BSC.names.get(i);
-  /* Созвездие: русское имя и латинское — то, под которым оно значится у
-     IAU и стоит в обозначении звезды («α UMa»). Народное имя идёт второй
-     строкой той же ячейки: отдельной строкой оно спорило бы с собственным
-     именем объекта, у которого пометка та же. */
-  if (n && n.cns){
-    const ru = BSC.cnsRu[n.cns-1], lat = BSC.cnsLat[n.cns-1];
-    const f = FOLK_CNS.get(ru);
-    out.push({k:"созвездие", v: `${ru} · ${lat}`, v2: f ? folkLabel(f) : ""});
-  }
+  /* Созвездие берётся из границ, а не из обозначения: обозначение есть
+     лишь у трети звёзд, и у остальных строки созвездия не было вовсе.
+     К тому же обозначение может расходиться с положением — ро Орла
+     собственным движением ушла в Дельфина, оставшись «ро Орла».
+     Русское имя и латинское — то, под которым созвездие значится у IAU
+     и стоит в обозначении. Народное имя идёт второй строкой той же
+     ячейки: отдельной строкой оно спорило бы с собственным именем
+     объекта, у которого пометка та же. */
+  out.push(constelRow(STARS.ra[i], STARS.dec[i]));
   const own = NAMED_BY_STAR.get(i);
   const fh = own && FOLK_STAR.get(own[0]);
   if (fh) out.push({k: fh.trad, v: folkLabel(fh)});
@@ -151,7 +160,9 @@ function starInfo(i){
   }
   const lore = LORE_BY_STAR.get(i);
   if (lore) out.push({note: lore.note, src: lore.src, year: lore.year, url: lore.url});
-  const fn = fh || (n && n.cns && FOLK_CNS.get(BSC.cnsRu[n.cns-1]));
+  const code = constellationAt(STARS.ra[i], STARS.dec[i]);
+  const ki = BSC ? BSC.cns.indexOf(code) : -1;
+  const fn = fh || (ki >= 0 && FOLK_CNS.get(BSC.cnsRu[ki]));
   if (fn) out.push({note: fn.note, src: fn.src, year: fn.year, url: fn.url});
   return out;
 }
@@ -208,6 +219,11 @@ function pickObject(cx, cy){
     if (q.mag > view.mlim) continue;
     test(toCamNow(q.ra, q.dec), {kind:"планета", pl, q}, starRadius(q.mag)*dpr);
   }
+  /* имя созвездия на холсте: прямоугольник надписи, а не точка */
+  if (opt.nam) for (const f of figSpots){
+    if (Math.abs(x - f.x) > f.w/2 + 4 || Math.abs(y - f.y) > f.h*0.8) continue;
+    return {kind:"созвездие", fig:f.fig};
+  }
   const s = sunPos(jd), mo = moonTopo(moonPos(jd));
   test(toCamNow(s.ra, s.dec), {kind:"солнце", q:s}, px(14,0.12));
   test(toCamNow(mo.ra, mo.dec), {kind:"луна", q:mo, jd}, px(14,0.12));
@@ -230,6 +246,16 @@ function objectInfo(o){
     if (c[5]) rows.push({k:"размер", v: c[5] >= 60
       ? (c[5]/60).toFixed(1).replace(".",",")+"°" : Math.round(c[5])+"′"});
     if (f) rows.push({note: f.note, src: f.src, year: f.year, url: f.url});
+    return rows;
+  }
+  if (o.kind === "созвездие"){
+    const f = o.fig;
+    const code = BSC ? BSC.cnsLat.indexOf(f.en) : -1;
+    const rows = [{head: f.ru, sub: f.en}];
+    const fk = FOLK_CNS.get(f.ru);
+    if (fk) rows.push({k: fk.trad, v: folkLabel(fk)});
+    if (code >= 0) rows.push({k:"код", v: BSC.cns[code]});
+    if (fk) rows.push({note: fk.note, src: fk.src, year: fk.year, url: fk.url});
     return rows;
   }
   if (o.kind === "планета")

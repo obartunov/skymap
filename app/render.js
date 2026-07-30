@@ -61,8 +61,9 @@ function px(cssPx, zoomPow){
 /* Общий множитель размера подписей. По умолчанию 0.8: на телефоне при
    единице буквы слишком выделяются. Обводка тоньше пропорционально —
    2.2 CSS-пикселя вокруг 13-пиксельной буквы делали её жирной. */
+function labelPx(cssPx){ return Math.max(8, Math.round(px(cssPx*labelScale))); }
 function labelFont(cssPx){
-  return `${Math.max(8, Math.round(px(cssPx*labelScale)))}px ui-sans-serif,system-ui,sans-serif`;
+  return `${labelPx(cssPx)}px ui-sans-serif,system-ui,sans-serif`;
 }
 function hair(cssPx){ return Math.max(1, px(cssPx === undefined ? 0.7 : cssPx, 0)); }
 

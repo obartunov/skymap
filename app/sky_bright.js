@@ -147,7 +147,11 @@ function drawStars(){
 
 /* ── названия созвездий. Позиция — центроид видимых вершин фигуры,
    как в skyc.c:519-522,554. Имена из cns_namemap_ru (KOI8-R). ── */
+/* куда попадает имя созвездия на холсте: заполняется при отрисовке,
+   чтобы по имени можно было нажать и получить карточку */
+let figSpots = [];
 function drawFigureNames(){
+  figSpots.length = 0;
   ctx.save();
   ctx.font = labelFont(13);
   ctx.textAlign="center"; ctx.textBaseline="middle";
@@ -170,7 +174,11 @@ function drawFigureNames(){
     if (k<2) continue;
     // крупные созвездия выкладываются раньше мелких
     const spread = Math.hypot(maxx-minx, maxy-miny);
-    label(f.ru, sx/k, sy/k, "rgba(232,214,120,.85)", 4 - Math.min(0.9, spread/view.w));
+    const lx = sx/k, ly = sy/k;
+    label(f.ru, lx, ly, "rgba(232,214,120,.85)", 4 - Math.min(0.9, spread/view.w));
+    /* область захвата по ширине надписи: подпись рисует раскладчик, но
+       место известно уже здесь */
+    figSpots.push({x:lx, y:ly, w:ctx.measureText(f.ru).width, h:labelPx(13), fig:f});
   }
   ctx.restore();
 }

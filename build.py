@@ -27,6 +27,7 @@ ORDER = [
  ("data/amend.js",     None),          # поправки к BSC после 1991 года
  ("data/lore.js",      None),          # народные заметки к объектам
  ("data/folk.js",      None),          # народные названия неба
+ ("data/conbnd.js",    None),          # границы созвездий (таблица Роман)
  ("lib/astro.js",      "Астрономия"),
  ("lib/geom.js",       "Камера и проекция"),
  ("lib/precess.js",    "Единая система координат."),
@@ -37,6 +38,7 @@ ORDER = [
  ("lib/planets.js",    "Планеты. Метод Шлютера"),
  ("app/search.js",     "Поиск ярких объектов."),
  ("app/clusters.js",   "Звёздные скопления."),
+ ("app/constel.js",    "Созвездие по координатам."),
  ("app/starinfo.js",   "Метаданные звёзд из BSC5."),
  ("app/milkyway.js",   "Млечный Путь."),
  ("app/showers.js",    "Метеорные потоки."),
