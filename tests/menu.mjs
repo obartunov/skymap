@@ -845,7 +845,12 @@ check("city", "выбор места из списка", () => {
   els["city"].value = "Ouagadougou"; fire("city","input");
   (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
   must(Math.abs(P.cam.lat-12.366)<0.01, "латиница (Уагадугу) не сработала");
-  return "опечатка, кириллица и латиница ведут в точку";
+  // сокращение: «кго» обязано вести к Кавказской горной обсерватории
+  els["city"].value = "кго"; fire("city","input");
+  (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
+  must(Math.abs(P.cam.lat-43.736)<0.01 && Math.abs(-P.cam.longiWest-42.667)<0.01,
+       `КГО дало ${P.cam.lat}, ${-P.cam.longiWest}`);
+  return "опечатка, кириллица, латиница и сокращение ведут в точку";
 });
 check("q", "строка поиска", () => {
   els["q"].value = "вега"; fire("q","input");

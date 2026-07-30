@@ -82,6 +82,19 @@ OBS_ANCHORS = {"Royal Observatory Greenwich":(51.478,-0.002),"Pulkovo Observator
 # отечественные обсерватории: близость к опорной точке (город GeoNames
 # или известная вершина), км — независимая привязка вместо реестра,
 # в котором их нет
+# сокращения обсерваторий: устоявшаяся аббревиатура обязана лежать в
+# русском имени (в скобках) — по ней работает поиск подстрокой.
+# Английское имя не трогаем: оно ключ якорей и реестра astropy-data.
+OBS_ABBR = {"Royal Observatory Greenwich":"RGO","Kitt Peak National Observatory":"KPNO",
+  "Cerro Tololo Interamerican Observatory":"CTIO","Apache Point Observatory":"APO",
+  "Observatoire de Haute-Provence":"OHP","Calar Alto Observatory":"CAHA",
+  "Roque de los Muchachos Observatory":"ORM","South African Astronomical Observatory, SALT":"SAAO",
+  "Siding Spring Observatory":"SSO","Dominion Astrophysical Observatory":"DAO",
+  "Pulkovo Observatory":"ГАО","Crimean Astrophysical Observatory":"КрАО",
+  "Byurakan Observatory":"БАО","Caucasian Mountain Observatory":"КГО",
+  "Ussuriysk Astrophysical Observatory":"УАФО","Kourovka Observatory":"КАО",
+  "Sayan Observatory (Mondy)":"ССО"}
+
 RU_OBS_NEAR = {
   "RATAN-600 Radio Telescope":      ("город", "Зеленчукская", 15),
   "Terskol Observatory":            ("точка", (43.355, 42.439), 15),   # вершина Эльбруса
@@ -184,6 +197,14 @@ def main():
         print(f"  сверено с реестром: {n}")
     except OSError as e:
         print(f"  сети нет ({e}) — сверка с реестром пропущена")
+
+    print("=== обсерватории: сокращения ===")
+    for en, ab in OBS_ABBR.items():
+        r = obs.get(en)
+        if not check(r is not None, f"нет обсерватории {en}"):
+            continue
+        check(ab in r[0], f"{en}: в русском имени «{r[0]}» нет сокращения {ab}")
+    print(f"  сокращений {len(OBS_ABBR)}")
 
     print("=== отечественные обсерватории: привязка к опорным точкам ===")
     try:
