@@ -1,0 +1,221 @@
+/* Метаданные BSC и карточка объекта: распаковка, обозначения,
+   попадание указателя, поведение мыши и пальца. */
+import fs from 'fs';
+const h=fs.readFileSync(new URL('../dist/skymap.html', import.meta.url),'utf8');
+const blocks=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+const ctx=new Proxy({},{get:(t,k)=>{ if(k==='canvas')return{};
+  if(k==='createRadialGradient'||k==='createLinearGradient') return ()=>({addColorStop(){}});
+  if(k==='measureText') return t=>({width:String(t).length*7});
+  return (...a)=>{}; }, set:()=>true});
+const listeners={};
+function mkEl(id){return{id,dataset:{},style:{setProperty(){},removeProperty(){}},value:'',textContent:'',
+ innerHTML:'',hidden:true,offsetWidth:190,offsetHeight:90,children:[],
+ classList:{add(){},remove(){},toggle(){},contains(){return false}},clientWidth:1040,clientHeight:800,
+ width:0,height:0,disabled:false,
+ addEventListener(ev,f){ (listeners[id] ||= {})[ev] ??= []; listeners[id][ev].push(f); },
+ removeEventListener(){},setAttribute(){},getAttribute(){return null},getContext:()=>ctx,
+ setPointerCapture(){},releasePointerCapture(){},closest(){return null},querySelectorAll(){return[]},
+ getBoundingClientRect:()=>({left:0,top:0})};}
+const els={};
+global.document={getElementById:id=>(els[id]||=mkEl(id)),createElement:()=>mkEl('x'),body:mkEl('b'),
+  addEventListener(){},querySelectorAll:()=>[]};
+global.window={devicePixelRatio:2,DeviceOrientationEvent:null};
+Object.defineProperty(global,"navigator",{value:{geolocation:null},configurable:true});
+global.addEventListener=()=>{};global.removeEventListener=()=>{};global.matchMedia=()=>({matches:false});
+global.atob=s=>Buffer.from(s,'base64').toString('binary');
+global.TextDecoder=(await import('util')).TextDecoder;
+global.innerWidth=1040; global.innerHeight=800;
+const timers=new Map(); let tid=0;
+global.setTimeout=f=>{ timers.set(++tid,f); return tid; };
+global.clearTimeout=id=>{ timers.delete(id); };
+function flush(){ const fs_=[...timers.values()]; timers.clear(); fs_.forEach(f=>f()); }
+global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
+let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
+        .replace('window.SKYDATA','globalThis.SKYDATA').replace('window.BSCDATA','globalThis.BSCDATA');
+src+=`\nglobalThis.__p={STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
+        updateView,updateSky,draw,project,toCam,NAMED_BY_STAR,magLimit:()=>magLimit};`;
+new Function(src)();
+const P=globalThis.__p, C=globalThis.__card;
+
+let fails=0;
+const must=(c,m)=>{ if(!c) throw new Error(m); };
+function check(name, fn){
+  try { console.log(`  ok    ${name}  — ${fn()}`); }
+  catch(e){ console.log(`  ПРОВАЛ ${name}: ${e.message}`); fails++; }
+}
+function fire(id, ev, o){ (listeners[id]?.[ev]||[]).forEach(f=>f(o)); }
+
+P.view.w=2000; P.view.h=1400; P.cam.az=180; P.cam.alt=40; P.cam.lat=55.833; P.cam.longiWest=-37.617;
+P.cam.date=new Date(Date.UTC(2026,0,15,21,0));
+P.updateView(); P.updateSky();
+
+console.log('распаковка BSC:');
+check("полнота", () => {
+  must(P.BSC, "BSCDATA не распаковался");
+  must(P.BSC.hr.length === P.STARS.n, `HR ${P.BSC.hr.length} против звёзд ${P.STARS.n}`);
+  must(new Set(P.BSC.hr).size === P.STARS.n, "HR повторяются");
+  must(P.BSC.cns.length === 88 && P.BSC.cnsRu.length === 88, "созвездий не 88");
+  must(P.BSC.spTab.length > 1900, `спектров ${P.BSC.spTab.length}, ожидалось больше 1900`);
+  return `${P.STARS.n} звёзд, ${P.BSC.spTab.length} спектров, ${P.BSC.names.size} обозначений`;
+});
+
+const byhr = new Map(); for (let i=0;i<P.STARS.n;i++) byhr.set(P.BSC.hr[i], i);
+/* эталон: HR -> обозначение, созвездие, спектр, расстояние в св. годах */
+const REF = [
+  [2491, "α CMa",  "Большой Пес",  "A1Vm",        8.7],
+  [7001, "α Lyr",  "Лира",         "A0Va",       26.5],
+  [2061, "α Ori",  "Орион",        "M1-2Ia-Iab", null],
+  [ 424, "α UMi",  "Малая Медведица", "F7:Ib-II", null],
+  [1457, "α Tau",  "Телец",        "K5+III",     67.9],
+  [5340, "α Boo",  "Волопас",      "K1.5IIIFe-0.5", 36.2],
+];
+console.log('\nобозначения и карточка:');
+check("эталонные звёзды", () => {
+  for (const [hr, lab, cnsRu, sp, ly] of REF){
+    const i = byhr.get(hr);
+    must(i !== undefined, `HR ${hr} нет`);
+    must(P.starLabel(i) === lab, `HR ${hr}: обозначение «${P.starLabel(i)}», ожидалось «${lab}»`);
+    const rows = P.starInfo(i);
+    const get = k => (rows.find(r=>r.k===k)||{}).v;
+    must(get("созвездие") === cnsRu, `HR ${hr}: созвездие «${get("созвездие")}», ожидалось «${cnsRu}»`);
+    must(get("спектр").startsWith(sp), `HR ${hr}: спектр «${get("спектр")}», ожидалось «${sp}»`);
+    must(get("HR") === String(hr), `HR ${hr}: в карточке HR «${get("HR")}»`);
+    if (ly !== null){
+      const d = parseFloat(get("расстояние"));
+      must(Math.abs(d-ly) <= Math.max(1.5, ly*0.06),
+           `HR ${hr}: расстояние ${get("расстояние")}, ожидалось около ${ly} св. лет`);
+    }
+  }
+  return `${REF.length} звезды: обозначение, созвездие, спектр, расстояние`;
+});
+check("имя собственное поверх обозначения", () => {
+  const i = byhr.get(2491);
+  const r = P.starInfo(i)[0];
+  must(r.head === "Сириус", `заголовок «${r.head}», ожидался «Сириус»`);
+  must(r.sub.includes("α CMa") && r.sub.includes("Sirius"), `подпись «${r.sub}»`);
+  must(P.NAMED_BY_STAR.size >= 75, `сшито имён ${P.NAMED_BY_STAR.size}, ожидалось не меньше 75`);
+  return `Сириус: ${r.sub}`;
+});
+check("безымянная звезда опознаётся по HR", () => {
+  let i = -1;
+  for (let k=0;k<P.STARS.n;k++) if (!P.BSC.names.get(k)){ i=k; break; }
+  must(i >= 0, "все звёзды с обозначениями — так не бывает");
+  must(/^HR \d+$/.test(P.starLabel(i)), `метка «${P.starLabel(i)}»`);
+  const rows = P.starInfo(i);
+  must(rows.some(r=>r.k==="спектр"), "у безымянной нет спектра");
+  return `${P.starLabel(i)}, ${(rows.find(r=>r.k==="спектр")||{}).v}`;
+});
+check("кратность и переменность", () => {
+  /* байт Multiple в BSC — не «звезда двойная вообще», а метка из
+     каталогов двойных (Worley, Innes, Rossiter, спекл, покрытия,
+     астрометрия). У Алголя он пуст, хотя затменная двойная: его
+     двойственность оттуда не идёт. Поэтому кратность проверяем на
+     альфе Центавра (метка W), переменность — на Алголе. */
+  const acen = byhr.get(5459), alg = byhr.get(936);
+  must(acen !== undefined && alg !== undefined, "нет HR 5459 или 936");
+  must(P.starInfo(acen).some(r=>r.v==="кратная"), "альфа Центавра не отмечена кратной");
+  must(P.starInfo(alg).some(r=>r.v==="переменная"), "Алголь не отмечен переменным");
+  must(!P.starInfo(byhr.get(2491)).some(r=>r.v==="кратная"),
+       "у Сириуса взялся флаг кратности, которого в BSC нет");
+  return "альфа Центавра кратная, Алголь переменный, у Сириуса флагов нет";
+});
+check("T CrB: величина каталога — вспышечная", () => {
+  /* BSC даёт T CrB (HR 5958) V=2.0 — блеск вспышки 1946 года, в покое
+     она около 10. Наш bs.bin эту величину наследует, поэтому в Северной
+     Венце карта рисует звезду 2-й величины, которой сейчас нет.
+     Стенд закрепляет факт, чтобы он не выглядел ошибкой распаковки. */
+  const i = byhr.get(5958);
+  must(i !== undefined, "HR 5958 нет");
+  must(Math.abs(P.STARS.mag[i] - 2.0) < 0.06, `величина ${P.STARS.mag[i]}, в BSC 2.0`);
+  const rows = P.starInfo(i);
+  must(rows.some(r=>r.v==="переменная"), "T CrB не отмечена переменной");
+  return `HR 5958, ${P.STARS.mag[i].toFixed(1)}\u1D50 — вспышка 1946 года`;
+});
+
+console.log('\nпопадание указателя:');
+function screenOf(i){
+  const v = P.toCam(P.STARS.ra[i], P.STARS.dec[i]);
+  if (v.alt < 0) return null;
+  const p = {x:0,y:0}; P.project(v, p);
+  const dpr = P.view.w/1040;
+  return {x: p.x/dpr, y: p.y/dpr, alt: v.alt};
+}
+check("звезда под указателем находится", () => {
+  let done = 0, tried = 0;
+  for (let i=0;i<P.STARS.n && done<12;i++){
+    if (P.STARS.mag[i] > 3) continue;
+    const s = screenOf(i);
+    if (!s || s.x<40 || s.y<40 || s.x>1000 || s.y>760) continue;
+    tried++;
+    const o = C.pick(s.x, s.y);
+    must(o && o.kind === "звезда", `на месте звезды ${P.starLabel(i)} ничего не найдено`);
+    must(o.i === i || P.STARS.mag[o.i] <= P.STARS.mag[i],
+         `вместо ${P.starLabel(i)} найдена более слабая ${P.starLabel(o.i)}`);
+    done++;
+  }
+  must(tried >= 6, `проверено всего ${tried} звёзд — кадр пуст, стенд бесполезен`);
+  return `${done} ярких звёзд опознаны на своих местах`;
+});
+check("пустое место не даёт объекта", () => {
+  let empty = 0;
+  for (let y=100; y<700 && empty<3; y+=37)
+    for (let x=100; x<900; x+=41){
+      if (C.pick(x,y) === null){ empty++; break; }
+    }
+  must(empty >= 3, "во всём кадре нет ни одной пустой точки — порог захвата велик");
+  return "на пустом месте карточка не появляется";
+});
+
+console.log('\nповедение мыши и пальца:');
+check("мышь: наведение показывает и убирает", () => {
+  let i = -1, s = null;
+  for (let k=0;k<P.STARS.n;k++){
+    if (P.STARS.mag[k] > 2) continue;
+    const q = screenOf(k);
+    if (q && q.x>60 && q.y>60 && q.x<980 && q.y<740){ i=k; s=q; break; }
+  }
+  must(i >= 0, "в кадре нет яркой звезды");
+  C.hide();
+  fire("sky","pointermove",{pointerType:"mouse", clientX:s.x, clientY:s.y});
+  must(C.shown(), "карточка не появилась под курсором");
+  must(!els["card"].hidden, "элемент карточки скрыт");
+  must(els["card"].innerHTML.includes(P.starLabel(i)) ||
+       els["card"].innerHTML.length > 20, "карточка пуста");
+  fire("sky","pointermove",{pointerType:"mouse", clientX:5, clientY:770});
+  must(!C.shown(), "карточка не убралась при уходе с объекта");
+  return `наведение на ${P.starLabel(i)}`;
+});
+check("палец: тап карточку не показывает, долгое нажатие показывает", () => {
+  let s = null;
+  for (let k=0;k<P.STARS.n;k++){
+    if (P.STARS.mag[k] > 2) continue;
+    const q = screenOf(k);
+    if (q && q.x>60 && q.y>60 && q.x<980 && q.y<740){ s=q; break; }
+  }
+  must(s, "в кадре нет яркой звезды");
+  C.hide(); timers.clear();
+  const ev={pointerType:"touch", pointerId:1, clientX:s.x, clientY:s.y,
+            preventDefault(){}, stopPropagation(){}};
+  fire("sky","pointerdown",ev);
+  fire("sky","pointerup",ev);                 // короткий тап
+  flush();
+  must(!C.shown(), "короткий тап показал карточку — паузу хода он и должен ставить");
+  fire("sky","pointerdown",ev);               // и не отпускаем
+  flush();                                    // держим 450 мс
+  must(C.shown(), "долгое нажатие карточку не показало");
+  return "тап и долгое нажатие разведены";
+});
+check("мышь: во время протяжки карточки нет", () => {
+  const ev={pointerType:"mouse", pointerId:2, clientX:500, clientY:400,
+            preventDefault(){}, stopPropagation(){}};
+  C.hide();
+  fire("sky","pointerdown",ev);               // палец на карте — pts заполнился
+  fire("sky","pointermove",{pointerType:"mouse", clientX:500, clientY:400});
+  must(!C.shown(), "карточка вылезла посреди поворота карты");
+  fire("sky","pointerup",ev);
+  return "поворот карты карточкой не перебивается";
+});
+
+console.log("");
+if (fails){ console.log(`итог: ПРОВАЛОВ ${fails}`); process.exit(1); }
+console.log("итог: все проверки прошли");

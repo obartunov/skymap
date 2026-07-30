@@ -1,0 +1,205 @@
+/* Метаданные звёзд из BSC5 — распаковка data/bsc.js и сборка карточки.
+   Соответствие с STARS по индексу: и то и другое — один и тот же
+   каталог, доказательство тождества в tools/bsc_check.py. */
+
+const GREEK = ["α","β","γ","δ","ε","ζ","η","θ","ι","κ","λ","μ",
+               "ν","ξ","ο","π","ρ","σ","τ","υ","φ","χ","ψ","ω"];
+const SUP   = ["","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"];
+const SPECRU = {O:"голубая", B:"бело-голубая", A:"белая", F:"желто-белая",
+                G:"желтая", K:"оранжевая", M:"красная"};
+
+const BSC = (()=>{
+  /* без префикса, как читается SKYDATA: в браузере window.BSCDATA и есть
+     глобальная переменная, а стенды подменяют присваивание на globalThis */
+  const D = typeof BSCDATA === "undefined" ? null : BSCDATA;
+  if (!D) return null;
+  const raw = k => b64(D[k]);
+  /* HR: зигзаг-варинт по разностям — порядок bs.bin почти возрастающий */
+  const hb = new Uint8Array(raw("hr").buffer);
+  const hr = new Uint16Array(STARS.n);
+  for (let p=0, i=0, acc=0, sh=0, prev=0; p<hb.length; p++){
+    acc |= (hb[p] & 0x7f) << sh;
+    if (hb[p] & 0x80){ sh += 7; continue; }
+    prev += (acc >>> 1) ^ -(acc & 1);
+    hr[i++] = prev; acc = 0; sh = 0;
+  }
+  const spv = raw("sp"), sp = new Uint16Array(STARS.n);
+  for (let i=0;i<STARS.n;i++) sp[i] = spv.getUint16(i*2, true);
+  const spTab = new TextDecoder().decode(new Uint8Array(raw("spTab").buffer)).split("\n");
+  /* обозначения и параллаксы лежат разрежённо: они есть у трети звёзд */
+  const nv = raw("name"), names = new Map();
+  for (let k=0, n=nv.getUint16(0,true); k<n; k++){
+    const o = 2 + 5*k, i = nv.getUint16(o,true), pk = nv.getUint16(o+2,true);
+    names.set(i, {bay: pk & 31, sup: (pk>>5) & 15, cns: pk>>9, flam: nv.getUint8(o+4)});
+  }
+  const pv = raw("plx"), plx = new Map();
+  for (let k=0, n=pv.getUint16(0,true); k<n; k++)
+    plx.set(pv.getUint16(2+4*k,true), pv.getUint16(4+4*k,true));
+  const fb = new Uint8Array(raw("flags").buffer);
+  return {hr, sp, spTab, names, plx,
+          flag: i => (fb[i>>2] >> (2*(i&3))) & 3,
+          cns: D.cns.split(","), cnsRu: D.cnsRu.split(",")};
+})();
+
+/* Обозначение звезды: «α CMa» либо «9 CMa», иначе «HR 2491».
+   Родительный падеж не строим — русское имя идёт отдельной строкой. */
+function starLabel(i){
+  const n = BSC && BSC.names.get(i);
+  if (n && n.cns){
+    const code = BSC.cns[n.cns-1];
+    if (n.bay) return GREEK[n.bay-1] + SUP[n.sup] + " " + code;
+    if (n.flam) return n.flam + " " + code;
+  }
+  return BSC ? "HR " + BSC.hr[i] : "";
+}
+
+/* Строки карточки для звезды с индексом i. */
+function starInfo(i){
+  const out = [];
+  const named = NAMED_BY_STAR.get(i);
+  const label = starLabel(i);
+  out.push({head: named ? named[0] : label,
+            sub: named ? label + " · " + named[1] : ""});
+  if (!BSC) return out;
+  const n = BSC.names.get(i);
+  if (n && n.cns) out.push({k:"созвездие", v: BSC.cnsRu[n.cns-1]});
+  out.push({k:"величина", v: STARS.mag[i].toFixed(1) + "\u1D50"});
+  const sp = BSC.spTab[BSC.sp[i]];
+  if (sp){
+    const cl = SPECRU[sp[0]];
+    out.push({k:"спектр", v: sp + (cl ? " · " + cl : "")});
+  }
+  const p = BSC.plx.get(i);
+  if (p){
+    /* параллакс в BSC догиппарховский: у далёких звёзд ошибка сравнима
+       с величиной, поэтому за 25 mas расстояние даём округлённо */
+    const ly = 3261.6/p;
+    out.push({k:"расстояние",
+              v: (ly < 100 ? ly.toFixed(1) : Math.round(ly/(ly<1000?10:100))*(ly<1000?10:100))
+                 + " св. лет" + (p < 25 ? " (грубо)" : "")});
+  }
+  const f = BSC.flag(i);
+  if (f & 1) out.push({k:"", v:"кратная"});
+  if (f & 2) out.push({k:"", v:"переменная"});
+  out.push({k:"HR", v: String(BSC.hr[i])});
+  return out;
+}
+
+/* Именованные звёзды пришиваются к индексу каталога один раз: у них
+   в NAMED_STARS только координаты, а величина и спектр — в BSC. */
+const NAMED_BY_STAR = (()=>{
+  const m = new Map();
+  for (const s of NAMED_STARS){
+    let best = -1, bd = 1e9;
+    for (let i=0;i<STARS.n;i++){
+      if (Math.abs(STARS.dec[i]-s[3]) > 0.1) continue;
+      const dra = (STARS.ra[i]-s[2])*15*Math.cos(s[3]*Math.PI/180);
+      const d = Math.hypot(dra, STARS.dec[i]-s[3]);
+      if (d < bd){ bd = d; best = i; }
+    }
+    if (best >= 0 && bd < 0.06) m.set(best, s);
+  }
+  return m;
+})();
+
+/* ── что под указателем: ближайший объект в экранных координатах ──
+   Кандидаты — звёзды до предела неба, дипскай, планеты, Солнце и Луна.
+   Радиус захвата растёт с яркостью: у Сириуса кружок больше. */
+function pickObject(cx, cy){
+  const dpr = dprNow();
+  const r = cvs.getBoundingClientRect ? cvs.getBoundingClientRect() : {left:0, top:0};
+  const x = (cx - r.left)*dpr, y = (cy - r.top)*dpr;
+  const lim = px(18, 0.16);
+  let best = null, bd = lim*lim;
+  const p = {x:0, y:0};
+  const test = (v, cand, extra) => {
+    if (v.alt < 0 || v.y <= view.cut) return;
+    project(v, p);
+    const d = (p.x-x)*(p.x-x) + (p.y-y)*(p.y-y);
+    const lim2 = (lim + (extra||0))*(lim + (extra||0));
+    if (d < lim2 && d < bd){ bd = d; best = cand; }
+  };
+  for (let i=0;i<STARS.n;i++){
+    const m = STARS.mag[i];
+    if (m > magLimit) continue;
+    test(toCam(STARS.ra[i], STARS.dec[i]), {kind:"звезда", i}, starRadius(m)*dpr);
+  }
+  for (const d of DEEPSKY) test(toCam(d[2], d[3]), {kind:"дипскай", d});
+  const jd = julianDay(cam.date), dd = jd - 2451543.5;
+  for (const pl of PLANETS){
+    const q = planetPos(pl, dd);
+    if (q.mag > view.mlim) continue;
+    test(toCamNow(q.ra, q.dec), {kind:"планета", pl, q}, starRadius(q.mag)*dpr);
+  }
+  const s = sunPos(jd), mo = moonTopo(moonPos(jd));
+  test(toCamNow(s.ra, s.dec), {kind:"солнце", q:s}, px(14,0.12));
+  test(toCamNow(mo.ra, mo.dec), {kind:"луна", q:mo, jd}, px(14,0.12));
+  return best;
+}
+
+/* Строки карточки для любого объекта. */
+function objectInfo(o){
+  if (o.kind === "звезда") return starInfo(o.i);
+  if (o.kind === "дипскай")
+    return [{head:o.d[0], sub:o.d[1]}, {k:"величина", v:o.d[4].toFixed(1)+"\u1D50"}];
+  if (o.kind === "планета")
+    return [{head:o.pl[0], sub:"планета"}, {k:"величина", v:o.q.mag.toFixed(1)+"\u1D50"}];
+  if (o.kind === "солнце") return [{head:"Солнце", sub:"светило"}];
+  if (o.kind === "луна"){
+    const f = phase(o.jd);
+    return [{head:"Луна", sub:"светило"},
+            {k:"фаза", v:(f.k*100).toFixed(0)+"%"}];
+  }
+  return [];
+}
+
+/* ── карточка ── */
+{
+  const box = document.getElementById("card");
+  let shown = null, holdTimer = 0;
+  function hideCard(){
+    if (!shown) return;
+    shown = null; box.hidden = true; box.innerHTML = "";
+  }
+  function showCard(o, cx, cy){
+    const rows = objectInfo(o);
+    if (!rows.length) return;
+    box.innerHTML = rows.map(r => r.head !== undefined
+      ? `<div class="h">${r.head}</div>` + (r.sub ? `<div class="s">${r.sub}</div>` : "")
+      : `<div class="r"><span>${r.k}</span><span>${r.v}</span></div>`).join("");
+    box.hidden = false;
+    /* к курсору, но не за край экрана */
+    const w = box.offsetWidth || 190, h = box.offsetHeight || 90;
+    box.style.left = Math.max(6, Math.min(innerWidth - w - 6, cx + 14)) + "px";
+    box.style.top  = Math.max(6, Math.min(innerHeight - h - 6, cy + 14)) + "px";
+    shown = o;
+  }
+  /* мышь: наведение. Палец сюда не попадает — у него нет hover */
+  cvs.addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse") return;
+    if (pts.size) { hideCard(); return; }        // тянут карту — карточка мешает
+    const o = pickObject(e.clientX, e.clientY);
+    if (o) showCard(o, e.clientX, e.clientY); else hideCard();
+  });
+  cvs.addEventListener("pointerleave", hideCard);
+  /* палец: долгое нажатие. Тап остаётся паузой и поворотом по метке */
+  cvs.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse") return;
+    clearTimeout(holdTimer);
+    const cx = e.clientX, cy = e.clientY;
+    holdTimer = setTimeout(()=>{
+      holdTimer = 0;
+      if (tapMoved >= 10) return;                // это протяжка, а не нажатие
+      const o = pickObject(cx, cy);
+      if (o) showCard(o, cx, cy);
+    }, 450);
+  });
+  const endHold = () => { clearTimeout(holdTimer); holdTimer = 0; };
+  cvs.addEventListener("pointerup", endHold);
+  cvs.addEventListener("pointercancel", endHold);
+  /* карточку пальцем убирает следующее касание, мышью — уход с объекта */
+  cvs.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" && shown) hideCard(); });
+  addEventListener("keydown", e => { if (e.key === "Escape") hideCard(); });
+  globalThis.__card = {pick: pickObject, show: showCard, hide: hideCard,
+                       shown: () => shown, box};
+}

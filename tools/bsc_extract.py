@@ -29,6 +29,52 @@ MIRROR = "https://raw.githubusercontent.com/WA6YDQ/YaleStar/master/bsc5.dat"
 BAYER = ["Alp","Bet","Gam","Del","Eps","Zet","Eta","The","Iot","Kap","Lam","Mu",
          "Nu","Xi","Omi","Pi","Rho","Sig","Tau","Ups","Phi","Chi","Psi","Ome"]
 
+# Код созвездия IAU -> латинское имя. Русское имя не пишется здесь руками:
+# оно берётся из CONSTEL в data/catalog.js по латинскому имени, а bsc_check
+# требует, чтобы каждое из 88 имён там нашлось. Змея у IAU одна («Ser»),
+# в CONSTEL она разбита на голову и хвост — берём созвездие целиком.
+IAU = {
+ "And":"Andromeda","Ant":"Antlia","Aps":"Apus","Aql":"Aquila","Aqr":"Aquarius",
+ "Ara":"Ara","Ari":"Aries","Aur":"Auriga","Boo":"Bootes","CMa":"Canis Major",
+ "CMi":"Canis Minor","CVn":"Canes Venatici","Cae":"Caelum","Cam":"Camelopardalis",
+ "Cap":"Capricornus","Car":"Carina","Cas":"Cassiopeia","Cen":"Centaurus",
+ "Cep":"Cepheus","Cet":"Cetus","Cha":"Chamaeleon","Cir":"Circinus","Cnc":"Cancer",
+ "Col":"Columba","Com":"Coma Berenices","CrA":"Corona Australis",
+ "CrB":"Corona Borealis","Crt":"Crater","Cru":"Crux","Crv":"Corvus","Cyg":"Cygnus",
+ "Del":"Delphinus","Dor":"Dorado","Dra":"Draco","Equ":"Equuleus","Eri":"Eridanus",
+ "For":"Fornax","Gem":"Gemini","Gru":"Grus","Her":"Hercules","Hor":"Horologium",
+ "Hya":"Hydra","Hyi":"Hydrus","Ind":"Indus","LMi":"Leo Minor","Lac":"Lacerta",
+ "Leo":"Leo","Lep":"Lepus","Lib":"Libra","Lup":"Lupus","Lyn":"Lynx","Lyr":"Lyra",
+ "Men":"Mensa","Mic":"Microscopium","Mon":"Monoceros","Mus":"Musca","Nor":"Norma",
+ "Oct":"Octans","Oph":"Ophiuchus","Ori":"Orion","Pav":"Pavo","Peg":"Pegasus",
+ "Per":"Perseus","Phe":"Phoenix","Pic":"Pictor","PsA":"Piscis Austrinus",
+ "Psc":"Pisces","Pup":"Puppis","Pyx":"Pyxis","Ret":"Reticulum","Scl":"Sculptor",
+ "Sco":"Scorpius","Sct":"Scutum","Ser":"Serpens Caput","Sex":"Sextans",
+ "Sge":"Sagitta","Sgr":"Sagittarius","Tau":"Taurus","Tel":"Telescopium",
+ "TrA":"Triangulum Australe","Tri":"Triangulum","Tuc":"Tucana","UMa":"Ursa Major",
+ "UMi":"Ursa Minor","Vel":"Vela","Vir":"Virgo","Vol":"Volans","Vul":"Vulpecula",
+}
+# «Голова Змеи» — половина созвездия; в карточке звезды нужна Змея целиком
+RU_OVERRIDE = {"Ser": "Змея"}
+
+
+def constel_ru():
+    """Русские имена по коду: из CONSTEL, по латинскому имени."""
+    txt = open(os.path.join(ROOT, "data", "catalog.js"), encoding="utf-8").read()
+    body = re.search(r"const CONSTEL = \[\n(.*?)\];", txt, re.S).group(1)
+    lat = {}
+    for ln in body.split("\n"):
+        ln = ln.strip().rstrip(",")
+        if ln.startswith("["):
+            row = json.loads(ln)
+            lat[row[1]] = row[0]
+    out = {}
+    for code, name in IAU.items():
+        if name not in lat:
+            sys.exit(f"латинское имя {name!r} (код {code}) не найдено в CONSTEL")
+        out[code] = RU_OVERRIDE.get(code, lat[name])
+    return out
+
 
 def F(ln, a, b):
     return ln[a-1:b]
@@ -185,14 +231,17 @@ def main():
           "   Hoffleit & Warren 1991). Поля по нашему индексу звезды:",
           "   hr, индекс спектра в spTab, упакованное имя (байеровская",
           "   буква, надстрочный индекс, номер Флемстида, код созвездия),",
-          "   параллакс в mas, флаги (1 кратная, 2 переменная).",
+          "   параллакс в mas, флаги (1 кратная, 2 переменная);",
+          "   cns и cnsRu — коды созвездий IAU и русские имена из CONSTEL.",
           "   Соответствие с data/embedded.js — позиционное, один к одному;",
           f"   невязки: до {dmax*3600:.0f}\" по месту и {dmmax:.2f} по величине,",
           "   что укладывается в квантование bs.bin. Проверка — bsc_check.py. */",
           "window.BSCDATA = {"]
     for k, v in parts.items():
         js.append(f'  {k}: "{base64.b64encode(bytes(v)).decode()}",')
-    js.append(f'  cns: "{",".join(cnsTab)}"')
+    ru = constel_ru()
+    js.append(f'  cns: "{",".join(cnsTab)}",')
+    js.append(f'  cnsRu: "{",".join(ru[c] for c in cnsTab)}"')
     js.append("};")
     out = "\n".join(js) + "\n"
     open(os.path.join(ROOT, "data", "bsc.js"), "w", encoding="utf-8").write(out)
