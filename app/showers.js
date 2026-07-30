@@ -17,6 +17,25 @@ function showerStrength(sh, date){
   if (Math.abs(d) > halfDeg) return 0;
   return Math.pow(10, -B*Math.abs(d));
 }
+/* Радиант на данную долготу Солнца: линейная интерполяция по узлам
+   Table 6 IMO [lambda, RA(град), Dec(град)], за краями узлового
+   диапазона — крайний узел. Узлов нет (Дракониды) — радиант
+   неподвижен. Лямбда разворачивается к диапазону узлов, потому что
+   у Квадрантид окно активности пересекает 0 град. */
+function showerRadiant(sh, lam){
+  const nd = sh[8];
+  if (!nd || !nd.length) return {ra: sh[2], dec: sh[3]};
+  let x = lam;
+  if (x < nd[0][0] - 180) x += 360;
+  if (x > nd[nd.length-1][0] + 180) x -= 360;
+  if (x <= nd[0][0]) return {ra: nd[0][1]/15, dec: nd[0][2]};
+  const last = nd[nd.length-1];
+  if (x >= last[0]) return {ra: last[1]/15, dec: last[2]};
+  let i = 0;
+  while (nd[i+1][0] < x) i++;
+  const a = nd[i], b = nd[i+1], t = (x - a[0])/(b[0] - a[0]);
+  return {ra: (a[1] + t*(b[1]-a[1]))/15, dec: a[2] + t*(b[2]-a[2])};
+}
 function activeShowers(date){
   const out=[];
   for (const sh of SHOWERS){
@@ -30,11 +49,13 @@ function drawShowers(){
   const act = activeShowers(cam.date);
   if (!act.length) return;
   const p={x:0,y:0};
+  const lam = solarLon(cam.date);
   ctx.save();
   ctx.font = labelFont(12);
   ctx.textAlign="center";
   for (const {sh, s} of act){
-    const v = toCam(sh[2], sh[3]);
+    const rad = showerRadiant(sh, lam);
+    const v = toCam(rad.ra, rad.dec);
     if (v.alt < 0 || v.y <= view.cut) continue;
     project(v,p);
     if (p.x<-40||p.x>view.w+40||p.y<-40||p.y>view.h+40) continue;

@@ -41,6 +41,11 @@ function resolve(e){
     const q = e.i===0 ? sunPos(jd) : moonTopo(moonPos(jd));
     return {ra:q.ra, dec:q.dec, now:true};
   }
+  if (e.kind==="поток"){
+    /* радиант дрейфует по узлам IMO — ведём на текущее положение */
+    const q = showerRadiant(SHOWERS[e.i], solarLon(cam.date));
+    return {ra:q.ra, dec:q.dec, now:true};
+  }
   return {ra:e.ra, dec:e.dec, now:false};
 }
 const PLANETS_EN = ["Mercury","Venus","Mars","Jupiter","Saturn","Uranus","Neptune"];
@@ -75,7 +80,7 @@ function buildIndex(){
   NAMED_STARS.forEach(([n,en,ra,dec])=> ix.push({name:n, en, kind:"звезда", ra, dec}));
   DEEPSKY.forEach(([n,en,ra,dec,m])=> ix.push({name:n, en, kind:"объект", ra, dec, mag:m}));
   CONSTEL.forEach(([n,en,ra,dec])=> ix.push({name:n, en, kind:"созвездие", ra, dec}));
-  SHOWERS.forEach(([n,en,ra,dec])=> ix.push({name:n, en, kind:"поток", ra, dec}));
+  SHOWERS.forEach(([n,en,ra,dec],i)=> ix.push({name:n, en, kind:"поток", ra, dec, i}));
   HOLES.forEach(([n,en,ra,dec,m,note])=> ix.push({name:n, en, kind:"чёрная дыра", ra, dec, note}));
   SNE.forEach(([n,en,ra,dec,yr,m,des])=> ix.push({name:n, en, kind:"сверхновая", ra, dec, note:des}));
   /* варианты имени считаем порознь: у «Плеяды (M45)» обозначение иначе

@@ -34,8 +34,10 @@ function flushLabels(){
       cx = Math.min(Math.max(cx, w/2 + pad), view.w - w/2 - pad);
       cy = Math.min(Math.max(cy, h*0.85),    view.h - h*0.35);
     }
+    /* pad и по вертикали: без него рамки касались с зазором меньше
+       пикселя, и подписи вплотную проходили отбраковку */
     const x0 = cx - w/2 - pad, x1 = cx + w/2 + pad;
-    const y0 = cy - h*0.85,    y1 = cy + h*0.35;
+    const y0 = cy - h*0.85 - pad, y1 = cy + h*0.35 + pad;
     if (x0 < 0 || x1 > view.w || y0 < 0 || y1 > view.h) continue;
     let clash = false;
     for (const q of placed){
