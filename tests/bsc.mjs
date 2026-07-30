@@ -62,6 +62,9 @@ check("полнота", () => {
 
 const byhr = new Map(); for (let i=0;i<P.STARS.n;i++) byhr.set(P.BSC.hr[i], i);
 /* эталон: HR -> обозначение, созвездие, спектр, расстояние в св. годах */
+/* латинское имя созвездия — то, что стоит в обозначении звезды */
+const LAT = {2491:"Canis Major", 7001:"Lyra", 2061:"Orion", 424:"Ursa Minor",
+             1457:"Taurus", 5340:"Bootes"};
 const REF = [
   [2491, "α CMa",  "Большой Пес",  "A1Vm",        8.7],
   [7001, "α Lyr",  "Лира",         "A0Va",       26.5],
@@ -78,8 +81,8 @@ check("эталонные звёзды", () => {
     must(P.starLabel(i) === lab, `HR ${hr}: обозначение «${P.starLabel(i)}», ожидалось «${lab}»`);
     const rows = P.starInfo(i);
     const get = k => (rows.find(r=>r.k===k)||{}).v;
-    must(get("созвездие").split(" · ")[0] === cnsRu,
-         `HR ${hr}: созвездие «${get("созвездие")}», ожидалось «${cnsRu}»`);
+    must(get("созвездие") === `${cnsRu} · ${LAT[hr]}`,
+         `HR ${hr}: созвездие «${get("созвездие")}», ожидалось «${cnsRu} · ${LAT[hr]}»`);
     must(get("спектр").startsWith(sp), `HR ${hr}: спектр «${get("спектр")}», ожидалось «${sp}»`);
     must(get("HR") === String(hr), `HR ${hr}: в карточке HR «${get("HR")}»`);
     if (ly !== null){
@@ -286,11 +289,12 @@ check("калмыцкие имена", () => {
   const dub = byhr.get(4301);            // Дубхе — звезда Большой Медведицы
   must(dub !== undefined, "нет HR 4301");
   const rows = P.starInfo(dub);
-  /* имя созвездия — в самой строке созвездия */
+  /* каталожные имена в первой строке ячейки, народное — во второй */
   const c = rows.find(r => r.k === "созвездие");
-  must(c && c.v.includes("Долан бурхн"), `у звезды Медведицы нет имени: ${c && c.v}`);
-  must(c.v.includes("Семь будд"), `нет перевода: ${c.v}`);
-  const f = c;
+  must(c && c.v === "Большая Медведица · Ursa Major", `строка созвездия: ${c && c.v}`);
+  must(c.v2 && c.v2.includes("Долан бурхн"), `нет народного имени: ${c && c.v2}`);
+  must(c.v2.includes("Семь будд"), `нет перевода: ${c.v2}`);
+  const f = {v: c.v + " " + c.v2};
   /* пояснение с источником — там же, отдельной строкой */
   const n = rows.filter(r => r.note !== undefined).pop();
   must(n && n.src.includes("Бакаева") && n.year === 2020, `источник: ${n && n.src}`);

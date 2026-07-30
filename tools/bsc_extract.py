@@ -54,8 +54,11 @@ IAU = {
  "TrA":"Triangulum Australe","Tri":"Triangulum","Tuc":"Tucana","UMa":"Ursa Major",
  "UMi":"Ursa Minor","Vel":"Vela","Vir":"Virgo","Vol":"Volans","Vul":"Vulpecula",
 }
-# «Голова Змеи» — половина созвездия; в карточке звезды нужна Змея целиком
+# «Голова Змеи» — половина созвездия; в карточке звезды нужна Змея целиком.
+# По той же причине латинское имя — Serpens, а не Serpens Caput: в таблице
+# IAU ключ ведёт к записи CONSTEL, а показываем мы имя созвездия.
 RU_OVERRIDE = {"Ser": "Змея"}
+LAT_OVERRIDE = {"Ser": "Serpens"}
 
 
 def constel_ru():
@@ -232,7 +235,8 @@ def main():
           "   hr, индекс спектра в spTab, упакованное имя (байеровская",
           "   буква, надстрочный индекс, номер Флемстида, код созвездия),",
           "   параллакс в mas, флаги (1 кратная, 2 переменная);",
-          "   cns и cnsRu — коды созвездий IAU и русские имена из CONSTEL.",
+          "   cns, cnsRu, cnsLat — коды созвездий IAU, русские имена из",
+          "   CONSTEL и латинские имена IAU.",
           "   Соответствие с data/embedded.js — позиционное, один к одному;",
           f"   невязки: до {dmax*3600:.0f}\" по месту и {dmmax:.2f} по величине,",
           "   что укладывается в квантование bs.bin. Проверка — bsc_check.py. */",
@@ -241,7 +245,9 @@ def main():
         js.append(f'  {k}: "{base64.b64encode(bytes(v)).decode()}",')
     ru = constel_ru()
     js.append(f'  cns: "{",".join(cnsTab)}",')
-    js.append(f'  cnsRu: "{",".join(ru[c] for c in cnsTab)}"')
+    js.append(f'  cnsRu: "{",".join(ru[c] for c in cnsTab)}",')
+    # латинское имя — то, под которым созвездие значится у IAU
+    js.append(f'  cnsLat: "{",".join(LAT_OVERRIDE.get(c, IAU[c]) for c in cnsTab)}"')
     js.append("};")
     out = "\n".join(js) + "\n"
     open(os.path.join(ROOT, "data", "bsc.js"), "w", encoding="utf-8").write(out)

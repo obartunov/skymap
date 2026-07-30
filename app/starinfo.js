@@ -38,7 +38,8 @@ const BSC = (()=>{
   const fb = new Uint8Array(raw("flags").buffer);
   return {hr, sp, spTab, names, plx,
           flag: i => (fb[i>>2] >> (2*(i&3))) & 3,
-          cns: D.cns.split(","), cnsRu: D.cnsRu.split(",")};
+          cns: D.cns.split(","), cnsRu: D.cnsRu.split(","),
+          cnsLat: D.cnsLat.split(",")};
 })();
 
 /* Поправки к BSC по индексу звезды. Величина, если задана, подменяет
@@ -112,12 +113,14 @@ function starInfo(i){
             sub: named ? label + " · " + named[1] : ""});
   if (!BSC) return out;
   const n = BSC.names.get(i);
-  /* народное имя созвездия идёт в самой строке созвездия: отдельной
-     строкой оно спорило бы с собственным именем объекта, у которого
-     пометка та же */
+  /* Созвездие: русское имя и латинское — то, под которым оно значится у
+     IAU и стоит в обозначении звезды («α UMa»). Народное имя идёт второй
+     строкой той же ячейки: отдельной строкой оно спорило бы с собственным
+     именем объекта, у которого пометка та же. */
   if (n && n.cns){
-    const ru = BSC.cnsRu[n.cns-1], f = FOLK_CNS.get(ru);
-    out.push({k:"созвездие", v: f ? `${ru} · ${folkLabel(f)}` : ru});
+    const ru = BSC.cnsRu[n.cns-1], lat = BSC.cnsLat[n.cns-1];
+    const f = FOLK_CNS.get(ru);
+    out.push({k:"созвездие", v: `${ru} · ${lat}`, v2: f ? folkLabel(f) : ""});
   }
   const own = NAMED_BY_STAR.get(i);
   const fh = own && FOLK_STAR.get(own[0]);
@@ -257,7 +260,9 @@ function objectInfo(o){
       if (r.note !== undefined)
         return `<div class="n">${r.note}</div>`
              + `<div class="src">${r.src}, ${r.year}</div>`;
-      return `<div class="r"><span>${r.k}</span><span>${r.v}</span></div>`;
+      return `<div class="r"><span>${r.k}</span><span>${r.v}`
+           + (r.v2 ? `<span class="v2">${r.v2}</span>` : "")
+           + `</span></div>`;
     }).join("");
     box.hidden = false;
     const w = box.offsetWidth || 190, h = box.offsetHeight || 90;

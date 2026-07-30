@@ -47,6 +47,7 @@ def load_packed():
     txt = open(os.path.join(HERE, "..", "data", "bsc.js"), encoding="utf-8").read()
     g = lambda k: base64.b64decode(re.search(rf'{k}: "([^"]*)"', txt).group(1))
     cns = re.search(r'cns: "([^"]*)"', txt).group(1).split(",")
+    cnsLat = re.search(r'cnsLat: "([^"]*)"', txt).group(1).split(",")
     # HR: зигзаг-варинт по разностям
     raw, hrs, acc, shift, prev = g("hr"), [], 0, 0, 0
     for byte in raw:
@@ -75,7 +76,7 @@ def load_packed():
     flraw = g("flags")
     flags = [(flraw[i//4] >> (2*(i % 4))) & 3 for i in range(len(hrs))]
     return dict(hr=hrs, sp=sp, spTab=spTab, names=names, plx=plx,
-                flags=flags, cns=cns)
+                flags=flags, cns=cns, cnsLat=cnsLat)
 
 
 def designation(p, cns):
@@ -106,6 +107,8 @@ def main():
     check(len(P["sp"]) == n, f"спектров {len(P['sp'])}, звёзд {n}")
     check(len(set(P["hr"])) == n, "HR повторяются")
     check(len(P["cns"]) == 88, f"кодов созвездий {len(P['cns'])}, ожидалось 88")
+    check(len(P["cnsLat"]) == 88, f"латинских имён {len(P['cnsLat'])}, ожидалось 88")
+    check(len(set(P["cnsLat"])) == 88, "латинские имена повторяются")
     check(all(0 <= s < len(P["spTab"]) for s in P["sp"]), "индекс спектра вне таблицы")
     print(f"  звёзд {n}, спектров различных {len(P['spTab'])}, "
           f"обозначений {len(P['names'])}, параллаксов {len(P['plx'])}")
@@ -157,6 +160,13 @@ def main():
     check(dn == 0, f"обозначение расходится у {dn} звёзд")
     check(df == 0, f"флаги расходятся у {df} звёзд")
     print(f"  сверено обозначений и флагов: {n}")
+
+    print("=== латинские имена созвездий против таблицы IAU ===")
+    from bsc_extract import IAU, LAT_OVERRIDE
+    for code, lat in zip(P["cns"], P["cnsLat"]):
+        want = LAT_OVERRIDE.get(code, IAU.get(code))
+        check(lat == want, f"{code}: в данных «{lat}», в таблице IAU «{want}»")
+    print(f"  сверено {len(P['cns'])}; Ser показываем как Serpens, а не Serpens Caput")
 
     print("=== эталонные звёзды ===")
     byhr = {P["hr"][i]: i for i in range(n)}

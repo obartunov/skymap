@@ -274,6 +274,8 @@
   #card .r{display:flex;gap:8px;justify-content:space-between}
   #card .r span:first-child{color:var(--ink-dim);letter-spacing:.06em}
   #card .r span:last-child{text-align:right}
+  /* вторая строка ячейки: народное имя под каталожным */
+  #card .v2{display:block;color:var(--ink-dim);font-size:10px;margin-top:1px}
   .hint{
     position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));
     font-size:10px;letter-spacing:.09em;color:var(--ink-dim);text-align:right;
