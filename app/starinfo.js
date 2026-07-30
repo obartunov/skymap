@@ -238,6 +238,10 @@ function pickObject(cx, cy){
     if (Math.abs(x - f.x) > f.w/2 + 4 || Math.abs(y - f.y) > f.h*0.8) continue;
     return {kind:"созвездие", fig:f.fig};
   }
+  /* сверхновые: рисуются, а карточки не было — тот же пропуск, что был
+     у скоплений и галактик */
+  if (opt.sn) for (const S of SNE)
+    test(toCam(S[2], S[3]), {kind:"сверхновая", sn:S}, px(10,0.1));
   const s = sunPos(jd), mo = moonTopo(moonPos(jd));
   test(toCamNow(s.ra, s.dec), {kind:"солнце", q:s}, px(14,0.12));
   test(toCamNow(mo.ra, mo.dec), {kind:"луна", q:mo, jd}, px(14,0.12));
@@ -279,6 +283,16 @@ function objectInfo(o){
     const sz = v => v >= 60 ? (v/60).toFixed(1).replace(".",",")+"°" : Math.round(v)+"′";
     if (d[5]) rows.push({k:"размер", v: d[6] && d[6] < d[5]
       ? `${sz(d[5])} × ${sz(d[6])}` : sz(d[5])});
+    return rows;
+  }
+  if (o.kind === "сверхновая"){
+    const S = o.sn;
+    const rows = [{head: S[0], sub: "сверхновая, вспышка " + S[4] + " года"}];
+    rows.push(constelRow(S[2], S[3]));
+    /* блеск в максимуме: минус — ярче Венеры, такие видели днём */
+    rows.push({k:"в максимуме", v: S[5].toFixed(1) + "\u1D50"
+      + (S[5] <= -4 ? " · видна днём" : S[5] <= 0 ? " · ярче Венеры" : "")});
+    rows.push({k:"остаток", v: S[6]});
     return rows;
   }
   if (o.kind === "планета")

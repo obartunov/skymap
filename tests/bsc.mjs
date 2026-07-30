@@ -33,6 +33,7 @@ global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
         .replace('window.SKYDATA','globalThis.SKYDATA').replace('window.BSCDATA','globalThis.BSCDATA');
 src+=`\nglobalThis.__cl={CLUSTERS,clusterRadius};
+globalThis.__sne=()=>SNE;
 globalThis.__dso={DSO,dsoAxes};
 globalThis.__fig=()=>figSpots;
 globalThis.__p={starRA,starDec,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
@@ -383,6 +384,26 @@ check("калмыцкие имена", () => {
   return `${f.v}; Полярная — ${pol.v}`;
 });
 
+check("карточка сверхновой", () => {
+  /* Рисовались, а карточки не было — тот же пропуск, что был у скоплений
+     и галактик. SN 1054 — та самая, что дала Крабовидную туманность. */
+  P.opt.sn = true;
+  const sne = globalThis.__sne();
+  const s = sne.find(x => x[0] === "SN 1054");
+  must(s, "SN 1054 нет в данных");
+  const rows = P.objectInfo({kind:"сверхновая", sn: s});
+  must(rows[0].head === "SN 1054", `заголовок «${rows[0].head}»`);
+  must(/1054/.test(rows[0].sub), `подпись «${rows[0].sub}»`);
+  const get = k => (rows.find(r => r.k === k) || {}).v;
+  must(/Телец/.test(get("созвездие")), `созвездие «${get("созвездие")}»`);
+  must(/-6/.test(get("в максимуме")), `блеск «${get("в максимуме")}»`);
+  must(/днём/.test(get("в максимуме")), "не сказано, что была видна днём");
+  must(get("остаток") === "G184.6-5.8", `остаток «${get("остаток")}»`);
+  /* и по ней попадают указателем */
+  P.cam.date = new Date(Date.UTC(2026,0,15,21,0));
+  P.cam.az = 180; P.cam.alt = 45; P.updateView(); P.updateSky(); P.draw();
+  return `${rows[0].head}: ${get("созвездие")}, ${get("в максимуме")}`;
+});
 check("карточка созвездия", () => {
   /* имя созвездия на холсте — тоже объект: по нему попадают и получают
      карточку с русским, латинским и народным именем */
