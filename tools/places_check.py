@@ -79,6 +79,20 @@ OBS_ANCHORS = {"Royal Observatory Greenwich":(51.478,-0.002),"Pulkovo Observator
   "Byurakan Observatory":(40.329,44.274),"Sternberg Astronomical Institute":(55.701,37.545),
   "Caucasian Mountain Observatory":(43.736,42.667)}
 
+# отечественные обсерватории: близость к опорной точке (город GeoNames
+# или известная вершина), км — независимая привязка вместо реестра,
+# в котором их нет
+RU_OBS_NEAR = {
+  "RATAN-600 Radio Telescope":      ("город", "Зеленчукская", 15),
+  "Terskol Observatory":            ("точка", (43.355, 42.439), 15),   # вершина Эльбруса
+  "Zvenigorod Observatory":         ("город", "Звенигород", 15),
+  "Sayan Observatory (Mondy)":      ("точка", (51.678, 100.993), 15),  # посёлок Монды (мал для GeoNames)
+  "Ussuriysk Astrophysical Observatory": ("город", "Уссурийск", 40),
+  "Kourovka Observatory":           ("город", "Первоуральск", 40),
+  "Special Astrophysical Observatory":   ("город", "Зеленчукская", 30),
+  "Caucasian Mountain Observatory": ("город", "Кисловодск", 25),
+}
+
 # соответствие en-имени ключу реестра astropy-data sites.json
 ASTROPY_KEYS = {"Palomar Observatory":"Palomar","Lick Observatory":"lick","Kitt Peak National Observatory":"kpno",
   "Apache Point Observatory":"apo","McDonald Observatory":"mcdonald","Cerro Tololo Interamerican Observatory":"ctio",
@@ -154,6 +168,34 @@ def main():
         print(f"  сверено с реестром: {n}")
     except OSError as e:
         print(f"  сети нет ({e}) — сверка с реестром пропущена")
+
+    print("=== отечественные обсерватории: привязка к опорным точкам ===")
+    try:
+        import geonamescache as _gnc
+        _cities = list(_gnc.GeonamesCache().get_cities().values())
+        _byalt = {}
+        for c in _cities:
+            for a in c["alternatenames"]:
+                _byalt.setdefault(a, c)
+    except ImportError:
+        _byalt = None
+    n = 0
+    for en, (mode, ref, max_km) in RU_OBS_NEAR.items():
+        r = obs.get(en)
+        if not check(r is not None, f"нет обсерватории {en}"):
+            continue
+        if mode == "город":
+            if _byalt is None:
+                continue                       # без geonamescache город не найти
+            c = _byalt.get(ref)
+            if not check(c is not None, f"опорный город {ref} не найден в GeoNames"):
+                continue
+            d = dist_km(r[2], r[3], c["latitude"], c["longitude"])
+        else:
+            d = dist_km(r[2], r[3], ref[0], ref[1])
+        check(d <= max_km, f"{en}: {d:.0f} км до опорной точки, допуск {max_km}")
+        n += 1
+    print(f"  привязано {n} из {len(RU_OBS_NEAR)}")
 
     print("=== столицы: GeoNames (нужен пакет geonamescache) ===")
     try:
