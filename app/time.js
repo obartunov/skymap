@@ -16,12 +16,11 @@ const runDate = document.getElementById("runDate");
 const runTime = document.getElementById("runTime");
 const runBar = document.getElementById("runBar");
 function syncRun(){
-  if (runBox.hidden) return;
   const d = cam.date;
   runDate.textContent = `${d.getDate()} ${MONTHS_GEN[d.getMonth()]} ${d.getFullYear()}, `
                       + WEEKDAYS[d.getDay()];
-  /* секунды показываем: на быстром ходу без них время выглядит замершим */
-  runTime.textContent = `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+  /* без секунд: на глаз они только мельтешат, а минут для чтения хватает */
+  runTime.textContent = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
   runBar.value = d.getHours()*60 + d.getMinutes();
 }
 function syncTimeInputs(){
@@ -71,13 +70,11 @@ function stopPlay(){
   playing=false;
   if (playRaf) cancelAnimationFrame(playRaf);
   playBtn.setAttribute("aria-pressed","false");
-  runBox.hidden = true;
 }
 function startPlay(){
   if (playing) return;
   playing=true; playPrev=null; tapPaused=false;
   playBtn.setAttribute("aria-pressed","true");
-  runBox.hidden = false; syncRun();
   playRaf=requestAnimationFrame(step);
 }
 function step(ts){

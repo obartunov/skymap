@@ -142,7 +142,10 @@ azEl .addEventListener("input", ()=>{ cam.az=norm360(+azEl.value-180); draw(); }
     const L = Math.max(view.w, view.h)/2;
     const equivFov = clamp(4*Math.atan(L/view.K)/D2R, 10, 190);
     cam.dome = on;
-    if (on) cam.alt = clamp(cam.alt, 0, 90);
+    /* В купол возвращаемся к прижатому виду: высота 0. Клампа мало —
+       наклон, набранный в свободном режиме, переносился в купол, и тот
+       оставался задран. Обратный переход центр вида сохраняет. */
+    if (on) cam.alt = 0;
     else  { cam.alt = a; cam.fov = equivFov; }
     b.textContent = on ? "Вид: купол" : "Вид: свободный";
     b.setAttribute("aria-pressed", String(on));

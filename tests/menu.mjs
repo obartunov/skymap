@@ -85,7 +85,7 @@ let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
           .replace('window.SKYDATA','globalThis.SKYDATA');
 src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>magLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>playing,playRate:()=>playRate,
-        searchMatch,target:()=>target,hitSpots:()=>hitSpots};`;
+        searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs};`;
 new Function(src)();
 const P = globalThis.__p;
 
@@ -189,22 +189,23 @@ check("play", "кнопка «Ход»", () => {
   must(!P.playing(), "не остановился");
   return "пуск и стоп";
 });
-check("run", "показ даты и времени при ходе", () => {
+check("run", "показ даты и времени над картой", () => {
   const box = document.getElementById("run");
+  must(!box.hidden, "показ спрятан");
   if (P.playing()) fire("play", "click");
-  must(box.hidden, "показ висит в покое");
   P.cam.date = new Date(2026, 7, 13, 23, 45, 7);
-  frames = []; fire("play", "click");
-  must(!box.hidden, "при ходе показ не появился");
-  /* первый кадр с ts=0 задаёт точку отсчёта и время не двигает */
-  const f = frames.pop(); f(0);
+  P.syncTimeInputs();
   const d = document.getElementById("runDate").textContent;
   const t = document.getElementById("runTime").textContent;
   must(d.includes("13 августа 2026"), `дата «${d}»`);
   must(d.includes("четверг"), `нет дня недели: «${d}»`);
-  must(t === "23:45:07", `время «${t}»`);
+  must(t === "23:45", `время «${t}» — секунды не нужны`);
+  /* и на ходу остаётся, и после остановки не пропадает */
+  frames = []; fire("play", "click");
+  must(!box.hidden, "при ходе показ пропал");
+  const f = frames.pop(); f(0);
   fire("play", "click");
-  must(box.hidden, "после остановки показ не убрался");
+  must(!box.hidden, "после остановки показ пропал");
   return `${d}, ${t}`;
 });
 checked.add("runBar");
@@ -392,12 +393,17 @@ check("dim", "ползунок яркости", () => {
   return "100% и 20%";
 });
 check("tDome", "переключатель вида", () => {
-  P.cam.dome = true; P.updateView();
+  P.cam.dome = true; P.cam.alt = 0; P.updateView();
   fire("tDome","click");
   must(!P.cam.dome, "не вышел из купола");
+  /* в свободном режиме задираем взгляд и возвращаемся: купол обязан
+     снова лечь на горизонт, а не унести с собой набранный наклон */
+  P.cam.alt = 47; P.updateView();
   fire("tDome","click");
   must(P.cam.dome, "не вернулся");
-  return "купол и свободный";
+  must(P.cam.alt === 0, `высота в куполе ${P.cam.alt}, ожидался 0`);
+  must(+els["alt"].value === 0, `ползунок высоты показывает ${els["alt"].value}`);
+  return "купол ложится на горизонт, свободный сохраняет центр";
 });
 check("menu", "кнопка меню", () => {
   const was = els["panel"].hidden;

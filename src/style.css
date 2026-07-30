@@ -214,9 +214,9 @@
     #azbar{left:16px;right:52px;bottom:calc(max(16px,env(safe-area-inset-bottom)))}
     #altbar{height:min(36vh,220px)}
   }
-  /* Ход времени: дата и время крупно над картой, под ними полупрозрачный
-     ползунок суток. Показывается только при ходе, поэтому не спорит с
-     панелью и не занимает место в покое. */
+  /* Дата и время крупно над картой, под ними полупрозрачный ползунок
+     суток. Видны всегда: время здесь — главная величина, от неё зависит
+     всё, что на карте. */
   #run{
     position:fixed;z-index:6;left:50%;transform:translateX(-50%);
     top:max(58px,calc(env(safe-area-inset-top) + 52px));
@@ -237,6 +237,12 @@
   #runBar::-moz-range-thumb{width:11px;height:11px;border-radius:50%;
     background:var(--ink);border:none}
   #runBar:focus-visible{outline:1px solid var(--spec-A);outline-offset:3px}
+  /* На узком экране открытая панель и показ времени спорят за место:
+     панель шириной 236 px, показ по центру — они налезают. Панель
+     важнее, пока открыта, поэтому показ уходит в полутон. */
+  @media (max-width:640px){
+    #panel:not([hidden]) ~ #run{opacity:.25}
+  }
   body.short #run{top:44px;width:min(320px,80vw)}
   body.short #run .rt{font-size:24px}
   body.short #run .rd{font-size:11px}
