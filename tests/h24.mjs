@@ -35,7 +35,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={MW,draw,cam,view,opt,updateView,updateSky,SHOWERS,activeShowers,showerStrength,searchMatch};`;
+src+=`\nglobalThis.__p={MW,draw,cam,view,opt,updateView,updateSky,SHOWERS,activeShowers,showerStrength,showerRadiant,searchMatch};`;
 new Function(src)();
 const P=globalThis.__p;
 console.log(`ячеек в таблице: ${P.MW.n}`);
@@ -63,7 +63,7 @@ console.log("\nсумма сил по всем потокам за год (ма�
 let best=[];
 for (let n=0;n<365;n++){
   const dt=new Date(2026,0,1+n,23,0);
-  const tot=S.activeShowers(dt).reduce((a,x)=>a+x.s*x.sh[8],0);
+  const tot=S.activeShowers(dt).reduce((a,x)=>a+x.s*x.sh[7],0);  // ZHR — sh[7]; sh[8] давал NaN
   best.push([tot, `${String(dt.getDate()).padStart(2,'0')}.${String(dt.getMonth()+1).padStart(2,'0')}`]);
 }
 best.sort((a,b)=>b[0]-a[0]);
@@ -72,4 +72,43 @@ console.log("\nпоиск:");
 for (const q of ["персеид","персиеды","geminid","поток","квадрант"]){
   const r=S.searchMatch(q);
   console.log(`  "${q}"`.padEnd(14)+`→ ${r.slice(0,2).map(e=>e.name+" ["+e.kind+"]").join(", ")||"ничего"}`);
+}
+
+{
+  console.log("\nдрейф радиантов (узлы Table 6 IMO):");
+  let fail=0;
+  const near=(a,b,tol,what)=>{ if (Math.abs(a-b)>tol){ console.error(`ПРОВАЛ: ${what}: ${a} против ${b}, допуск ${tol}`); fail=1; } };
+  const PER=S.SHOWERS[5], DRA=S.SHOWERS[6], QUA=S.SHOWERS[0];
+  // максимум: интерполяция узлов обязана сойтись с радиантом максимума
+  for (const sh of S.SHOWERS){
+    if (!sh[8].length) continue;
+    const q=S.showerRadiant(sh, sh[4]);
+    near(q.ra*15, sh[2]*15, 1.6, `${sh[0]}: RA в максимуме`);
+    near(q.dec,   sh[3],    1.6, `${sh[0]}: Dec в максимуме`);
+  }
+  // крайние узлы и величина дрейфа Персеид
+  let q=S.showerRadiant(PER, 100);  near(q.ra*15, 6, 0.01, "Персеиды до окна: первый узел");
+  q=S.showerRadiant(PER, 160);      near(q.ra*15, 63, 0.01, "Персеиды после окна: последний узел");
+  const span=63-6;
+  if (span < 40){ console.error("ПРОВАЛ: дрейф Персеид меньше 40°"); fail=1; }
+  console.log(`  Персеиды: дрейф ${span}° по RA за окно активности`);
+  // Дракониды неподвижны
+  q=S.showerRadiant(DRA, 190); near(q.ra, DRA[2], 1e-9, "Дракониды: RA неподвижен");
+  q=S.showerRadiant(DRA, 200); near(q.dec, DRA[3], 1e-9, "Дракониды: Dec неподвижен");
+  // разворот лямбды: Квадрантиды при lambda=1 ведут к последнему узлу
+  q=S.showerRadiant(QUA, 1); near(q.ra*15, 234, 0.01, "Квадрантиды: разворот лямбды у 0");
+  // непрерывность: шаг 0.5° лямбды не должен рвать радиант
+  let prev=null, jump=0;
+  for (let l=110; l<=155; l+=0.5){
+    const r=S.showerRadiant(PER,l).ra*15;
+    if (prev!==null && Math.abs(r-prev)>1.5) jump++;
+    prev=r;
+  }
+  if (jump){ console.error(`ПРОВАЛ: скачки радианта Персеид: ${jump}`); fail=1; }
+  // самые богатые ночи обязаны попасть на пики Персеид и Геминид
+  const top=best.slice(0,5).map(x=>x[1]);
+  if (!top.some(t=>t==="12.08"||t==="13.08")){ console.error(`ПРОВАЛ: в топ-5 ночей нет пика Персеид: ${top}`); fail=1; }
+  if (!top.some(t=>t==="13.12"||t==="14.12")){ console.error(`ПРОВАЛ: в топ-5 ночей нет пика Геминид: ${top}`); fail=1; }
+  if (fail) process.exit(1);
+  console.log("  дрейф: все утверждения прошли");
 }
