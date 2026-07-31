@@ -366,20 +366,18 @@ placeEl.addEventListener("click",()=>{
   useHere(false);
 });
 
-/* ── полноэкранный режим: кнопка панели и переключатель в правом
-   верхнем углу, один обработчик на обоих ── */
+/* ── полноэкранный режим: переключатель в правом верхнем углу.
+   Кнопка в панели убрана — переключатель на экране уже есть ── */
 {
-  const btn = document.getElementById("fs"), top = document.getElementById("fsTop");
+  const top = document.getElementById("fsTop");
   const de  = document.documentElement || {};
   const req = de.requestFullscreen || de.webkitRequestFullscreen;
   if (!req){
-    btn.style.display = "none";                 // iPhone: API нет
-    top.style.display = "none";
+    top.style.display = "none";                 // iPhone: API нет
   } else {
     const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
     const syncFs = () => {
       const on = !!fsEl();
-      btn.textContent = on ? "Выйти из полного экрана" : "Во весь экран";
       top.classList.toggle("on", on);
       top.setAttribute("aria-label", on ? "Выйти из полного экрана" : "Во весь экран");
       resize(); setTimeout(resize, 250);        // как при повороте экрана
@@ -388,7 +386,6 @@ placeEl.addEventListener("click",()=>{
       if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
       else Promise.resolve(req.call(de)).catch(()=> note("Полный экран не разрешён", 3000));
     };
-    btn.addEventListener("click", toggleFs);
     top.addEventListener("click", toggleFs);
     document.addEventListener("fullscreenchange", syncFs);
     document.addEventListener("webkitfullscreenchange", syncFs);

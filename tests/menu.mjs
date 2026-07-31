@@ -858,17 +858,6 @@ check("q", "строка поиска", () => {
   must(els["qres"].innerHTML.includes("Вега"), "Веги нет в результатах");
   return "находит и показывает";
 });
-check("fs", "кнопка «Во весь экран»", () => {
-  fsCalls.length = 0;
-  document.fullscreenElement = null;
-  fire("fs","click");
-  must(fsCalls.includes("request"), "вход в полный экран не запрошен");
-  document.fullscreenElement = {};
-  fire("fs","click");
-  must(fsCalls.includes("exit"), "выход из полного экрана не запрошен");
-  document.fullscreenElement = null;
-  return "вход и выход запрошены";
-});
 check("ширина направления", "подпись направления не скачет", () => {
   /* время стоит правее направления в одной строке: если «Ю» и «ЮЮЗ»
      разной ширины, время прыгает при каждом повороте. Слот фиксирован:
@@ -895,7 +884,7 @@ check("fsTop", "переключатель в правом верхнем угл
   fire("fsTop","click");
   must(fsCalls.includes("exit"), "выход из полного экрана не запрошен");
   document.fullscreenElement = null;
-  return "тот же обработчик, вход и выход запрошены";
+  return "единственная кнопка полного экрана, вход и выход запрошены";
 });
 check("tilt", "кнопка датчика", () => {
   // на настольном экране кнопка скрыта и обработчика не имеет — это норма
