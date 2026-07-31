@@ -129,6 +129,17 @@ function isTyping(el){
   if (t !== "INPUT") return false;
   return !["button","submit","reset","checkbox","radio"].includes((el.type||"text").toLowerCase());
 }
+/* Ползунок, которого коснулись пальцем или мышью, забирает себе фокус, а
+   вместе с ним и стрелки. Полоса высоты стоит вертикально, и вертикальный
+   ползунок в браузерах слушает ВСЕ четыре стрелки — поэтому после правки
+   высоты «влево-вправо» начинали менять высоту вместо поворота неба.
+   Отпустили ползунок — снимаем с него фокус, стрелки возвращаются карте.
+   Тому, кто дошёл до ползунка табуляцией, фокус остаётся: там стрелки и
+   должны двигать ползунок. */
+addEventListener("pointerup", e=>{
+  const t = e.target;
+  if (t && t.tagName === "INPUT" && t.type === "range" && t.blur) t.blur();
+}, true);
 addEventListener("keydown", e=>{
   if (isTyping(e.target)) return;
   const step = e.shiftKey ? 10 : 2;
@@ -149,6 +160,14 @@ function syncAim(){
   // azEl.value = (((cam.az+180)%360)+360)%360;   // ползунок направления
 }
 altEl.addEventListener("input", ()=>{ cam.alt=+altEl.value; draw(); });
+/* Концы полосы — кнопки: разом уехать к горизонту или в зенит. В Карте
+   можно смотреть и ниже горизонта, но конец полосы означает ноль, а не
+   предел камеры: «горизонт» и есть горизонт. */
+{
+  const jump = (deg) => { cam.alt = deg; syncAim(); updateView(); draw(); };
+  document.getElementById("toZenith") .addEventListener("click", ()=> jump(90));
+  document.getElementById("toHorizon").addEventListener("click", ()=> jump(0));
+}
 /* Проводка ползунка направления. Сам ползунок закомментирован в
    src/index.html; направление задаётся протяжкой по небу и стрелками, а
    показание стоит в шапке. Считал он от севера, cam.az — от юга (как
