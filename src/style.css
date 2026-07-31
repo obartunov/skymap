@@ -185,6 +185,16 @@
     background:transparent;color:var(--ink-dim);cursor:pointer;
   }
   .t[aria-pressed=true]{color:#05080c;background:var(--ink);border-color:var(--ink)}
+  /* Пара «или-или» — один орган с двумя положениями, а не два выключателя.
+     Раздельные кнопки читались как самостоятельные: «Как видно на небе»
+     принимали за переключатель и жали второй раз, чтобы выключить, — а
+     выключается он соседним положением. Сомкнутые края и общая рамка
+     говорят это без слов. */
+  .seg{display:inline-flex}
+  .seg .t{border-radius:0}
+  .seg .t:first-child{border-radius:2px 0 0 2px}
+  .seg .t:last-child{border-radius:0 2px 2px 0;border-left-width:0}
+  .seg .t:last-child[aria-pressed=true]{border-left-width:1px;margin-left:-1px}
   .t:focus-visible{outline:1px solid var(--spec-A);outline-offset:1px}
 
   .act{
