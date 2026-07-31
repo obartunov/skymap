@@ -100,7 +100,7 @@ function draw(){
   // направлению. Выключатель был к тому же половинчатым — гасил линию
   // и буквы, но не заливку земли, так что небо от земли отделялось
   // всё равно.
-  drawGround(); drawHorizon(); drawSkyline();
+  drawGround(); drawHorizon();
   ctx.globalAlpha = 1 - 0.72*view.level;
   if (opt.nam) drawFigureNames();
   ctx.globalAlpha = 1;
