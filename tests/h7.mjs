@@ -51,6 +51,6 @@ for (const a of [0,15,30,45]){
   console.log(`  h=${String(a).padStart(2)}  горизонт y=${f.hor.toFixed(0)}  (центр холста ${H/2})`);
 }
 P.cam.dome=true;
-// ползунки
+// ползунки (направление ползунком больше не задаётся — он в комментарии)
 P.cam.alt=42; P.cam.az=-90; P.syncAim();
-console.log('\nползунки: alt=42, cam.az=-90 ->  ползунок высоты', els['alt'].value, ', ползунок направления', els['az'].value, '(90 = восток)');
+console.log('\nползунки: alt=42 -> ползунок высоты', els['alt'].value);

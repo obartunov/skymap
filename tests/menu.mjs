@@ -3,7 +3,11 @@
    собираем все input и button из панели, потом сверяем, что для каждого
    есть проверка. Элемент без проверки — провал стенда. */
 import fs from 'fs';
-const html = fs.readFileSync(new URL('../dist/skymap.html', import.meta.url), 'utf8');
+/* Разметка без комментариев: закомментированное — не живое. Иначе
+   проверка покрытия требовала бы обработчик у выключенного элемента, а
+   структурные проверки видели бы то, чего на странице нет. */
+const htmlRaw = fs.readFileSync(new URL('../dist/skymap.html', import.meta.url), 'utf8');
+const html = htmlRaw.replace(/<!--[\s\S]*?-->/g, '');
 const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 
 /* ── что вообще есть в разметке ── */
@@ -437,11 +441,23 @@ check("alt", "ползунок высоты", () => {
   must(Math.abs(P.cam.alt - 70) < 1e-6, `cam.alt = ${P.cam.alt}`);
   return "70°";
 });
-check("az", "ползунок направления", () => {
-  slide("az", 90);
-  const fromNorth = ((P.cam.az + 180) % 360 + 360) % 360;
-  must(Math.abs(fromNorth - 90) < 1e-6, `азимут от севера ${fromNorth}`);
-  return "восток";
+check("нет ползунка направления", "убран в комментарий", () => {
+  /* Повторял протяжку по небу, шкалы не имел, а полосу во всю ширину
+     занимал. Направление задаётся протяжкой, стрелками и показанием в
+     шапке. Требуем, чтобы он не вернулся в разметку незаметно. */
+  must(!/<input[^>]*id="az"/.test(html), "ползунок направления снова в разметке");
+  must(/\/\* Проводка ползунка направления/.test(htmlRaw),
+       "проводка ползунка не закомментирована");
+  // а поворот по-прежнему возможен и показание за ним следует
+  P.cam.az = 0; P.updateView(); P.draw();
+  const was = els["hudDir"].textContent;
+  P.cam.az = 90 - 180; P.updateView(); P.draw();
+  must(els["hudDir"].textContent !== was, "показание направления не изменилось");
+  must(/^В\s+ 90°$/.test(els["hudDir"].textContent.replace(/\u00a0/g," ")) ||
+       els["hudDir"].textContent.trim().startsWith("В"),
+       `показание «${els["hudDir"].textContent}»`);
+  P.cam.az = 0; P.updateView();
+  return "разметка и проводка закомментированы, поворот работает";
 });
 
 /* ── горизонт: рисуется всегда, метки нажимаются ── */

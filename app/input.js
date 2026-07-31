@@ -143,14 +143,19 @@ addEventListener("keydown", e=>{
   e.preventDefault();
 });
 
-const altEl=document.getElementById("alt"), azEl=document.getElementById("az");
-/* ползунок направления считает от севера, cam.az — от юга (как azimuth в CGI) */
+const altEl=document.getElementById("alt");
 function syncAim(){
   altEl.value = cam.alt.toFixed(1);
-  azEl.value  = (((cam.az+180)%360)+360)%360;
+  // azEl.value = (((cam.az+180)%360)+360)%360;   // ползунок направления
 }
 altEl.addEventListener("input", ()=>{ cam.alt=+altEl.value; draw(); });
-azEl .addEventListener("input", ()=>{ cam.az=norm360(+azEl.value-180); draw(); });
+/* Проводка ползунка направления. Сам ползунок закомментирован в
+   src/index.html; направление задаётся протяжкой по небу и стрелками, а
+   показание стоит в шапке. Считал он от севера, cam.az — от юга (как
+   azimuth в CGI).
+const azEl = document.getElementById("az");
+azEl.addEventListener("input", ()=>{ cam.az=norm360(+azEl.value-180); draw(); });
+*/
 
 {
   const bHor=document.getElementById("tHor"), bMap=document.getElementById("tMap");
