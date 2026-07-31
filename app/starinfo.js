@@ -240,6 +240,10 @@ function pickObject(cx, cy){
        целиком, иначе попасть можно было только в самый центр */
     test(toCam(S[2], S[3]), {kind:"сверхновая", sn:S}, px(16,0.14));
   const s = sunPos(jd), mo = moonTopo(moonPos(jd));
+  /* чёрные дыры: рисуются, а карточки не было — тот же пропуск, что был
+     у скоплений, галактик и сверхновых. Ловим по нарисованному кольцу */
+  if (opt.bh) for (const H of HOLES)
+    test(toCam(H[2], H[3]), {kind:"чёрная дыра", h:H}, px(3.2,0.35)*1.7);
   test(toCamNow(s.ra, s.dec), {kind:"солнце", q:s}, px(14,0.12));
   test(toCamNow(mo.ra, mo.dec), {kind:"луна", q:mo, jd}, px(14,0.12));
   /* Указатель ВНУТРИ самого объекта — на диске звезды, в пятне скопления
@@ -301,6 +305,16 @@ function objectInfo(o){
     rows.push({k:"в максимуме", v: S[5].toFixed(1) + "\u1D50"
       + (S[5] <= -4 ? " · видна днём" : S[5] <= 0 ? " · ярче Венеры" : "")});
     rows.push({k:"остаток", v: S[6]});
+    return rows;
+  }
+  if (o.kind === "чёрная дыра"){
+    const H = o.h;
+    const rows = [{head: H[0], sub: "чёрная дыра · " + H[1]}];
+    rows.push(constelRow(H[2], H[3]));
+    /* блеск — не дыры, а того, что видно: спутника или ядра галактики.
+       Ноль в данных значит, что видимого спутника нет. */
+    if (H[4]) rows.push({k:"видимый спутник", v: H[4].toFixed(1) + "\u1D50"});
+    rows.push({note: H[5]});
     return rows;
   }
   if (o.kind === "планета")

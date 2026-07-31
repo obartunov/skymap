@@ -38,7 +38,8 @@ globalThis.__sne=()=>SNE;
 globalThis.__dso={DSO,dsoAxes};
 globalThis.__fig=()=>figSpots;
 globalThis.__p={starRA,starDec,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
-        updateView,updateSky,draw,project,toCam,NAMED_BY_STAR,magLimit:()=>magLimit};`;
+        updateView,updateSky,draw,project,toCam,NAMED_BY_STAR,magLimit:()=>magLimit,
+        HOLES,horizontal};`;
 new Function(src)();
 const P=globalThis.__p, C=globalThis.__card;
 
@@ -420,6 +421,37 @@ check("калмыцкие имена", () => {
   return `${f.v}; Полярная — ${pol.v}`;
 });
 
+check("карточка чёрной дыры", () => {
+  /* Дыры рисовались, но указателем не ловились: тычешь в V404 — и
+     ничего. Тот же пропуск, что был у скоплений, галактик и сверхновых.
+     Вид не наводим — просто ищем, где объект оказался на экране. */
+  P.opt.bh = true; P.cam.dome = false; P.cam.fov = 150; P.cam.alt = 60;
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  const seen = [];
+  for (const name of ["V404 Лебедя", "Лебедь X-1"]){
+    const H = P.HOLES.find(h => h[0] === name);
+    must(H, `${name} нет в списке`);
+    let hit = null, где = null;
+    for (let az = -180; az < 180 && !hit; az += 15){
+      P.cam.az = az; P.updateView(); P.updateSky(); P.draw();
+      const v = P.toCam(H[2], H[3]);
+      if (v.alt < 0 || v.y <= P.view.cut) continue;
+      const q = {x:0,y:0}; P.project(v, q);
+      if (q.x < 60 || q.y < 60 || q.x > P.view.w-60 || q.y > P.view.h-60) continue;
+      const dpr = P.view.w/1040;
+      const o = P.pickObject(q.x/dpr, q.y/dpr);
+      if (o && o.kind === "чёрная дыра" && o.h[0] === name){ hit = o; где = az; }
+    }
+    must(hit, `${name} не ловится указателем ни при одном направлении вида`);
+    const rows = P.objectInfo(hit);
+    must(rows[0].head === name, `заголовок «${rows[0].head}»`);
+    const note = rows.find(r => r.note && r.note.length > 60);
+    must(note, `${name}: заметка короче шестидесяти знаков — сказать по существу нечего`);
+    seen.push(`${name} — ${note.note.length} знаков`);
+  }
+  P.cam.az = 0; P.cam.alt = 0; P.cam.dome = true; P.cam.fov = 150;
+  return seen.join("; ");
+});
 check("карточка сверхновой", () => {
   /* Рисовались, а карточки не было — тот же пропуск, что был у скоплений
      и галактик. SN 1054 — та самая, что дала Крабовидную туманность. */
