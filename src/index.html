@@ -81,15 +81,6 @@
       ></span>
     </div>
 
-    <div class="row" id="fovRow" hidden>
-      <label for="fov">Поле</label>
-      <div class="pair">
-        <!-- max ставится в resize(): на конце ползунка горизонт влезает целиком,
-           а нужный угол зависит от пропорций холста -->
-        <input type="range" id="fov" min="10" max="240" step="1" value="150">
-        <output class="num" id="fovOut">150°</output>
-      </div>
-    </div>
     <div class="toggles">
       <button class="t sw" id="tView"  title="Переключить: Горизонт или Карта">Горизонт</button>
       <button class="t sw" id="tLight" title="Переключить: всегда ночь или как видно на небе">Всегда ночь</button>
@@ -128,6 +119,19 @@
       <div class="pair">
         <input type="range" id="lbl" min="50" max="150" step="5" value="80">
         <output class="num" id="lblOut">80%</output>
+      </div>
+    </div>
+    <!-- «Поле» стоит внизу, у прочих редких ползунков: строка живёт только
+         в Карте, и раньше её появление и исчезновение при переключении
+         режима сдвигало всю панель под собой. Здесь ниже неё только
+         яркость, которая и сама показывается по кнопке. -->
+    <div class="row" id="fovRow" hidden>
+      <label for="fov">Поле</label>
+      <div class="pair">
+        <!-- max ставится в resize(): на конце ползунка горизонт влезает целиком,
+           а нужный угол зависит от пропорций холста -->
+        <input type="range" id="fov" min="10" max="240" step="1" value="150">
+        <output class="num" id="fovOut">150°</output>
       </div>
     </div>
     <div class="row" id="dimRow" hidden>
