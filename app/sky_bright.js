@@ -59,6 +59,56 @@ function drawGround(){
 }
 
 let hitSpots = [];      // куда можно нажать: заполняется при отрисовке
+/* Точка горизонтальных координат в систему камеры. Та же связка, что в
+   хвосте toCamVec, только вход не экваториальный: азимут от юга
+   положителен к западу — так же, как sin(H) в toCamVec. */
+function altAzCam(azNorthDeg, altDeg){
+  const a = (azNorthDeg - 180)*D2R, e = altDeg*D2R;
+  const ca = Math.cos(e);
+  const x1 = ca*Math.sin(a), y1 = ca*Math.cos(a), z1 = Math.sin(e);
+  return { alt:z1,
+           x: x1*view.A11 + y1*view.A12,
+           y: x1*view.A21 + y1*view.A22 + z1*view.A23,
+           z: x1*view.A31 + y1*view.A32 + z1*view.A33 };
+}
+/* Силуэт площадки: узнаваемая примета места, а не маска горизонта.
+   Показываем только в Горизонте и только когда стоим на самой площадке —
+   из другой точки эти постройки были бы враньём. Ломаная замыкается вниз
+   по краям, чтобы залить землю под ней. */
+function skylineHere(){
+  const S = window.SKYLINE_KGO;
+  if (!S || !cam.dome) return null;
+  const dLat = cam.lat - S.place[0], dLon = (-cam.longiWest) - S.place[1];
+  return (Math.abs(dLat) < 0.02 && Math.abs(dLon) < 0.02) ? S : null;
+}
+function drawSkyline(){
+  const S = skylineHere();
+  if (!S) return;
+  const p = {x:0,y:0};
+  let started = false;
+  ctx.beginPath();
+  for (const [az, alt] of S.pts){
+    const v = altAzCam(az, alt);
+    if (v.y <= view.cut){ started = false; continue; }   // за спиной
+    project(v, p);
+    if (started) ctx.lineTo(p.x, p.y); else { ctx.moveTo(p.x, p.y); started = true; }
+  }
+  if (!started) return;
+  /* низ замыкаем по надиру: земля под силуэтом заливается целиком, как
+     бы ни был повёрнут и увеличен вид */
+  const back = [...S.pts].reverse();
+  for (const [az] of back){
+    const v = altAzCam(az, -12);
+    if (v.y <= view.cut) continue;
+    project(v, p); ctx.lineTo(p.x, p.y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = "#05070a";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(150,168,182,.30)";
+  ctx.lineWidth = hair(0.8);
+  ctx.stroke();
+}
 function drawHorizon(){
   hitSpots.length = 0;
   ctx.save();

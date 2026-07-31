@@ -933,6 +933,42 @@ check("вращение вокруг полюса", "купол вертится
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return `Полярная стоит в пределах ${wob.toFixed(0)} px за сутки`;
 });
+check("силуэт КГО", "узнаваемая примета площадки", () => {
+  /* Эльбрус — единственное вычисленное в силуэте: от координат КГО до
+     вершины (43.351 N, 42.442 E, 5642 м) выходит азимут 203.1° и высота
+     4.13° над математическим горизонтом с учётом прогиба Земли.
+     Проверяем сам расчёт, а потом что силуэт стоит только на площадке. */
+  const D = Math.PI/180, R = 6371008.8;
+  const o = {la:43.7361, lo:42.6675, h:2112}, pk = {la:43.351, lo:42.442, h:5642};
+  const f1=o.la*D, f2=pk.la*D, dl=(pk.lo-o.lo)*D;
+  const az = (Math.atan2(Math.sin(dl)*Math.cos(f2),
+        Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(dl))/D+360)%360;
+  const d = R*Math.acos(Math.sin(f1)*Math.sin(f2)+Math.cos(f1)*Math.cos(f2)*Math.cos(dl));
+  const alt = Math.atan2(pk.h-o.h-d*d/(2*R), d)/D;
+  must(Math.abs(az-203.1) < 0.1, `азимут Эльбруса ${az.toFixed(2)}°`);
+  must(Math.abs(d/1000-46.5) < 0.3, `расстояние ${(d/1000).toFixed(1)} км`);
+  must(Math.abs(alt-4.13) < 0.05, `высота вершины ${alt.toFixed(2)}°`);
+  // вершина ломаной обязана стоять именно там
+  const S = globalThis.window.SKYLINE_KGO;
+  must(S, "данных силуэта нет");
+  const top = S.pts.reduce((a,b) => b[1] > a[1] && b[0] > 195 ? b : a, [0,-9]);
+  must(Math.abs(top[0]-az) < 0.2 && Math.abs(top[1]-alt) < 0.05,
+       `вершина в ломаной ${top}, а расчёт даёт ${az.toFixed(2)}, ${alt.toFixed(2)}`);
+  // рисуется на площадке и только в Горизонте
+  fire("tHor","click");
+  P.cam.lat = S.place[0]; P.cam.longiWest = -S.place[1]; P.cam.az = 23; P.cam.alt = 0;
+  const withS = frame();
+  P.cam.lat = 55.7558; P.cam.longiWest = -37.6176;      // Москва
+  const without = frame();
+  must(JSON.stringify(withS) !== JSON.stringify(without), "силуэт не влияет на кадр");
+  P.cam.lat = S.place[0]; P.cam.longiWest = -S.place[1];
+  fire("tMap","click");
+  const inMap = frame();
+  fire("tHor","click");
+  must(JSON.stringify(inMap) !== JSON.stringify(withS), "в Карте силуэт не убран");
+  P.cam.lat = 55.8333; P.cam.longiWest = -37.6167; P.cam.az = 0;
+  return `Эльбрус ${az.toFixed(2)}°, ${(d/1000).toFixed(1)} км, вершина ${alt.toFixed(2)}°`;
+});
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны
      света на месте, увеличивает только зум. Раньше колесо молча

@@ -22,6 +22,7 @@ SRC  = os.path.join(ROOT, "skymap.html")   # для режима split, если
 ORDER = [
  ("data/catalog.js",   None),          # каталоги, вынесенные из кода
  ("data/places.js",    None),          # места для выбора точки наблюдения
+    ("data/skyline_kgo.js", None),       # силуэт площадки КГО для узнаваемости
  ("data/bsc.js",       None),          # метаданные звёзд из BSC5
  ("data/clusters.js",  None),          # звёздные скопления из OpenNGC
  ("data/amend.js",     None),          # поправки к BSC после 1991 года
