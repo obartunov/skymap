@@ -236,17 +236,24 @@
     font:inherit;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
     background:none;border:0;padding:2px 4px;color:var(--ink-dim);cursor:pointer;
   }
+  .capbtn{position:relative;z-index:1;touch-action:manipulation}
   .capbtn:hover{color:var(--ink)}
   .capbtn:focus-visible{outline:1px solid var(--spec-A);outline-offset:2px}
   #altbar{
-    position:fixed;right:14px;top:50%;transform:translateY(-50%);
+    /* z-index задан явно: полоса стоит поверх холста, и полагаться на
+       порядок в разметке тут не стоит — кнопки на её концах обязаны
+       ловить нажатие всегда */
+    position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:5;
     display:flex;flex-direction:column;align-items:center;gap:8px;
     height:min(46vh,320px);
   }
   #altbar input[type=range]{
     writing-mode:vertical-lr;direction:rtl;
     -webkit-appearance:slider-vertical;appearance:slider-vertical;
-    width:2px;height:100%;flex:1;
+    /* height:100% убран: при flex:1 основой служит нулевая база, и в
+       разных движках эта пара считается по-разному — ползунок мог
+       вылезти за полосу и накрыть собой кнопку под ним */
+    width:2px;flex:1;min-height:0;
   }
   #azbar{
     position:fixed;left:16px;right:64px;

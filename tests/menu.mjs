@@ -214,7 +214,22 @@ check("toHorizon", "концы полосы высоты — кнопки", () =
   fire("toHorizon","click");
   must(P.cam.alt === 0, `«горизонт» дал высоту ${P.cam.alt}`);
   must(+els["alt"].value === 0, `ползунок показывает ${els["alt"].value}`);
-  return "зенит и горизонт по нажатию";
+  /* Нажатие ловится и по pointerup: после протяжки ползунка соседний
+     click браузеры иногда гасят, считая его продолжением жеста. */
+  // жест указателем: pointerdown, pointerup, следом свой click
+  P.cam.alt = 42; P.updateView();
+  const gesture = (id) => { for (const ev of ["pointerdown","pointerup","click"])
+    (listeners[id]||{})[ev]({ target: els[id], preventDefault(){}, stopPropagation(){} }); };
+  gesture("toHorizon");
+  must(P.cam.alt === 0, `жест по «горизонту» дал высоту ${P.cam.alt}`);
+  // и сразу соседняя кнопка — это второе нажатие, а не хвост первого
+  gesture("toZenith");
+  must(P.cam.alt === 90, `жест по «зениту» следом дал ${P.cam.alt}`);
+  // с клавиатуры приходит один click без указателя — тоже обязан сработать
+  P.cam.alt = 42; P.updateView();
+  fire("toHorizon","click");
+  must(P.cam.alt === 0, `click с клавиатуры дал ${P.cam.alt}`);
+  return "зенит и горизонт: жест указателем и клавиатура";
 });
 check("toZenith", "фокус не остаётся на ползунке", () => {
   /* Ползунок высоты стоит вертикально, а вертикальный ползунок слушает

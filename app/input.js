@@ -165,8 +165,34 @@ altEl.addEventListener("input", ()=>{ cam.alt=+altEl.value; draw(); });
    предел камеры: «горизонт» и есть горизонт. */
 {
   const jump = (deg) => { cam.alt = deg; syncAim(); updateView(); draw(); };
-  document.getElementById("toZenith") .addEventListener("click", ()=> jump(90));
-  document.getElementById("toHorizon").addEventListener("click", ()=> jump(0));
+  /* Слушаем pointerup, а не click. После протяжки ползунка соседнее
+     нажатие click иногда не доходит вовсе: браузеры гасят его, считая
+     продолжением жеста, — а на pointerup это не распространяется.
+     Проверить это на безголовом DOM нельзя, там доходит и то и другое,
+     поэтому берём событие, которое приходит раньше и надёжнее.
+     click оставлен для клавиатуры: пробел и ввод шлют его без
+     указателя. Метка времени гасит второе срабатывание пары. */
+  /* Слушаем pointerup, а не только click. После протяжки ползунка
+     соседнее нажатие click иногда не доходит вовсе: браузеры гасят его,
+     считая продолжением жеста. На безголовом DOM это не проверить —
+     там доходит и то и другое, — поэтому берём событие, которое
+     приходит раньше и надёжнее, а click оставляем для клавиатуры:
+     пробел и ввод шлют его без указателя.
+     Пару «pointerup + свой click» считаем одним нажатием по признаку
+     происхождения, а не по времени: сравнивать метку времени события с
+     часами нельзя, они отсчитывают от разного. */
+  const bind = (id, deg) => {
+    const b = document.getElementById(id);
+    let byPointer = false;
+    b.addEventListener("pointerdown", ()=>{ byPointer = false; });
+    b.addEventListener("pointerup",   ()=>{ byPointer = true;  jump(deg); });
+    b.addEventListener("click",       ()=>{
+      if (byPointer){ byPointer = false; return; }   // это click от того же жеста
+      jump(deg);                                     // значит, с клавиатуры
+    });
+  };
+  bind("toZenith", 90);
+  bind("toHorizon", 0);
 }
 /* Проводка ползунка направления. Сам ползунок закомментирован в
    src/index.html; направление задаётся протяжкой по небу и стрелками, а
