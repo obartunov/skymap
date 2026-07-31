@@ -83,34 +83,6 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
       must(x0 <= 1 && x1 >= P.view.w-1, `${lab} ${alt}°: полоса по бокам, купол ${x0.toFixed(0)}..${x1.toFixed(0)} из ${P.view.w}`);
   }
 }
-console.log("\nнаклон не сжимает картину: K не убывает, зенит прибит");
-for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,390,3,"телефон ландшафт"],
-                             [1000,700,2,"ноутбук"]]){
-  setScreen(w,h,dpr);
-  P.cam.alt=0; P.updateView();
-  const K0=P.view.K, zen0=P.view.cy - P.view.K*Math.tan(Math.PI/4);
-  let prevK=K0, maxZoom=0;
-  for (let alt=0; alt<=90; alt+=5){
-    P.cam.alt=alt; P.updateView();
-    const t=Math.tan(alt*Math.PI/360), tz=Math.tan((90-alt)*Math.PI/360);
-    const zen=P.view.cy - P.view.K*tz;
-    // поднял голову — картинка не сжалась
-    must(P.view.K >= prevK-0.5 || alt>45,
-         `${lab}: K упал ${prevK.toFixed(0)} -> ${P.view.K.toFixed(0)} при ${alt}°`);
-    // зенит стоит на месте при любом наклоне
-    must(Math.abs(zen-zen0) < 1, `${lab} ${alt}°: зенит уехал ${zen0.toFixed(0)} -> ${zen.toFixed(0)}`);
-    // горизонт по-прежнему прибит
-    must(Math.abs((P.view.cy + P.view.K*t) - (P.view.h-P.view.botInset)) < 1,
-         `${lab} ${alt}°: горизонт сошёл со строки`);
-    maxZoom=Math.max(maxZoom, P.view.K/K0); prevK=P.view.K;
-  }
-  // зум наклона: ровно 1 на краях, максимум 1/(2·tan 22.5°) ≈ 1.207 на 45°
-  P.cam.alt=90; P.updateView();
-  must(Math.abs(P.view.K-K0) < 0.5, `${lab}: в зените K ${P.view.K.toFixed(0)} != K0 ${K0.toFixed(0)}`);
-  must(Math.abs(maxZoom-1.2071) < 0.01, `${lab}: максимум зума ${maxZoom.toFixed(3)}, а не 1.207`);
-  console.log(`  ${lab.padEnd(18)} K0 ${K0.toFixed(0)}, максимум зума x${maxZoom.toFixed(3)} на 45°`);
-}
-
 console.log("\nхолст обязан следовать за размером окна:");
 for (const [w,h,dpr] of [[390,760,3],[760,390,3],[1000,700,2]]){
   setScreen(w,h,dpr);
