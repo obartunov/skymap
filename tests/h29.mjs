@@ -52,6 +52,31 @@ for (const [n,en,ra,dec] of P.NAMED_STARS){
 }
 console.log(`   среднее ${(sum/P.NAMED_STARS.length).toFixed(3)}°, минимум ${mn.toFixed(3)}° (${mnN}), максимум ${mx.toFixed(3)}° (${mxN})`);
 
+// 1a. долгопериодная прецессия: полюс мира ходит по кругу и приходит к
+//     известным звёздам в известные эпохи — проверка модели по факту,
+//     а не по ней самой
+console.log("\n1a. куда уходит полюс мира (Вондрак 2011)");
+function poleSep(year, raH, decDeg){
+  const jd = 2451545.0 + (year - 2000)*365.25;
+  const M = P.precMatrix(jd);          // J2000 -> равноденствие даты
+  const a = raH*15*D2R, d = decDeg*D2R, cd = Math.cos(d);
+  const v = [cd*Math.cos(a), cd*Math.sin(a), Math.sin(d)];
+  // полюс даты в системе J2000 — нижняя строка матрицы
+  const c = M[6]*v[0] + M[7]*v[1] + M[8]*v[2];
+  return Math.acos(Math.max(-1,Math.min(1,c)))/D2R;
+}
+const byName = new Map(P.NAMED_STARS.map(r => [r[0], r]));
+for (const [who, year, want] of [["Полярная", 2100,  0.5],
+                                 ["Тубан",   -2700,  0.5],
+                                 ["Вега",    13700, 10.0]]){
+  const st = byName.get(who);
+  if (!st){ console.log(`   ${who}: нет в именованных — пропуск`); continue; }
+  const s = poleSep(year, st[2], st[3]);
+  const ok = s < want;
+  console.log(`   ${who.padEnd(9)} ${String(year).padStart(6)} г.: до полюса ${s.toFixed(2)}°`);
+  if (!ok) throw new Error(`${who} в ${year} г. отстоит от полюса на ${s.toFixed(2)}°, ожидалось меньше ${want}°`);
+}
+
 // 2. полярная звезда: высота обязана равняться широте (с поправкой на её отход от полюса)
 console.log("\n2. высота Полярной против широты наблюдателя");
 for (const lat of [55.8333, 0, 89, -30]){
