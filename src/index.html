@@ -57,16 +57,31 @@
       </div>
     </div>
     <div class="row">
-      <button class="runlab" id="play" aria-pressed="false">Ход</button>
+      <span class="lab">Направление</span>
       <div class="chips">
-        <button class="t" id="rev" aria-pressed="false">назад</button>
+        <button class="t" id="dirPast" aria-pressed="false">&#9664; в прошлое</button>
+        <button class="t" id="dirFut"  aria-pressed="true">в будущее &#9654;</button>
+      </div>
+    </div>
+    <div class="row">
+      <span class="lab">Показать за</span>
+      <div class="chips">
         <button class="t" data-span="3600">час</button>
         <button class="t" data-span="86400" aria-pressed="true">сутки</button>
         <button class="t" data-span="2629800">месяц</button>
         <button class="t" data-span="31557600">год</button>
-        <button class="t" data-span="3155760000">век</button>
-        <button class="t" data-span="31557600000">тысяча</button>
+        <button class="t" id="moreSpan" aria-pressed="false">ещё</button>
       </div>
+    </div>
+    <div class="row" id="moreRow" hidden>
+      <span class="lab">Эволюция звёзд</span>
+      <div class="chips">
+        <button class="t" data-span="3155760000">век</button>
+        <button class="t" data-span="31557600000">1000 лет</button>
+      </div>
+    </div>
+    <div class="row">
+      <button class="runlab run" id="play" aria-pressed="false">&#9654; Пуск</button>
     </div>
 
     <p class="cap">Как показывать</p>

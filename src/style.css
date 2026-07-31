@@ -121,8 +121,8 @@
   }
   .place:hover{color:var(--spec-A)}
   .place:focus-visible{outline:1px solid var(--spec-A);outline-offset:2px}
-  /* «Ход» — он же пуск и стоп. Надпись не меняется, иначе панель прыгает;
-     состояние показано цветом */
+  /* Подписи-кнопки строк. Ширина не задана: они стоят первыми в строке и
+     на соседей не влияют. Исключение — «Пуск»/«Пауза» ниже. */
   .runlab{
     font:inherit;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
     background:none;border:0;padding:0;text-align:left;cursor:pointer;
@@ -130,6 +130,10 @@
   }
   .runlab[aria-pressed=true]{color:var(--spec-O)}
   .runlab:focus-visible{outline:1px solid var(--spec-A);outline-offset:2px}
+  /* «Пуск» и «Пауза» — разной длины слова, а кнопка одна. Ширина прибита,
+     иначе строка дёргается при каждом пуске: ровно та же беда, что была
+     у подписи направления и у показаний в шапке. */
+  .runlab.run{width:9ch;text-align:left}
   .row output{font-size:12px;text-align:right;min-width:52px;color:var(--ink)}
   .row .pair{display:flex;align-items:center;gap:9px}
 

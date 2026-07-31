@@ -208,13 +208,23 @@ check("time", "ползунок «Время»", () => {
 });
 
 /* ── ход ── */
-check("play", "кнопка «Ход»", () => {
+check("play", "кнопка «Пуск» и «Пауза»", () => {
   frames = []; fire("play", "click");
   must(P.playing(), "не запустился");
+  const onLab = els["play"].textContent;
   let f = frames.pop(); f(0); f = frames.pop(); f(500);
   fire("play", "click");
   must(!P.playing(), "не остановился");
-  return "пуск и стоп";
+  const offLab = els["play"].textContent;
+  /* Подпись называет, что кнопка сделает сейчас, — и потому меняется.
+     Ширина обязана быть прибита в стилях, иначе строка дёргается при
+     каждом пуске: та же беда, что была у направления и у шапки. */
+  must(onLab !== offLab, `подпись не изменилась: «${onLab}»`);
+  must(/\.runlab\.run\{[^}]*\bwidth:/.test(html.replace(/\s+/g,"")),
+       "ширина кнопки не прибита в стилях — строка будет дёргаться");
+  must(/id="play"/.test(html) && /class="[^"]*\brun\b/.test(html),
+       "кнопка не помечена классом с прибитой шириной");
+  return `${offLab.trim()} / ${onLab.trim()}, ширина прибита`;
 });
 check("время рядом с градусами", "порядок показаний", () => {
   /* Направление, время, дата и ползунок — одной строкой; подстрочник с
@@ -754,29 +764,57 @@ check("шаг веками", "экранное время и мелькание"
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return `век — целыми сутками, сутки — непрерывно`;
 });
-check("rev", "ход в прошлое", () => {
-  /* время обязано именно убывать, а не просто менять подпись кнопки */
+check("dirPast", "ход в прошлое", () => {
+  /* время обязано именно убывать, а не просто менять нажатость кнопки */
   if (P.playing()) fire("play","click");
   const t0 = new Date(Date.UTC(2026,6,30,21,0));
   P.cam.date = new Date(t0);
-  fire("rev","click");
+  fire("dirPast","click");
+  must(els["dirPast"].getAttribute("aria-pressed") === "true"
+    && els["dirFut"].getAttribute("aria-pressed") === "false", "нажатость разошлась");
   frames = []; fire("play","click");
   let f = frames.pop(); f(0); f = frames.pop(); f(1000);
   const back = P.cam.date.getTime();
   must(back < t0.getTime(), `время не убыло: ${P.cam.date.toISOString()}`);
-  /* обратно вперёд */
-  fire("rev","click");
-  P.cam.date = new Date(t0);
-  f = frames.pop(); f(2000); f = frames.pop(); f(3000);
-  must(P.cam.date.getTime() > t0.getTime(), "после возврата время не растёт");
   fire("play","click");
-  /* подпись постоянна: меняющаяся дёргала бы строку */
-  const lab = els["rev"].textContent;
-  fire("rev","click");
-  must(els["rev"].textContent === lab, `подпись сменилась на «${els["rev"].textContent}»`);
-  fire("rev","click");
+  // повторное нажатие на уже выбранное направление ничего не меняет
+  fire("dirPast","click");
+  must(els["dirPast"].getAttribute("aria-pressed") === "true", "выбор сбросился сам собой");
+  fire("dirFut","click");
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return `за секунду назад на ${((t0.getTime()-back)/60000).toFixed(0)} минут`;
+});
+check("dirFut", "ход в будущее", () => {
+  if (P.playing()) fire("play","click");
+  const t0 = new Date(Date.UTC(2026,6,30,21,0));
+  fire("dirPast","click"); fire("dirFut","click");
+  must(els["dirFut"].getAttribute("aria-pressed") === "true"
+    && els["dirPast"].getAttribute("aria-pressed") === "false", "нажатость разошлась");
+  P.cam.date = new Date(t0);
+  frames = []; fire("play","click");
+  let f = frames.pop(); f(0); f = frames.pop(); f(1000);
+  must(P.cam.date.getTime() > t0.getTime(), "время не растёт");
+  fire("play","click");
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  return "время растёт";
+});
+check("moreSpan", "«ещё»: век и тысяча лет", () => {
+  /* век и тысяча лет убраны с глаз: там смотрят не ход ночи, а движение
+     самих звёзд. Но добраться до них обязано быть можно */
+  /* закрыта при загрузке — это состояние задано разметкой, макет DOM
+     в стенде атрибутов из разметки не наследует, поэтому смотрим её */
+  must(/id="moreRow"[^>]*\bhidden\b/.test(html), "в разметке строка не закрыта");
+  els["moreRow"].hidden = true;
+  fire("moreSpan","click");
+  must(!els["moreRow"].hidden, "не открылась");
+  must(els["moreSpan"].getAttribute("aria-pressed") === "true", "нажатость не встала");
+  // промежутки внутри работают
+  (listeners["rate3155760000"]||{}).click?.();
+  must(Math.abs(P.playRate() - 3155760000/20) < 1, `скорость ${P.playRate()}`);
+  (listeners["rate86400"]||{}).click?.();
+  fire("moreSpan","click");
+  must(els["moreRow"].hidden, "не закрылась");
+  return "открывается, век выбирается, закрывается";
 });
 check("умолчание скорости хода", "скорость по умолчанию", () => {
   must(Math.abs(rate0 - 86400/20) < 1, `${rate0} при загрузке, ожидалось 86400/20`);

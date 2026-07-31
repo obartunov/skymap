@@ -94,6 +94,7 @@ function stopPlay(){
   playing=false;
   if (playRaf) cancelAnimationFrame(playRaf);
   playBtn.setAttribute("aria-pressed","false");
+  playBtn.textContent = "\u25B6 Пуск";
 }
 function startPlay(){
   if (playing) return;
@@ -102,6 +103,9 @@ function startPlay(){
      сравнение не включено: явную «Отметить» пуск хода не затирает */
   if (!opt.cmp) cmpDate = new Date(cam.date);
   playBtn.setAttribute("aria-pressed","true");
+  /* подпись называет, что кнопка сделает сейчас. Ширина прибита в стилях
+     (.runlab.run), иначе строка дёргалась бы при каждом пуске */
+  playBtn.textContent = "\u2016 Пауза";
   playRaf=requestAnimationFrame(step);
 }
 function step(ts){
@@ -161,12 +165,28 @@ document.getElementById("nowTime").addEventListener("click", ()=>{
   cam.date = d; syncTimeInputs(); updateSky(); draw();
   note("Текущее время", 1400);
 });
+/* Направление — две названные кнопки, а не флаг «назад»: направление и
+   промежуток разные параметры, и стоять вперемешку они не должны. */
 {
-  const rev = document.getElementById("rev");
-  rev.addEventListener("click", ()=>{
-    playDir = -playDir;
-    rev.setAttribute("aria-pressed", String(playDir < 0));
-    note(playDir < 0 ? "Ход в прошлое" : "Ход вперёд", 1400);
+  const bPast=document.getElementById("dirPast"), bFut=document.getElementById("dirFut");
+  function setDir(d){
+    if (playDir === d) return;
+    playDir = d;
+    bPast.setAttribute("aria-pressed", String(d < 0));
+    bFut .setAttribute("aria-pressed", String(d > 0));
+    note(d < 0 ? "Ход в прошлое" : "Ход вперёд", 1400);
+  }
+  bPast.addEventListener("click", ()=> setDir(-1));
+  bFut .addEventListener("click", ()=> setDir( 1));
+}
+/* «Ещё» открывает век и тысячу лет. Они другого рода: там смотрят не ход
+   ночи, а как расходятся звёзды и уходит полюс, — рядом с часом и
+   сутками им не место. */
+{
+  const b=document.getElementById("moreSpan"), row=document.getElementById("moreRow");
+  b.addEventListener("click", ()=>{
+    row.hidden = !row.hidden;
+    b.setAttribute("aria-pressed", String(!row.hidden));
   });
 }
 /* Собственные движения теперь учтены, но прецессия матрицей IAU 1976
@@ -187,7 +207,7 @@ function farPastWarn(){
 let tapPaused = false;
 function tapPlayToggle(){
   if (playing){ stopPlay(); tapPaused = true; note("Пауза — тап по небу продолжит", 1600); return true; }
-  if (tapPaused){ startPlay(); note("Ход", 1200); return true; }
+  if (tapPaused){ startPlay(); note("Пуск", 1200); return true; }
   return false;
 }
 for (const b of document.querySelectorAll("[data-span]")){
