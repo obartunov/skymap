@@ -14,7 +14,11 @@ function fovShown(){
 }
 function updateHud(){
   const c = compass(cam.az);
-  hudDir.textContent = `${c.name}  ${c.deg.toFixed(0)}°`;
+  /* ширина фиксирована: имя в слоте из трёх букв (ЮЮЗ — самое длинное),
+     градусы в трёх цифрах — иначе время правее скачет при каждой смене
+     Ю/ЮЗ/ЮЮЗ и на переходе 99°/100°. Шрифт моноширинный, пробелы
+     держит white-space:pre. */
+  hudDir.textContent = `${c.name.padEnd(3)} ${c.deg.toFixed(0).padStart(3)}°`;
   hudSub.textContent =
     `высота ${cam.alt.toFixed(0)}°   ·   поле ${fovShown().toFixed(0)}°   ·   `+
     `S ${fmtH(((view.st%24)+24)%24)}`;

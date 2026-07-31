@@ -92,7 +92,7 @@
   /* направление и время — одной строкой и одним кеглем: это два показания
      одного рода, и глаз снимает их разом */
   #hud .top{display:flex;align-items:baseline;gap:16px}
-  #hud .dir{font-size:26px;font-weight:200;letter-spacing:.06em;line-height:1}
+  #hud .dir{font-size:26px;font-weight:200;letter-spacing:.06em;line-height:1;white-space:pre}
   #hud .sub{margin-top:3px;font-size:10px;color:var(--ink-dim);letter-spacing:.08em}
 
   /* ── панель ── */

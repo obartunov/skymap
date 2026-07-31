@@ -869,6 +869,23 @@ check("fs", "кнопка «Во весь экран»", () => {
   document.fullscreenElement = null;
   return "вход и выход запрошены";
 });
+check("ширина направления", "подпись направления не скачет", () => {
+  /* время стоит правее направления в одной строке: если «Ю» и «ЮЮЗ»
+     разной ширины, время прыгает при каждом повороте. Слот фиксирован:
+     три буквы под имя, три цифры под градусы, моноширинный шрифт */
+  let len = null;
+  for (const az of [0, 22.5, 45, 67.5, 95, 180, 200, 247.5, 359]){
+    P.cam.az = az - 180;               // cam.az отсчитан от юга
+    P.updateView(); P.draw();
+    const t = els["hudDir"].textContent;
+    must(/^\S{1,3} +\d{1,3}°$/.test(t.replace(/\u00a0/g," ")) || t.length === len || len === null,
+         `неожиданная подпись «${t}»`);
+    if (len === null) len = t.length;
+    must(t.length === len, `«${t}» длиной ${t.length}, а не ${len}`);
+  }
+  P.cam.az = 31; P.updateView();
+  return `все азимуты в ${len} знаках`;
+});
 check("fsTop", "переключатель в правом верхнем углу", () => {
   fsCalls.length = 0;
   document.fullscreenElement = null;
