@@ -35,7 +35,6 @@
              spellcheck="false" autocomplete="off">
       <ul id="qres" hidden></ul>
     </div>
-    <p class="cap">Где и когда</p>
     <div class="row">
       <span class="lab">Место</span>
       <div class="pair find">
@@ -82,7 +81,6 @@
       ></span>
     </div>
 
-    <p class="cap">Как показывать</p>
     <div class="row" id="fovRow" hidden>
       <label for="fov">Поле</label>
       <div class="pair">
@@ -90,20 +88,6 @@
            а нужный угол зависит от пропорций холста -->
         <input type="range" id="fov" min="10" max="240" step="1" value="150">
         <output class="num" id="fovOut">150°</output>
-      </div>
-    </div>
-    <div class="row">
-      <label for="mag">Звёзды</label>
-      <div class="pair">
-        <input type="range" id="mag" min="2" max="8" step="0.1" value="5">
-        <output class="num" id="magOut">5.0<sup>m</sup></output>
-      </div>
-    </div>
-    <div class="row">
-      <label for="lbl">Подписи</label>
-      <div class="pair">
-        <input type="range" id="lbl" min="50" max="150" step="5" value="80">
-        <output class="num" id="lblOut">80%</output>
       </div>
     </div>
     <div class="toggles">
@@ -117,7 +101,7 @@
       ></span>
       <button class="t" id="tCol"   aria-pressed="true">Цвет</button>
       <button class="t" id="tGrad"  aria-pressed="true">Заря</button>
-      <button class="t" id="tNight" aria-pressed="false">Красный экран</button>
+      <button class="t" id="tNight" aria-pressed="false">Ночной режим</button>
       <button class="t" id="tLeg"   aria-pressed="false">Шкала</button>
       <button class="t" id="tCmp"   aria-pressed="false">Сравнить</button>
       <button class="t" id="mark">Отметить</button>
@@ -139,6 +123,20 @@
       <button class="t" id="tSn"    aria-pressed="true">Сверхновые</button>
       </div>
     </details>
+    <div class="row">
+      <label for="mag">Звёзды</label>
+      <div class="pair">
+        <input type="range" id="mag" min="2" max="8" step="0.1" value="5">
+        <output class="num" id="magOut">5.0<sup>m</sup></output>
+      </div>
+    </div>
+    <div class="row">
+      <label for="lbl">Подписи</label>
+      <div class="pair">
+        <input type="range" id="lbl" min="50" max="150" step="5" value="80">
+        <output class="num" id="lblOut">80%</output>
+      </div>
+    </div>
     <div class="row" id="dimRow" hidden>
       <label for="dim">Яркость</label>
       <div class="pair">
