@@ -849,6 +849,25 @@ check("вращение вокруг полюса", "купол вертится
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return `Полярная стоит в пределах ${wob.toFixed(0)} px за сутки`;
 });
+check("зум в Горизонте", "колесо не меняет режим само", () => {
+  /* Раньше любое движение колеса, щипок или «+» молча выбрасывали в
+     Карту: режим менялся без спроса, пропадали стороны света, и человек
+     не понимал, почему. Отказ с запиской вместо подмены режима. */
+  fire("tMap","click"); fire("tHor","click");   // через переход, чтобы состояние поля было настоящим
+  must(els["fovRow"].hidden, "поле не спрятано в Горизонте");
+  const w = (listeners["sky"]||{}).wheel;
+  must(typeof w === "function", "колесо не привязано");
+  w({ deltaY: -300, preventDefault(){}, stopPropagation(){}, target: els["sky"] });
+  must(P.cam.dome, "колесо выбросило из Горизонта");
+  must(els["fovRow"].hidden, "поле проступило после колеса");
+  // в Карте колесо работает как раньше
+  fire("tMap","click");
+  const f0 = P.cam.fov;
+  w({ deltaY: -300, preventDefault(){}, stopPropagation(){}, target: els["sky"] });
+  must(P.cam.fov < f0, `в Карте поле не изменилось: ${f0} -> ${P.cam.fov}`);
+  fire("tHor","click");
+  return "в Горизонте отказ, в Карте зум";
+});
 check("tHor", "режим «Горизонт»", () => {
   P.cam.dome = false; P.cam.alt = 47; P.updateView();
   fire("tHor","click");

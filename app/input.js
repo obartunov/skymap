@@ -33,8 +33,8 @@ cvs.addEventListener("pointermove", e=>{
     const k = pinch0.d/Math.max(d,1);
     if (cam.dome){
       if (Math.abs(Math.log(k)) < 0.06) return;   // порог, чтобы не срываться с двух пальцев
-      setDome(false, true);                        // купол фиксирован — уходим в свободный
-      pinch0.fov = cam.fov;
+      zoomRefused();                               // Горизонт фиксирован: 180° и есть весь смысл
+      return;
     }
     setFov(pinch0.fov * k);
     return;
@@ -93,9 +93,21 @@ function endPtr(e){
 cvs.addEventListener("pointerup",endPtr);
 cvs.addEventListener("pointercancel",endPtr);
 
+/* Зум в Горизонте. Раньше любое движение колеса, щипок или «+» молча
+   выбрасывали в Карту: режим менялся сам, без спроса, и человек не
+   понимал, почему пропали стороны света. Теперь отказываем и говорим,
+   где зум живёт. Записка не чаще раза в три секунды — колесо шлёт
+   события десятками. */
+let zoomHintAt = 0;
+function zoomRefused(){
+  const now = Date.now();
+  if (now - zoomHintAt > 3000){ zoomHintAt = now; note("Приблизить можно в режиме «Карта»", 2200); }
+  return true;
+}
+
 cvs.addEventListener("wheel", e=>{
   e.preventDefault();
-  if (cam.dome) setDome(false, true);
+  if (cam.dome){ zoomRefused(); return; }
   setFov(cam.fov * Math.exp(e.deltaY*0.0012));
   fadeHint();
 },{passive:false});
@@ -107,8 +119,8 @@ addEventListener("keydown", e=>{
   else if (e.key==="ArrowRight"){ cam.az=norm360(cam.az+step); syncAim(); draw(); }
   else if (e.key==="ArrowUp")   { cam.alt=clamp(cam.alt+step,lo,90); syncAim(); draw(); }
   else if (e.key==="ArrowDown") { cam.alt=clamp(cam.alt-step,lo,90); syncAim(); draw(); }
-  else if (e.key==="+"||e.key==="="){ if(cam.dome) setDome(false,true); setFov(cam.fov/1.15); }
-  else if (e.key==="-"){ if(cam.dome) setDome(false,true); setFov(cam.fov*1.15); }
+  else if (e.key==="+"||e.key==="="){ if(cam.dome) zoomRefused(); else setFov(cam.fov/1.15); }
+  else if (e.key==="-"){ if(cam.dome) zoomRefused(); else setFov(cam.fov*1.15); }
   else return;
   e.preventDefault();
 });
