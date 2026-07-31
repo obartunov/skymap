@@ -47,7 +47,9 @@
     </div>
     <div class="row">
       <button class="runlab" id="today" title="Поставить сегодняшнюю дату">Дата</button>
-      <input type="date" id="date" class="num">
+      <input type="text" id="date" class="num" inputmode="numeric"
+             placeholder="дд.мм.гггг" spellcheck="false" autocomplete="off"
+             pattern="[0-9./\- ]*" maxlength="10">
     </div>
     <div class="row">
       <button class="runlab" id="nowTime" title="Поставить текущее время">Время</button>

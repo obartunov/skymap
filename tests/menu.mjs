@@ -195,10 +195,29 @@ check("координаты в строке места", "ввод коорди�
 
 /* ── дата и время ── */
 check("date", "поле «Дата»", () => {
+  /* день-месяц-год, как пишут по-русски, и разделитель не важен */
+  for (const [text, y, mo, dd] of [["31.12.2026", 2026, 12, 31],
+                                   ["01/03/1900", 1900,  3,  1],
+                                   ["5-9-2026",   2026,  9,  5],
+                                   ["9 5 2026",   2026,  5,  9]]){
+    slide("date", text, "change");
+    must(P.cam.date.getFullYear() === y && P.cam.date.getMonth() === mo-1
+      && P.cam.date.getDate() === dd, `«${text}» дало ${P.cam.date}`);
+  }
+  // поле показывает то же самое и тем же порядком
+  must(/^\d{2}\.\d{2}\.\d{4}$/.test(els["date"].value),
+       `поле показывает «${els["date"].value}», а не дд.мм.гггг`);
+  must(els["date"].value === "09.05.2026", `поле показывает «${els["date"].value}»`);
+  // год-месяц-день больше не принимается молча: это была бы чужая дата
   slide("date", "2026-12-31", "change");
-  must(P.cam.date.getFullYear() === 2026 && P.cam.date.getMonth() === 11
-       && P.cam.date.getDate() === 31, `дата ${P.cam.date}`);
-  return P.cam.date.toISOString().slice(0,10);
+  must(P.cam.date.getFullYear() === 2026 && P.cam.date.getMonth() === 4,
+       `«2026-12-31» приняли как ${P.cam.date}`);
+  // мусор не двигает дату
+  const keep = P.cam.date.getTime();
+  slide("date", "тридцатое", "change");
+  must(P.cam.date.getTime() === keep, "мусор сдвинул дату");
+  slide("date", "29.07.2026", "change");
+  return "дд.мм.гггг, разделитель любой";
 });
 check("time", "ползунок «Время»", () => {
   slide("time", 0);    const a = P.cam.date.getHours()*60 + P.cam.date.getMinutes();

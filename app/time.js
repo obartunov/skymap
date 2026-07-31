@@ -30,7 +30,11 @@ function syncTimeInputs(){
   const d = cam.date;
   timeEl.value = d.getHours()*60 + d.getMinutes();
   timeOut.textContent = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
-  dateEl.value = `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+  /* день-месяц-год, как пишут по-русски. Родное поле type=date сюда не
+     годится: формат в нём задаёт локаль браузера, а не страница, и на
+     чужой локали выходило год-месяц-день. Ценой стал родной календарик;
+     разбор терпит точки, дроби, дефисы и пробелы. */
+  dateEl.value = `${p2(d.getDate())}.${p2(d.getMonth()+1)}.${d.getFullYear()}`;
   syncRun();
 }
 /* ползунок под крупным временем: ведёт себя как в панели — ставит часы и
@@ -56,14 +60,27 @@ timeEl.addEventListener("input", ()=>{
 });
 
 /* поле даты: меняем только день, время суток остаётся */
+/* Разбор даты. Ждём день-месяц-год, но не придираемся к разделителю:
+   31.12.2026, 31/12/2026, 31-12-2026, 31 12 2026 — всё это одно и то же.
+   Год из двух цифр не принимаем: на карте ходят и до нашей эры, и
+   догадка тут врала бы молча. Отрицательный год — прошлое. */
+function parseDMY(text){
+  const m = /^\s*(\d{1,2})\D+(\d{1,2})\D+(-?\d{3,6})\s*$/.exec(text);
+  if (!m) return null;
+  const dd = +m[1], mo = +m[2], y = +m[3];
+  if (mo < 1 || mo > 12 || dd < 1 || dd > 31) return null;
+  return {y, mo, dd};
+}
 dateEl.addEventListener("change", ()=>{
-  const [y,mo,dd] = dateEl.value.split("-").map(Number);
-  if (!y) return;
+  const v = parseDMY(dateEl.value);
+  if (!v){ syncTimeInputs(); note("Дата пишется как дд.мм.гггг", 2400); return; }
   stopPlay();
   const d = new Date(cam.date);
-  d.setFullYear(y, mo-1, dd);
+  d.setFullYear(v.y, v.mo-1, v.dd);
+  /* месяц с чужим числом дней переносит дату: 31 февраля стало бы 3 марта.
+     Возвращаем поле к тому, что вышло, чтобы человек видел правду. */
   cam.date = d;
-  draw();
+  syncTimeInputs(); updateSky(); draw();
 });
 
 /* ── ход ── */
