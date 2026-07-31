@@ -83,6 +83,27 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
       must(x0 <= 1 && x1 >= P.view.w-1, `${lab} ${alt}°: полоса по бокам, купол ${x0.toFixed(0)}..${x1.toFixed(0)} из ${P.view.w}`);
   }
 }
+console.log("\nнаклон не трогает масштаб: поле зрения у человека постоянно");
+for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,390,3,"телефон ландшафт"],
+                             [1000,700,2,"ноутбук"]]){
+  setScreen(w,h,dpr);
+  P.cam.dome = true; P.cam.zoom = 1; P.cam.alt = 0; P.updateView();
+  const K0 = P.view.K, base = P.view.h - P.view.botInset;
+  for (let alt = 0; alt <= 90; alt += 5){
+    P.cam.alt = alt; P.updateView();
+    must(Math.abs(P.view.K - K0) < 0.5,
+         `${lab} ${alt}°: масштаб ${K0.toFixed(0)} -> ${P.view.K.toFixed(0)}`);
+    const t = Math.tan(alt*Math.PI/360);
+    must(Math.abs((P.view.cy + P.view.K*t) - base) < 1,
+         `${lab} ${alt}°: горизонт сошёл со строки`);
+  }
+  // зум и только зум меняет масштаб
+  P.cam.alt = 0; P.cam.zoom = 10; P.updateView();
+  must(Math.abs(P.view.K/K0 - 10) < 0.01, `${lab}: x10 дал ${(P.view.K/K0).toFixed(2)}`);
+  P.cam.zoom = 1; P.updateView();
+  console.log(`  ${lab.padEnd(18)} масштаб ${K0.toFixed(0)} на всех высотах, x10 -> ${(K0*10).toFixed(0)}`);
+}
+
 console.log("\nхолст обязан следовать за размером окна:");
 for (const [w,h,dpr] of [[390,760,3],[760,390,3],[1000,700,2]]){
   setScreen(w,h,dpr);

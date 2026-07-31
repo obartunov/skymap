@@ -18,7 +18,7 @@ cvs.addEventListener("pointerdown", e=>{
   document.getElementById("panel").classList.add("hide");
   if (pts.size===2){
     const [a,b]=[...pts.values()];
-    pinch0={d:Math.hypot(a.x-b.x,a.y-b.y), fov:cam.fov};
+    pinch0={d:Math.hypot(a.x-b.x,a.y-b.y), fov:cam.fov, zoom:cam.zoom};
   }
   last={x:e.clientX,y:e.clientY};
   fadeHint();
@@ -33,7 +33,7 @@ cvs.addEventListener("pointermove", e=>{
     const k = pinch0.d/Math.max(d,1);
     if (cam.dome){
       if (Math.abs(Math.log(k)) < 0.06) return;   // порог, чтобы не срываться с двух пальцев
-      zoomRefused();                               // Горизонт фиксирован: 180° и есть весь смысл
+      setZoom((pinch0.zoom || 1) / k);            // щипок шире — ближе
       return;
     }
     setFov(pinch0.fov * k);
@@ -93,21 +93,25 @@ function endPtr(e){
 cvs.addEventListener("pointerup",endPtr);
 cvs.addEventListener("pointercancel",endPtr);
 
-/* Зум в Горизонте. Раньше любое движение колеса, щипок или «+» молча
-   выбрасывали в Карту: режим менялся сам, без спроса, и человек не
-   понимал, почему пропали стороны света. Теперь отказываем и говорим,
-   где зум живёт. Записка не чаще раза в три секунды — колесо шлёт
-   события десятками. */
-let zoomHintAt = 0;
-function zoomRefused(){
-  const now = Date.now();
-  if (now - zoomHintAt > 3000){ zoomHintAt = now; note("Приблизить можно в режиме «Карта»", 2200); }
-  return true;
+/* Зум в Горизонте — прибор, а не глаз: бинокль или желание разобраться,
+   например увидеть Алькор рядом с Мицаром (11.6′ — при обычном взгляде
+   это два пикселя, нужно около десяти крат). Раньше любое движение
+   колеса молча выбрасывало в Карту: режим менялся без спроса, пропадали
+   стороны света. Теперь Горизонт остаётся Горизонтом, а увеличивает
+   только зум.
+   Верхний предел — телескопический; ниже единицы не пускаем: глаз и
+   есть единица, а дальше пошли бы пустые поля. */
+const ZOOM_MAX = 60;
+function setZoom(z){
+  const nz = clamp(z, 1, ZOOM_MAX);
+  if (nz === cam.zoom) return;
+  cam.zoom = nz;
+  updateView(); syncAim(); draw();
 }
 
 cvs.addEventListener("wheel", e=>{
   e.preventDefault();
-  if (cam.dome){ zoomRefused(); return; }
+  if (cam.dome){ setZoom(cam.zoom * Math.exp(-e.deltaY*0.0012)); fadeHint(); return; }
   setFov(cam.fov * Math.exp(e.deltaY*0.0012));
   fadeHint();
 },{passive:false});
@@ -119,8 +123,8 @@ addEventListener("keydown", e=>{
   else if (e.key==="ArrowRight"){ cam.az=norm360(cam.az+step); syncAim(); draw(); }
   else if (e.key==="ArrowUp")   { cam.alt=clamp(cam.alt+step,lo,90); syncAim(); draw(); }
   else if (e.key==="ArrowDown") { cam.alt=clamp(cam.alt-step,lo,90); syncAim(); draw(); }
-  else if (e.key==="+"||e.key==="="){ if(cam.dome) zoomRefused(); else setFov(cam.fov/1.15); }
-  else if (e.key==="-"){ if(cam.dome) zoomRefused(); else setFov(cam.fov*1.15); }
+  else if (e.key==="+"||e.key==="="){ if(cam.dome) setZoom(cam.zoom*1.15); else setFov(cam.fov/1.15); }
+  else if (e.key==="-"){ if(cam.dome) setZoom(cam.zoom/1.15); else setFov(cam.fov*1.15); }
   else return;
   e.preventDefault();
 });
@@ -160,7 +164,8 @@ azEl .addEventListener("input", ()=>{ cam.az=norm360(+azEl.value-180); draw(); }
        не переносим. Обратный переход центр вида сохраняет.
        (Небо и при этом вращается вокруг полюса — проверено стендом; при
        взгляде в зенит оборот виден целиком, но это другой вид.) */
-    if (on) cam.alt = 0;
+    // входя в Горизонт, «снимаем бинокль»: там же сбрасывается и наклон
+    if (on){ cam.alt = 0; cam.zoom = 1; }
     else  { cam.alt = a; cam.fov = equivFov; }
     /* Два названных режима вместо одного флага: «Купол» не сообщал, что
        будет после выключения. Горизонт — естественный вид со связью с

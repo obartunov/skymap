@@ -341,6 +341,36 @@ check("мышь: во время протяжки карточки нет", () =
   return "поворот карты карточкой не перебивается";
 });
 
+check("Мицар и Алькор: зум их разводит", () => {
+  /* Ради этого зум в Горизонте и заведён: 11.8′ при обычном взгляде —
+     около двух пикселей, пара сливается со звёздными кружками. Зум это
+     прибор, бинокль; требуем, чтобы к десяти кратам пара разошлась на
+     заметное расстояние, а при единице оставалась слитной. */
+  const mi = byhr.get(5054), al = byhr.get(5062);
+  P.cam.dome = true; P.cam.zoom = 1;
+  P.cam.date = new Date(Date.UTC(2026,2,20,22,0));
+  P.cam.az = 0; P.cam.alt = 45;
+  const gap = () => {
+    P.updateView();
+    const a={x:0,y:0}, b={x:0,y:0};
+    const va=P.toCam(P.STARS.ra[mi],P.STARS.dec[mi]);
+    if (va.alt<0 || va.y<=P.view.cut) return null;
+    P.project(va,a);
+    const vb=P.toCam(P.STARS.ra[al],P.STARS.dec[al]);
+    if (vb.alt<0 || vb.y<=P.view.cut) return null;
+    P.project(vb,b);
+    return Math.hypot(a.x-b.x,a.y-b.y)/(P.view.w/1040);   // в CSS-пикселях
+  };
+  const g1 = gap();
+  must(g1 !== null, "пара не в кадре — стенд бесполезен");
+  must(g1 < 4, `при обычном взгляде пара разнесена на ${g1.toFixed(1)} px — уже различима`);
+  P.cam.zoom = 10;
+  const g10 = gap();
+  must(g10 > 8, `на десяти кратах пара разнесена всего на ${g10.toFixed(1)} px`);
+  must(Math.abs(g10/g1 - 10) < 0.6, `увеличение дало ${(g10/g1).toFixed(1)}x вместо 10x`);
+  P.cam.zoom = 1; P.cam.alt = 0; P.updateView();
+  return `глазом ${g1.toFixed(1)} px, в бинокль ${g10.toFixed(0)} px`;
+});
 check("Мицар и Алькор: пара и заметка", () => {
   const mi = byhr.get(5054), al = byhr.get(5062);
   must(mi !== undefined && al !== undefined, "в каталоге нет Мицара или Алькора");
@@ -435,6 +465,10 @@ check("карточка сверхновой", () => {
 check("карточка созвездия", () => {
   /* имя созвездия на холсте — тоже объект: по нему попадают и получают
      карточку с русским, латинским и народным именем */
+  /* режим объявляем сами: стенд молча наследовал Карту с полем 90° от
+     проверки сверхновых выше по файлу, и в Горизонте имён в кадре
+     оказывалось одно. Скрытая связка того же рода, что уже ловилась. */
+  P.cam.dome = false; P.cam.fov = 90;
   P.cam.date = new Date(Date.UTC(2026,0,15,21,0));
   P.cam.az = 0; P.cam.alt = 45; P.opt.nam = true;
   P.updateView(); P.updateSky(); P.draw();

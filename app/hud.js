@@ -10,7 +10,7 @@ function compass(azFromSouth){
 }
 /* в куполе поле определяется вписыванием, а не ползунком */
 function fovShown(){
-  return cam.dome ? 180 : cam.fov;   // купол по построению показывает 180°
+  return cam.dome ? 180/cam.zoom : cam.fov;
 }
 function updateHud(){
   const c = compass(cam.az);
@@ -21,6 +21,9 @@ function updateHud(){
   hudDir.textContent = `${c.name.padEnd(3)} ${c.deg.toFixed(0).padStart(3)}°`;
   hudSub.textContent =
     `высота ${cam.alt.toFixed(0)}°   ·   поле ${fovShown().toFixed(0)}°   ·   `+
+    /* увеличение показываем только когда оно есть: прибор в руках —
+       событие, а «×1» в подстрочнике было бы шумом */
+    (cam.dome && cam.zoom > 1.005 ? `×${cam.zoom.toFixed(cam.zoom<10?1:0)}   ·   ` : "")+
     `S ${fmtH(((view.st%24)+24)%24)}`;
 }
 function fmtH(h){
