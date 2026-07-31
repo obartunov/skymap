@@ -116,7 +116,21 @@ cvs.addEventListener("wheel", e=>{
   fadeHint();
 },{passive:false});
 
+/* Клавиши карты не должны работать, пока человек набирает текст. Иначе
+   «-» в поле даты уходил в уменьшение зума и гасился preventDefault —
+   год до нашей эры было не набрать вовсе; стрелки в любом поле вертели
+   небо вместо каретки, а на ползунках отменяли их собственный ход.
+   Поле поиска спасалось своим stopPropagation, у остальных его не было. */
+function isTyping(el){
+  if (!el) return false;
+  if (el.isContentEditable) return true;
+  const t = (el.tagName || "").toUpperCase();
+  if (t === "TEXTAREA" || t === "SELECT") return true;
+  if (t !== "INPUT") return false;
+  return !["button","submit","reset","checkbox","radio"].includes((el.type||"text").toLowerCase());
+}
 addEventListener("keydown", e=>{
+  if (isTyping(e.target)) return;
   const step = e.shiftKey ? 10 : 2;
   const lo = cam.dome?0:-20;
   if (e.key==="ArrowLeft")  { cam.az=norm360(cam.az-step); syncAim(); draw(); }

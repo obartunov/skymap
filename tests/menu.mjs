@@ -74,7 +74,12 @@ global.document = {
 global.window = { devicePixelRatio:2, DeviceOrientationEvent:null };
 Object.defineProperty(global,"navigator",{value:{geolocation:null},configurable:true});
 Object.defineProperty(global,"isSecureContext",{value:true,configurable:true});
-global.addEventListener=()=>{}; global.removeEventListener=()=>{};
+/* глобальные слушатели запоминаем: клавиатура карты висит на window, и
+   без этого стенд не мог проверить, что она молчит в полях ввода */
+const winL = {};
+global.addEventListener=(ev,f)=>{ (winL[ev] ||= []).push(f); };
+global.removeEventListener=()=>{};
+globalThis.__win = winL;
 global.matchMedia=()=>({matches:true});
 global.atob = s => Buffer.from(s,'base64').toString('binary');
 global.TextDecoder = (await import('util')).TextDecoder;
@@ -194,6 +199,40 @@ check("координаты в строке места", "ввод коорди�
 });
 
 /* ── дата и время ── */
+check("набор текста", "клавиши карты молчат в полях ввода", () => {
+  /* «-» в поле даты уходил в уменьшение зума и гасился preventDefault:
+     год до нашей эры было не набрать вовсе — разбор его принимал, а
+     руками ввести нельзя. Стрелки в любом поле вертели небо вместо
+     каретки, на ползунках отменяли их собственный ход. Поле поиска
+     спасалось своим stopPropagation, у остальных его не было. */
+  const all = globalThis.__win.keydown || [];
+  const press = (f, key, target) => {
+    let stopped = false;
+    f({ key, shiftKey:false, target, preventDefault(){ stopped = true; }, stopPropagation(){} });
+    return stopped;
+  };
+  fire("tHor","click");
+  const kd = all.find(f => press(f, "-", {tagName:"BODY"}));
+  must(kd, "клавиатура карты не привязана");
+  // поля панели — именно те элементы, которые обязан пропускать сторож
+  for (const id of ["date","city","mag","fov","time"])
+    must(new RegExp(`<input[^>]*id="${id}"`).test(html), `#${id} не поле ввода`);
+  const zWas = P.cam.zoom;
+  P.cam.zoom = 4; P.updateView();          // от единицы «-» уже некуда
+  const z0 = P.cam.zoom, az0 = P.cam.az;
+  must(!press(kd, "-", {tagName:"INPUT", type:"text"}), "«-» в текстовом поле перехвачен картой");
+  must(P.cam.zoom === z0, `«-» в поле изменил увеличение: ${z0} -> ${P.cam.zoom}`);
+  must(!press(kd, "ArrowLeft", {tagName:"INPUT", type:"text"}), "стрелка в поле перехвачена");
+  must(P.cam.az === az0, "стрелка в поле повернула небо");
+  must(!press(kd, "ArrowRight", {tagName:"INPUT", type:"range"}), "стрелка на ползунке перехвачена");
+  must(!press(kd, "+", {isContentEditable:true}), "«+» в редактируемом узле перехвачен");
+  // а вне полей и на кнопках клавиши работают как раньше
+  must(press(kd, "-", {tagName:"BODY"}), "«-» вне полей не сработал");
+  must(P.cam.zoom < z0, "«-» вне полей не уменьшил увеличение");
+  must(press(kd, "ArrowLeft", {tagName:"BUTTON"}), "стрелка на кнопке не сработала");
+  P.cam.zoom = zWas; P.cam.az = az0; P.updateView();
+  return "в полях молчат, вне полей работают";
+});
 check("date", "поле «Дата»", () => {
   /* день-месяц-год, как пишут по-русски, и разделитель не важен */
   for (const [text, y, mo, dd] of [["31.12.2026", 2026, 12, 31],
