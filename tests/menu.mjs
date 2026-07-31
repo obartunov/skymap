@@ -212,6 +212,14 @@ check("date", "поле «Дата»", () => {
   slide("date", "2026-12-31", "change");
   must(P.cam.date.getFullYear() === 2026 && P.cam.date.getMonth() === 4,
        `«2026-12-31» приняли как ${P.cam.date}`);
+  /* до нашей эры: минус обязан дойти до даты, а не быть съеденным
+     разделителем — жадное \D+ молча делало из -7974 год +7974 */
+  slide("date", "29.07.-7974", "change");
+  must(P.cam.date.getFullYear() === -7974, `«29.07.-7974» дало ${P.cam.date.getFullYear()}`);
+  must(els["date"].value === "29.07.-7974", `поле показывает «${els["date"].value}»`);
+  // две цифры года не принимаем: setFullYear(26) дал бы 1926
+  slide("date", "29.07.26", "change");
+  must(P.cam.date.getFullYear() === -7974, `«29.07.26» приняли как ${P.cam.date.getFullYear()}`);
   // мусор не двигает дату
   const keep = P.cam.date.getTime();
   slide("date", "тридцатое", "change");
