@@ -83,6 +83,24 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
       must(x0 <= 1 && x1 >= P.view.w-1, `${lab} ${alt}°: полоса по бокам, купол ${x0.toFixed(0)}..${x1.toFixed(0)} из ${P.view.w}`);
   }
 }
+console.log("\nполный круг обязан быть достижим в Карте");
+for (const [w,h,dpr,lab] of [[2410,1512,2,"ноутбук широкий"],[1920,1080,1,"16:9"],
+                             [1000,700,2,"ноутбук"],[390,760,3,"телефон портрет"]]){
+  setScreen(w,h,dpr);
+  P.cam.dome = false; P.cam.zoom = 1; P.cam.alt = 90; P.cam.az = 0;
+  const top = +els["fov"].max;
+  P.cam.fov = top; P.updateView();
+  /* горизонт лежит в 90° от центра вида, то есть на радиусе K.
+     Требуем, чтобы весь круг помещался в полезной области холста. */
+  const S = Math.min(P.view.w, P.view.h - P.view.topInset - P.view.botInset);
+  must(P.view.K <= S/2 + 1, `${lab}: на пределе ${top}° круг радиусом ${P.view.K.toFixed(0)} не влез в ${(S/2).toFixed(0)}`);
+  // и чтобы упор не был взят с запасом: на градус меньше круг уже не влезает
+  P.cam.fov = top - 3; P.updateView();
+  must(P.view.K > S/2, `${lab}: упор ${top}° с запасом, круг влезал и раньше`);
+  P.cam.fov = 150; P.cam.alt = 0; P.cam.dome = true; P.updateView();
+  console.log(`  ${lab.padEnd(18)} весь круг при ${top}°`);
+}
+
 console.log("\nнаклон не трогает масштаб: поле зрения у человека постоянно");
 for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,390,3,"телефон ландшафт"],
                              [1000,700,2,"ноутбук"]]){

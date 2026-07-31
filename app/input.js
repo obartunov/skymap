@@ -157,7 +157,7 @@ azEl .addEventListener("input", ()=>{ cam.az=norm360(+azEl.value-180); draw(); }
     // поле, дающее тот же масштаб, что вписанный купол, — иначе при
     // переключении картинка скачком меняет размер
     const L = Math.max(view.w, view.h)/2;
-    const equivFov = clamp(4*Math.atan(L/view.K)/D2R, 10, 190);
+    const equivFov = clamp(4*Math.atan(L/view.K)/D2R, 10, fovWholeSky());
     cam.dome = on;
     /* В купол возвращаемся к прижатому виду: высота 0 — так решено
        владельцем, дважды. Наклон, набранный в свободном режиме, в купол
@@ -189,7 +189,7 @@ azEl .addEventListener("input", ()=>{ cam.az=norm360(+azEl.value-180); draw(); }
 const norm360 = v => ((v%360)+360)%360;
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 function setFov(f){
-  cam.fov = clamp(f,10,190);
+  cam.fov = clamp(f, 10, fovWholeSky());
   fovEl.value = cam.fov.toFixed(0);
   fovOut.textContent = `${cam.fov.toFixed(0)}°`;
   draw();

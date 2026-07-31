@@ -90,7 +90,9 @@
     <div class="row" id="fovRow" hidden>
       <label for="fov">Поле</label>
       <div class="pair">
-        <input type="range" id="fov" min="10" max="190" step="1" value="150">
+        <!-- max ставится в resize(): на конце ползунка горизонт влезает целиком,
+           а нужный угол зависит от пропорций холста -->
+        <input type="range" id="fov" min="10" max="240" step="1" value="150">
         <output class="num" id="fovOut">150°</output>
       </div>
     </div>

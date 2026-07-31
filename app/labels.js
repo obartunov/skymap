@@ -99,6 +99,11 @@ function resize(){
      разойтись с размером холста именно там, где это опаснее всего. */
   document.body.classList.toggle("short", view.cssH < 340);
   view.cx = view.w/2; view.cy = view.h/2;
+  /* верхний упор ползунка поля зависит от пропорций холста: на его конце
+     горизонт обязан влезать целиком, а нужный для этого угол на широком
+     экране больше, чем на узком */
+  fovEl.max = String(fovWholeSky());
+  if (!cam.dome && cam.fov > +fovEl.max) setFov(cam.fov);
   draw();
 }
 
