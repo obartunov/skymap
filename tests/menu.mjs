@@ -217,9 +217,21 @@ check("date", "поле «Дата»", () => {
   slide("date", "29.07.-7974", "change");
   must(P.cam.date.getFullYear() === -7974, `«29.07.-7974» дало ${P.cam.date.getFullYear()}`);
   must(els["date"].value === "29.07.-7974", `поле показывает «${els["date"].value}»`);
+  /* Десять тысяч лет назад — ради этого и заводился ход на тысячу лет.
+     Поле обязано вместить такую запись целиком: maxlength=10 обрезал
+     «29.07.-10000» до «29.07.-100», и набрать глубокое прошлое было
+     нельзя вовсе. */
+  must(/id="date"[^>]*maxlength="(1[0-9])"/.test(html)
+    && +/id="date"[^>]*maxlength="(\d+)"/.exec(html)[1] >= "29.07.-999999".length,
+       "в поле даты не влезает год до нашей эры");
+  slide("date", "29.07.-10000", "change");
+  must(P.cam.date.getFullYear() === -10000, `«29.07.-10000» дало ${P.cam.date.getFullYear()}`);
+  P.updateView(); P.updateSky();
+  must(Number.isFinite(P.view.st) && Number.isFinite(P.view.K), "вид разъехался на -10000");
+  must(frame().arcs > 0, "на -10000 не нарисовано ни звезды");
   // две цифры года не принимаем: setFullYear(26) дал бы 1926
   slide("date", "29.07.26", "change");
-  must(P.cam.date.getFullYear() === -7974, `«29.07.26» приняли как ${P.cam.date.getFullYear()}`);
+  must(P.cam.date.getFullYear() === -10000, `«29.07.26» приняли как ${P.cam.date.getFullYear()}`);
   // мусор не двигает дату
   const keep = P.cam.date.getTime();
   slide("date", "тридцатое", "change");
