@@ -246,7 +246,16 @@ azEl.addEventListener("input", ()=>{ cam.az=norm360(+azEl.value-180); draw(); })
     fovOut.textContent = `${shown.toFixed(0)}°`;
     syncAim(); draw();
   };
-  bHor.addEventListener("click", ()=> setDome(true,  true));
+  /* «Горизонт» — не только переключатель, но и возврат в исходное. Уже
+     стоя в Горизонте, его жмут, чтобы вернуть взгляд к горизонту после
+     того, как поднимали высоту, — а setDome в этом случае выходил сразу
+     и не делал ничего. Возвращаем то же, что даёт переход из Карты:
+     высоту к нулю и увеличение к единице, то есть бинокль снимаем.
+     «Карта» повторного смысла не имеет: там возвращать нечего. */
+  bHor.addEventListener("click", ()=>{
+    if (!cam.dome){ setDome(true, true); return; }
+    cam.alt = 0; cam.zoom = 1; syncAim(); updateView(); draw();
+  });
   bMap.addEventListener("click", ()=> setDome(false, true));
 }
 
