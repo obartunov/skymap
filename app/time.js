@@ -292,7 +292,6 @@ function bindToggle(id,key){
   });
 }
 bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
-bindToggle("tGrad","grad");
 bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tLum","lum"); bindToggle("tMw","mw"); bindToggle("tCl","cl"); bindToggle("tDso","dso"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn"); bindToggle("tCmp","cmp");
 syncLayersN();
 /* Освещение: выбор из двух названных режимов вместо флага «Дневное небо»,

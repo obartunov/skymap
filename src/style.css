@@ -220,7 +220,10 @@
      беда, что была у «Пуск»/«Пауза» и у показаний в шапке. */
   .t.sw{
     display:inline-flex;align-items:baseline;justify-content:space-between;
-    width:13ch;text-align:left;text-transform:none;letter-spacing:.03em;font-size:11px;
+    /* подпись не переносится: «Всегда ночь» со знаком не влезала в
+       прежние 13ch и ложилась в две строки */
+    width:16ch;white-space:nowrap;
+    text-align:left;text-transform:none;letter-spacing:.03em;font-size:11px;
   }
   /* знак рисуется стилем, а не узлом в разметке: подпись кнопки меняется
      присвоением textContent, и вложенный узел он бы стёр */

@@ -602,10 +602,38 @@ try {
   console.log("  ok    тап: пауза и продолжение хода, без самозапуска");
 } catch(e){ console.log(`  ПРОВАЛ тап-пауза: ${e.message}`); fails++; }
 
+check("заря", "часть режима, а не своя кнопка", () => {
+  /* Скрытое сцепление: жали освещение — менялось свечение у горизонта,
+     хотя «Зарю» не трогали. Теперь отдельной кнопки нет, решает режим:
+     «Всегда ночь» — без свечения, «Как видно» — со свечением, каким оно
+     есть в этот час. */
+  must(!/id="tGrad"/.test(html), "кнопка «Заря» снова в разметке");
+  /* место объявляем сами: предыдущие проверки могли увезти наблюдателя */
+  P.cam.lat = 55.7558; P.cam.longiWest = -37.6176;    // Москва
+  P.cam.dome = true; P.cam.alt = 0; P.cam.az = 0;
+  P.cam.date = new Date(Date.UTC(2026,6,29,17,30));   // сумерки: заря есть
+  toReal(false); P.updateView(); P.updateSky();
+  const night = frame();
+  toReal(true); P.updateView(); P.updateSky();
+  must(JSON.stringify(night) !== JSON.stringify(frame()), "режим не меняет свечения");
+  must(P.view.glow > 0.01, `в сумерках свечения нет: glow ${P.view.glow}`);
+  // глубокой ночью в честном режиме зари не бывает вовсе
+  /* в конце июля под Москвой ночи белые — берём декабрь, там Солнце
+     уходит глубоко под горизонт по-настоящему */
+  /* звёздное время считается в updateView: без него updateSky берёт
+     Солнце по прошлой дате и врёт на десятки градусов */
+  P.cam.date = new Date(Date.UTC(2026,11,20,22,0)); P.updateView(); P.updateSky();
+  must(P.view.sunAlt < -18, `Солнце на ${P.view.sunAlt.toFixed(1)}° — это ещё сумерки`);
+  must(P.view.glow < 0.05, `глубокой ночью glow ${P.view.glow.toFixed(2)} — рассвет, которого нет`);
+  toReal(false);
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  return "свечение следует за Солнцем, отдельной кнопки нет";
+});
+
 /* ── переключатели слоёв ── */
 const layers = [
   ["tFig","fig","Фигуры"], ["tBnd","bnd","Границы"], ["tCol","col","Цвет"],
-  ["tGrad","grad","Заря"], ["tNam","nam","Названия"],
+  ["tNam","nam","Названия"],
   ["tLum","lum","Светила"], ["tMw","mw","Млечный Путь"], ["tMet","met","Потоки"],
   ["tCl","cl","Скопления"], ["tDso","dso","Галактики"],
   ["tBh","bh","Чёрные дыры"], ["tSn","sn","Сверхновые"], ["tLeg","leg","Шкала"],
@@ -776,7 +804,7 @@ check("порядок разделов панели", "иерархия пане
     must(!new RegExp(`${id}[^\\n]*textContent\\s*=`).test(html), `${id}: подпись переписывается кодом`);
   }
   // переключатели вида и освещения остаются выше списка слоёв
-  for (const id of ["tView","tLight","tCol","tGrad","tNight","tLeg","fov"])
+  for (const id of ["tView","tLight","tCol","tNight","tLeg","fov"])
     must(at(id) < last && at(id) > 0, `${id} оказался ниже списка слоёв`);
   // место и время — по-прежнему первыми, до всего показа
   for (const id of ["place","date","time","play"])
