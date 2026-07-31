@@ -218,7 +218,12 @@ check("Бетельгейзе: спутник из поправки", () => {
 console.log('\nпопадание указателя:');
 function screenOf(i){
   const v = P.toCam(P.STARS.ra[i], P.STARS.dec[i]);
-  if (v.alt < 0) return null;
+  /* Отсекаем ровно тем же условием, что и отрисовка с pickObject: alt<0
+     — под горизонтом, y<=view.cut — за спиной. Без второго условия
+     стенд брал звезду, которой на карте нет, но проекция всё равно
+     давала ей правдоподобные экранные координаты, и требовал найти её
+     указателем. Провал зависел от времени суток: сейчас так попал α Boo. */
+  if (v.alt < 0 || v.y <= P.view.cut) return null;
   const p = {x:0,y:0}; P.project(v, p);
   const dpr = P.view.w/1040;
   return {x: p.x/dpr, y: p.y/dpr, alt: v.alt};
@@ -449,7 +454,24 @@ check("карточка созвездия", () => {
     const r2 = P.objectInfo({kind:"созвездие", fig: uma.fig});
     must(r2.some(r => r.v && r.v.includes("Долан бурхн")), "нет народного имени");
   }
-  return `${rows[0].head} · ${rows[0].sub}`;
+  /* Подпись созвездия велика и накрывает звёзды. Указатель ровно на
+     звезде обязан дать звезду, а не созвездие: на Арктуре карточка
+     выдавала Волопаса. Проверяем на живом кадре. */
+  let covered = 0;
+  for (const f of spots){
+    for (let i=0;i<P.STARS.n;i++){
+      if (P.STARS.mag[i] > 2.5) continue;
+      const v = P.toCam(P.STARS.ra[i], P.STARS.dec[i]);
+      if (v.alt < 0 || v.y <= P.view.cut) continue;
+      const q = {x:0,y:0}; P.project(v, q);
+      if (Math.abs(q.x - f.x) > f.w/2 || Math.abs(q.y - f.y) > f.h*0.8) continue;
+      const hit = C.pick(q.x/dpr, q.y/dpr);
+      must(hit && hit.kind === "звезда",
+           `${P.starLabel(i)} под подписью «${f.fig.ru}» дала ${hit && hit.kind}`);
+      covered++;
+    }
+  }
+  return `${rows[0].head} · ${rows[0].sub}` + (covered ? `; ${covered} звёзд под подписями отдают звезду` : "");
 });
 
 check("галактики и туманности", () => {

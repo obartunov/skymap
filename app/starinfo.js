@@ -201,14 +201,14 @@ function pickObject(cx, cy){
   const r = cvs.getBoundingClientRect ? cvs.getBoundingClientRect() : {left:0, top:0};
   const x = (cx - r.left)*dpr, y = (cy - r.top)*dpr;
   const lim = px(18, 0.16);
-  let best = null, bd = lim*lim;
+  let best = null, bd = lim*lim, bestExtra = 0;
   const p = {x:0, y:0};
   const test = (v, cand, extra) => {
     if (v.alt < 0 || v.y <= view.cut) return;
     project(v, p);
     const d = (p.x-x)*(p.x-x) + (p.y-y)*(p.y-y);
     const lim2 = (lim + (extra||0))*(lim + (extra||0));
-    if (d < lim2 && d < bd){ bd = d; best = cand; }
+    if (d < lim2 && d < bd){ bd = d; best = cand; bestExtra = extra||0; }
   };
   for (let i=0;i<STARS.n;i++){
     const m = STARS.mag[i];
@@ -233,11 +233,6 @@ function pickObject(cx, cy){
     if (q.mag > view.mlim) continue;
     test(toCamNow(q.ra, q.dec), {kind:"планета", pl, q}, starRadius(q.mag)*dpr);
   }
-  /* имя созвездия на холсте: прямоугольник надписи, а не точка */
-  if (opt.nam) for (const f of figSpots){
-    if (Math.abs(x - f.x) > f.w/2 + 4 || Math.abs(y - f.y) > f.h*0.8) continue;
-    return {kind:"созвездие", fig:f.fig};
-  }
   /* сверхновые: рисуются, а карточки не было — тот же пропуск, что был
      у скоплений и галактик */
   if (opt.sn) for (const S of SNE)
@@ -247,7 +242,18 @@ function pickObject(cx, cy){
   const s = sunPos(jd), mo = moonTopo(moonPos(jd));
   test(toCamNow(s.ra, s.dec), {kind:"солнце", q:s}, px(14,0.12));
   test(toCamNow(mo.ra, mo.dec), {kind:"луна", q:mo, jd}, px(14,0.12));
-  return best;
+  /* Указатель ВНУТРИ самого объекта — на диске звезды, в пятне скопления
+     или галактики — сильнее подписи созвездия: раньше проход по именам
+     стоял выше и возвращал созвездие сразу, не глядя на найденное, и
+     указатель на Арктуре отдавал карточку Волопаса, потому что подпись
+     накрыла звезду. Но поле захвата вокруг объекта (те же 18 px) подписи
+     не перебивает: там человек целился в надпись, а звезда просто рядом. */
+  if (best && bd <= (bestExtra + px(3,0.03))*(bestExtra + px(3,0.03))) return best;
+  if (opt.nam) for (const f of figSpots){
+    if (Math.abs(x - f.x) > f.w/2 + 4 || Math.abs(y - f.y) > f.h*0.8) continue;
+    return {kind:"созвездие", fig:f.fig};
+  }
+  return null;
 }
 
 /* Строки карточки для любого объекта. */
