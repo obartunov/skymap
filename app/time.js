@@ -245,7 +245,23 @@ function bindToggle(id,key){
 }
 bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
 bindToggle("tGrad","grad");
-bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tLum","lum"); bindToggle("tMw","mw"); bindToggle("tCl","cl"); bindToggle("tDso","dso"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn"); bindToggle("tDay","day"); bindToggle("tCmp","cmp");
+bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tLum","lum"); bindToggle("tMw","mw"); bindToggle("tCl","cl"); bindToggle("tDso","dso"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn"); bindToggle("tCmp","cmp");
+/* Освещение: выбор из двух названных режимов вместо флага «Дневное небо»,
+   который не говорил, что значит его выключение.
+   «Звёздная карта» — звёзды видны всегда, удобно разбираться днём.
+   «Как видно на небе» — Солнце, сумерки и исчезновение слабых звёзд. */
+{
+  const bStar=document.getElementById("tStar"), bReal=document.getElementById("tReal");
+  function setLight(real){
+    opt.day = real;
+    bStar.setAttribute("aria-pressed", String(!real));
+    bReal.setAttribute("aria-pressed", String(real));
+    updateSky(); draw();
+  }
+  bStar.addEventListener("click", ()=> setLight(false));
+  bReal.addEventListener("click", ()=> setLight(true));
+}
+
 /* «Отметить» — запомнить нынешний момент как точку сравнения и сразу
    включить сравнение: иначе пришлось бы жать две кнопки подряд. */
 document.getElementById("mark").addEventListener("click", ()=>{

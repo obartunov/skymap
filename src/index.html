@@ -70,7 +70,7 @@
     </div>
 
     <p class="cap">Как показывать</p>
-    <div class="row">
+    <div class="row" id="fovRow" hidden>
       <label for="fov">Поле</label>
       <div class="pair">
         <input type="range" id="fov" min="10" max="190" step="1" value="150">
@@ -99,11 +99,13 @@
       </div>
     </div>
     <div class="toggles">
-      <button class="t" id="tDome"  aria-pressed="true">Купол</button>
+      <button class="t" id="tHor"  aria-pressed="true">Горизонт</button>
+      <button class="t" id="tMap"  aria-pressed="false">Карта</button>
+      <button class="t" id="tStar" aria-pressed="true">Звёздная карта</button>
+      <button class="t" id="tReal" aria-pressed="false">Как видно на небе</button>
       <button class="t" id="tCol"   aria-pressed="true">Цвет</button>
       <button class="t" id="tGrad"  aria-pressed="true">Заря</button>
-      <button class="t" id="tDay"   aria-pressed="false">Дневное небо</button>
-      <button class="t" id="tNight" aria-pressed="false">Ночь</button>
+      <button class="t" id="tNight" aria-pressed="false">Красный экран</button>
       <button class="t" id="tLeg"   aria-pressed="false">Шкала</button>
       <button class="t" id="tCmp"   aria-pressed="false">Сравнить</button>
       <button class="t" id="mark">Отметить</button>

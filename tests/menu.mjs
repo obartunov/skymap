@@ -156,10 +156,10 @@ check("lbl", "ползунок «Подписи»", () => {
 
 /* ── ползунок поля зрения ── */
 check("fov", "ползунок «Поле»", () => {
-  P.cam.dome = true; P.updateView();
+  fire("tMap","click"); P.updateView();          // поле живёт только в Карте
   const K0 = P.view.K;
   slide("fov", 60); P.updateView();
-  must(P.cam.dome === false, "не вывел из режима купола");
+  must(P.cam.dome === false, "Карта не удержалась");
   must(Math.abs(P.cam.fov - 60) < 0.6, `cam.fov = ${P.cam.fov}, ожидалось 60`);
   must(P.view.K > K0 * 1.3, `масштаб не выросли: ${K0.toFixed(0)} -> ${P.view.K.toFixed(0)}`);
   slide("fov", 170); P.updateView();
@@ -472,16 +472,32 @@ for (const [id, key, name] of layers){
 }
 
 /* ── день, ночь, вид, меню, яркость ── */
-check("tDay", "переключатель «Дневное небо»", () => {
+check("tReal", "освещение «Как видно на небе»", () => {
   P.cam.date = new Date(Date.UTC(2026,6,29,10,0));   // полдень
-  P.opt.day = true; P.updateView(); P.updateSky();
+  fire("tReal","click"); P.updateView(); P.updateSky();
   const dayLim = P.view.mlim;
-  fire("tDay","click"); P.updateView(); P.updateSky();
+  must(P.opt.day === true, "режим не включился");
+  fire("tStar","click"); P.updateView(); P.updateSky();
   const nightLim = P.view.mlim;
+  must(P.opt.day === false, "звёздная карта не вернулась");
   must(dayLim < 0 && nightLim > dayLim, `предел ${dayLim} и ${nightLim}`);
-  fire("tDay","click");
+  must(els["tStar"].getAttribute("aria-pressed") === "true"
+    && els["tReal"].getAttribute("aria-pressed") === "false", "нажатость разошлась");
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
-  return `в полдень ${dayLim.toFixed(2)}ᵐ, при выключении ${nightLim.toFixed(2)}ᵐ`;
+  return `в полдень ${dayLim.toFixed(2)}ᵐ, на звёздной карте ${nightLim.toFixed(2)}ᵐ`;
+});
+check("tStar", "освещение «Звёздная карта»", () => {
+  /* смысл режима: днём звёзды всё равно показаны — иначе разбираться
+     с картой при свете нельзя */
+  P.cam.date = new Date(Date.UTC(2026,6,29,10,0));
+  fire("tReal","click"); P.updateView(); P.updateSky();
+  const a = frame();
+  fire("tStar","click"); P.updateView(); P.updateSky();
+  const b = frame();
+  must(P.view.mlim >= 5 - 1e-9, `в полдень предел ${P.view.mlim}, звёзд не видно`);
+  must(a.arcs !== b.arcs, "кадр в полдень не изменился");
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  return "днём звёзды на месте";
 });
 check("tNight", "переключатель «Ночь»", () => {
   fire("tNight","click");
@@ -510,7 +526,18 @@ check("порядок разделов панели", "иерархия пане
   const last = html.lastIndexOf('<p class="cap">Что показывать</p>');
   for (const id of ["tFig","tBnd","tNam","tLum","tMw","tCl","tMet","tBh","tSn"])
     must(html.indexOf(`id="${id}"`) > last, `${id} не в разделе «что показывать»`);
-  for (const id of ["tDome","tCol","tGrad","tDay","tNight","tLeg","fov","mag","lbl"])
+  /* Подписи режимов заданы в разметке и кодом не переписываются: прежняя
+     одна кнопка меняла подпись, та была разной ширины и перекладывала
+     сетку — панель дёргалась. Два статичных названия это исключают. */
+  for (const [id, name] of [["tHor","Горизонт"],["tMap","Карта"],
+                            ["tStar","Звёздная карта"],["tReal","Как видно на небе"],
+                            ["tNight","Красный экран"]]){
+    must(html.includes(`id="${id}" aria-pressed="true">${name}<`)
+      || html.includes(`id="${id}" aria-pressed="false">${name}<`)
+      || new RegExp(`id="${id}"[^>]*>${name}<`).test(html), `${id}: нет подписи «${name}»`);
+    must(!new RegExp(`${id}[^\\n]*textContent\\s*=`).test(html), `${id}: подпись переписывается кодом`);
+  }
+  for (const id of ["tHor","tMap","tStar","tReal","tCol","tGrad","tNight","tLeg","fov","mag","lbl"])
     must(html.indexOf(`id="${id}"`) < last, `${id} оказался ниже «что показывать»`);
   for (const id of ["place","date","time","play","now"])
     must(html.indexOf(`id="${id}"`) < html.indexOf('<p class="cap">Как показывать</p>'),
@@ -544,6 +571,10 @@ check("на ходу тяжёлые слои грубее", "работа за �
   /* Заря и Млечный Путь — диффузные: на ходу их можно рисовать грубее,
      глаз считывает плавность по звёздам. Требуем, чтобы работы за кадр
      стало заметно меньше и чтобы в покое всё вернулось. */
+  /* Заря имеет смысл в режиме реального освещения — ставим его сами.
+     Раньше стенд молча наследовал opt.day от проверки «Дневное небо»
+     выше по файлу: та оставляла его включённым. Скрытая связка. */
+  const lightWas = P.opt.day; P.opt.day = true;
   P.view.w = 2880; P.view.h = 1800;
   P.cam.dome = true; P.cam.alt = 90;
   P.cam.date = new Date(Date.UTC(2026,6,30,20,0));
@@ -557,7 +588,7 @@ check("на ходу тяжёлые слои грубее", "работа за �
   const after = drawOps();
   must(go < stop*0.9, `на ходу ${go} операций против ${stop} в покое — не легче`);
   must(after === stop, `после остановки ${after} против ${stop} — полное качество не вернулось`);
-  P.view.w = 2000; P.view.h = 1400;
+  P.view.w = 2000; P.view.h = 1400; P.opt.day = lightWas;
   return `на ходу на ${(100*(stop-go)/stop).toFixed(0)}% меньше работы`;
 });
 check("mark", "кнопка «Отметить»", () => {
@@ -780,25 +811,31 @@ check("вращение вокруг полюса", "купол вертится
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return `Полярная стоит в пределах ${wob.toFixed(0)} px за сутки`;
 });
-check("tDome", "переключатель вида", () => {
-  P.cam.dome = true; P.cam.alt = 0; P.updateView();
-  fire("tDome","click");
-  must(!P.cam.dome, "не вышел из купола");
-  /* в свободном режиме задираем взгляд и возвращаемся: купол обязан
-     лечь на горизонт, а не унести с собой набранный наклон */
-  P.cam.alt = 47; P.updateView();
-  fire("tDome","click");
-  must(P.cam.dome, "не вернулся");
-  must(P.cam.alt === 0, `высота в куполе ${P.cam.alt}, ожидался 0`);
+check("tHor", "режим «Горизонт»", () => {
+  P.cam.dome = false; P.cam.alt = 47; P.updateView();
+  fire("tHor","click");
+  must(P.cam.dome, "не вернулся в Горизонт");
+  /* купол обязан лечь на горизонт, а не унести набранный в Карте наклон */
+  must(P.cam.alt === 0, `высота ${P.cam.alt}, ожидался 0`);
   must(+els["alt"].value === 0, `ползунок высоты показывает ${els["alt"].value}`);
-  /* подпись обязана быть постоянной: менявшаяся была разной ширины и
-     перекладывала сетку кнопок — панель дёргалась при переключении */
-  const t0 = els["tDome"].textContent;
-  fire("tDome","click");
-  must(els["tDome"].textContent === t0,
-       `подпись сменилась на «${els["tDome"].textContent}» — панель будет дёргаться`);
-  fire("tDome","click");
-  return "купол ложится на горизонт, подпись не меняется";
+  must(els["tHor"].getAttribute("aria-pressed") === "true"
+    && els["tMap"].getAttribute("aria-pressed") === "false", "нажатость разошлась");
+  // поле в Горизонте не показываем: там оно врало про 180°
+  must(els["fovRow"].hidden, "ползунок поля виден в Горизонте");
+  // повторное нажатие на уже выбранный режим ничего не делает
+  fire("tHor","click");
+  must(P.cam.dome, "повторное нажатие выбило из режима");
+  return "ложится на горизонт, поле скрыто";
+});
+check("tMap", "режим «Карта»", () => {
+  P.cam.dome = true; P.cam.alt = 0; P.updateView();
+  fire("tMap","click");
+  must(!P.cam.dome, "не перешёл в Карту");
+  must(els["tMap"].getAttribute("aria-pressed") === "true"
+    && els["tHor"].getAttribute("aria-pressed") === "false", "нажатость разошлась");
+  must(!els["fovRow"].hidden, "ползунок поля не появился в Карте");
+  fire("tHor","click");
+  return "поле появляется, нажатость на своей кнопке";
 });
 check("menu", "кнопка меню", () => {
   const was = els["panel"].hidden;

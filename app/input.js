@@ -123,7 +123,8 @@ altEl.addEventListener("input", ()=>{ cam.alt=+altEl.value; draw(); });
 azEl .addEventListener("input", ()=>{ cam.az=norm360(+azEl.value-180); draw(); });
 
 {
-  const b=document.getElementById("tDome");
+  const bHor=document.getElementById("tHor"), bMap=document.getElementById("tMap");
+  const fovRow=document.getElementById("fovRow");
   /* Переключение режима. При уходе из купола направление в центре экрана
      сохраняем: в куполе центр проекции лежит на горизонте, а не в середине
      холста, поэтому иначе вид скакнёт. Точка на вертикальной оси экрана,
@@ -149,17 +150,23 @@ azEl .addEventListener("input", ()=>{ cam.az=norm360(+azEl.value-180); draw(); }
        взгляде в зенит оборот виден целиком, но это другой вид.) */
     if (on) cam.alt = 0;
     else  { cam.alt = a; cam.fov = equivFov; }
-    /* подпись постоянна: меняющаяся «Вид: купол» / «Вид: свободный» была
-       разной ширины и при переключении перекладывала всю сетку кнопок —
-       панель дёргалась. Состояние показано нажатостью, как у «Ход». */
-    b.setAttribute("aria-pressed", String(on));
-    // в куполе показываем фактические 180°, чтобы подпись не врала
+    /* Два названных режима вместо одного флага: «Купол» не сообщал, что
+       будет после выключения. Горизонт — естественный вид со связью с
+       местом и сторонами света; Карта — участок сферы для точных
+       разглядываний. Обе подписи постоянной длины, поэтому сетка кнопок
+       не перекладывается — из-за этого прежняя подпись и была одна.
+       Ползунок поля живёт только в Карте: в Горизонте он показывал
+       фиктивные 180°, а первое же движение молча уводило из режима. */
+    bHor.setAttribute("aria-pressed", String(on));
+    bMap.setAttribute("aria-pressed", String(!on));
+    fovRow.hidden = on;
     const shown = on ? 180 : cam.fov;
     fovEl.value = shown.toFixed(0);
     fovOut.textContent = `${shown.toFixed(0)}°`;
     syncAim(); draw();
   };
-  b.addEventListener("click", ()=> setDome(!cam.dome, true));
+  bHor.addEventListener("click", ()=> setDome(true,  true));
+  bMap.addEventListener("click", ()=> setDome(false, true));
 }
 
 const norm360 = v => ((v%360)+360)%360;
