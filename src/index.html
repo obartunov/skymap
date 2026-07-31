@@ -110,13 +110,6 @@
         <output class="num" id="lblOut">80%</output>
       </div>
     </div>
-    <div class="row" id="dimRow" hidden>
-      <label for="dim">Яркость</label>
-      <div class="pair">
-        <input type="range" id="dim" min="10" max="100" step="1" value="55">
-        <output class="num" id="dimOut">55%</output>
-      </div>
-    </div>
     <div class="toggles">
       <span class="seg"
         ><button class="t" id="tHor"  aria-pressed="true">Горизонт</button
@@ -135,8 +128,9 @@
     </div>
     <button class="act" id="tilt">Навести телефон на небо</button>
 
-    <p class="cap">Что показывать</p>
-    <div class="toggles">
+    <details class="drop" id="layers">
+      <summary><span class="cap">Что показывать</span><span class="num" id="layersN"></span></summary>
+      <div class="toggles col">
       <button class="t" id="tFig"   aria-pressed="true">Фигуры</button>
       <button class="t" id="tBnd"   aria-pressed="false">Границы</button>
       <button class="t" id="tNam"   aria-pressed="true">Названия</button>
@@ -147,6 +141,14 @@
       <button class="t" id="tMet"   aria-pressed="true">Потоки</button>
       <button class="t" id="tBh"    aria-pressed="true">Чёрные дыры</button>
       <button class="t" id="tSn"    aria-pressed="true">Сверхновые</button>
+      </div>
+    </details>
+    <div class="row" id="dimRow" hidden>
+      <label for="dim">Яркость</label>
+      <div class="pair">
+        <input type="range" id="dim" min="10" max="100" step="1" value="55">
+        <output class="num" id="dimOut">55%</output>
+      </div>
     </div>
   </div>
 </section>

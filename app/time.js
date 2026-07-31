@@ -166,7 +166,6 @@ function step(ts){
   } else {
     cam.date = new Date(cam.date.getTime() + dt*playRate*playDir);
   }
-  farPastWarn();
   syncTimeInputs();
   draw();
   playRaf=requestAnimationFrame(step);
@@ -212,18 +211,6 @@ document.getElementById("nowTime").addEventListener("click", ()=>{
     row.hidden = !row.hidden;
     b.setAttribute("aria-pressed", String(!row.hidden));
   });
-}
-/* Собственные движения теперь учтены, но прецессия матрицей IAU 1976
-   считана на века, а не на тысячелетия, и у звёзд слабее 0.05"/год
-   движение отброшено. Поэтому на удалении в тысячу лет и дальше
-   предупреждаем — один раз за сеанс, чтобы записка не мельтешила. */
-let warned = false;
-function farPastWarn(){
-  const yr = cam.date.getFullYear();
-  if (warned || Math.abs(yr - 2026) <= 1000) return;
-  warned = true;
-  note("Дальше тысячи лет рисунок приблизителен: прецессия считана "
-     + "на века, слабые собственные движения отброшены", 6000);
 }
 /* Тап по небу во время хода — пауза, следующий тап — продолжение.
    Флаг отличает паузу тапом от остановки кнопкой: если ход не шёл,
@@ -279,17 +266,30 @@ qRes.addEventListener("click", e=>{
   const li=e.target.closest("li"); if(li) pick(+li.dataset.i);
 });
 
+/* Счётчик у заголовка списка: свёрнутый список обязан говорить, сколько
+   слоёв включено, — иначе выключенный слой пропадает без следа. */
+const layersN = document.getElementById("layersN");
+/* Список задан явно, а не выведен из разметки: строй панели меняется
+   чаще, чем состав слоёв, и счётчик, зависящий от вёрстки, однажды
+   молча обнулился бы. */
+const LAYER_KEYS = ["fig","bnd","nam","lum","mw","cl","dso","met","bh","sn"];
+function syncLayersN(){
+  const on = LAYER_KEYS.filter(k => opt[k]).length;
+  layersN.textContent = `${on} из ${LAYER_KEYS.length}`;
+}
 function bindToggle(id,key){
   const b=document.getElementById(id);
   b.addEventListener("click",()=>{
     opt[key]=!opt[key];
     b.setAttribute("aria-pressed",String(opt[key]));
+    syncLayersN();
     draw();
   });
 }
 bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
 bindToggle("tGrad","grad");
 bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tLum","lum"); bindToggle("tMw","mw"); bindToggle("tCl","cl"); bindToggle("tDso","dso"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn"); bindToggle("tCmp","cmp");
+syncLayersN();
 /* Освещение: выбор из двух названных режимов вместо флага «Дневное небо»,
    который не говорил, что значит его выключение.
    «Звёздная карта» — звёзды видны всегда, удобно разбираться днём.

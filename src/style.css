@@ -190,6 +190,28 @@
      принимали за переключатель и жали второй раз, чтобы выключить, — а
      выключается он соседним положением. Сомкнутые края и общая рамка
      говорят это без слов. */
+  /* «Что показывать» — выпадающий список: слоёв десяток, и постоянной
+     россыпью чипов они забивали панель. Стоит последним, поэтому его
+     раскрытие ничего выше не двигает. Каждая строка отменяется нажатием. */
+  .drop{border-top:1px solid var(--rule);padding-top:9px}
+  .drop summary{
+    display:flex;align-items:baseline;justify-content:space-between;
+    gap:8px;cursor:pointer;list-style:none;padding:2px 0;
+  }
+  .drop summary::-webkit-details-marker{display:none}
+  .drop summary::after{content:"▾";color:var(--ink-dim);font-size:11px;line-height:1}
+  .drop[open] summary::after{content:"▴"}
+  .drop summary .num{font-size:11px;color:var(--ink-dim);margin-left:auto}
+  .toggles.col{flex-direction:column;align-items:stretch;gap:2px;margin-top:7px}
+  .toggles.col .t{
+    text-align:left;text-transform:none;letter-spacing:.02em;font-size:12px;
+    padding:6px 8px;border-color:transparent;
+  }
+  /* состояние показано галочкой, а не заливкой: залитые в столбик строки
+     читались бы как сплошное пятно */
+  .toggles.col .t::before{content:"·";display:inline-block;width:1.4em;color:var(--ink-dim)}
+  .toggles.col .t[aria-pressed=true]{background:transparent;color:var(--ink);border-color:transparent}
+  .toggles.col .t[aria-pressed=true]::before{content:"✓";color:var(--spec-A)}
   .seg{display:inline-flex}
   .seg .t{border-radius:0}
   .seg .t:first-child{border-radius:2px 0 0 2px}
