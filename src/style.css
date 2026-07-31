@@ -133,7 +133,7 @@
   /* «Пуск» и «Пауза» — разной длины слова, а кнопка одна. Ширина прибита,
      иначе строка дёргается при каждом пуске: ровно та же беда, что была
      у подписи направления и у показаний в шапке. */
-  .runlab.run{width:9ch;text-align:left}
+  .t.run{width:9ch;text-align:center}
   .row output{font-size:12px;text-align:right;min-width:52px;color:var(--ink)}
   .row .pair{display:flex;align-items:center;gap:9px}
 

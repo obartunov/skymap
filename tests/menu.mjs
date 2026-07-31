@@ -235,7 +235,8 @@ check("time", "ползунок «Время»", () => {
 });
 
 /* ── ход ── */
-check("play", "кнопка «Пуск» и «Пауза»", () => {
+check("play", "«Пуск ▶» и «Пауза»", () => {
+  if (P.playing()) fire("play","click");
   frames = []; fire("play", "click");
   must(P.playing(), "не запустился");
   const onLab = els["play"].textContent;
@@ -247,10 +248,14 @@ check("play", "кнопка «Пуск» и «Пауза»", () => {
      Ширина обязана быть прибита в стилях, иначе строка дёргается при
      каждом пуске: та же беда, что была у направления и у шапки. */
   must(onLab !== offLab, `подпись не изменилась: «${onLab}»`);
-  must(/\.runlab\.run\{[^}]*\bwidth:/.test(html.replace(/\s+/g,"")),
-       "ширина кнопки не прибита в стилях — строка будет дёргаться");
-  must(/id="play"/.test(html) && /class="[^"]*\brun\b/.test(html),
-       "кнопка не помечена классом с прибитой шириной");
+  must(/\.t\.run\{[^}]*\bwidth:/.test(html.replace(/\s+/g,"")),
+       "ширина кнопок не прибита в стилях — пара будет дёргаться");
+  for (const id of ["play","playBack"])
+    must(new RegExp(`class="t run" id="${id}"`).test(html.replace(/\s+/g," ")),
+         `${id} не помечен классом с прибитой шириной`);
+  // обе кнопки хода стоят в одной обойме, как прочие пары «или-или»
+  must(/<span class="seg"[\s\S]{0,300}?id="playBack"[\s\S]{0,300}?id="play"/.test(html),
+       "кнопки хода не в общей обойме");
   return `${offLab.trim()} / ${onLab.trim()}, ширина прибита`;
 });
 check("время рядом с градусами", "порядок показаний", () => {
@@ -835,39 +840,47 @@ check("шаг веками", "экранное время и мелькание"
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return `век — целыми сутками, сутки — непрерывно`;
 });
-check("dirPast", "ход в прошлое", () => {
-  /* время обязано именно убывать, а не просто менять нажатость кнопки */
+check("playBack", "«◀ Пуск» уводит время назад", () => {
+  /* Отдельной строки «Направление» больше нет: чтобы пойти в прошлое,
+     раньше надо было сперва выбрать направление, потом нажать пуск.
+     Теперь сторона задаётся самой кнопкой. Требуем, чтобы время именно
+     убывало, а не просто менялась нажатость. */
   if (P.playing()) fire("play","click");
   const t0 = new Date(Date.UTC(2026,6,30,21,0));
   P.cam.date = new Date(t0);
-  fire("dirPast","click");
-  must(els["dirPast"].getAttribute("aria-pressed") === "true"
-    && els["dirFut"].getAttribute("aria-pressed") === "false", "нажатость разошлась");
-  frames = []; fire("play","click");
+  frames = []; fire("playBack","click");
+  must(P.playing(), "не пошёл");
   let f = frames.pop(); f(0); f = frames.pop(); f(1000);
   const back = P.cam.date.getTime();
   must(back < t0.getTime(), `время не убыло: ${P.cam.date.toISOString()}`);
-  fire("play","click");
-  // повторное нажатие на уже выбранное направление ничего не меняет
-  fire("dirPast","click");
-  must(els["dirPast"].getAttribute("aria-pressed") === "true", "выбор сбросился сам собой");
-  fire("dirFut","click");
+  must(els["playBack"].getAttribute("aria-pressed") === "true"
+    && els["play"].getAttribute("aria-pressed") === "false", "нажатость разошлась");
+  // идущая кнопка называется «Пауза», соседняя остаётся «Пуском»
+  must(/Пауза/.test(els["playBack"].textContent), `идущая кнопка: «${els["playBack"].textContent}»`);
+  must(/Пуск/.test(els["play"].textContent), `соседняя кнопка: «${els["play"].textContent}»`);
+  // та же сторона — пауза
+  fire("playBack","click");
+  must(!P.playing(), "та же кнопка не остановила");
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return `за секунду назад на ${((t0.getTime()-back)/60000).toFixed(0)} минут`;
 });
-check("dirFut", "ход в будущее", () => {
+check("разворот на ходу", "соседняя кнопка не останавливает время", () => {
+  /* Разворот на ходу время не останавливает: смотреть, как небо пошло
+     обратно, интереснее, чем нажимать дважды. */
   if (P.playing()) fire("play","click");
-  const t0 = new Date(Date.UTC(2026,6,30,21,0));
-  fire("dirPast","click"); fire("dirFut","click");
-  must(els["dirFut"].getAttribute("aria-pressed") === "true"
-    && els["dirPast"].getAttribute("aria-pressed") === "false", "нажатость разошлась");
-  P.cam.date = new Date(t0);
   frames = []; fire("play","click");
   let f = frames.pop(); f(0); f = frames.pop(); f(1000);
-  must(P.cam.date.getTime() > t0.getTime(), "время не растёт");
-  fire("play","click");
+  const t1 = P.cam.date.getTime();
+  fire("playBack","click");
+  must(P.playing(), "разворот остановил ход");
+  must(els["playBack"].getAttribute("aria-pressed") === "true"
+    && els["play"].getAttribute("aria-pressed") === "false", "нажатость не переехала");
+  f = frames.pop(); f(2000);
+  must(P.cam.date.getTime() < t1, "после разворота время не пошло назад");
+  fire("playBack","click");
+  must(!P.playing(), "не остановился");
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
-  return "время растёт";
+  return "разворот на ходу, время идёт обратно";
 });
 check("moreSpan", "«ещё»: век и тысяча лет", () => {
   /* век и тысяча лет убраны с глаз: там смотрят не ход ночи, а движение

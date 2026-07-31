@@ -113,12 +113,25 @@ const MAX_STEP = 3600/15;              // секунд неба на граду�
 const SMOOTH_LIMIT = MAX_STEP*60;      // при 60 кадрах в секунду
 const SID_DAY = 86164090.5;            // звёздные сутки в миллисекундах
 const YEAR_Q  = 366*SID_DAY;           // год целым числом звёздных суток
+/* Ход пускается двумя кнопками, стоящими рядом: «◀ Пуск» уводит время
+   назад, «Пуск ▶» вперёд. Отдельной строки «Направление» больше нет —
+   она была лишним шагом: чтобы пойти в прошлое, приходилось сперва
+   выбрать направление, потом нажать пуск. Идущая кнопка называется
+   «Пауза», соседняя остаётся «Пуском» и на ходу разворачивает время,
+   не останавливая его. Ширина обеих прибита в стилях (.t.run): слова
+   разной длины, иначе пара дёргалась бы при каждом пуске. */
+function syncRunButtons(){
+  const back = playing && playDir < 0, fwd = playing && playDir > 0;
+  playBackBtn.textContent = back ? "\u25C0 Пауза" : "\u25C0 Пуск";
+  playBtn    .textContent = fwd  ? "Пауза \u25B6" : "Пуск \u25B6";
+  playBackBtn.setAttribute("aria-pressed", String(back));
+  playBtn    .setAttribute("aria-pressed", String(fwd));
+}
 function stopPlay(){
   if (!playing) return;
   playing=false;
   if (playRaf) cancelAnimationFrame(playRaf);
-  playBtn.setAttribute("aria-pressed","false");
-  playBtn.textContent = "\u25B6 Пуск";
+  syncRunButtons();
 }
 function startPlay(){
   if (playing) return;
@@ -126,10 +139,7 @@ function startPlay(){
   /* начало хода запоминается как точка сравнения — но только пока
      сравнение не включено: явную «Отметить» пуск хода не затирает */
   if (!opt.cmp) cmpDate = new Date(cam.date);
-  playBtn.setAttribute("aria-pressed","true");
-  /* подпись называет, что кнопка сделает сейчас. Ширина прибита в стилях
-     (.runlab.run), иначе строка дёргалась бы при каждом пуске */
-  playBtn.textContent = "\u2016 Пауза";
+  syncRunButtons();
   playRaf=requestAnimationFrame(step);
 }
 function step(ts){
@@ -170,7 +180,8 @@ function step(ts){
   draw();
   playRaf=requestAnimationFrame(step);
 }
-playBtn.addEventListener("click", ()=> playing ? stopPlay() : startPlay());
+playBtn    .addEventListener("click", ()=> runClick( 1));
+playBackBtn.addEventListener("click", ()=> runClick(-1));
 /* Подписи строк «Дата» и «Время» — сами кнопки: нажатие ставит
    сегодняшнее число и текущее время. Отдельной кнопки «Сейчас» больше
    нет, а искать нынешний момент через календарь неудобно. */
@@ -188,19 +199,13 @@ document.getElementById("nowTime").addEventListener("click", ()=>{
   cam.date = d; syncTimeInputs(); updateSky(); draw();
   note("Текущее время", 1400);
 });
-/* Направление — две названные кнопки, а не флаг «назад»: направление и
-   промежуток разные параметры, и стоять вперемешку они не должны. */
-{
-  const bPast=document.getElementById("dirPast"), bFut=document.getElementById("dirFut");
-  function setDir(d){
-    if (playDir === d) return;
-    playDir = d;
-    bPast.setAttribute("aria-pressed", String(d < 0));
-    bFut .setAttribute("aria-pressed", String(d > 0));
-    note(d < 0 ? "Ход в прошлое" : "Ход вперёд", 1400);
-  }
-  bPast.addEventListener("click", ()=> setDir(-1));
-  bFut .addEventListener("click", ()=> setDir( 1));
+/* Нажатие на кнопку хода: та же сторона — пауза, соседняя — разворот.
+   Разворот на ходу время не останавливает: смотреть, как небо пошло
+   обратно, интереснее, чем нажимать дважды. */
+function runClick(dir){
+  if (playing && playDir === dir){ stopPlay(); return; }
+  playDir = dir;
+  if (playing) syncRunButtons(); else startPlay();
 }
 /* «Ещё» открывает век и тысячу лет. Они другого рода: там смотрят не ход
    ночи, а как расходятся звёзды и уходит полюс, — рядом с часом и

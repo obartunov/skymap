@@ -52,7 +52,8 @@ function applyCoords(lat, lon){
   draw();
 }
 const dateEl=document.getElementById("date"), timeEl=document.getElementById("time"),
-      timeOut=document.getElementById("timeOut"), playBtn=document.getElementById("play");
+      timeOut=document.getElementById("timeOut"), playBtn=document.getElementById("play"),
+      playBackBtn=document.getElementById("playBack");
 
 
 /* ── выбор места по имени: триграммный поиск по PLACES ──
