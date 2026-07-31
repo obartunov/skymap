@@ -300,15 +300,13 @@ syncLayersN();
    «Звёздная карта» — звёзды видны всегда, удобно разбираться днём.
    «Как видно на небе» — Солнце, сумерки и исчезновение слабых звёзд. */
 {
-  const bStar=document.getElementById("tStar"), bReal=document.getElementById("tReal");
+  const bLight=document.getElementById("tLight");
   function setLight(real){
     opt.day = real;
-    bStar.setAttribute("aria-pressed", String(!real));
-    bReal.setAttribute("aria-pressed", String(real));
+    bLight.textContent = real ? "Как видно" : "Всегда ночь";
     updateSky(); draw();
   }
-  bStar.addEventListener("click", ()=> setLight(false));
-  bReal.addEventListener("click", ()=> setLight(true));
+  bLight.addEventListener("click", ()=> setLight(!opt.day));
 }
 
 /* «Отметить» — запомнить нынешний момент как точку сравнения и сразу

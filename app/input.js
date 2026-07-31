@@ -203,7 +203,7 @@ azEl.addEventListener("input", ()=>{ cam.az=norm360(+azEl.value-180); draw(); })
 */
 
 {
-  const bHor=document.getElementById("tHor"), bMap=document.getElementById("tMap");
+  const bView=document.getElementById("tView");
   const fovRow=document.getElementById("fovRow");
   /* Переключение режима. При уходе из купола направление в центре экрана
      сохраняем: в куполе центр проекции лежит на горизонте, а не в середине
@@ -238,25 +238,18 @@ azEl.addEventListener("input", ()=>{ cam.az=norm360(+azEl.value-180); draw(); })
        не перекладывается — из-за этого прежняя подпись и была одна.
        Ползунок поля живёт только в Карте: в Горизонте он показывал
        фиктивные 180°, а первое же движение молча уводило из режима. */
-    bHor.setAttribute("aria-pressed", String(on));
-    bMap.setAttribute("aria-pressed", String(!on));
+    bView.textContent = on ? "Горизонт" : "Карта";
     fovRow.hidden = on;
     const shown = on ? 180 : cam.fov;
     fovEl.value = shown.toFixed(0);
     fovOut.textContent = `${shown.toFixed(0)}°`;
     syncAim(); draw();
   };
-  /* «Горизонт» — не только переключатель, но и возврат в исходное. Уже
-     стоя в Горизонте, его жмут, чтобы вернуть взгляд к горизонту после
-     того, как поднимали высоту, — а setDome в этом случае выходил сразу
-     и не делал ничего. Возвращаем то же, что даёт переход из Карты:
-     высоту к нулю и увеличение к единице, то есть бинокль снимаем.
-     «Карта» повторного смысла не имеет: там возвращать нечего. */
-  bHor.addEventListener("click", ()=>{
-    if (!cam.dome){ setDome(true, true); return; }
-    cam.alt = 0; cam.zoom = 1; syncAim(); updateView(); draw();
-  });
-  bMap.addEventListener("click", ()=> setDome(false, true));
+  /* Одна кнопка на две позиции: нажатие всегда меняет режим. Возврат в
+     исходное, который раньше висел на повторном нажатии «Горизонта»,
+     переехал на кнопку «горизонт» у полосы высоты справа — здесь для
+     него места не осталось, у переключателя повтор означает переход. */
+  bView.addEventListener("click", ()=> setDome(!cam.dome, true));
 }
 
 const norm360 = v => ((v%360)+360)%360;

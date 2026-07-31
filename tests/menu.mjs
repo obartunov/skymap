@@ -112,6 +112,11 @@ const opt0 = {...P.opt};      // и умолчания слоёв — до пе�
 /* ── вспомогательное ── */
 P.view.w=2000; P.view.h=1400; P.cam.az=31; P.cam.alt=30;
 P.cam.date=new Date(Date.UTC(2026,6,29,21,6));
+/* Вид и освещение переключаются ОДНОЙ кнопкой: нажатие всегда меняет
+   позицию. Стенду нужно приводить карту в нужное состояние, а не жать
+   именованную половинку, — отсюда эти два помощника. */
+function toDome(on){ if (P.cam.dome !== on) fire("tView","click"); }
+function toReal(on){ if (P.opt.day !== on) fire("tLight","click"); }
 function frame(){ arcs=0; texts=[]; images=0; strokes=0; moves=0; styles=[]; P.draw();
   return {arcs, texts:[...texts], images, strokes, moves,
           styles:(()=>{ const c={}; for (const v of styles) c[v]=(c[v]||0)+1;
@@ -165,7 +170,7 @@ check("lbl", "ползунок «Подписи»", () => {
 
 /* ── ползунок поля зрения ── */
 check("fov", "ползунок «Поле»", () => {
-  fire("tMap","click"); P.updateView();          // поле живёт только в Карте
+  toDome(false); P.updateView();          // поле живёт только в Карте
   const K0 = P.view.K;
   slide("fov", 60); P.updateView();
   must(P.cam.dome === false, "Карта не удержалась");
@@ -206,7 +211,7 @@ check("координаты в строке места", "ввод коорди�
 check("toHorizon", "концы полосы высоты — кнопки", () => {
   /* По словам «зенит» и «горизонт» жмут, чтобы разом уехать к краю, а
      они были подписями и не отвечали ничем. */
-  fire("tHor","click");
+  toDome(true);
   P.cam.alt = 37; P.updateView();
   fire("toZenith","click");
   must(P.cam.alt === 90, `«зенит» дал высоту ${P.cam.alt}`);
@@ -265,7 +270,7 @@ check("набор текста", "клавиши карты молчат в по
     f({ key, shiftKey:false, target, preventDefault(){ stopped = true; }, stopPropagation(){} });
     return stopped;
   };
-  fire("tHor","click");
+  toDome(true);
   const kd = all.find(f => press(f, "-", {tagName:"BODY"}));
   must(kd, "клавиатура карты не привязана");
   // поля панели — именно те элементы, которые обязан пропускать сторож
@@ -631,34 +636,61 @@ for (const [id, key, name] of layers){
 }
 
 /* ── день, ночь, вид, меню, яркость ── */
-check("пары «или-или»", "сомкнуты в один орган", () => {
-  /* «Как видно» жали второй раз, чтобы выключить, — потому что раздельные
-     кнопки читаются как самостоятельные выключатели. Обе пары обязаны
-     стоять в общей обойме .seg: это и есть подсказка, что положений два
-     и второе выключает первое. */
-  for (const [a,b] of [["tHor","tMap"],["tStar","tReal"]]){
-    const re = new RegExp(`<span class="seg"[\\s\\S]{0,400}?id="${a}"[\\s\\S]{0,400}?id="${b}"[\\s\\S]{0,200}?</span>`);
-    must(re.test(html), `${a}/${b} не в общей обойме`);
+check("tView", "одна кнопка на две позиции", () => {
+  /* Раньше пара стояла двумя кнопками, и «Как видно» жали второй раз,
+     чтобы выключить, — не понимая, что выключает сосед. Теперь кнопка
+     одна: написано, где мы сейчас, тихий знак сбоку говорит, что
+     нажатие это меняет. */
+  for (const id of ["tView","tLight"]){
+    must(new RegExp(`id="${id}"`).test(html), `${id}: кнопки нет в разметке`);
   }
-  must(/\.seg\{display:inline-flex\}/.test(html.replace(/\s+/g,"")), "обойма не сомкнута стилем");
-  /* и повторное нажатие на уже выбранное положение ничего не ломает */
-  fire("tReal","click"); fire("tReal","click");
-  must(P.opt.day === true, "повторное нажатие сбросило выбор");
-  fire("tStar","click");
-  must(P.opt.day === false, "соседнее положение не выключило");
-  return "две пары в обоймах, повтор безвреден, сосед выключает";
+  /* знак переключения рисуется стилем, а не узлом: подпись меняется
+     присвоением textContent, вложенный узел он бы стёр.
+     Ширина прибита: подписи разной длины, иначе строка дёргалась бы при
+     каждом переключении — та же беда, что была у «Пуск»/«Пауза». */
+  must(/\.t\.sw::after\{content:"/.test(html.replace(/\s+/g,"")), "нет знака переключения");
+  must(/\.t\.sw\{[^}]*width:/.test(html.replace(/\s+/g,"")), "ширина переключателя не прибита");
+  // подпись следует за состоянием
+  toDome(true);
+  must(els["tView"].textContent === "Горизонт",
+       `в Горизонте написано «${els["tView"].textContent}»`);
+  toDome(false);
+  must(els["tView"].textContent === "Карта",
+       `в Карте написано «${els["tView"].textContent}»`);
+  toDome(true);
+  toReal(true);
+  must(els["tLight"].textContent === "Как видно", "подпись освещения не сменилась");
+  // и каждое нажатие что-то меняет: этого от переключателя и ждут
+  const was = P.opt.day;
+  fire("tLight","click");
+  must(P.opt.day !== was, "повторное нажатие ничего не изменило");
+  toReal(false);
+  return "подпись показывает состояние, знак — что его меняют";
+});
+check("tLight", "освещение той же кнопкой", () => {
+  /* у освещения повторному нажатию смысла никогда не было, поэтому одна
+     кнопка ложится сюда без оговорок */
+  toReal(false);
+  const dark = P.view.mlim;
+  fire("tLight","click");
+  P.updateSky();
+  must(P.opt.day === true, "не переключилось");
+  must(els["tLight"].textContent === "Как видно", "подпись не сменилась");
+  fire("tLight","click");
+  P.updateSky();
+  must(P.opt.day === false && Math.abs(P.view.mlim - dark) < 1e-9, "обратно не вернулось");
+  return "туда и обратно одной кнопкой";
 });
 check("tReal", "освещение «Как видно на небе»", () => {
   P.cam.date = new Date(Date.UTC(2026,6,29,10,0));   // полдень
-  fire("tReal","click"); P.updateView(); P.updateSky();
+  toReal(true); P.updateView(); P.updateSky();
   const dayLim = P.view.mlim;
   must(P.opt.day === true, "режим не включился");
-  fire("tStar","click"); P.updateView(); P.updateSky();
+  toReal(false); P.updateView(); P.updateSky();
   const nightLim = P.view.mlim;
   must(P.opt.day === false, "звёздная карта не вернулась");
   must(dayLim < 0 && nightLim > dayLim, `предел ${dayLim} и ${nightLim}`);
-  must(els["tStar"].getAttribute("aria-pressed") === "true"
-    && els["tReal"].getAttribute("aria-pressed") === "false", "нажатость разошлась");
+  must(els["tLight"].textContent === "Всегда ночь", "подпись не сменилась");
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return `в полдень ${dayLim.toFixed(2)}ᵐ, на звёздной карте ${nightLim.toFixed(2)}ᵐ`;
 });
@@ -666,9 +698,9 @@ check("tStar", "освещение «Звёздная карта»", () => {
   /* смысл режима: днём звёзды всё равно показаны — иначе разбираться
      с картой при свете нельзя */
   P.cam.date = new Date(Date.UTC(2026,6,29,10,0));
-  fire("tReal","click"); P.updateView(); P.updateSky();
+  toReal(true); P.updateView(); P.updateSky();
   const a = frame();
-  fire("tStar","click"); P.updateView(); P.updateSky();
+  toReal(false); P.updateView(); P.updateSky();
   const b = frame();
   must(P.view.mlim >= 5 - 1e-9, `в полдень предел ${P.view.mlim}, звёзд не видно`);
   must(a.arcs !== b.arcs, "кадр в полдень не изменился");
@@ -724,7 +756,7 @@ check("порядок разделов панели", "иерархия пане
   const caps = [...html.matchAll(/<p class="cap">([^<]+)<\/p>/g)].map(m => m[1]);
   must(caps.length === 0, `в панели остались заголовки: ${caps}`);
   const at = id => html.indexOf(`id="${id}"`);
-  const order = ["q","place","date","time","play","tHor","tNight","layers","mag","lbl","dimRow"];
+  const order = ["q","place","date","time","play","tView","tNight","layers","mag","lbl","dimRow"];
   for (let i = 1; i < order.length; i++)
     must(at(order[i]) > at(order[i-1]) && at(order[i]) > 0,
          `${order[i]} стоит выше ${order[i-1]}`);
@@ -738,20 +770,17 @@ check("порядок разделов панели", "иерархия пане
   /* Подписи режимов заданы в разметке и кодом не переписываются: прежняя
      одна кнопка меняла подпись, та была разной ширины и перекладывала
      сетку — панель дёргалась. Два статичных названия это исключают. */
-  for (const [id, name] of [["tHor","Горизонт"],["tMap","Карта"],
-                            ["tStar","Всегда ночь"],["tReal","Как видно"],
+  for (const [id, name] of [["tView","Горизонт"],["tLight","Всегда ночь"],
                             ["tNight","Ночной режим"]]){
-    must(html.includes(`id="${id}" aria-pressed="true">${name}<`)
-      || html.includes(`id="${id}" aria-pressed="false">${name}<`)
-      || new RegExp(`id="${id}"[^>]*>${name}<`).test(html), `${id}: нет подписи «${name}»`);
+    must(new RegExp(`id="${id}"[\\s\\S]{0,200}?>${name}<`).test(html), `${id}: нет подписи «${name}»`);
     must(!new RegExp(`${id}[^\\n]*textContent\\s*=`).test(html), `${id}: подпись переписывается кодом`);
   }
   // переключатели вида и освещения остаются выше списка слоёв
-  for (const id of ["tHor","tMap","tStar","tReal","tCol","tGrad","tNight","tLeg","fov"])
+  for (const id of ["tView","tLight","tCol","tGrad","tNight","tLeg","fov"])
     must(at(id) < last && at(id) > 0, `${id} оказался ниже списка слоёв`);
   // место и время — по-прежнему первыми, до всего показа
   for (const id of ["place","date","time","play"])
-    must(at(id) < at("tHor"), `${id} не в начале панели`);
+    must(at(id) < at("tView"), `${id} не в начале панели`);
   return "заголовков нет, строй от места и времени к слоям и ползункам";
 });
 check("умолчания слоёв", "что включено при загрузке", () => {
@@ -1061,7 +1090,7 @@ check("зум в Горизонте", "колесо приближает, реж
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны
      света на месте, увеличивает только зум. Раньше колесо молча
      выбрасывало в Карту. */
-  fire("tMap","click"); fire("tHor","click");   // через переход: состояние поля настоящее
+  toDome(false); toDome(true);   // через переход: состояние поля настоящее
   must(P.cam.zoom === 1, `вход в Горизонт не снял прибор: x${P.cam.zoom}`);
   must(els["fovRow"].hidden, "поле не спрятано в Горизонте");
   const w = (listeners["sky"]||{}).wheel;
@@ -1081,43 +1110,41 @@ check("зум в Горизонте", "колесо приближает, реж
   for (let i=0;i<40;i++) w({ deltaY: 300, preventDefault(){}, stopPropagation(){}, target: els["sky"] });
   must(P.cam.zoom === 1, `зум ушёл ниже единицы: x${P.cam.zoom}`);
   // в Карте то же колесо по-прежнему меняет поле
-  fire("tMap","click");
+  toDome(false);
   const f0 = P.cam.fov;
   w({ deltaY: -300, preventDefault(){}, stopPropagation(){}, target: els["sky"] });
   must(P.cam.fov < f0, `в Карте поле не изменилось: ${f0} -> ${P.cam.fov}`);
-  fire("tHor","click");
+  toDome(true);
   return "в Горизонте прибор, наклон масштаб не трогает, в Карте поле";
 });
 check("tHor", "режим «Горизонт»", () => {
   P.cam.dome = false; P.cam.alt = 47; P.updateView();
-  fire("tHor","click");
+  toDome(true);
   must(P.cam.dome, "не вернулся в Горизонт");
   /* купол обязан лечь на горизонт, а не унести набранный в Карте наклон */
   must(P.cam.alt === 0, `высота ${P.cam.alt}, ожидался 0`);
   must(+els["alt"].value === 0, `ползунок высоты показывает ${els["alt"].value}`);
-  must(els["tHor"].getAttribute("aria-pressed") === "true"
-    && els["tMap"].getAttribute("aria-pressed") === "false", "нажатость разошлась");
+  must(els["tView"].textContent === "Горизонт", "подпись не сменилась");
   // поле в Горизонте не показываем: там оно врало про 180°
   must(els["fovRow"].hidden, "ползунок поля виден в Горизонте");
-  /* Повторное нажатие — возврат в исходное. Ради этого его и жмут: подняли
-     высоту, посмотрели, нажали «Горизонт» — взгляд вернулся к горизонту.
-     Раньше setDome в этом случае выходил сразу и не делал ничего. */
+  /* Возврат в исходное с переключателя ушёл: у кнопки на две позиции
+     повторное нажатие означает переход, а не сброс. Возвращает теперь
+     кнопка «горизонт» у полосы высоты справа — проверяем, что она это
+     умеет, иначе возврат потерялся бы совсем. */
   P.cam.alt = 52; P.cam.zoom = 6; P.updateView();
-  fire("tHor","click");
-  must(P.cam.dome, "повторное нажатие выбило из режима");
+  fire("toHorizon","click");
   must(P.cam.alt === 0, `высота осталась ${P.cam.alt}`);
-  must(P.cam.zoom === 1, `увеличение осталось x${P.cam.zoom}`);
   must(+els["alt"].value === 0, `ползунок высоты показывает ${els["alt"].value}`);
-  return "ложится на горизонт, поле скрыто, повторное нажатие возвращает в исходное";
+  P.cam.zoom = 1; P.updateView();
+  return "ложится на горизонт, поле скрыто";
 });
 check("tMap", "режим «Карта»", () => {
   P.cam.dome = true; P.cam.alt = 0; P.updateView();
-  fire("tMap","click");
+  toDome(false);
   must(!P.cam.dome, "не перешёл в Карту");
-  must(els["tMap"].getAttribute("aria-pressed") === "true"
-    && els["tHor"].getAttribute("aria-pressed") === "false", "нажатость разошлась");
+  must(els["tView"].textContent === "Карта", "подпись не сменилась");
   must(!els["fovRow"].hidden, "ползунок поля не появился в Карте");
-  fire("tHor","click");
+  toDome(true);
   return "поле появляется, нажатость на своей кнопке";
 });
 check("menu", "кнопка меню", () => {

@@ -212,6 +212,20 @@
   .toggles.col .t::before{content:"·";display:inline-block;width:1.4em;color:var(--ink-dim)}
   .toggles.col .t[aria-pressed=true]{background:transparent;color:var(--ink);border-color:transparent}
   .toggles.col .t[aria-pressed=true]::before{content:"✓";color:var(--spec-A)}
+  /* Переключатель на две позиции — одна кнопка: написано, где мы сейчас,
+     а тихий знак сбоку говорит, что нажатие это меняет. Две отдельные
+     кнопки читались как самостоятельные выключатели, и «Как видно» жали
+     второй раз, чтобы выключить. Ширина прибита по самой длинной
+     подписи: иначе строка дёргалась бы при каждом переключении — та же
+     беда, что была у «Пуск»/«Пауза» и у показаний в шапке. */
+  .t.sw{
+    display:inline-flex;align-items:baseline;justify-content:space-between;
+    width:13ch;text-align:left;text-transform:none;letter-spacing:.03em;font-size:11px;
+  }
+  /* знак рисуется стилем, а не узлом в разметке: подпись кнопки меняется
+     присвоением textContent, и вложенный узел он бы стёр */
+  .t.sw::after{content:"\21C6";color:var(--rule);font-size:12px;line-height:1;margin-left:6px}
+  .t.sw:hover::after{color:var(--ink-dim)}
   .seg{display:inline-flex}
   .seg .t{border-radius:0}
   .seg .t:first-child{border-radius:2px 0 0 2px}
