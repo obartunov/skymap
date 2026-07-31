@@ -449,6 +449,10 @@ check("карточка чёрной дыры", () => {
     must(note, `${name}: заметка короче шестидесяти знаков — сказать по существу нечего`);
     seen.push(`${name} — ${note.note.length} знаков`);
   }
+  /* и у ОСТАЛЬНЫХ дыр заметка обязана говорить по существу: одна строка
+     вроде «микроквазар» ничего не объясняет */
+  const short = P.HOLES.filter(h => h[5].length < 120).map(h => `${h[0]} (${h[5].length})`);
+  must(short.length === 0, `заметки в одну строку: ${short.join(", ")}`);
   P.cam.az = 0; P.cam.alt = 0; P.cam.dome = true; P.cam.fov = 150;
   return seen.join("; ");
 });
