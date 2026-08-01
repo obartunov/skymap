@@ -303,8 +303,35 @@ function pick(i){
   qEl.value=e.name; qList=[]; qSel=-1; qRes.hidden=true; qEl.blur();
   if (h.alt < 0) hudSub.textContent = `${e.name}: под горизонтом, ${h.alt.toFixed(0)}°`;
 }
-qEl.addEventListener("input", ()=>{ qList=searchMatch(qEl.value); qSel=qList.length?0:-1; renderRes(); });
+let подсказано = "";
+qEl.addEventListener("input", ()=>{
+  qList=searchMatch(qEl.value); qSel=qList.length?0:-1; renderRes();
+  /* ничего не нашли — может, человек набирает место не в том поле */
+  const q = qEl.value.trim().toLowerCase();
+  if (q !== подсказано && подсказатьМесто(q, qList.length > 0)) подсказано = q;
+});
 qEl.addEventListener("focus", ()=>{ if(qEl.value){ qList=searchMatch(qEl.value); renderRes(); } });
+/* Полей поиска два, и это сбивает: в верхнем ищутся объекты неба, в
+   строке «Место» — точки на Земле и на Луне. Набрав «Тихо» наверху,
+   человек не находит ничего и решает, что лунных мест нет вовсе. Поэтому
+   верхний поиск, ничего не найдя, смотрит, не место ли это, и говорит,
+   куда набирать. */
+function подсказатьМесто(q, нашлось){
+  if (!q || q.length < 3) return false;
+  const p = (typeof placeMatch === "function") ? placeMatch(q) : [];
+  if (!p.length) return false;
+  /* Подсказываем и когда объект НАШЁЛСЯ. «Тихо» наверху находит
+     сверхновую Тихо — законный объект, — и человек решает, что кратера
+     нет вовсе. Но только при явном совпадении имени места: иначе
+     записка мельтешила бы на каждом запросе. */
+  const имя = p[0][0].toLowerCase(), лат = (p[0][1]||"").toLowerCase();
+  const явно = имя === q || лат === q ||
+               имя.split(/,\s*/).some(ч => ч === q) ||
+               имя.startsWith(q) || лат.startsWith(q);
+  if (нашлось && !явно) return false;
+  note(`«${p[0][0]}» — это место: набери его в строке «Место»`, 4000);
+  return true;
+}
 qEl.addEventListener("keydown", e=>{
   if (e.key==="ArrowDown"){ qSel=Math.min(qSel+1,qList.length-1); renderRes(); e.preventDefault(); }
   else if (e.key==="ArrowUp"){ qSel=Math.max(qSel-1,0); renderRes(); e.preventDefault(); }
