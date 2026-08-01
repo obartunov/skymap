@@ -60,7 +60,7 @@ const dateEl=document.getElementById("date"), timeEl=document.getElementById("ti
    Список: столицы стран, центры регионов России, восьмитысячники,
    обсерватории. Данные и их проверка — data/places.js, places_check. */
 const cityEl=document.getElementById("city"), cityRes=document.getElementById("cityres");
-let PLACE_TRV=null;   // триграммы лениво: PLACES большой, а поле трогают не всегда
+let PLACE_TRV=null, PLACE_ALL=null;   // триграммы лениво: PLACES большой, а поле трогают не всегда
 /* варианты имени порознь, как в поиске: у «Эверест (Джомолунгма)»
    триграммы всего имени размывают сходство ниже порога */
 function placeVariants(nm){
@@ -77,11 +77,17 @@ function placeVariants(nm){
 function placeMatch(q){
   const raw=q.trim().toLowerCase();
   if (!raw) return [];
-  if (!PLACE_TRV) PLACE_TRV = PLACES.map(p=>
+  if (!PLACE_ALL) PLACE_ALL = PLACES.concat(
+    /* Лунные места идут наравне с земными: тем же триграммным поиском,
+       в том же списке. «Луна, Тихо» и просто «тихо» находят одно и то же.
+       Тело помечено пятым полем — по нему выбор и переставляет
+       наблюдателя с Земли на Луну. */
+    (window.PLACES_MOON||[]).map(m => [`Луна, ${m[0]}`, `Moon, ${m[1]}`, m[2], m[3], "moon"]));
+  if (!PLACE_TRV) PLACE_TRV = PLACE_ALL.map(p=>
     placeVariants(p[0]).concat(placeVariants(p[1])).map(trigrams));
   const qt=trigrams(raw), out=[];
-  for (let i=0;i<PLACES.length;i++){
-    const p=PLACES[i];
+  for (let i=0;i<PLACE_ALL.length;i++){
+    const p=PLACE_ALL[i];
     const nl=p[0].toLowerCase(), el=p[1].toLowerCase();
     let bonus=0;
     if (nl.startsWith(raw)||el.startsWith(raw)) bonus=2;
@@ -113,6 +119,10 @@ function tryCoords(){
 }
 function pickPlace(p){
   if (!p) return;
+  /* Выбор места переставляет и ТЕЛО: широта с долготой без него ничего
+     не значат — у Луны и ось другая, и вращение своё, и воздуха нет. */
+  if (p[4] === "moon"){ Object.assign(body, MOON_BODY); observer.offset = moonOffset; }
+  else { body.at="earth"; body.pole=null; body.spin=null; body.air=true; observer.offset=null; }
   cam.lat=p[2]; cam.longiWest=-p[3];
   setPlaceLabel(p[2], p[3]);
   cityEl.value = p[0];
