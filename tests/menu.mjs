@@ -1139,6 +1139,19 @@ check("span", "промежуток хода — списком", () => {
   must(html.indexOf('id="spanPick"') > html.indexOf('id="play"')
     && html.indexOf('id="spanPick"') < html.indexOf('class="toggles"'),
        "список стоит не рядом с пуском");
+  /* Строка хода живёт не по общей сетке «подпись + поле»: подписи у неё
+     нет, зато два органа. По сетке кнопки пуска втискивались в колонку
+     подписи шириной 52 пикселя и налезали друг на друга. */
+  must(/<div class="row runrow">[\s\S]{0,600}?id="spanPick"/.test(html),
+       "строка хода не выделена в свой ряд");
+  must(/\.row\.runrow\{[^}]*display:flex/.test(css), "ряд хода идёт по общей сетке");
+  must(/\.row\.runrow\.drop\.pick\{[^}]*margin-left:auto/.test(css), "выбор не прижат вправо");
+  /* ширина заголовка прибита по самой длинной строке списка: иначе
+     кнопка меняла бы размер при каждом выборе и двигала соседей */
+  must(/\.drop\.picksummary\{[^}]*width:\d+ch/.test(css), "ширина выбора не прибита");
+  const longest = Math.max(...[...html.matchAll(/data-span="\d+"[^>]*>([^<]+)</g)].map(m => m[1].length));
+  const width = +/\.drop\.picksummary\{[^}]*width:(\d+)ch/.exec(css)[1];
+  must(width >= longest, `ширина ${width}ch меньше самой длинной строки (${longest} знаков)`);
   return "15 минут, час, сутки, месяц, век, 1000 лет; умолчание — час";
 });
 check("умолчание скорости хода", "скорость по умолчанию", () => {
