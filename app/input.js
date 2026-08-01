@@ -3,6 +3,9 @@
    ══════════════════════════════════════════════════════════════════ */
 const pts = new Map();
 let last=null, pinch0=null, hintTimer=null;
+/* Ось жеста: null — ещё не решено, "x" — только поворот, "y" — только
+   наклон, "free" — по косой. Путь от начала жеста копится отдельно. */
+let axis = null, dragX = 0, dragY = 0, az0 = 0, alt0 = 0;
 
 function fadeHint(){
   const h=document.getElementById("hint");
@@ -14,7 +17,8 @@ cvs.addEventListener("pointerdown", e=>{
   /* Захват указателя не везде есть: без него протяжка всё равно работает,
      а вот исключение здесь обрывало бы весь обработчик нажатия. */
   try { cvs.setPointerCapture(e.pointerId); } catch {}
-  if (pts.size===0){ tapStart={x:e.clientX,y:e.clientY}; tapMoved=0; }
+  if (pts.size===0){ tapStart={x:e.clientX,y:e.clientY}; tapMoved=0;
+                     axis=null; dragX=0; dragY=0; az0=cam.az; alt0=cam.alt; }
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   cvs.classList.add("drag");
   document.getElementById("panel").classList.add("hide");
@@ -49,14 +53,7 @@ cvs.addEventListener("pointermove", e=>{
      в портрете небо убегало от пальца, в ландшафте отставало. Заодно
      одна формула на оба режима: K уже учитывает и поле, и увеличение.
 
-     По горизонтали небо теперь идёт точно за пальцем. По вертикали в
-     куполе оно почти не идёт вовсе, и это не ошибка расчёта, а следствие
-     двух наших правил разом: горизонт прибит к постоянной строке, а
-     масштаб не зависит от наклона. Вместе они означают, что наклон не
-     перемещает картину, а только меняет точку, вокруг которой она
-     развёрнута: за весь ход от горизонта до 70° звезда уходит на шесть
-     десятков пикселей и возвращается. Развязать это можно только отпустив
-     горизонт — решение за владельцем, здесь не додумываю. */
+     Небо идёт за пальцем по обеим осям. */
   const degPerPx = 2*dprNow()/Math.max(1, view.K) * (180/Math.PI);
   /* Поворот по азимуту идёт вокруг зенита, и та же дуга сдвигает высокую
      звезду слабее — на косинус высоты; у самого зенита сдвиг обращается в
@@ -64,9 +61,30 @@ cvs.addEventListener("pointermove", e=>{
      при взгляде вверх протяжка вязнет. Ниже 0.25 не опускаемся: у зенита
      деление на косинус ушло бы в бесконечность и небо срывалось бы. */
   const byAlt = Math.max(0.25, Math.cos(cam.alt*D2R));
-  tapMoved += Math.hypot(e.clientX-last.x, e.clientY-last.y);
-  cam.az  = norm360(cam.az  - (e.clientX-last.x)*degPerPx/byAlt);
-  cam.alt = clamp(cam.alt + (e.clientY-last.y)*degPerPx, cam.dome?0:-20, 90);
+  let dx = e.clientX-last.x, dy = e.clientY-last.y;
+  tapMoved += Math.hypot(dx, dy);
+  /* Ось выбирается один раз за жест. Ведут пальцем вбок — небо только
+     поворачивается, вверх-вниз — только наклоняется. Пока наклон почти
+     ничего не двигал, косые смахивания сходили с рук; теперь он двигает
+     столько же, сколько поворот, и всякий случайный уклон пальца уводил
+     высоту. Решаем по накопленному пути от начала жеста, а не по
+     последнему шагу: одно дрожащее движение иначе перебрасывало бы ось.
+     Порог — вдвое: явное преобладание, а не случайный перевес; жест по
+     косой остаётся свободным. */
+  dragX += dx; dragY += dy;
+  if (axis === null && Math.hypot(dragX, dragY) > 14){
+    axis = Math.abs(dragX) > 2*Math.abs(dragY) ? "x"
+         : Math.abs(dragY) > 2*Math.abs(dragX) ? "y" : "free";
+    /* Первые пиксели до решения успели сдвинуть обе оси — возвращаем ту,
+       которую жест не выбрал, к значению на начало жеста. Иначе уклон в
+       эти четырнадцать пикселей всё равно уводил бы высоту на полградуса. */
+    if (axis === "x") cam.alt = alt0;
+    else if (axis === "y") cam.az = az0;
+  }
+  if (axis === "x") dy = 0;
+  else if (axis === "y") dx = 0;
+  cam.az  = norm360(cam.az  - dx*degPerPx/byAlt);
+  cam.alt = clamp(cam.alt + dy*degPerPx, cam.dome?0:-20, 90);
   last={x:e.clientX,y:e.clientY};
   syncAim(); draw();
 });
