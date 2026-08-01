@@ -210,13 +210,40 @@ function runClick(dir){
   if (playing) syncRunButtons(); else startPlay();
 }
 
-/* Пауза на карте. Прежде ход останавливали тапом по небу, но тап отдан
-   карточке объекта — и остановить время, не открывая меню, стало нечем.
-   Кнопка висит поверх карты и видна ровно пока время идёт. */
+/* Промежуток словами. Скорость меняется десятыми долями, и готовых
+   названий на все значения нет: подпись собирается из числа и меры.
+   Мера выбирается самая крупная, в которой число ещё не меньше единицы. */
+const SPAN_UNITS = [
+  [31557600*1000, "тыс. лет"], [31557600, "лет"], [2629800, "мес"],
+  [86400, "сут"], [3600, "ч"], [60, "мин"], [1, "с"],
+];
+function spanLabel(sec){
+  for (const [u, name] of SPAN_UNITS){
+    if (sec + 1e-9 < u) continue;
+    const n = sec/u;
+    /* до десяти показываем десятую долю — иначе шаг в 10% не виден и
+       кажется, что нажатие не сработало; дальше округляем до целого */
+    return `${n < 10 ? n.toFixed(1).replace(/\.0$/, "") : Math.round(n)} ${name}`;
+  }
+  return `${Math.round(sec)} с`;
+}
+/* Полоса хода на карте: пауза посередине, «медленнее» и «быстрее» по
+   бокам. Прежде ход останавливали тапом по небу, но тап отдан карточке
+   объекта. Полоса видна ровно пока время идёт. */
+const SPAN_MIN = 60, SPAN_MAX = 31557600*100000;   // от минуты до ста тысяч лет
+let setSpan = ()=>{};
 {
-  const b = document.getElementById("pauseHere");
+  const bar = document.getElementById("runbar");
+  const b   = document.getElementById("pauseHere");
+  const out = document.getElementById("runSpan");
   b.addEventListener("click", ()=> stopPlay());
-  syncPauseBtn = ()=>{ b.hidden = !playing; };
+  /* Шаг — десятая доля от нынешнего значения, а не переход к следующему
+     готовому промежутку: так скорость подбирается на ощупь, а частые
+     нажатия быстро уносят далеко. Сотня тысяч лет — предел: дальше
+     собственные движения звёзд врут сильнее, чем видно на глаз. */
+  document.getElementById("slower").addEventListener("click", ()=> setSpan(playSpan/1.1));
+  document.getElementById("faster").addEventListener("click", ()=> setSpan(playSpan*1.1));
+  syncPauseBtn = ()=>{ bar.hidden = !playing; out.textContent = spanLabel(playSpan); };
   syncPauseBtn();
 }
 /* За сколько проходит экранная секунда. Раньше это была россыпь чипов в
@@ -232,21 +259,24 @@ function runClick(dir){
   /* Умолчание берём из своей же переменной, а не из разметки: код —
      единственный хозяин значения, разметка лишь показывает то же самое.
      За их согласием следит стенд. */
-  const apply = (sec, label) => {
-    playSpan = sec; playRate = playSpan/SCREEN; dayAcc = 0;
-    now.textContent = label;
-    for (const o of opts) o.setAttribute("aria-pressed", String(+o.dataset.span === sec));
+  /* Одна дорога для всех: и список, и кнопки на карте меняют промежуток
+     через setSpan. Иначе подпись на карте расходилась бы со списком. */
+  setSpan = (sec) => {
+    playSpan = clamp(sec, SPAN_MIN, SPAN_MAX);
+    playRate = playSpan/SCREEN; dayAcc = 0;
+    const exact = opts.find(o => +o.dataset.span === playSpan);
+    now.textContent = exact ? exact.textContent : spanLabel(playSpan);
+    for (const o of opts) o.setAttribute("aria-pressed", String(o === exact));
     pick.removeAttribute("open");            // выбрал — список закрылся
+    syncPauseBtn();
   };
   for (const o of opts)
-    o.addEventListener("click", ()=> apply(+o.dataset.span, o.textContent));
+    o.addEventListener("click", ()=> setSpan(+o.dataset.span));
   /* Ход обязан идти даже без списка: playSpan задан в коде, и если строк
      не нашлось, скорость всё равно считается. Иначе одна опечатка в
      разметке останавливала бы время намертво. Наличие строк проверяет
      стенд панели, а не падение здесь. */
-  const start = opts.find(o => +o.dataset.span === playSpan);
-  if (start) apply(playSpan, start.textContent);
-  else playRate = playSpan/SCREEN;
+  setSpan(playSpan);
 }
 addEventListener("keydown", e=>{
   if (e.key===" " && e.target===document.body){ e.preventDefault(); playing?stopPlay():startPlay(); }

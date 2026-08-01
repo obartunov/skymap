@@ -425,15 +425,23 @@
   #card .v2{display:block;color:var(--ink-dim);font-size:10px;margin-top:1px}
   /* Пауза на карте: ход останавливали тапом по небу, но тап отдан
      карточке объекта. Кнопка видна ровно пока время идёт. */
-  #pauseHere{
+  #runbar{
     position:fixed;z-index:6;left:50%;transform:translateX(-50%);
     bottom:max(18px,env(safe-area-inset-bottom));
+    display:flex;align-items:stretch;gap:1px;
+  }
+  #runbar[hidden]{display:none}
+  .runbtn{
     font:inherit;font-size:11px;letter-spacing:.1em;text-transform:uppercase;
-    padding:8px 16px;border:1px solid var(--rule);border-radius:2px;
+    padding:8px 14px;border:1px solid var(--rule);border-radius:2px;
     background:var(--panel);backdrop-filter:blur(14px);color:var(--ink);cursor:pointer;
   }
-  #pauseHere[hidden]{display:none}
-  body.night #pauseHere{filter:brightness(var(--dim,1))}
+  /* Ширина подписи прибита: скорость меняется десятыми долями, надпись
+     скачет от «15 минут» до «100 тыс. лет», и без этого кнопки ездили бы
+     под пальцем — та же беда, что была у шапки и у «Пуск»/«Пауза». */
+  #pauseHere{min-width:13ch;text-align:center}
+  .runbtn:hover{border-color:var(--ink-dim)}
+  body.night #runbar{filter:brightness(var(--dim,1))}
   .hint{
     position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));
     font-size:10px;letter-spacing:.09em;color:var(--ink-dim);text-align:right;

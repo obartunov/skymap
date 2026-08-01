@@ -611,19 +611,49 @@ try {
      поверх карты, видимая ровно пока время идёт. Прежней паузы тапом
      больше нет — тап по пустому небу не должен трогать ход. */
   if (P.playing()) fire("play","click");
-  must(els["pauseHere"].hidden === true, "кнопка паузы видна при остановленном ходе");
+  must(els["runbar"].hidden === true, "кнопка паузы видна при остановленном ходе");
   timers.clear();
   tapSky(1); flushTimers();
   must(!P.playing(), "тап при выключенном ходе запустил время");
   fire("play","click");
   must(P.playing(), "кнопка не запустила ход");
-  must(els["pauseHere"].hidden === false, "кнопка паузы не появилась на ходу");
+  must(els["runbar"].hidden === false, "кнопка паузы не появилась на ходу");
   tapSky(1); flushTimers();
   must(P.playing(), "тап по небу остановил ход — он отдан карточке");
   fire("pauseHere","click");
   must(!P.playing(), "кнопка на карте не остановила ход");
-  must(els["pauseHere"].hidden === true, "кнопка паузы осталась после остановки");
-  console.log("  ok    пауза на карте: видна на ходу, тап по небу ход не трогает");
+  must(els["runbar"].hidden === true, "кнопка паузы осталась после остановки");
+  /* Скорость меняется прямо на карте: «медленнее» и «быстрее» по бокам от
+     паузы, шаг — десятая доля от нынешнего значения. Готовых названий на
+     все значения нет, поэтому подпись собирается словами. */
+  checked.add("slower"); checked.add("faster");
+  fire("play","click");
+  const rate0 = P.playRate();
+  fire("faster","click");
+  must(Math.abs(P.playRate()/rate0 - 1.1) < 0.01, `быстрее дало ${(P.playRate()/rate0).toFixed(3)}`);
+  fire("slower","click");
+  must(Math.abs(P.playRate() - rate0) < 1e-6, "медленнее не вернуло прежнюю скорость");
+  // предел — сто тысяч лет: сколько ни жми, дальше не уйдёт
+  for (let i=0;i<400;i++) fire("faster","click");
+  must(Math.abs(P.playRate() - 31557600*100000/20) < 1, `предел ${P.playRate()}`);
+  // и снизу предел есть
+  for (let i=0;i<400;i++) fire("slower","click");
+  must(P.playRate() >= 60/20 - 1e-6, `нижний предел ${P.playRate()}`);
+  // подпись на карте говорит, что выбрано
+  /* На карте подпись короткая — полоса тесная; в меню остаётся полное
+     название, там место есть */
+  setSpan(3600);
+  must(els["runSpan"].textContent === "1 ч", `на карте «${els["runSpan"].textContent}»`);
+  must(els["spanNow"].textContent === "1 час", `в меню «${els["spanNow"].textContent}»`);
+  /* до предела добираемся кнопкой: в списке такого промежутка нет, он
+     набирается десятыми долями */
+  for (let i=0;i<400;i++) fire("faster","click");
+  must(/100 тыс/.test(els["runSpan"].textContent), `предел подписан «${els["runSpan"].textContent}»`);
+  fire("faster","click");
+  must(els["runSpan"].textContent !== "1 час", "подпись не изменилась после «быстрее»");
+  setSpan(3600);
+  fire("pauseHere","click");
+  console.log("  ok    полоса хода: пауза, «медленнее» и «быстрее» с шагом в десятую долю");
 } catch(e){ console.log(`  ПРОВАЛ пауза на карте: ${e.message}`); fails++; }
 
 check("заря", "часть режима, а не своя кнопка", () => {

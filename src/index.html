@@ -185,7 +185,13 @@
 
 <!-- Пауза на карте: ход останавливали тапом по небу, но тап отдан
      карточке объекта. Кнопка видна ровно пока время идёт. -->
-<button id="pauseHere" hidden aria-label="Остановить ход времени">&#8214; Пауза</button>
+<!-- Пуск идёт — управление скоростью под рукой, на самой карте: «<» и «>»
+     по бокам от паузы, каждое нажатие меняет скорость на десятую часть. -->
+<div id="runbar" hidden>
+  <button class="runbtn" id="slower" aria-label="Медленнее">&#10094;</button>
+  <button class="runbtn" id="pauseHere" aria-label="Остановить ход времени">&#8214; <span id="runSpan">1 час</span></button>
+  <button class="runbtn" id="faster" aria-label="Быстрее">&#10095;</button>
+</div>
 <div id="card" hidden></div>
 <!-- дата и время над картой, под ними полупрозрачный ползунок суток -->
 <div class="hint" id="hint">тяни — поворот · тап — что это · колесо — приблизить</div>
