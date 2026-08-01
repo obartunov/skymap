@@ -43,7 +43,8 @@ globalThis.__dso={DSO,dsoAxes};
 globalThis.__fig=()=>figSpots;
 globalThis.__p={starRA,starDec,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
         updateView,updateSky,draw,project,toCam,NAMED_BY_STAR,magLimit:()=>magLimit,
-        HOLES,horizontal,PLANETS,planetPos,skyPoint,julianDay};`;
+        HOLES,horizontal,PLANETS,planetPos,skyPoint,julianDay,
+        moonSeen,sunSeen,moonTopo,moonPhase};`;
 new Function(src)();
 const P=globalThis.__p, C=globalThis.__card;
 
@@ -625,6 +626,59 @@ check("калмыцкие имена", () => {
   return `${f.v}; Полярная — ${pol.v}`;
 });
 
+check("карточка светил: Луна и Солнце", () => {
+  /* Карточка Луны падала с ReferenceError при каждом наведении: функция
+     зовётся moonPhase, а вызывалось phase. Стенд этого не ловил — он
+     звал objectInfo для звёзд, скоплений, галактик, сверхновых и дыр, но
+     до светил не доходил ни разу. Теперь доходит. */
+  P.opt.lum = true; P.cam.dome = false; P.cam.fov = 150;
+  const найдено = [];
+  /* Солнце ночью под горизонтом, поэтому берём и дневные часы: карточка
+     должна открываться и у него, кто бы когда на него ни навёл. */
+  for (const [месяц, день, час] of [[6,29,21],[6,29,10],[7,15,12],[0,20,9],[3,10,15]]){
+    P.cam.date = new Date(Date.UTC(2026, месяц, день, час, 0));
+    for (let az = -180; az < 180; az += 30){
+      P.cam.az = az; P.cam.alt = 30;
+      P.updateView(); P.updateSky(); P.draw();
+      const dpr = P.view.w/1040;
+      for (const [что, поз] of [["луна", P.moonTopo(P.moonSeen(P.julianDay(P.cam.date)))],
+                                ["солнце", P.sunSeen(P.julianDay(P.cam.date))]]){
+        if (найдено.includes(что)) continue;
+        const v = P.toCam(поз.ra, поз.dec);
+        if (v.alt < 0 || v.y <= P.view.cut) continue;
+        const q = {x:0,y:0}; P.project(v, q);
+        if (q.x<80||q.y<80||q.x>P.view.w-80||q.y>P.view.h-80) continue;
+        const o = P.pickObject(q.x/dpr, q.y/dpr);
+        if (!o || o.kind !== что) continue;
+        const rows = P.objectInfo(o);        // здесь и падало
+        must(rows.length, `${что}: карточка пуста`);
+        найдено.push(что);
+      }
+    }
+  }
+  must(найдено.includes("луна") && найдено.includes("солнце"),
+       `не удалось навести на: ${["луна","солнце"].filter(x=>!найдено.includes(x)).join(", ")}`);
+  /* У молодого месяца карточка обязана рассказать про пепельный свет —
+     ради него на него и смотрят. */
+  P.cam.date = new Date(Date.UTC(2026, 6, 16, 21, 0));   // серп после новолуния
+  const jd = P.julianDay(P.cam.date);
+  const M = P.moonTopo(P.moonSeen(jd));
+  const k = P.moonPhase(P.sunSeen(jd), P.moonSeen(jd)).k;
+  must(k < 0.30, `выбранная дата даёт фазу ${(k*100).toFixed(0)}% — серп не тонкий`);
+  const rows = P.objectInfo({kind:"луна", q:M, jd});
+  const пепел = rows.find(r => r.note && /пепельн/i.test(r.note));
+  must(пепел, "у тонкого серпа нет заметки о пепельном свете");
+  must(пепел.src && пепел.year, "заметка без источника");
+  // а у полной Луны про него говорить нечего
+  P.cam.date = new Date(Date.UTC(2026, 6, 29, 21, 0));
+  const jd2 = P.julianDay(P.cam.date);
+  const k2 = P.moonPhase(P.sunSeen(jd2), P.moonSeen(jd2)).k;
+  const rows2 = P.objectInfo({kind:"луна", q:P.moonTopo(P.moonSeen(jd2)), jd:jd2});
+  must(k2 > 0.5 && !rows2.find(r => r.note && /пепельн/i.test(r.note)),
+       `при фазе ${(k2*100).toFixed(0)}% карточка всё равно говорит о пепельном свете`);
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.cam.dome = true; P.cam.alt = 0; P.cam.az = 0;
+  return `карточки Луны и Солнца открываются; пепельный свет назван при ${(k*100).toFixed(0)}% и молчит при ${(k2*100).toFixed(0)}%`;
+});
 check("карточка чёрной дыры", () => {
   /* Дыры рисовались, но указателем не ловились: тычешь в V404 — и
      ничего. Тот же пропуск, что был у скоплений, галактик и сверхновых.
