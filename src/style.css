@@ -13,7 +13,7 @@
        видеть. Прозрачнее прочих накладок: те мелкие и держат текст на
        себе целиком, а панель закрывает четверть экрана. Размытие взято
        сильнее — оно и делает текст читаемым поверх звёзд. */
-    --sheet:     rgba(6,9,13,.58);
+    --sheet:     rgba(6,9,13,.38);
   }
   /* ночной режим: только красный, никакого белого и синего */
   body.night{
@@ -25,7 +25,7 @@
     --ink-dim:   #9e2222;
     --rule:      #3d0e0e;
     --panel:     rgba(14,2,2,.86);
-    --sheet:     rgba(14,2,2,.62);
+    --sheet:     rgba(14,2,2,.44);
   }
   /* #run лежит внутри #topbar и затемняется вместе с ним: отдельным
      правилом фильтр наложился бы вторым слоем */
@@ -108,7 +108,7 @@
     width:268px;max-width:calc(100vw - 28px);
     max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - 118px);
     overflow-y:auto;overscroll-behavior:contain;
-    background:var(--sheet);backdrop-filter:blur(20px) saturate(1.1);
+    background:var(--sheet);backdrop-filter:blur(26px) saturate(1.15);
     border:1px solid var(--rule);border-radius:3px;
     transition:opacity .18s ease;
   }

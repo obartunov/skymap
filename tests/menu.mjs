@@ -898,11 +898,11 @@ check("прозрачность панели", "сквозь меню видно
   const panel = /--panel:rgba\(\d+,\d+,\d+,\.(\d+)\)/.exec(css);
   must(sheet && panel, "заливки панели и накладок не заданы");
   must(+sheet[1] < +panel[1], `панель плотнее накладок: .${sheet[1]} против .${panel[1]}`);
-  must(+sheet[1] <= 65, `панель почти непрозрачна: .${sheet[1]}`);
+  must(+sheet[1] <= 45, `панель почти непрозрачна: .${sheet[1]}`);
   const rule = /#panel\{([^}]*)\}/.exec(css);
   must(rule && /background:var\(--sheet\)/.test(rule[1]), "панель залита не своей переменной");
   const blur = /backdrop-filter:blur\((\d+)px/.exec(rule[1]);
-  must(blur && +blur[1] >= 18, `размытие ${blur && blur[1]}px — текст поверх звёзд не прочтётся`);
+  must(blur && +blur[1] >= 24, `размытие ${blur && blur[1]}px — текст поверх звёзд не прочтётся`);
   /* А вот выпадающие списки лежат ПОВЕРХ панели: сквозь два прозрачных
      слоя строки не прочесть, у них своя плотная заливка. */
   const pick = /\.picklist\{([^}]*)\}/.exec(css);
