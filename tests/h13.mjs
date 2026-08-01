@@ -404,3 +404,32 @@ console.log('\nЗемля на лунном небе:');
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.updateView(); P.updateSky();
   console.log('  на Земле Земля на небе не рисуется');
 }
+
+
+/* Полюса Луны. Оттуда Земля лежит НА ГОРИЗОНТЕ и не сходит с него:
+   подниматься ей некуда — она стоит над экватором Луны, а мы на оси. Всё
+   её движение сводится к покачиванию либрации, около пяти градусов. */
+console.log('\nЗемля с лунных полюсов:');
+{
+  P.observer.offset = P.moonOffset;
+  Object.assign(P.body, P.MOON_BODY);
+  for (const [имя, lat] of [["северный", 90], ["южный", -90]]){
+    P.cam.lat = lat; P.cam.longiWest = 0;
+    let низ = 90, верх = -90;
+    for (let i = 0; i < 28; i += 2){
+      P.cam.date = new Date(Date.UTC(2026, 7, 1+i));
+      P.updateView();
+      const jd = P.julianDay(P.cam.date), M = P.moonPos(jd);
+      const h = P.horizontal((M.ra+12)%24, -M.dec, true);
+      низ = Math.min(низ, h.alt); верх = Math.max(верх, h.alt);
+    }
+    console.log(`  ${имя} полюс: высота Земли от ${низ.toFixed(1)}° до ${верх.toFixed(1)}°`);
+    if (Math.abs(низ) > 12 || Math.abs(верх) > 12)
+      throw new Error(`${имя} полюс: Земля уходит на ${низ.toFixed(1)}..${верх.toFixed(1)}° — она обязана лежать у горизонта`);
+    if (верх - низ < 2)
+      throw new Error(`${имя} полюс: либрации нет вовсе, разброс ${(верх-низ).toFixed(1)}°`);
+  }
+  P.setBodyEarth(); P.observer.offset = null;
+  P.cam.lat = 55.83; P.cam.longiWest = -37.62;
+  P.updateView();
+}

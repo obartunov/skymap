@@ -120,7 +120,7 @@ let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
 src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>magLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>playing,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs,lst,starRA,starDec,BSC,STARS,
-        NAMED_STARS:()=>NAMED_STARS,toCam,project,cmpDate:()=>cmpDate,body,setBodyEarth,observer,placeMatch,
+        NAMED_STARS:()=>NAMED_STARS,toCam,project,cmpDate:()=>cmpDate,body,setBodyEarth,observer,sunSeen,horizontal,julianDay,placeMatch,
         setSpan:s=>setSpan(s),
         setCmpDate:d=>{cmpDate=d;}};`;
 new Function(src)();
@@ -788,6 +788,44 @@ check("q", "верхний поиск подсказывает про строк
        `на «ор» сказано лишнее: «${els["note"].textContent}»`);
   els["q"].value = "";
   return "на «тихо» подсказывает даже при найденной сверхновой, на «сириус» и «ор» молчит";
+});
+check("полюса", "высота светила равна его склонению", () => {
+  /* На полюсе небо устроено особенно: оно не восходит и не заходит,
+     а вращается вокруг зенита. Высота любого светила там равна его
+     склонению и за сутки не меняется — это и есть проверка, что широта
+     ±90° обрабатывается верно, а не вырождается. */
+  const наМесто = (q) => { els["city"].value = q; fire("city","input");
+    (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}}); };
+  наМесто("северный полюс");
+  must(Math.abs(P.cam.lat - 90) < 1e-9, `широта ${P.cam.lat}`);
+  const проба = (часы) => {
+    P.cam.date = new Date(Date.UTC(2026, 0, 25, часы, 0));   // Солнце в Козероге
+    P.updateView(); P.updateSky();
+    const S = P.sunSeen(P.julianDay(P.cam.date));
+    const h = P.horizontal(S.ra, S.dec, true);
+    return { alt: h.alt, dec: S.dec };
+  };
+  const утро = проба(3), день = проба(12), ночь = проба(21);
+  /* высота = склонение, и она не зависит от часа */
+  for (const [имя, p] of [["3ч", утро], ["12ч", день], ["21ч", ночь]])
+    must(Math.abs(p.alt - p.dec) < 0.6,
+         `${имя}: высота Солнца ${p.alt.toFixed(1)}°, склонение ${p.dec.toFixed(1)}° — на полюсе они равны`);
+  must(Math.abs(утро.alt - ночь.alt) < 0.6,
+       `за сутки высота Солнца изменилась с ${утро.alt.toFixed(1)}° на ${ночь.alt.toFixed(1)}°`);
+  /* и оно НЕ ВСТАЁТ вовсе: в Козероге склонение около −20°, полярная ночь.
+     Ровно ради такого случая светила и рисуются под горизонтом. */
+  must(день.alt < -10, `в полярную ночь Солнце на высоте ${день.alt.toFixed(1)}°`);
+  // южный полюс: то же по знаку наоборот — там в это время полярный день
+  наМесто("южный полюс");
+  must(Math.abs(P.cam.lat + 90) < 1e-9, `широта ${P.cam.lat}`);
+  P.cam.date = new Date(Date.UTC(2026, 0, 25, 12, 0));
+  P.updateView(); P.updateSky();
+  const S = P.sunSeen(P.julianDay(P.cam.date));
+  const юг = P.horizontal(S.ra, S.dec, true);
+  must(юг.alt > 10, `на южном полюсе в январе Солнце на ${юг.alt.toFixed(1)}° — там полярный день`);
+  наМесто("москва");
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.updateView(); P.updateSky();
+  return `на полюсе высота равна склонению (${день.alt.toFixed(1)}° при ${день.dec.toFixed(1)}°), полярная ночь и день на месте`;
 });
 check("места на Луне", "«Луна, Тихо» находится наравне с городами", () => {
   /* Лунные места идут тем же триграммным поиском, что и земные, и выбор
