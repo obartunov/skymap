@@ -44,7 +44,7 @@ globalThis.__fig=()=>figSpots;
 globalThis.__p={starRA,starDec,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
         updateView,updateSky,draw,project,toCam,NAMED_BY_STAR,magLimit:()=>magLimit,
         HOLES,horizontal,PLANETS,planetPos,skyPoint,julianDay,
-        moonSeen,sunSeen,moonTopo,moonPhase};`;
+        moonSeen,sunSeen,moonTopo,moonPhase,moonPos,body,MOON_BODY,observer,moonOffset,obsHelio,earthHelio};`;
 new Function(src)();
 const P=globalThis.__p, C=globalThis.__card;
 
@@ -626,6 +626,49 @@ check("калмыцкие имена", () => {
   return `${f.v}; Полярная — ${pol.v}`;
 });
 
+check("карточка Земли с Луны", () => {
+  /* С Луны Земля — главное, что есть на небе, а карточки у неё не было:
+     тот же пропуск, что был у скоплений, галактик, сверхновых и дыр.
+     Рисовалась, но указателем не ловилась. */
+  const было = { lat: P.cam.lat, lon: P.cam.longiWest, date: P.cam.date, dome: P.cam.dome };
+  P.observer.offset = P.moonOffset;
+  Object.assign(P.body, P.MOON_BODY);
+  P.cam.lat = 0; P.cam.longiWest = 0; P.cam.dome = false; P.cam.fov = 150;
+  P.cam.date = new Date(Date.UTC(2026,7,1,0,0));
+  P.opt.lum = true;
+  let карточка = null;
+  for (let alt = 40; alt <= 90 && !карточка; alt += 10)
+  for (let az = -180; az < 180 && !карточка; az += 20){
+    P.cam.az = az; P.cam.alt = alt;
+    P.updateView(); P.updateSky(); P.draw();
+    const jd = P.julianDay(P.cam.date);
+    const O = P.obsHelio(jd-2451543.5), E = P.earthHelio(jd-2451543.5);
+    const n = Math.hypot(Math.hypot(E.x-O.x, E.y-O.y), E.z-O.z);
+    const M = P.moonPos(jd);
+    const v = P.toCam((M.ra+12)%24, -M.dec);          // Земля — напротив Луны
+    if (v.alt < 0 || v.y <= P.view.cut) continue;
+    const q = {x:0,y:0}; P.project(v, q);
+    if (q.x<60||q.y<60||q.x>P.view.w-60||q.y>P.view.h-60) continue;
+    const dpr = P.view.w/1040;
+    const o = P.pickObject(q.x/dpr, q.y/dpr);
+    if (o && o.kind === "земля") карточка = P.objectInfo(o);
+  }
+  must(карточка, "Земля с Луны не ловится указателем");
+  must(карточка[0].head === "Земля", `заголовок «${карточка[0].head}»`);
+  const размер = карточка.find(r => r.k === "видимый размер");
+  must(размер, "в карточке нет видимого размера");
+  const мин = parseFloat(размер.v);
+  must(мин > 90 && мин < 140, `видимый размер ${размер.v} — с Луны Земля около 2°`);
+  must(карточка.find(r => r.k === "фаза"), "нет фазы");
+  const нота = карточка.find(r => r.note && /либрац/i.test(r.note));
+  must(нота && нота.src, "нет заметки о том, что Земля висит на месте, или она без источника");
+  // на Земле карточки Земли нет вовсе
+  P.body.at = "earth"; P.body.pole = null; P.body.spin = null; P.body.air = true;
+  P.observer.offset = null;
+  P.cam.lat = было.lat; P.cam.longiWest = было.lon; P.cam.date = было.date; P.cam.dome = было.dome;
+  P.updateView(); P.updateSky(); P.draw();
+  return `Земля ловится и подписана: ${размер.v} поперёк`;
+});
 check("карточка светил: Луна и Солнце", () => {
   /* Карточка Луны падала с ReferenceError при каждом наведении: функция
      зовётся moonPhase, а вызывалось phase. Стенд этого не ловил — он
