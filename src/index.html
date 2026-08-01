@@ -88,8 +88,19 @@
 
     <div class="toggles">
       <button class="t sw" id="tView"  title="Переключить: Горизонт или Карта">Горизонт</button>
-      <button class="t sw" id="tLight" title="Переключить: всегда ночь или как видно на небе">Всегда ночь</button>
-      <button class="t" id="tNight" aria-pressed="false">Ночной режим</button>
+      <!-- Как показано небо. Три положения одного выбора: они и правда
+           исключают друг друга — ночной режим красит карту в красное и
+           звёзды при этом обязаны быть видны, то есть он несовместим с
+           «как видно на небе». Раньше это были два независимых органа, и
+           их можно было включить вместе. -->
+      <details class="drop pick" id="lightPick">
+        <summary title="Как показано небо"><span id="lightNow">Всегда ночь</span></summary>
+        <div class="picklist">
+          <button class="t" data-light="night"  aria-pressed="true">Всегда ночь</button>
+          <button class="t" data-light="real">Как видно</button>
+          <button class="t red" data-light="red">Ночной режим</button>
+        </div>
+      </details>
     </div>
     <button class="act" id="tilt">Навести телефон на небо</button>
 

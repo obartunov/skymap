@@ -311,15 +311,7 @@ syncLayersN();
    который не говорил, что значит его выключение.
    «Звёздная карта» — звёзды видны всегда, удобно разбираться днём.
    «Как видно на небе» — Солнце, сумерки и исчезновение слабых звёзд. */
-{
-  const bLight=document.getElementById("tLight");
-  function setLight(real){
-    opt.day = real;
-    bLight.textContent = real ? "Как видно" : "Всегда ночь";
-    updateSky(); draw();
-  }
-  bLight.addEventListener("click", ()=> setLight(!opt.day));
-}
+
 
 /* «Сравнить» без отметки включать нечего: слой рисует, куда звёзды ушли
    от запомненного мига, и без него показал бы пустоту. Раньше кнопка
@@ -348,7 +340,9 @@ document.getElementById("mark").addEventListener("click", ()=>{
 
 /* ночной режим и его яркость */
 {
-  const b=document.getElementById("tNight");
+  const pick=document.getElementById("lightPick");
+  const now =document.getElementById("lightNow");
+  const opts=[...pick.querySelectorAll("[data-light]")];
   const row=document.getElementById("dimRow");
   const dimEl=document.getElementById("dim"), dimOut=document.getElementById("dimOut");
   function applyDim(){
@@ -360,13 +354,36 @@ document.getElementById("mark").addEventListener("click", ()=>{
     if (night) draw();
   }
   dimEl.addEventListener("input", applyDim);
-  b.addEventListener("click",()=>{
-    night = !night;
+  /* Три положения одного выбора: они и правда исключают друг друга.
+     «Всегда ночь» — звёзды видны в любой час, удобно разбираться днём.
+     «Как видно» — Солнце, сумерки, заря, слабые звёзды гаснут.
+     «Ночной режим» — красная карта для сохранения адаптации глаза; звёзды
+     при этом обязаны быть видны, поэтому освещение он ставит ночное.
+     Раньше это были два независимых органа, и красный экран можно было
+     включить вместе с «как видно» — сочетание, в котором смотреть нечего. */
+  function setLight(mode){
+    night   = (mode === "red");
+    opt.day = (mode === "real");
     document.body.classList.toggle("night", night);
-    b.setAttribute("aria-pressed", String(night));
+    pick.classList.toggle("red", night);
+    row.hidden = !night;                       // яркость нужна только красному
+    for (const o of opts) o.setAttribute("aria-pressed", String(o.dataset.light === mode));
+    const el = opts.find(o => o.dataset.light === mode);
+    if (el) now.textContent = el.textContent;
+    pick.removeAttribute("open");
+    updateSky(); draw();
+  }
+  for (const o of opts) o.addEventListener("click", ()=> setLight(o.dataset.light));
+  /* Состояние при загрузке ставим из кода, а не полагаемся на разметку:
+     хозяин значения один — переменные night и opt.day. Разметка их лишь
+     показывает, и за согласием следит стенд. */
+  {
+    const mode = night ? "red" : opt.day ? "real" : "night";
+    const el = opts.find(o => o.dataset.light === mode);
+    if (el) now.textContent = el.textContent;
+    for (const o of opts) o.setAttribute("aria-pressed", String(o.dataset.light === mode));
     row.hidden = !night;
-    draw();
-  });
+  }
   applyDim();
 }
 

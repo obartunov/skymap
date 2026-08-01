@@ -10,7 +10,7 @@ const ctx=new Proxy({},{get:(t,k)=>{ if(k==='canvas')return{};
   set:(t,k,v)=>{ if(k==='fillStyle') fills.push(v); return true; }});
 function mkEl(id){return{id,dataset:{},style:{setProperty(){},removeProperty(){}},value:'',textContent:'',innerHTML:'',children:[],
  classList:{add(){},remove(){},toggle(){},contains(){return false}},clientWidth:1040,clientHeight:800,
- width:0,height:0,disabled:false,addEventListener(){},removeEventListener(){},setAttribute(){},
+ width:0,height:0,disabled:false,addEventListener(){},removeEventListener(){},setAttribute(){},removeAttribute(){},
  getAttribute(){return null},getContext:()=>ctx,setPointerCapture(){},closest(){return null},querySelectorAll(){return[]}};}
 const els={};
 global.document={getElementById:id=>(els[id]||=mkEl(id)),createElement:()=>mkEl('x'),body:mkEl('b'),

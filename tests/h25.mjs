@@ -20,9 +20,16 @@ const L={},cls=new Set();
 function mkEl(id){return{id,dataset:{},style:{setProperty(){},removeProperty(){}},value:'',textContent:'',innerHTML:'',children:[],hidden:false,
  classList:{add(c){cls.add(c)},remove(c){cls.delete(c)},toggle(c,on){on?cls.add(c):cls.delete(c)},contains(c){return cls.has(c)}},
  clientWidth:1000,clientHeight:700,width:0,height:0,disabled:false,
- addEventListener(ev,f){(L[id]||={})[ev]=f;},removeEventListener(){},setAttribute(){},
+ addEventListener(ev,f){(L[id]||={})[ev]=f;},removeEventListener(){},setAttribute(){},removeAttribute(){},
  getAttribute(){return null},getContext:()=>new FakeCtx(),setPointerCapture(){},blur(){},
- closest(){return null},querySelectorAll(){return[]}};}
+ closest(){return null},
+ /* строки выпадающих выборов ищут через querySelectorAll: освещение и
+    промежуток хода живут списками, а не отдельными кнопками */
+ querySelectorAll(sel){ return pickRows[sel] || []; }};}
+const pickRows={};
+for (const [sel,attr,vals] of [["[data-light]","light",["night","real","red"]],
+                               ["[data-span]","span",["900","3600","86400","2629800","3155760000","31557600000"]]])
+  pickRows[sel] = vals.map(v => { const e = mkEl(attr+"_"+v); e.dataset[attr]=v; return e; });
 const els={}; const cvs=mkEl('sky'); cvs.getContext=()=>main;
 global.document={getElementById:id=> id==='sky'?cvs:(els[id]||=mkEl(id)),
   createElement:()=>mkEl('x'),body:mkEl('b'),addEventListener(){},querySelectorAll:()=>[]};
@@ -51,7 +58,7 @@ P.cam.alt=25; P.cam.date=new Date(Date.UTC(2026,6,29,10,0));
 P.opt.day=true; run("полдень (должно гаснуть)"); P.opt.day=false;  // дневное небо теперь выключено по умолчанию
 P.cam.date=new Date(Date.UTC(2026,6,29,21,0));
 L['tMw'].click(); run("переключатель выключен");
-L['tMw'].click(); L['tNight'].click(); run("ночной режим");
+L['tMw'].click(); L["light_red"].click(); run("ночной режим");
 
 const S=globalThis.__p;
 console.log("\n=== чёрные дыры ===");

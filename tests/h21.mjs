@@ -7,7 +7,7 @@ const L={};
 function mkEl(id){return{id,dataset:{},style:{setProperty(){},removeProperty(){}},value:'',textContent:'',innerHTML:'',children:[],hidden:false,
  classList:{add(){},remove(){},toggle(){},contains(){return false}},clientWidth:1000,clientHeight:700,
  width:0,height:0,disabled:false,addEventListener(ev,f){(L[id]||={})[ev]=f;},removeEventListener(){},
- setAttribute(){},getAttribute(){return null},getContext:()=>ctx,setPointerCapture(){},blur(){},
+ setAttribute(){},removeAttribute(){},getAttribute(){return null},getContext:()=>ctx,setPointerCapture(){},blur(){},
  closest(){return null},querySelectorAll(){return[]}};}
 const els={};
 global.document={getElementById:id=>(els[id]||=mkEl(id)),createElement:()=>mkEl('x'),body:mkEl('b'),

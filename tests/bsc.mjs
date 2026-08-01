@@ -14,7 +14,7 @@ function mkEl(id){return{id,dataset:{},style:{setProperty(){},removeProperty(){}
  classList:{add(){},remove(){},toggle(){},contains(){return false}},clientWidth:1040,clientHeight:800,
  width:0,height:0,disabled:false,
  addEventListener(ev,f){ (listeners[id] ||= {})[ev] ??= []; listeners[id][ev].push(f); },
- removeEventListener(){},setAttribute(){},getAttribute(){return null},getContext:()=>ctx,
+ removeEventListener(){},setAttribute(){},removeAttribute(){},getAttribute(){return null},getContext:()=>ctx,
  setPointerCapture(){},releasePointerCapture(){},closest(){return null},querySelectorAll(){return[]},
  getBoundingClientRect:()=>({left:0,top:0})};}
 const els={};

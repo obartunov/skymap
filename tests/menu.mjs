@@ -61,7 +61,8 @@ function mkEl(id){
     getContext:()=>new FakeCtx(), setPointerCapture(){}, blur(){},
     closest(){ return null },
     /* строки выпадающего списка ищут через querySelectorAll по data-span */
-    querySelectorAll(sel){ return sel === "[data-span]" ? spanOpts : [] },
+    querySelectorAll(sel){ return sel === "[data-span]" ? spanOpts
+                         : sel === "[data-light]" ? lightOpts : [] },
     removeAttribute(k){ delete (attrs[id]||{})[k]; },
   };
 }
@@ -71,6 +72,14 @@ const els = {}, cvs = mkEl('sky');
    разметки и даёт каждой имя spanOpt<секунды>, чтобы стенд мог нажать. */
 const spanOpts = [...html.matchAll(/<button class="t" data-span="(\d+)"[^>]*>([^<]+)</g)]
   .map(m => { const e = mkEl("spanOpt"+m[1]); e.dataset.span = m[1]; e.textContent = m[2]; return e; });
+/* освещение и ночной режим — один выбор из трёх; жмём нужную строку */
+const lightOpts = [...html.matchAll(/data-light="(\w+)"[^>]*>([^<]+)</g)]
+  .map(m => { const e = mkEl("light_"+m[1]); e.dataset.light = m[1]; e.textContent = m[2]; return e; });
+function setLight(mode){
+  const el = lightOpts.find(o => o.dataset.light === mode);
+  if (!el) throw new Error(`нет режима ${mode}`);
+  (listeners["light_"+mode]||{}).click({ target: el, preventDefault(){}, stopPropagation(){} });
+}
 cvs.getContext = () => main;
 cvs.getBoundingClientRect = () => ({left:0, top:0});
 els['sky'] = cvs;
@@ -131,7 +140,7 @@ function setSpan(sec){
   (listeners["spanOpt"+sec]||{}).click({ target: el, preventDefault(){}, stopPropagation(){} });
 }
 function toDome(on){ if (P.cam.dome !== on) fire("tView","click"); }
-function toReal(on){ if (P.opt.day !== on) fire("tLight","click"); }
+function toReal(on){ setLight(on ? "real" : "night"); }
 function frame(){ arcs=0; texts=[]; images=0; strokes=0; moves=0; styles=[]; P.draw();
   return {arcs, texts:[...texts], images, strokes, moves,
           styles:(()=>{ const c={}; for (const v of styles) c[v]=(c[v]||0)+1;
@@ -697,6 +706,56 @@ check("tCmp", "«Сравнить» без отметки не включает�
   fire("tCmp","click");
   return "без отметки отказ с подсказкой, после отметки работает";
 });
+check("lightPick", "как показано небо — один выбор из трёх", () => {
+  /* «Всегда ночь», «Как видно» и «Ночной режим» исключают друг друга:
+     красный режим красит карту в красное, и звёзды при этом обязаны быть
+     видны — то есть он несовместим с «как видно». Раньше это были два
+     независимых органа, и красный экран включался вместе с «как видно» —
+     сочетание, в котором смотреть нечего. */
+  must(!/id="tLight"|id="tNight"/.test(html), "прежние отдельные кнопки остались");
+  must(/<details class="drop pick" id="lightPick">/.test(html), "выбора освещения нет");
+  must(/data-light="night"[^>]*aria-pressed="true"/.test(html), "в разметке по умолчанию не «Всегда ночь»");
+  /* хозяин значения — код; разметка лишь показывает его, и разъехаться
+     они не должны */
+  must(opt0.day === false, `в коде при загрузке opt.day = ${opt0.day}`);
+  /* «Ночной режим» назван своим цветом: он красит карту, и подпись обязана
+     сказать об этом прежде, чем его нажмут */
+  must(/data-light="red"/.test(html) && /class="t red" data-light="red"/.test(html),
+       "«Ночной режим» не выделен цветом");
+  must(/\.picklist\.t\.red\{color:#/.test(html.replace(/\s+/g,"")), "красный цвет подписи не задан");
+
+  P.cam.date = new Date(Date.UTC(2026,6,29,10,0));   // полдень
+  setLight("night"); P.updateView(); P.updateSky();
+  must(P.opt.day === false && P.night() === false, "«Всегда ночь» не встала");
+  must(P.view.mlim >= 5 - 1e-9, `в полдень предел ${P.view.mlim} — звёзд не видно`);
+
+  setLight("real"); P.updateView(); P.updateSky();
+  must(P.opt.day === true && P.night() === false, "«Как видно» не встала");
+  must(P.view.mlim < 0, `в полдень предел ${P.view.mlim} — Солнце не учтено`);
+
+  setLight("red"); P.updateView(); P.updateSky();
+  must(P.night() === true, "ночной режим не включился");
+  must(P.opt.day === false, "красный режим оставил дневное освещение — звёзд не видно");
+  must(!els["dimRow"].hidden, "яркость не появилась вместе с красным");
+  must(els["lightNow"].textContent === "Ночной режим", `на кнопке «${els["lightNow"].textContent}»`);
+
+  setLight("night"); P.updateView(); P.updateSky();
+  must(P.night() === false && els["dimRow"].hidden, "яркость осталась после выхода");
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  return "три положения, красный подписан цветом, яркость только при нём";
+});
+check("dim", "яркость ночного режима", () => {
+  /* Красная карта должна гаснуть до полной темноты: наблюдатель бережёт
+     адаптацию глаза. Тот же множитель гасит и панель — иначе при тусклой
+     карте меню начинает слепить само. */
+  setLight("red");
+  slide("dim", 20);
+  must(Math.abs(P.nightLevel() - 0.2) < 1e-9, `яркость ${P.nightLevel()}`);
+  must(els["dimOut"].textContent === "20%", `подпись «${els["dimOut"].textContent}»`);
+  slide("dim", 55);
+  setLight("night");
+  return "гасит карту и панель одним множителем";
+});
 check("extra", "«Дополнительно» прячет редкое", () => {
   /* Спектральный цвет, шкала величин и размер подписей — то, что трогают
      едва ли не раз за всё время; на виду им не место. */
@@ -718,9 +777,7 @@ check("tView", "одна кнопка на две позиции", () => {
      чтобы выключить, — не понимая, что выключает сосед. Теперь кнопка
      одна: написано, где мы сейчас, тихий знак сбоку говорит, что
      нажатие это меняет. */
-  for (const id of ["tView","tLight"]){
-    must(new RegExp(`id="${id}"`).test(html), `${id}: кнопки нет в разметке`);
-  }
+  must(/id="tView"/.test(html), "переключателя вида нет в разметке");
   /* знак переключения рисуется стилем, а не узлом: подпись меняется
      присвоением textContent, вложенный узел он бы стёр.
      Ширина прибита: подписи разной длины, иначе строка дёргалась бы при
@@ -735,13 +792,11 @@ check("tView", "одна кнопка на две позиции", () => {
   must(els["tView"].textContent === "Карта",
        `в Карте написано «${els["tView"].textContent}»`);
   toDome(true);
-  toReal(true);
-  must(els["tLight"].textContent === "Как видно", "подпись освещения не сменилась");
   // и каждое нажатие что-то меняет: этого от переключателя и ждут
-  const was = P.opt.day;
-  fire("tLight","click");
-  must(P.opt.day !== was, "повторное нажатие ничего не изменило");
-  toReal(false);
+  const was = P.cam.dome;
+  fire("tView","click");
+  must(P.cam.dome !== was, "нажатие ничего не изменило");
+  toDome(true);
   return "подпись показывает состояние, знак — что его меняют";
 });
 check("панель не прыгает", "переключение режима ничего не двигает", () => {
@@ -751,7 +806,7 @@ check("панель не прыгает", "переключение режима
      могло бы от неё поехать: она предпоследняя, а последняя — яркость,
      и та показывается по своей кнопке. */
   const at = id => html.indexOf(`id="${id}"`);
-  const after = ["mag","layers","tNight","tLight","extra"].filter(id => at(id) > at("fovRow"));
+  const after = ["mag","layers","lightPick","extra"].filter(id => at(id) > at("fovRow"));
   must(after.length === 0, `ниже строки поля стоят: ${after.join(", ")}`);
   // и сама строка действительно появляется и исчезает вместе с режимом
   toDome(true);
@@ -760,63 +815,6 @@ check("панель не прыгает", "переключение режима
   must(!els["fovRow"].hidden, "в Карте строка поля скрыта");
   toDome(true);
   return "ниже строки поля только яркость";
-});
-check("tLight", "освещение той же кнопкой", () => {
-  /* у освещения повторному нажатию смысла никогда не было, поэтому одна
-     кнопка ложится сюда без оговорок */
-  toReal(false);
-  const dark = P.view.mlim;
-  fire("tLight","click");
-  P.updateSky();
-  must(P.opt.day === true, "не переключилось");
-  must(els["tLight"].textContent === "Как видно", "подпись не сменилась");
-  fire("tLight","click");
-  P.updateSky();
-  must(P.opt.day === false && Math.abs(P.view.mlim - dark) < 1e-9, "обратно не вернулось");
-  return "туда и обратно одной кнопкой";
-});
-check("tReal", "освещение «Как видно на небе»", () => {
-  P.cam.date = new Date(Date.UTC(2026,6,29,10,0));   // полдень
-  toReal(true); P.updateView(); P.updateSky();
-  const dayLim = P.view.mlim;
-  must(P.opt.day === true, "режим не включился");
-  toReal(false); P.updateView(); P.updateSky();
-  const nightLim = P.view.mlim;
-  must(P.opt.day === false, "звёздная карта не вернулась");
-  must(dayLim < 0 && nightLim > dayLim, `предел ${dayLim} и ${nightLim}`);
-  must(els["tLight"].textContent === "Всегда ночь", "подпись не сменилась");
-  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
-  return `в полдень ${dayLim.toFixed(2)}ᵐ, на звёздной карте ${nightLim.toFixed(2)}ᵐ`;
-});
-check("tStar", "освещение «Звёздная карта»", () => {
-  /* смысл режима: днём звёзды всё равно показаны — иначе разбираться
-     с картой при свете нельзя */
-  P.cam.date = new Date(Date.UTC(2026,6,29,10,0));
-  toReal(true); P.updateView(); P.updateSky();
-  const a = frame();
-  toReal(false); P.updateView(); P.updateSky();
-  const b = frame();
-  must(P.view.mlim >= 5 - 1e-9, `в полдень предел ${P.view.mlim}, звёзд не видно`);
-  must(a.arcs !== b.arcs, "кадр в полдень не изменился");
-  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
-  return "днём звёзды на месте";
-});
-check("tNight", "переключатель «Ночь»", () => {
-  fire("tNight","click");
-  must(P.night(), "не включился");
-  must(!els["dimRow"].hidden, "строка яркости не появилась");
-  const f = frame();
-  fire("tNight","click");
-  must(!P.night() && els["dimRow"].hidden, "не выключился");
-  return "включается вместе со строкой яркости";
-});
-check("dim", "ползунок яркости", () => {
-  fire("tNight","click");
-  slide("dim", 100); const hi = P.nightLevel();
-  slide("dim", 20);  const lo = P.nightLevel();
-  fire("tNight","click");
-  must(Math.abs(hi-1) < 1e-9 && Math.abs(lo-0.2) < 1e-9, `${hi} и ${lo}`);
-  return "100% и 20%";
 });
 check("layers", "список слоёв: выпадает и отменяется", () => {
   /* Слоёв десяток; постоянной россыпью чипов они забивали панель.
@@ -851,7 +849,7 @@ check("порядок разделов панели", "иерархия пане
   must(caps.length === 0, `в панели остались заголовки: ${caps}`);
   const at = id => html.indexOf(`id="${id}"`);
   const css = html.replace(/\s+/g, "");
-  const order = ["q","place","date","time","play","tView","tNight","layers","mag","extra","fovRow","dimRow"];
+  const order = ["q","place","date","time","play","tView","lightPick","layers","mag","extra","fovRow","dimRow"];
   for (let i = 1; i < order.length; i++)
     must(at(order[i]) > at(order[i-1]) && at(order[i]) > 0,
          `${order[i]} стоит выше ${order[i-1]}`);
@@ -865,13 +863,12 @@ check("порядок разделов панели", "иерархия пане
   /* Подписи режимов заданы в разметке и кодом не переписываются: прежняя
      одна кнопка меняла подпись, та была разной ширины и перекладывала
      сетку — панель дёргалась. Два статичных названия это исключают. */
-  for (const [id, name] of [["tView","Горизонт"],["tLight","Всегда ночь"],
-                            ["tNight","Ночной режим"]]){
+  for (const [id, name] of [["tView","Горизонт"]]){
     must(new RegExp(`id="${id}"[\\s\\S]{0,200}?>${name}<`).test(html), `${id}: нет подписи «${name}»`);
     must(!new RegExp(`${id}[^\\n]*textContent\\s*=`).test(html), `${id}: подпись переписывается кодом`);
   }
   // переключатели вида и освещения остаются выше списка слоёв
-  for (const id of ["tView","tLight","tNight"])
+  for (const id of ["tView","lightPick"])
     must(at(id) < last && at(id) > 0, `${id} оказался ниже списка слоёв`);
   /* Спектральный цвет, шкала величин и размер подписей — то, что трогают
      едва ли не раз за всё время. Их место в «Дополнительно», внизу. */

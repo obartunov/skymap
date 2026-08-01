@@ -145,6 +145,7 @@
      что у «Что показывать», но всплывает поверх панели, а не раздвигает
      её: строка стоит наверху, и раздвижение уводило бы вниз всё меню. */
   .drop.pick{position:relative;border:0;padding:0;margin-left:9px}
+  #lightPick summary{width:12ch}          /* «Ночной режим» — самая длинная */
   .drop.pick summary{
     /* ширина по самой длинной строке списка («15 минут», «1000 лет»),
        плюс место под знак: иначе кнопка меняла бы размер при каждом
@@ -171,6 +172,11 @@
   .picklist .t[aria-pressed=true]{background:transparent;color:var(--ink);border-color:transparent}
   .picklist .t[aria-pressed=true]::before{content:"✓";color:var(--spec-A)}
   .picklist .t:hover{background:rgba(200,212,220,.09)}
+  /* «Ночной режим» назван своим цветом: он красит карту в красное, и
+     подпись обязана об этом говорить прежде, чем его нажмут */
+  .picklist .t.red{color:#c8695e}
+  .picklist .t.red[aria-pressed=true]{color:#e0796b}
+  #lightPick.red summary{color:#c8695e;border-color:#7a4038}
   /* Сравнение эпох — под кнопками пуска, без подписи: свой ряд, потому
      что общая сетка «подпись + поле» втиснула бы первую кнопку в колонку
      подписи шириной 52 пикселя. Та же беда, что была у строки хода. */

@@ -25,9 +25,16 @@ const L={},cls=new Set();
 function mkEl(id){return{id,dataset:{},style:{},value:'',textContent:'',innerHTML:'',children:[],hidden:false,
  classList:{add(c){cls.add(c)},remove(c){cls.delete(c)},toggle(c,on){on?cls.add(c):cls.delete(c)},contains(c){return cls.has(c)}},
  clientWidth:1000,clientHeight:700,width:0,height:0,disabled:false,
- addEventListener(ev,f){(L[id]||={})[ev]=f;},removeEventListener(){},setAttribute(){},
+ addEventListener(ev,f){(L[id]||={})[ev]=f;},removeEventListener(){},setAttribute(){},removeAttribute(){},
  getAttribute(){return null},getContext:()=>fake,setPointerCapture(){},blur(){},
- closest(){return null},querySelectorAll(){return[]}};}
+ closest(){return null},
+ /* строки выпадающих выборов ищут через querySelectorAll: освещение и
+    промежуток хода живут списками, а не отдельными кнопками */
+ querySelectorAll(sel){ return pickRows[sel] || []; }};}
+const pickRows={};
+for (const [sel,attr,vals] of [["[data-light]","light",["night","real","red"]],
+                               ["[data-span]","span",["900","3600","86400","2629800","3155760000","31557600000"]]])
+  pickRows[sel] = vals.map(v => { const e = mkEl(attr+"_"+v); e.dataset[attr]=v; return e; });
 const els={};
 let dimVar='';
 const bodyEl=mkEl('b'); bodyEl.style={setProperty:(k,v)=>{ if(k==='--dim') dimVar=v; }};
@@ -64,7 +71,7 @@ function probe(){
 let r=probe();
 console.log(`обычный режим: цветов ${r.uniq.length}, с зелёным или синим ${r.colored.length}`);
 console.log(`строка яркости скрыта: ${els['dimRow'].hidden}`);
-L['tNight'].click();
+L["light_red"].click();
 console.log(`\nnight = ${P.isNight()}, класс на body: ${cls.has('night')}, строка яркости скрыта: ${els['dimRow'].hidden}`);
 function maxL(){ const rr=probe();
   return Math.max(...rr.uniq.map(c=>{const m=String(c).match(/rgba?\((\d+)/); return m?+m[1]:0;})); }
@@ -75,5 +82,5 @@ for (const v of [100,75,55,30,10]){
 }
 r=probe();
 console.log(`\nс зелёным или синим при любой яркости: ${r.colored.length}`);
-L['tNight'].click();
+L["light_red"].click();
 console.log(`выключили: night=${P.isNight()}, строка яркости скрыта: ${els['dimRow'].hidden}`);
