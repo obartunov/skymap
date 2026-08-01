@@ -370,14 +370,21 @@ function objectInfo(o){
     box.style.top  = Math.max(6, Math.min(innerHeight - h - 6, y)) + "px";
     shown = o;
   }
+  /* Телефон следом за касанием шлёт «совместимостные» события мыши: тот
+     же экран, но pointerType уже mouse. Наведение мышью карточку прячет
+     или переставляет — и карточка, открытая тапом, гасла в тот же миг.
+     Со стороны это выглядит так, будто нажатие не работает вовсе.
+     Поэтому после касания мышь недолго не слушаем. */
+  let lastTouch = 0;
+  const afterTouch = () => (Date.now() - lastTouch) < 900;
   /* мышь: наведение. Палец сюда не попадает — у него нет hover */
   cvs.addEventListener("pointermove", e => {
-    if (e.pointerType !== "mouse") return;
+    if (e.pointerType !== "mouse" || afterTouch()) return;
     if (pts.size) { hideCard(); return; }        // тянут карту — карточка мешает
     const o = pickObject(e.clientX, e.clientY);
     if (o) showCard(o, e.clientX, e.clientY); else hideCard();
   });
-  cvs.addEventListener("pointerleave", hideCard);
+  cvs.addEventListener("pointerleave", ()=>{ if (!afterTouch()) hideCard(); });
   /* Палец: карточку даёт обычный ТАП по объекту — самое ожидаемое
      действие отдано самому простому жесту. Раньше требовалось долгое
      нажатие, а тап значил паузу и поворот к стороне света: мышью клик
@@ -388,11 +395,13 @@ function objectInfo(o){
      появляться сразу, как только палец отпущен. */
   let down = null;
   cvs.addEventListener("pointerdown", e => {
-    if (e.pointerType === "mouse") return;
-    down = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp || Date.now() };
+    if (e.pointerType !== "mouse") lastTouch = Date.now();
+    down = { id: e.pointerId, x: e.clientX, y: e.clientY,
+             t: e.timeStamp || Date.now(), mouse: e.pointerType === "mouse" };
   });
   cvs.addEventListener("pointerup", e => {
     if (e.pointerType === "mouse") return;
+    lastTouch = Date.now();
     const d = down; down = null;
     /* Тап меряем ПО СВОЕМУ ЖЕ касанию, а не по общему счётчику протяжки
        из input.js: тот обнуляется, только когда карта считает, что на
@@ -407,7 +416,18 @@ function objectInfo(o){
     if (o) showCard(o, e.clientX, e.clientY, true);
     else hideCard();
   });
-  cvs.addEventListener("pointercancel", ()=>{ down = null; });
+  cvs.addEventListener("pointercancel", ()=>{ down = null; lastTouch = Date.now(); });
+  /* Запасной путь: click. Он приходит после тапа во всех браузерах и не
+     зависит от указательных событий — если те по какой-то причине до нас
+     не дошли, карточка всё равно откроется. Повторным показом это не
+     грозит: тот же объект уже показан, и showCard просто нарисует его
+     заново на том же месте. Протяжку отсекаем по своему же нажатию. */
+  cvs.addEventListener("click", e => {
+    const d = down;
+    if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
+    const o = pickObject(e.clientX, e.clientY);
+    if (o) showCard(o, e.clientX, e.clientY, !d || !d.mouse);
+  });
   const endHold = () => { clearTimeout(holdTimer); holdTimer = 0; };
   cvs.addEventListener("pointercancel", endHold);
   addEventListener("keydown", e => { if (e.key === "Escape") hideCard(); });

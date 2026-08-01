@@ -353,7 +353,27 @@ check("палец: тап по объекту даёт карточку", () => 
   fire("sky","pointerdown",ev);
   fire("sky","pointerup",ev);
   must(C.shown(), "после потерянного касания тап перестал открывать карточку");
-  return "тап по объекту — карточка, по пустому месту — нет, залипания нет";
+  /* Телефон следом за касанием шлёт совместимостные события мыши — тот же
+     экран, но pointerType уже mouse. Наведение мышью карточку прячет или
+     переставляет, и открытая тапом карточка гасла в тот же миг: со
+     стороны выглядело, будто нажатие не работает вовсе. */
+  C.hide();
+  P.cam.az = azWas; P.cam.alt = altWas; P.updateView(); P.updateSky(); P.draw();
+  fire("sky","pointerdown",ev);
+  fire("sky","pointerup",ev);
+  must(C.shown(), "тап карточку не открыл");
+  fire("sky","pointermove",{pointerType:"mouse", clientX: s.x + 3, clientY: s.y + 3});
+  must(C.shown(), "карточка погасла от совместимостного события мыши");
+  fire("sky","pointerleave",{pointerType:"mouse"});
+  must(C.shown(), "карточка погасла от совместимостного увода мыши");
+  /* Запасной путь: click приходит после тапа во всех браузерах и не
+     зависит от указательных событий. Если те до нас не дошли, карточка
+     всё равно откроется. */
+  C.hide();
+  fire("sky","click",{clientX: s.x, clientY: s.y});
+  must(C.shown(), "click по объекту карточку не открыл");
+  C.hide();
+  return "тап, click и защита от совместимостной мыши";
 });
 check("мышь: во время протяжки карточки нет", () => {
   const ev={pointerType:"mouse", pointerId:2, clientX:500, clientY:400,

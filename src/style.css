@@ -406,7 +406,7 @@
   body.short #run .rd{font-size:9px}
   body.short #run #runBar{flex:0 1 84px}
 
-  /* карточка объекта: наведение мышью, долгое нажатие пальцем */
+  /* карточка объекта: наведение мышью, тап пальцем */
   #card{
     position:fixed;z-index:7;pointer-events:none;max-width:250px;
     background:var(--panel);backdrop-filter:blur(14px);
