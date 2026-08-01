@@ -386,13 +386,28 @@ function objectInfo(o){
      не делает.
      Решение принимается по pointerup, а не по таймеру: карточка обязана
      появляться сразу, как только палец отпущен. */
+  let down = null;
+  cvs.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse") return;
+    down = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp || Date.now() };
+  });
   cvs.addEventListener("pointerup", e => {
     if (e.pointerType === "mouse") return;
-    if (tapMoved >= 10) return;                  // это протяжка, а не тап
+    const d = down; down = null;
+    /* Тап меряем ПО СВОЕМУ ЖЕ касанию, а не по общему счётчику протяжки
+       из input.js: тот обнуляется, только когда карта считает, что на
+       ней не осталось пальцев. Стоит одному pointerup потеряться — а он
+       теряется, если браузер отобрал захват указателя, — и счётчик
+       залипает выше порога, после чего карточка не открывается уже
+       никогда. Своё касание такой памяти не имеет. */
+    if (!d || d.id !== e.pointerId) return;
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;   // протяжка
+    if (((e.timeStamp || Date.now()) - d.t) > 900) return;           // держали, не тапнули
     const o = pickObject(e.clientX, e.clientY);
     if (o) showCard(o, e.clientX, e.clientY, true);
     else hideCard();
   });
+  cvs.addEventListener("pointercancel", ()=>{ down = null; });
   const endHold = () => { clearTimeout(holdTimer); holdTimer = 0; };
   cvs.addEventListener("pointercancel", endHold);
   addEventListener("keydown", e => { if (e.key === "Escape") hideCard(); });

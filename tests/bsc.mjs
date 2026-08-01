@@ -323,6 +323,7 @@ check("палец: тап по объекту даёт карточку", () => 
     if (q && q.x>60 && q.y>60 && q.x<980 && q.y<740){ s=q; break; }
   }
   must(s, "в кадре нет яркой звезды");
+  const azWas = P.cam.az, altWas = P.cam.alt;   // протяжки ниже вертят небо
   C.hide(); timers.clear();
   const ev={pointerType:"touch", pointerId:1, clientX:s.x, clientY:s.y,
             preventDefault(){}, stopPropagation(){}};
@@ -339,7 +340,20 @@ check("палец: тап по объекту даёт карточку", () => 
   fire("sky","pointermove",{...ev, clientX: s.x+40, clientY: s.y+40});
   fire("sky","pointerup",{...ev, clientX: s.x+40, clientY: s.y+40});
   must(!C.shown(), "поворот карты открыл карточку");
-  return "тап по объекту — карточка, по пустому месту — нет";
+  /* Потерянный pointerup не должен ломать тап навсегда. Общий счётчик
+     протяжки из input.js обнуляется, только когда карта считает, что
+     пальцев на ней не осталось; стоит одному отпусканию потеряться — а
+     оно теряется, если браузер отобрал захват указателя, — и счётчик
+     залипал выше порога, после чего карточка не открывалась уже никогда. */
+  C.hide();
+  /* Вид возвращаем: протяжка выше повернула небо, и звезда ушла из-под
+     пальца — иначе стенд провалился бы по другой причине. */
+  P.cam.az = azWas; P.cam.alt = altWas; P.updateView(); P.updateSky(); P.draw();
+  fire("sky","pointerdown",{...ev, pointerId: 7, clientX: 300, clientY: 300});
+  fire("sky","pointerdown",ev);
+  fire("sky","pointerup",ev);
+  must(C.shown(), "после потерянного касания тап перестал открывать карточку");
+  return "тап по объекту — карточка, по пустому месту — нет, залипания нет";
 });
 check("мышь: во время протяжки карточки нет", () => {
   const ev={pointerType:"mouse", pointerId:2, clientX:500, clientY:400,

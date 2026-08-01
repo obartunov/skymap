@@ -11,7 +11,9 @@ function fadeHint(){
 }
 let tapStart = null, tapMoved = 0;
 cvs.addEventListener("pointerdown", e=>{
-  cvs.setPointerCapture(e.pointerId);
+  /* Захват указателя не везде есть: без него протяжка всё равно работает,
+     а вот исключение здесь обрывало бы весь обработчик нажатия. */
+  try { cvs.setPointerCapture(e.pointerId); } catch {}
   if (pts.size===0){ tapStart={x:e.clientX,y:e.clientY}; tapMoved=0; }
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   cvs.classList.add("drag");
