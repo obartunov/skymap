@@ -120,7 +120,7 @@ let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
 src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>magLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>playing,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs,lst,starRA,starDec,BSC,STARS,
-        NAMED_STARS:()=>NAMED_STARS,toCam,project,cmpDate:()=>cmpDate,body,observer,
+        NAMED_STARS:()=>NAMED_STARS,toCam,project,cmpDate:()=>cmpDate,body,observer,placeMatch,
         setCmpDate:d=>{cmpDate=d;}};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -760,10 +760,10 @@ check("места на Луне", "«Луна, Тихо» находится н�
      переставляет не только координаты, но и ТЕЛО: у Луны своя ось, своё
      вращение и нет воздуха. */
   const было = { lat: P.cam.lat, lon: P.cam.longiWest };
-  /* «тхо» из трёх букв не берём: у такого запроса одна триграмма, и
-     похожесть не дотягивает до порога — это свойство поиска, а не беда
-     лунных мест; земные города ищутся так же. */
-  for (const запрос of ["тихо", "луна, тихо", "tycho", "тихго"]){
+  /* «тхо» — пропущенная буква. Симметричная похожесть даёт 0.286 при
+     пороге 0.3, то есть промах на четырнадцать тысячных; берём его
+     покрытием запроса, как word_similarity в pg_trgm. */
+  for (const запрос of ["тихо", "луна, тихо", "tycho", "тихго", "тхо"]){
     els["city"].value = запрос; fire("city","input");
     (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
     must(Math.abs(P.cam.lat - (-43.31)) < 0.01,
@@ -781,8 +781,16 @@ check("места на Луне", "«Луна, Тихо» находится н�
     (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
     must(P.body.at === "earth" && !P.observer.offset, "возврат на Землю не сработал");
   }
+  /* Покрытие не должно превращать поиск в решето: бессмысленный набор
+     обязан не находить ничего, а осмысленный — своё место. */
+  for (const [запрос, ждём] of [["ччч", null], ["ыва", null],
+                                ["мсква", "Москва"], ["коперник", "Луна, Коперник"]]){
+    const r = P.placeMatch(запрос);
+    if (ждём === null) must(r.length === 0, `«${запрос}» нашло ${r.length}: ${r.slice(0,3).map(p=>p[0])}`);
+    else must(r[0] && r[0][0] === ждём, `«${запрос}» дало ${r[0] && r[0][0]}, а не ${ждём}`);
+  }
   P.cam.lat = было.lat; P.cam.longiWest = было.lon; P.updateView(); P.updateSky();
-  return "тихо, tycho и с опечаткой — все ведут на Луну; возврат на Землю работает";
+  return "тихо, tycho, тхо и опечатки ведут на Луну; мусор не находит ничего";
 });
 check("lightPick", "как показано небо — один выбор из трёх", () => {
   /* «Всегда ночь», «Как видно» и «Ночной режим» исключают друг друга:

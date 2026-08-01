@@ -92,9 +92,13 @@ function placeMatch(q){
     let bonus=0;
     if (nl.startsWith(raw)||el.startsWith(raw)) bonus=2;
     else if (nl.includes(raw)||el.includes(raw)) bonus=1;
-    let sim=0;
-    for (const t of PLACE_TRV[i]){ const v=similarity(qt,t); if (v>sim) sim=v; }
-    if (!bonus && sim<TRGM_LIMIT) continue;
+    let sim=0, cov=0;
+    for (const t of PLACE_TRV[i]){
+      const v=similarity(qt,t); if (v>sim) sim=v;
+      const c=coverage(qt,t);   if (c>cov) cov=c;
+    }
+    /* допускаем по любой из двух мер, упорядочиваем по похожести */
+    if (!bonus && sim<TRGM_LIMIT && cov<COVER_LIMIT) continue;
     out.push({p, s:bonus+sim});
   }
   out.sort((a,b)=> b.s-a.s || a.p[0].length-b.p[0].length);
