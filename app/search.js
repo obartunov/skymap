@@ -13,8 +13,18 @@ function horizontal(raH, decDeg, now){
   return { alt: Math.asin(Math.max(-1,Math.min(1,v.z)))/D2R,
            az:  Math.atan2(v.x, v.y)/D2R };
 }
-/* горизонтальные составляющие без поворота камеры */
+/* горизонтальные составляющие без поворота камеры.
+   Тот же счёт, что в toCamVec, и поворот в систему тела наблюдателя
+   обязан быть тем же: иначе с Луны карта показывала бы одно, а поиск и
+   показания — другое. У Земли матрицы нет, и строка ничего не стоит. */
 function _horizComp(xe, ye, ze){
+  const R = view.bodyR;
+  if (R){
+    const x = R[0]*xe + R[1]*ye + R[2]*ze;
+    const y = R[3]*xe + R[4]*ye + R[5]*ze;
+    const z = R[6]*xe + R[7]*ye + R[8]*ze;
+    xe = x; ye = y; ze = z;
+  }
   const cH = view.cth*xe + view.sth*ye;
   const sH = view.sth*xe - view.cth*ye;
   return { x: sH, y: cH*view.slat - ze*view.clat, z: cH*view.clat + ze*view.slat };

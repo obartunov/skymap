@@ -23,7 +23,8 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
 src+=`\nglobalThis.__p={limitingMag,updateSky,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView,
-        observer,obsHelio,earthHelio,sunRect,moonPos,sunPos,sunSeen,moonSeen,julianDay};`;
+        observer,obsHelio,earthHelio,sunRect,moonPos,sunPos,sunSeen,moonSeen,julianDay,
+        body,MOON_BODY,updateView,horizontal,cam,view};`;
 new Function(src)();
 const P=globalThis.__p;
 P.view.w=2000;P.view.h=1400;P.cam.dome=true;P.cam.az=0;P.cam.alt=30;
@@ -242,4 +243,53 @@ console.log('\nпепельный свет:');
     throw new Error("составляющие идут не по порядку синий > зелёный > красный");
   console.log(`  узкий серп: тон ${тон(0.02).toFixed(0)} против ${тон(0.5).toFixed(0)} у половины, `
     + `цвет rgb(${r(0.02).toFixed(0)},${g(0.02).toFixed(0)},${b(0.02).toFixed(0)}) — голубоватый, как у Тихова`);
+}
+
+
+/* Наблюдатель на Луне. Это лучшая из возможных проверок: с видимой
+   стороны Луны Земля обязана ВИСЕТЬ у зенита и никогда не заходить —
+   вращение Луны синхронно с обращением. Поедет Земля по небу — значит
+   ось, угол поворота или положение заданы неверно. */
+console.log('\nЗемля в лунном небе:');
+{
+  const AU = 149597870.7, R = 180/Math.PI;
+  const было = { lat: P.cam.lat, lon: P.cam.longiWest, date: P.cam.date };
+  const наЛуну = (date) => {
+    const jd = P.julianDay(date), M = P.moonPos(jd);
+    const obl = (23.439291 - 0.0130042*(jd-2451545)/36525)/R;
+    const a = M.ra*15/R, d = M.dec/R, cd = Math.cos(d), r = M.dist/AU;
+    const xe = r*cd*Math.cos(a), ye = r*cd*Math.sin(a), ze = r*Math.sin(d);
+    P.observer.x = xe;
+    P.observer.y = ye*Math.cos(obl) + ze*Math.sin(obl);
+    P.observer.z = -ye*Math.sin(obl) + ze*Math.cos(obl);
+    Object.assign(P.body, P.MOON_BODY);
+    P.cam.date = date; P.cam.lat = 0; P.cam.longiWest = 0;   // центр видимого полушария
+    P.updateView();
+    /* Земля видна с Луны ровно с противоположной стороны неба, чем Луна
+       с Земли: тот же луч, только назад. */
+    return P.horizontal((M.ra+12)%24, -M.dec, true);
+  };
+  const t0 = Date.UTC(2026,7,1,0,0);
+  let низ = 90, верх = 0;
+  for (let i=0;i<=27;i++){
+    const h = наЛуну(new Date(t0 + i*86400000));
+    низ = Math.min(низ, h.alt); верх = Math.max(верх, h.alt);
+  }
+  console.log(`  за месяц высота Земли держится между ${низ.toFixed(1)}° и ${верх.toFixed(1)}°`);
+  if (низ < 70) throw new Error(`Земля опускается до ${низ.toFixed(1)}° — она обязана висеть у зенита`);
+  if (верх > 90.01) throw new Error(`высота ${верх.toFixed(1)}° — такой не бывает`);
+  if (верх - низ > 20) throw new Error(`Земля гуляет на ${(верх-низ).toFixed(1)}° — либрация даёт около восьми`);
+
+  /* И полюс лунного неба лежит не у Полярной, а рядом с полюсом
+     эклиптики, в Драконе: ось Луны наклонена к эклиптике всего на 1.54°. */
+  const пол = P.horizontal(2.53, 89.26, false);     // Полярная
+  console.log(`  Полярная с Луны стоит на высоте ${пол.alt.toFixed(1)}°, а не у полюса`);
+
+  // возвращаем наблюдателя на Землю и убеждаемся, что всё как было
+  P.observer.x = P.observer.y = P.observer.z = 0;
+  P.body.at = "earth"; P.body.pole = null; P.body.spin = null;
+  P.cam.lat = было.lat; P.cam.longiWest = было.lon; P.cam.date = было.date;
+  P.updateView();
+  if (P.view.bodyR !== null) throw new Error("на Земле осталась матрица поворота тела");
+  console.log('  возврат на Землю: матрицы поворота нет, счёт прежний');
 }
