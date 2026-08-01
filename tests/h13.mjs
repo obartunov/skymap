@@ -22,7 +22,8 @@ global.atob=s=>Buffer.from(s,'base64').toString('binary');
 global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={limitingMag,updateSky,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView};`;
+src+=`\nglobalThis.__p={limitingMag,updateSky,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView,
+        observer,obsHelio,sunRect,moonPos};`;
 new Function(src)();
 const P=globalThis.__p;
 P.view.w=2000;P.view.h=1400;P.cam.dome=true;P.cam.az=0;P.cam.alt=30;
@@ -105,4 +106,52 @@ console.log('\nзасветка от Луны:');
   if (Math.abs(P.view.mlim - 5.0) > 1e-9) throw new Error(`во «всегда ночь» предел ${P.view.mlim}`);
   P.opt.day = true;
   console.log('  Луна под горизонтом и режим «всегда ночь» неба не гасят');
+}
+
+/* Наблюдатель задан явно — гелиоцентрическим вектором, а не подразумевается
+   центром Земли. Первый шаг к тому, чтобы смотреть на небо откуда угодно
+   в Солнечной системе. Здесь проверяется главное: для земного наблюдателя
+   НИЧЕГО не изменилось, а сам механизм переноса работает и даёт верный
+   параллакс. */
+console.log('\nнаблюдатель как явное положение:');
+{
+  const date = new Date(Date.UTC(2029,5,8,11,42));
+  const d = P.julianDay(date) - 2451543.5;
+  const D2R = Math.PI/180, AU = 149597870.7;
+  const у = (q1,q2) => Math.acos(Math.max(-1,Math.min(1,
+      Math.sin(q1.dec*D2R)*Math.sin(q2.dec*D2R) +
+      Math.cos(q1.dec*D2R)*Math.cos(q2.dec*D2R)*Math.cos((q1.ra-q2.ra)*15*D2R))))/D2R;
+
+  // 1. Земля обязана совпасть с прежней формулой до последней цифры
+  const S = P.sunRect(d), O = P.obsHelio(d);
+  if (Math.abs(O.x + S.x) > 1e-15 || Math.abs(O.y + S.y) > 1e-15 || Math.abs(O.z) > 1e-15)
+    throw new Error("наблюдатель на Земле — не −sunRect");
+  if (Math.abs(O.r - S.r) > 1e-12)
+    throw new Error(`расстояние до Солнца ${O.r} против ${S.r}`);
+
+  // 2. перенос наблюдателя на Луну даёт параллакс той величины, что положено
+  const марс = P.PLANETS.find(p => p[0] === "Марс");
+  const сЗемли = P.planetPos(марс, d);
+  const M = P.moonPos(P.julianDay(date));
+  const obl = 23.4393*D2R, ra = M.ra*15*D2R, dec = M.dec*D2R, R = M.dist/AU;
+  const xe = R*Math.cos(dec)*Math.cos(ra), ye = R*Math.cos(dec)*Math.sin(ra), ze = R*Math.sin(dec);
+  P.observer.x = xe;
+  P.observer.y = ye*Math.cos(obl) + ze*Math.sin(obl);
+  P.observer.z = -ye*Math.sin(obl) + ze*Math.cos(obl);
+  const сЛуны = P.planetPos(марс, d);
+  const сдвиг = у(сЗемли, сЛуны)*60;
+  const оценка = M.dist/(1.6*AU)*180/Math.PI*60;            // Марс в 1.6 а.е.
+  console.log(`  Марс с Земли RA ${сЗемли.ra.toFixed(4)}ч, с Луны RA ${сЛуны.ra.toFixed(4)}ч`);
+  console.log(`  сдвиг ${сдвиг.toFixed(1)}′ при ожидаемых около ${оценка.toFixed(1)}′`);
+  if (Math.abs(сдвиг - оценка) > 1.5) throw new Error(`параллакс ${сдвиг.toFixed(1)}′ вместо ${оценка.toFixed(1)}′`);
+  if (сдвиг < 1) throw new Error("перенос наблюдателя ничего не изменил");
+
+  // 3. вернули на Землю — снова прежние числа
+  P.observer.x = P.observer.y = P.observer.z = 0;
+  const назад = P.planetPos(марс, d);
+  /* сравнение через угол упирается в точность арккосинуса у нуля:
+     сравниваем сами координаты */
+  if (Math.abs(назад.ra - сЗемли.ra) > 1e-12 || Math.abs(назад.dec - сЗемли.dec) > 1e-12)
+    throw new Error("возврат на Землю не восстановил положение");
+  console.log('  возврат на Землю восстанавливает прежние координаты в точности');
 }
