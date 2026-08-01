@@ -67,6 +67,15 @@ function px(cssPx, zoomPow){
    ниже по сборке, но вызывается это только из draw(), то есть после
    загрузки всего файла. */
 function moving(){ return playing || pts.size > 0; }
+/* Ход настолько быстрый, что светила за кадр перескакивают заметную часть
+   неба. Порог — пять градусов эклиптической долготы Солнца за кадр: это
+   уже не движение, а мельтешение. При 60 кадрах в секунду выходит около
+   пятнадцати лет за экранную секунду. */
+function fastPlay(){
+  if (!playing) return false;
+  const сутокЗаКадр = Math.abs(playRate)*(1000/60)/86400000;
+  return сутокЗаКадр*(360/365.2422) > 5;
+}
 function labelPx(cssPx){ return Math.max(8, Math.round(px(cssPx*labelScale))); }
 function labelFont(cssPx){
   return `${labelPx(cssPx)}px ui-sans-serif,system-ui,sans-serif`;
