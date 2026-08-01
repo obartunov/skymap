@@ -4,9 +4,13 @@ import fs from 'fs';
 const h=fs.readFileSync(new URL('../dist/skymap.html', import.meta.url),'utf8');
 const html=h;
 const blocks=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+/* нарисованные подписи запоминаем вместе с местом: без места нельзя
+   проверить, что имя не висит за краем холста без своего объекта */
+let texts=[];
 const ctx=new Proxy({},{get:(t,k)=>{ if(k==='canvas')return{};
   if(k==='createRadialGradient'||k==='createLinearGradient') return ()=>({addColorStop(){}});
   if(k==='measureText') return t=>({width:String(t).length*7});
+  if(k==='fillText'||k==='strokeText') return (s,x,y)=>{ texts.push({t:String(s),x,y}); };
   return (...a)=>{}; }, set:()=>true});
 const listeners={};
 function mkEl(id){return{id,dataset:{},style:{setProperty(){},removeProperty(){}},value:'',textContent:'',
@@ -39,7 +43,7 @@ globalThis.__dso={DSO,dsoAxes};
 globalThis.__fig=()=>figSpots;
 globalThis.__p={starRA,starDec,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
         updateView,updateSky,draw,project,toCam,NAMED_BY_STAR,magLimit:()=>magLimit,
-        HOLES,horizontal};`;
+        HOLES,horizontal,PLANETS,planetPos,skyPoint,julianDay};`;
 new Function(src)();
 const P=globalThis.__p, C=globalThis.__card;
 
@@ -310,6 +314,53 @@ check("карточка не под пальцем", () => {
        "для мыши карточка ушла со своего места");
   C.hide();
   return "слева и выше пальца, у краёв отступает";
+});
+check("подпись не висит без объекта", () => {
+  /* Купол показывает дальше 90° от направления взгляда — иначе над
+     зенитом чернела бы четверть экрана. Планета при этом может уехать за
+     край холста совсем, а её имя всё равно прижималось к кромке: имя без
+     планеты. Проверяем каждое нарисованное имя светила: рядом обязан
+     быть его кружок. Метки сторон света — исключение, это компас. */
+  P.cam.dome = true; P.cam.zoom = 1; P.opt.lum = true; P.opt.nam = true;
+  const имена = new Set(["Меркурий","Венера","Марс","Юпитер","Сатурн","Уран","Нептун","Солнце","Луна"]);
+  let проверено = 0, случай = 0;
+  /* Первое положение подобрано так, что Уран уходит на две с половиной
+     сотни пикселей ниже холста, но проходит порог видимости: ровно тот
+     случай, когда имя прижималось к кромке без своей планеты. */
+  for (const [alt, az, месяц] of [[80,300,9],[0,0,6],[40,0,6],[70,90,6],[20,270,6]]){
+    P.cam.date = new Date(Date.UTC(2026, месяц, 15, 21, 0));
+    P.cam.alt = alt; P.cam.az = az;
+    P.updateView(); P.updateSky();
+    for (const pl of P.PLANETS){
+      const q = P.planetPos(pl, P.julianDay(P.cam.date)-2451543.5);
+      const o = {x:0,y:0};
+      if (P.skyPoint(q.ra,q.dec,o) &&
+          (o.x<-40||o.x>P.view.w+40||o.y<-40||o.y>P.view.h+40)) случай++;
+    }
+    texts = []; P.draw();
+    /* Мерить положение самой подписи бесполезно: светила и планеты у края
+       ПРИЖИМАЮТСЯ к кромке, и координата всегда окажется внутри холста.
+       Спрашиваем иначе: у каждого нарисованного имени обязана быть своя
+       планета, и она обязана быть в кадре. */
+    const где = new Map();
+    for (const pl of P.PLANETS){
+      const q = P.planetPos(pl, P.julianDay(P.cam.date)-2451543.5);
+      const o = {x:0,y:0};
+      где.set(pl[0], P.skyPoint(q.ra,q.dec,o) ? {x:o.x, y:o.y} : null);
+    }
+    for (const t of texts){
+      if (!имена.has(t.t) || !где.has(t.t)) continue;
+      проверено++;
+      const o = где.get(t.t);
+      must(o, `«${t.t}» подписано, а самой планеты в небе нет`);
+      must(o.x > -60 && o.x < P.view.w + 60 && o.y > -60 && o.y < P.view.h + 60,
+           `«${t.t}» подписано, а планета за краем холста: ${o.x.toFixed(0)},${o.y.toFixed(0)} при ${P.view.w}x${P.view.h}`);
+    }
+  }
+  must(случай > 0, "ни одна планета не ушла за холст — стенд ничего не проверил");
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  P.cam.alt = 30; P.cam.az = 0; P.updateView(); P.updateSky(); P.draw();
+  return `${проверено} подписей светил в пяти положениях, ${случай} планет за краем холста`;
 });
 check("ось жеста выбирается один раз", () => {
   /* Пока наклон почти ничего не двигал, косые смахивания сходили с рук.
