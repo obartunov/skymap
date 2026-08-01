@@ -47,7 +47,7 @@ function updateSky(){
    глазом. */
 function moonGlow(sunAlt){
   const jd = julianDay(cam.date);
-  const S = sunPos(jd), Mg = moonPos(jd), M = moonTopo(Mg);
+  const S = sunSeen(jd), Mg = moonSeen(jd), M = moonTopo(Mg);
   const v = toCamNow(M.ra, M.dec);
   const mAlt = Math.asin(Math.max(-1,Math.min(1,v.alt)))/D2R;
   const k = moonPhase(S, Mg).k;                 // освещённая доля, 0..1

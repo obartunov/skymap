@@ -38,7 +38,7 @@ function resolve(e){
   }
   if (e.kind==="светило"){
     const jd=julianDay(cam.date);
-    const q = e.i===0 ? sunPos(jd) : moonTopo(moonPos(jd));
+    const q = e.i===0 ? sunSeen(jd) : moonTopo(moonSeen(jd));
     return {ra:q.ra, dec:q.dec, now:true};
   }
   if (e.kind==="поток"){

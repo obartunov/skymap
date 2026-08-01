@@ -23,7 +23,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
 src+=`\nglobalThis.__p={limitingMag,updateSky,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView,
-        observer,obsHelio,sunRect,moonPos};`;
+        observer,obsHelio,earthHelio,sunRect,moonPos,sunPos,sunSeen,moonSeen,julianDay};`;
 new Function(src)();
 const P=globalThis.__p;
 P.view.w=2000;P.view.h=1400;P.cam.dome=true;P.cam.az=0;P.cam.alt=30;
@@ -154,4 +154,54 @@ console.log('\nнаблюдатель как явное положение:');
   if (Math.abs(назад.ra - сЗемли.ra) > 1e-12 || Math.abs(назад.dec - сЗемли.dec) > 1e-12)
     throw new Error("возврат на Землю не восстановил положение");
   console.log('  возврат на Землю восстанавливает прежние координаты в точности');
+}
+
+
+/* Солнце и Луна тоже от наблюдателя. sunPos и moonPos считают то, что
+   видно из центра Земли — так написаны обе главы Мееуса. Пока наблюдатель
+   там же, они и работают, и совпадение обязано быть ТОЧНЫМ, а не «в
+   пределах ошибки»: смещения нет, вычитать нечего. Сдвинулся — считаем
+   от его точки. */
+console.log('\nСолнце и Луна глазами наблюдателя:');
+{
+  const jd = P.julianDay(new Date("2026-08-01T21:00:00Z"));
+  const d  = jd - 2451543.5;
+  P.observer.x = P.observer.y = P.observer.z = 0;
+  const s0 = P.sunSeen(jd), s1 = P.sunPos(jd);
+  if (s0.ra !== s1.ra || s0.dec !== s1.dec)
+    throw new Error(`с Земли Солнце разошлось: ${s0.ra} против ${s1.ra}`);
+  const m0 = P.moonSeen(jd), m1 = P.moonPos(jd);
+  if (m0.ra !== m1.ra || m0.dec !== m1.dec)
+    throw new Error(`с Земли Луна разошлась: ${m0.ra} против ${m1.ra}`);
+  console.log('  с Земли числа совпадают до последней цифры');
+
+  /* Переносим наблюдателя на Луну и спрашиваем две вещи, которые знаем
+     наперёд: Солнце обязано сдвинуться на лунный параллакс (расстояние до
+     Луны, делённое на расстояние до Солнца, — около 9 угловых минут), а
+     сама Луна — оказаться прямо под ногами, то есть на нулевом расстоянии
+     и в противоположной стороне неба. */
+  const M = P.moonPos(jd), AU = 149597870.7, R = 180/Math.PI;
+  const obl = (23.439291 - 0.0130042*(jd-2451545)/36525)*Math.PI/180;
+  const a = M.ra*15*Math.PI/180, dc = M.dec*Math.PI/180, cd = Math.cos(dc), r = M.dist/AU;
+  const xe = r*cd*Math.cos(a), ye = r*cd*Math.sin(a), ze = r*Math.sin(dc);
+  P.observer.x = xe;
+  P.observer.y = ye*Math.cos(obl) + ze*Math.sin(obl);
+  P.observer.z = -ye*Math.sin(obl) + ze*Math.cos(obl);
+  const sM = P.sunSeen(jd);
+  const сдвиг = Math.acos(Math.min(1,
+      Math.sin(s1.dec/R)*Math.sin(sM.dec/R) +
+      Math.cos(s1.dec/R)*Math.cos(sM.dec/R)*Math.cos((s1.ra-sM.ra)*15/R)))*R*60;
+  /* Ожидаемый сдвиг — не весь параллакс, а его составляющая поперёк луча
+     зрения: смещение работает в полную силу, только когда Луна стоит под
+     прямым углом к Солнцу. Отсюда синус элонгации. */
+  const элонг = Math.acos(Math.min(1,
+      Math.sin(s1.dec/R)*Math.sin(M.dec/R) +
+      Math.cos(s1.dec/R)*Math.cos(M.dec/R)*Math.cos((s1.ra-M.ra)*15/R)));
+  const ждём = M.dist/(s1.R*AU)*R*60*Math.sin(элонг);
+  console.log(`  Солнце с Луны сдвинулось на ${сдвиг.toFixed(1)}′, ожидалось ${ждём.toFixed(1)}′ (элонгация ${(элонг*R).toFixed(0)}°)`);
+  if (Math.abs(сдвиг - ждём) > 0.5) throw new Error(`параллакс Солнца ${сдвиг.toFixed(1)}′ против ${ждём.toFixed(1)}′`);
+  const mM = P.moonSeen(jd);
+  console.log(`  Луна с Луны: расстояние ${mM.dist.toFixed(0)} км`);
+  if (mM.dist > 50) throw new Error(`стоя на Луне, видим её в ${mM.dist.toFixed(0)} км от себя`);
+  P.observer.x = P.observer.y = P.observer.z = 0;
 }

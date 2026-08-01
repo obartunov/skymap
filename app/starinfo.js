@@ -239,7 +239,7 @@ function pickObject(cx, cy){
     /* значок сверхновой — лучистая звёздочка радиусом R; ловим по ней
        целиком, иначе попасть можно было только в самый центр */
     test(toCam(S[2], S[3]), {kind:"сверхновая", sn:S}, px(16,0.14));
-  const s = sunPos(jd), mo = moonTopo(moonPos(jd));
+  const s = sunSeen(jd), mo = moonTopo(moonSeen(jd));
   /* чёрные дыры: рисуются, а карточки не было — тот же пропуск, что был
      у скоплений, галактик и сверхновых. Ловим по нарисованному кольцу */
   if (opt.bh) for (const H of HOLES)
