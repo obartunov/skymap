@@ -134,15 +134,30 @@
      иначе строка дёргается при каждом пуске: ровно та же беда, что была
      у подписи направления и у показаний в шапке. */
   .t.run{width:9ch;text-align:center}
-  /* список промежутка стоит справа от пуска: он относится только к ходу */
-  #span{
-    font:inherit;font-size:11px;margin-left:9px;
-    background:transparent;color:var(--ink-dim);
-    border:1px solid var(--rule);border-radius:2px;padding:4px 6px;cursor:pointer;
+  /* Промежуток хода: свой выпадающий список рядом с пуском. Тот же язык,
+     что у «Что показывать», но всплывает поверх панели, а не раздвигает
+     её: строка стоит наверху, и раздвижение уводило бы вниз всё меню. */
+  .drop.pick{position:relative;border:0;padding:0;margin-left:9px}
+  .drop.pick summary{
+    font-size:11px;color:var(--ink-dim);
+    border:1px solid var(--rule);border-radius:2px;padding:4px 8px;
   }
-  #span:hover{color:var(--ink)}
-  #span:focus-visible{outline:1px solid var(--spec-A);outline-offset:1px}
-  #span option{background:#0b1017;color:var(--ink)}
+  .drop.pick summary:hover{color:var(--ink)}
+  .drop.pick[open] summary{color:var(--ink);border-color:var(--ink-dim)}
+  .picklist{
+    position:absolute;left:0;min-width:100%;top:100%;margin-top:5px;z-index:5;
+    display:flex;flex-direction:column;gap:2px;padding:4px;
+    background:var(--panel);backdrop-filter:blur(14px);
+    border:1px solid var(--rule);border-radius:2px;
+  }
+  .picklist .t{
+    text-align:left;text-transform:none;letter-spacing:.02em;font-size:12px;
+    padding:6px 8px;border-color:transparent;white-space:nowrap;
+  }
+  .picklist .t::before{content:"·";display:inline-block;width:1.4em;color:var(--ink-dim)}
+  .picklist .t[aria-pressed=true]{background:transparent;color:var(--ink);border-color:transparent}
+  .picklist .t[aria-pressed=true]::before{content:"✓";color:var(--spec-A)}
+  .picklist .t:hover{background:rgba(200,212,220,.09)}
   .cmprow{margin-top:14px}
   .row output{font-size:12px;text-align:right;min-width:52px;color:var(--ink)}
   .row .pair{display:flex;align-items:center;gap:9px}

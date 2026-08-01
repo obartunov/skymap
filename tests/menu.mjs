@@ -14,7 +14,7 @@ const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]
 const ids = new Set();
 for (const m of html.matchAll(/<(?:input|button|select)[^>]*\sid="([^"]+)"/g)) ids.add(m[1]);
 /* промежутки хода живут в списке #span, а не в россыпи чипов */
-const rateChips = [...html.matchAll(/<option value="(\d+)"/g)].map(m => +m[1]);
+const rateChips = [...html.matchAll(/data-span="(\d+)"/g)].map(m => +m[1]);
 
 /* ── заглушки ── */
 let arcs = 0, texts = [], images = 0, strokes = 0, moves = 0, styles = [], fonts = [];
@@ -59,10 +59,18 @@ function mkEl(id){
     removeEventListener(){}, setAttribute(k,v){ (attrs[id] ||= {})[k]=v; },
     getAttribute(k){ return (attrs[id]||{})[k] ?? null },
     getContext:()=>new FakeCtx(), setPointerCapture(){}, blur(){},
-    closest(){ return null }, querySelectorAll(){ return [] },
+    closest(){ return null },
+    /* строки выпадающего списка ищут через querySelectorAll по data-span */
+    querySelectorAll(sel){ return sel === "[data-span]" ? spanOpts : [] },
+    removeAttribute(k){ delete (attrs[id]||{})[k]; },
   };
 }
 const els = {}, cvs = mkEl('sky');
+/* Строки выпадающего списка промежутков. Своих id у них нет — их находят
+   через querySelectorAll по data-span, — поэтому макет заводит их сам из
+   разметки и даёт каждой имя spanOpt<секунды>, чтобы стенд мог нажать. */
+const spanOpts = [...html.matchAll(/<button class="t" data-span="(\d+)"[^>]*>([^<]+)</g)]
+  .map(m => { const e = mkEl("spanOpt"+m[1]); e.dataset.span = m[1]; e.textContent = m[2]; return e; });
 cvs.getContext = () => main;
 cvs.getBoundingClientRect = () => ({left:0, top:0});
 els['sky'] = cvs;
@@ -115,8 +123,12 @@ P.cam.date=new Date(Date.UTC(2026,6,29,21,6));
 /* Вид и освещение переключаются ОДНОЙ кнопкой: нажатие всегда меняет
    позицию. Стенду нужно приводить карту в нужное состояние, а не жать
    именованную половинку, — отсюда эти два помощника. */
-/* промежуток хода выбирают списком: ставим значение и шлём change */
-function setSpan(sec){ els["span"].value = String(sec); fire("span","change"); }
+/* промежуток хода выбирают из выпадающего списка: жмём его строку */
+function setSpan(sec){
+  const el = spanOpts.find(o => +o.dataset.span === sec);
+  if (!el) throw new Error(`нет промежутка ${sec}`);
+  (listeners["spanOpt"+sec]||{}).click({ target: el, preventDefault(){}, stopPropagation(){} });
+}
 function toDome(on){ if (P.cam.dome !== on) fire("tView","click"); }
 function toReal(on){ if (P.opt.day !== on) fire("tLight","click"); }
 function frame(){ arcs=0; texts=[]; images=0; strokes=0; moves=0; styles=[]; P.draw();
@@ -1006,7 +1018,7 @@ check("небо не прыгает на крупных скоростях", "п
     fire("play","click");
     return worst*15;
   };
-  for (const span of [2629800, 31557600, 3155760000])
+  for (const span of [2629800, 3155760000, 31557600000])
     must(turn(span) < 0.01, `на промежутке ${span} небо поворачивается на ${turn(span).toFixed(1)}° за кадр`);
   must(turn(86400) > 0.5, "на сутках небо не поворачивается вовсе — вращения не видно");
   setSpan(86400);
@@ -1094,24 +1106,39 @@ check("span", "промежуток хода — списком", () => {
      тысячу лет: шесть кнопок и целых две строки ради одного значения.
      Теперь список, и стоит он рядом с пуском — относится только к ходу. */
   must(!/id="moreSpan"|id="moreRow"/.test(html), "кнопка «ещё» осталась в разметке");
-  must(!/data-span=/.test(html), "чипы промежутков остались в разметке");
-  must(/<select id="span"/.test(html), "списка промежутков нет");
+  /* список свой, а не родной select: тот открывается системным окном и в
+     приборную панель не ложится. Тот же язык, что у «Что показывать» */
+  must(!/<select/.test(html), "остался родной select");
+  must(/<details class="drop pick" id="spanPick">/.test(html), "выпадающего списка нет");
+  must(!/<details[^>]*id="spanPick"[^>]*\bopen\b/.test(html), "список раскрыт при загрузке");
+  /* всплывает поверх панели, а не раздвигает её: строка стоит наверху, и
+     раздвижение уводило бы вниз всё меню */
+  const css = html.replace(/\s+/g,"");
+  must(/\.picklist\{[^}]*position:absolute/.test(css), "список раздвигает панель, а не всплывает");
   /* умолчание — час: за экранную секунду небо поворачивается на 15°.
      Разметка и код обязаны сходиться: код берёт умолчание из своей
      переменной, разметка лишь показывает его, и разъехаться они не должны */
-  must(/<option value="3600" selected/.test(html), "в разметке по умолчанию выбран не час");
+  must(/data-span="3600" aria-pressed="true"/.test(html), "в разметке по умолчанию выбран не час");
   must(Math.abs(rate0 - 3600/20) < 1, `код при загрузке даёт ${rate0}, а не 3600/20`);
   // век и тысяча лет доступны без всякого «ещё»
   for (const v of [900, 3155760000, 31557600000])
-    must(new RegExp(`<option value="${v}"`).test(html), `нет промежутка ${v}`);
+    must(new RegExp(`data-span="${v}"`).test(html), `нет промежутка ${v}`);
   setSpan(3155760000);
   must(Math.abs(P.playRate() - 3155760000/20) < 1, `век: скорость ${P.playRate()}`);
   setSpan(900);
   must(Math.abs(P.playRate() - 900/20) < 1, `15 минут: скорость ${P.playRate()}`);
   setSpan(3600);
+  /* выбранный промежуток виден на самой кнопке и закрывает список */
+  els["spanPick"].setAttribute("open","");
+  setSpan(86400);
+  must(els["spanNow"].textContent === "сутки", `на кнопке «${els["spanNow"].textContent}»`);
+  must(els["spanPick"].getAttribute("open") === null, "список не закрылся после выбора");
+  setSpan(3600);
+  must(els["spanNow"].textContent === "1 час", `на кнопке «${els["spanNow"].textContent}»`);
   // список стоит в одной строке с кнопками пуска
-  const row = /<div class="row">\s*<span class="seg"[\s\S]*?<\/div>/.exec(html);
-  must(row && /id="span"/.test(row[0]), "список стоит не рядом с пуском");
+  must(html.indexOf('id="spanPick"') > html.indexOf('id="play"')
+    && html.indexOf('id="spanPick"') < html.indexOf('class="toggles"'),
+       "список стоит не рядом с пуском");
   return "15 минут, час, сутки, месяц, век, 1000 лет; умолчание — час";
 });
 check("умолчание скорости хода", "скорость по умолчанию", () => {
@@ -1119,8 +1146,8 @@ check("умолчание скорости хода", "скорость по у�
      движение видно сразу. Сутки, стоявшие раньше, прокручивались слишком
      быстро, чтобы уследить. */
   must(Math.abs(rate0 - 3600/20) < 1, `${rate0} при загрузке, ожидалось 3600/20`);
-  const sel = [...html.matchAll(/<option value="(\d+)"([^>]*)>/g)]
-    .filter(m => m[2].includes("selected")).map(m => +m[1]);
+  const sel = [...html.matchAll(/data-span="(\d+)"([^>]*)>/g)]
+    .filter(m => m[2].includes('aria-pressed="true"')).map(m => +m[1]);
   must(sel.length === 1 && sel[0] === 3600, `в разметке отмечены: ${sel}`);
   return "час за экранное время";
 });

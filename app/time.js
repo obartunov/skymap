@@ -224,18 +224,27 @@ function tapPlayToggle(){
    экранную секунду небо поворачивается на пятнадцать градусов, движение
    видно сразу, а сутки прокручивали слишком быстро, чтобы уследить. */
 {
-  const sel = document.getElementById("span");
-  /* Умолчание берём из своей же переменной, а не из разметки: пока список
-     не тронут, sel.value может быть пустым (так ведут себя макеты и
-     некоторые старые движки), и ход тогда встал бы намертво. Разметка
-     лишь показывает то же значение — за их согласием следит стенд. */
-  sel.value = String(playSpan);
-  sel.addEventListener("change", ()=>{
-    const v = +sel.value;
-    if (!(v > 0)) return;                    // пустое значение не принимаем
-    playSpan = v; playRate = playSpan/SCREEN; dayAcc = 0;
-  });
-  playRate = playSpan/SCREEN;
+  const pick = document.getElementById("spanPick");
+  const now  = document.getElementById("spanNow");
+  const opts = [...pick.querySelectorAll("[data-span]")];
+  /* Умолчание берём из своей же переменной, а не из разметки: код —
+     единственный хозяин значения, разметка лишь показывает то же самое.
+     За их согласием следит стенд. */
+  const apply = (sec, label) => {
+    playSpan = sec; playRate = playSpan/SCREEN; dayAcc = 0;
+    now.textContent = label;
+    for (const o of opts) o.setAttribute("aria-pressed", String(+o.dataset.span === sec));
+    pick.removeAttribute("open");            // выбрал — список закрылся
+  };
+  for (const o of opts)
+    o.addEventListener("click", ()=> apply(+o.dataset.span, o.textContent));
+  /* Ход обязан идти даже без списка: playSpan задан в коде, и если строк
+     не нашлось, скорость всё равно считается. Иначе одна опечатка в
+     разметке останавливала бы время намертво. Наличие строк проверяет
+     стенд панели, а не падение здесь. */
+  const start = opts.find(o => +o.dataset.span === playSpan);
+  if (start) apply(playSpan, start.textContent);
+  else playRate = playSpan/SCREEN;
 }
 addEventListener("keydown", e=>{
   if (e.key===" " && e.target===document.body){ e.preventDefault(); playing?stopPlay():startPlay(); }
