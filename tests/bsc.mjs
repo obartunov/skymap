@@ -44,7 +44,7 @@ globalThis.__fig=()=>figSpots;
 globalThis.__p={starRA,starDec,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
         updateView,updateSky,draw,project,toCam,NAMED_BY_STAR,magLimit:()=>magLimit,
         HOLES,horizontal,PLANETS,planetPos,skyPoint,julianDay,
-        moonSeen,sunSeen,moonTopo,moonPhase,moonPos,body,MOON_BODY,observer,moonOffset,obsHelio,earthHelio};`;
+        moonSeen,sunSeen,moonTopo,moonPhase,moonPos,body,MOON_BODY,setBodyEarth,observer,moonOffset,obsHelio,earthHelio};`;
 new Function(src)();
 const P=globalThis.__p, C=globalThis.__card;
 
@@ -663,7 +663,7 @@ check("карточка Земли с Луны", () => {
   const нота = карточка.find(r => r.note && /либрац/i.test(r.note));
   must(нота && нота.src, "нет заметки о том, что Земля висит на месте, или она без источника");
   // на Земле карточки Земли нет вовсе
-  P.body.at = "earth"; P.body.pole = null; P.body.spin = null; P.body.air = true;
+  P.setBodyEarth();
   P.observer.offset = null;
   P.cam.lat = было.lat; P.cam.longiWest = было.lon; P.cam.date = было.date; P.cam.dome = было.dome;
   P.updateView(); P.updateSky(); P.draw();

@@ -126,7 +126,7 @@ function pickPlace(p){
   /* Выбор места переставляет и ТЕЛО: широта с долготой без него ничего
      не значат — у Луны и ось другая, и вращение своё, и воздуха нет. */
   if (p[4] === "moon"){ Object.assign(body, MOON_BODY); observer.offset = moonOffset; }
-  else { body.at="earth"; body.pole=null; body.spin=null; body.air=true; observer.offset=null; }
+  else { setBodyEarth(); observer.offset=null; }
   cam.lat=p[2]; cam.longiWest=-p[3];
   setPlaceLabel(p[2], p[3]);
   cityEl.value = p[0];

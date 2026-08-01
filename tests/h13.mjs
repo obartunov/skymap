@@ -24,7 +24,7 @@ global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimatio
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
 src+=`\nglobalThis.__p={limitingMag,updateSky,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView,
         observer,obsHelio,earthHelio,sunRect,moonPos,sunPos,sunSeen,moonSeen,julianDay,moonOffset,
-        body,MOON_BODY,updateView,horizontal,cam,view,draw,opt,moonPhase};`;
+        body,MOON_BODY,setBodyEarth,updateView,horizontal,cam,view,draw,opt,moonPhase};`;
 new Function(src)();
 const P=globalThis.__p;
 P.view.w=2000;P.view.h=1400;P.cam.dome=true;P.cam.az=0;P.cam.alt=30;
@@ -335,7 +335,7 @@ console.log('\nнебо без воздуха:');
   P.opt.day = true;                                  // «как видно на небе»
   P.cam.lat = 0; P.cam.longiWest = 0;
   P.cam.date = new Date("2026-08-01T09:00:00Z");     // день
-  P.body.at = "earth"; P.body.pole = null; P.body.spin = null; P.body.air = true;
+  P.setBodyEarth();
   P.observer.offset = null;
   P.updateView(); P.updateSky();
   const наЗемле = { mlim: P.view.mlim, level: P.view.level, glow: P.view.glow, sun: P.view.sunAlt };
@@ -350,7 +350,7 @@ console.log('\nнебо без воздуха:');
   if (P.view.level !== 0) throw new Error(`на Луне светлый фон ${P.view.level}`);
   if (P.view.moonUp && P.view.moonUp.loss !== 0) throw new Error("на Луне считается лунная засветка");
 
-  P.body.at = "earth"; P.body.pole = null; P.body.spin = null; P.body.air = true;
+  P.setBodyEarth();
   P.observer.offset = null;
   P.opt.day = было.day; P.cam.lat = было.lat; P.cam.longiWest = было.lon; P.cam.date = было.date;
   P.updateView(); P.updateSky();
@@ -398,7 +398,7 @@ console.log('\nЗемля на лунном небе:');
   console.log(`  в наше полнолуние Земля освещена на ${(полн.k*100).toFixed(0)}%, в новолуние на ${(ново.k*100).toFixed(0)}%`);
   if (!(ново.k > полн.k + 0.5)) throw new Error("фазы Земли не обратны лунным");
 
-  P.body.at = "earth"; P.body.pole = null; P.body.spin = null; P.body.air = true;
+  P.setBodyEarth();
   P.observer.offset = null;
   P.cam.lat = 55.83; P.cam.longiWest = -37.62;
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.updateView(); P.updateSky();

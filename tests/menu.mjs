@@ -120,7 +120,7 @@ let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
 src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>magLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>playing,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs,lst,starRA,starDec,BSC,STARS,
-        NAMED_STARS:()=>NAMED_STARS,toCam,project,cmpDate:()=>cmpDate,body,observer,placeMatch,
+        NAMED_STARS:()=>NAMED_STARS,toCam,project,cmpDate:()=>cmpDate,body,setBodyEarth,observer,placeMatch,
         setSpan:s=>setSpan(s),
         setCmpDate:d=>{cmpDate=d;}};`;
 new Function(src)();
@@ -1295,6 +1295,50 @@ check("разворот на ходу", "соседняя кнопка не ос
   must(!P.playing(), "не остановился");
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return "разворот на ходу, время идёт обратно";
+});
+check("быстрый ход на Луне", "шаг оборотами своего тела", () => {
+  /* Квант шага — период вращения ТЕЛА, на котором стоим. Звёздные сутки
+     это период Земли: шагни ими на Луне, и небо повернётся на 13° за шаг,
+     а на веку — на четыре сотни градусов за кадр. Сплошное мельтешение,
+     хотя на Земле в тот же миг всё стоит. */
+  toReal(false);
+  if (P.playing()) fire("play","click");
+  const поворотЗаКадр = () => {
+    /* меряем, насколько уходит звезда между двумя кадрами хода */
+    const i = 0;
+    frames = []; fire("play","click");
+    let f = frames.pop(); f(0);
+    P.updateView();
+    const t0 = P.cam.date.getTime();
+    const a = P.toCam(P.starRA(i), P.starDec(i));
+    const было = {x:a.x, y:a.y, z:a.z};
+    f = frames.pop(); f(16.7);
+    P.updateView();
+    const b = P.toCam(P.starRA(i), P.starDec(i));
+    fire("play","click");
+    const c = было.x*b.x + было.y*b.y + было.z*b.z;
+    const у = Math.acos(Math.max(-1,Math.min(1,c)))*180/Math.PI;
+    return у;
+  };
+  P.setSpan(3155760000);                       // век
+  P.cam.date = new Date(Date.UTC(2026,7,1,0,0));
+  const наЗемле = поворотЗаКадр();
+  must(наЗемле < 2, `на Земле звезда уходит на ${наЗемле.toFixed(1)}° за кадр`);
+  // теперь на Луну — как это делает человек, через поле места
+  const наМесто = (q) => { els["city"].value = q; fire("city","input");
+    (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}}); };
+  наМесто("луна, кеплер");
+  must(P.body.at === "moon", "не перебрались на Луну");
+  must(P.body.day > 20*86400000, `период вращения Луны не задан: ${P.body.day}`);
+  const наЛуне = поворотЗаКадр();
+  must(наЛуне < 2, `на Луне звезда уходит на ${наЛуне.toFixed(1)}° за кадр — мельтешение`);
+  // возврат на Землю обязан вернуть и период вращения
+  наМесто("москва");
+  must(P.body.day === null, "после возврата остался чужой период вращения");
+  const снова = поворотЗаКадр();
+  must(снова < 2, `после возврата звезда уходит на ${снова.toFixed(1)}° за кадр`);
+  setSpan(3600);
+  return `за кадр: Земля ${наЗемле.toFixed(2)}°, Луна ${наЛуне.toFixed(2)}°, после возврата ${снова.toFixed(2)}°`;
 });
 check("светила на быстром ходе", "мельтешение вместо сведений", () => {
   /* Держать разом звёзды, Солнце и Луну на веках нельзя: их периоды

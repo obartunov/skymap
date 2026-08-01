@@ -180,8 +180,15 @@ function step(ts){
        видно вовсе, а в «Как видно на небе» небо начало бы мигать днём и
        ночью — потому там оставляем год и мирится с рывками: выбор между
        дёрганьем и миганием, и мигание хуже. */
-    const мигалоБы = opt.day && perFrameDays > 15;
-    const q = (perFrameDays > 366 || мигалоБы) ? YEAR_Q : SID_DAY;
+    /* Шагаем оборотами ТЕЛА, на котором стоим: звёздные сутки — это
+       период Земли, и на Луне такой шаг сдвигал бы небо на 13° каждый
+       раз. Крупный квант — целое число оборотов, ближайшее к году: для
+       Земли это те же 366 звёздных суток, для Луны тринадцать её
+       оборотов. */
+    const bodyDay  = body.day || SID_DAY;
+    const bodyYear = Math.max(1, Math.round(YEAR_Q/bodyDay))*bodyDay;
+    const мигалоБы = opt.day && body.air && perFrameDays > 15;
+    const q = (perFrameDays*86400000 > bodyYear || мигалоБы) ? bodyYear : bodyDay;
     dayAcc += dt*playRate*playDir;
     const n = Math.trunc(dayAcc/q);
     if (n){
