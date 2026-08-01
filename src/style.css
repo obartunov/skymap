@@ -171,7 +171,10 @@
   .picklist .t[aria-pressed=true]{background:transparent;color:var(--ink);border-color:transparent}
   .picklist .t[aria-pressed=true]::before{content:"✓";color:var(--spec-A)}
   .picklist .t:hover{background:rgba(200,212,220,.09)}
-  .cmprow{margin-top:14px}
+  /* Сравнение эпох — под кнопками пуска, без подписи: свой ряд, потому
+     что общая сетка «подпись + поле» втиснула бы первую кнопку в колонку
+     подписи шириной 52 пикселя. Та же беда, что была у строки хода. */
+  .cmprow{display:flex;align-items:center;gap:4px;margin-top:6px}
   .row output{font-size:12px;text-align:right;min-width:52px;color:var(--ink)}
   .row .pair{display:flex;align-items:center;gap:9px}
 

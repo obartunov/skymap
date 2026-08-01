@@ -78,6 +78,13 @@
         </div>
       </details>
     </div>
+    <!-- Сравнение эпох стоит под пуском: отмечают момент и смотрят, куда
+         небо ушло от него, — это продолжение хода времени, а не отдельная
+         тема. Подписи над ними не нужно: кнопки говорят сами. -->
+    <div class="row cmprow">
+      <button class="t" id="mark">Отметить</button>
+      <button class="t" id="tCmp" aria-pressed="false">Сравнить</button>
+    </div>
 
     <div class="toggles">
       <button class="t sw" id="tView"  title="Переключить: Горизонт или Карта">Горизонт</button>
@@ -121,15 +128,6 @@
          в Карте, и раньше её появление и исчезновение при переключении
          режима сдвигало всю панель под собой. Здесь ниже неё только
          яркость, которая и сама показывается по кнопке. -->
-    <!-- Сравнение эпох: редкий исследовательский инструмент, ему не место
-         среди повседневных переключателей. Стоит внизу, у прочего редкого. -->
-    <div class="row cmprow">
-      <span class="lab">Сравнить эпохи</span>
-      <div class="chips">
-        <button class="t" id="mark">Отметить</button>
-        <button class="t" id="tCmp" aria-pressed="false">Сравнить</button>
-      </div>
-    </div>
     <div class="row" id="fovRow" hidden>
       <label for="fov">Поле</label>
       <div class="pair">
