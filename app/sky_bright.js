@@ -21,8 +21,13 @@ function updateSky(){
   const v = toCamNow(S.ra, S.dec);
   const alt = Math.asin(Math.max(-1,Math.min(1,v.alt)))/D2R;
   view.sunAlt = alt;
-  if (!opt.day){                       // «всегда ночь»: поведение оригинала
+  /* Без воздуха рассеивать свет нечему: небо чёрное при любом Солнце,
+     звёзды видны днём, зари не бывает. Поэтому на теле без атмосферы
+     режим «как видно на небе» совпадает со «всегда ночь» — и это не
+     упрощение, а то, что там и увидишь. */
+  if (!opt.day || !body.air){
     view.level = 0; view.mlim = magLimit; view.glow = 1;
+    view.moonUp = { alt:-90, k:0, loss:0 };
     return;
   }
   view.level = alt>=0 ? 1 : Math.max(0, 1 + alt/18);

@@ -23,7 +23,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
 src+=`\nglobalThis.__p={limitingMag,updateSky,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView,
-        observer,obsHelio,earthHelio,sunRect,moonPos,sunPos,sunSeen,moonSeen,julianDay,
+        observer,obsHelio,earthHelio,sunRect,moonPos,sunPos,sunSeen,moonSeen,julianDay,moonOffset,
         body,MOON_BODY,updateView,horizontal,cam,view};`;
 new Function(src)();
 const P=globalThis.__p;
@@ -136,9 +136,7 @@ console.log('\nнаблюдатель как явное положение:');
   const M = P.moonPos(P.julianDay(date));
   const obl = 23.4393*D2R, ra = M.ra*15*D2R, dec = M.dec*D2R, R = M.dist/AU;
   const xe = R*Math.cos(dec)*Math.cos(ra), ye = R*Math.cos(dec)*Math.sin(ra), ze = R*Math.sin(dec);
-  P.observer.x = xe;
-  P.observer.y = ye*Math.cos(obl) + ze*Math.sin(obl);
-  P.observer.z = -ye*Math.sin(obl) + ze*Math.cos(obl);
+  P.observer.offset = P.moonOffset;      // Луна как место: летит вместе с ней
   const сЛуны = P.planetPos(марс, d);
   const сдвиг = у(сЗемли, сЛуны)*60;
   const оценка = M.dist/(1.6*AU)*180/Math.PI*60;            // Марс в 1.6 а.е.
@@ -148,7 +146,7 @@ console.log('\nнаблюдатель как явное положение:');
   if (сдвиг < 1) throw new Error("перенос наблюдателя ничего не изменил");
 
   // 3. вернули на Землю — снова прежние числа
-  P.observer.x = P.observer.y = P.observer.z = 0;
+  P.observer.offset = null;
   const назад = P.planetPos(марс, d);
   /* сравнение через угол упирается в точность арккосинуса у нуля:
      сравниваем сами координаты */
@@ -167,7 +165,7 @@ console.log('\nСолнце и Луна глазами наблюдателя:')
 {
   const jd = P.julianDay(new Date("2026-08-01T21:00:00Z"));
   const d  = jd - 2451543.5;
-  P.observer.x = P.observer.y = P.observer.z = 0;
+  P.observer.offset = null;
   const s0 = P.sunSeen(jd), s1 = P.sunPos(jd);
   if (s0.ra !== s1.ra || s0.dec !== s1.dec)
     throw new Error(`с Земли Солнце разошлось: ${s0.ra} против ${s1.ra}`);
@@ -185,9 +183,7 @@ console.log('\nСолнце и Луна глазами наблюдателя:')
   const obl = (23.439291 - 0.0130042*(jd-2451545)/36525)*Math.PI/180;
   const a = M.ra*15*Math.PI/180, dc = M.dec*Math.PI/180, cd = Math.cos(dc), r = M.dist/AU;
   const xe = r*cd*Math.cos(a), ye = r*cd*Math.sin(a), ze = r*Math.sin(dc);
-  P.observer.x = xe;
-  P.observer.y = ye*Math.cos(obl) + ze*Math.sin(obl);
-  P.observer.z = -ye*Math.sin(obl) + ze*Math.cos(obl);
+  P.observer.offset = P.moonOffset;      // Луна как место: летит вместе с ней
   const sM = P.sunSeen(jd);
   const сдвиг = Math.acos(Math.min(1,
       Math.sin(s1.dec/R)*Math.sin(sM.dec/R) +
@@ -204,7 +200,7 @@ console.log('\nСолнце и Луна глазами наблюдателя:')
   const mM = P.moonSeen(jd);
   console.log(`  Луна с Луны: расстояние ${mM.dist.toFixed(0)} км`);
   if (mM.dist > 50) throw new Error(`стоя на Луне, видим её в ${mM.dist.toFixed(0)} км от себя`);
-  P.observer.x = P.observer.y = P.observer.z = 0;
+  P.observer.offset = null;
 }
 
 
@@ -259,9 +255,7 @@ console.log('\nЗемля в лунном небе:');
     const obl = (23.439291 - 0.0130042*(jd-2451545)/36525)/R;
     const a = M.ra*15/R, d = M.dec/R, cd = Math.cos(d), r = M.dist/AU;
     const xe = r*cd*Math.cos(a), ye = r*cd*Math.sin(a), ze = r*Math.sin(d);
-    P.observer.x = xe;
-    P.observer.y = ye*Math.cos(obl) + ze*Math.sin(obl);
-    P.observer.z = -ye*Math.sin(obl) + ze*Math.cos(obl);
+    P.observer.offset = P.moonOffset;      // Луна как место: летит вместе с ней
     Object.assign(P.body, P.MOON_BODY);
     P.cam.date = date; P.cam.lat = 0; P.cam.longiWest = 0;   // центр видимого полушария
     P.updateView();
@@ -286,10 +280,79 @@ console.log('\nЗемля в лунном небе:');
   console.log(`  Полярная с Луны стоит на высоте ${пол.alt.toFixed(1)}°, а не у полюса`);
 
   // возвращаем наблюдателя на Землю и убеждаемся, что всё как было
-  P.observer.x = P.observer.y = P.observer.z = 0;
+  P.observer.offset = null;
   P.body.at = "earth"; P.body.pole = null; P.body.spin = null;
   P.cam.lat = было.lat; P.cam.longiWest = было.lon; P.cam.date = было.date;
   P.updateView();
   if (P.view.bodyR !== null) throw new Error("на Земле осталась матрица поворота тела");
   console.log('  возврат на Землю: матрицы поворота нет, счёт прежний');
+}
+
+
+/* Положение наблюдателя — функция времени, а не постоянные числа. Луна
+   летит вокруг Земли со скоростью километр в секунду, и стоящий на ней
+   обязан лететь вместе с ней. Пока стояли числа, стоило пустить ход — и
+   он оставался висеть там, где Луна была час назад. */
+console.log('\nнаблюдатель летит вместе с телом:');
+{
+  const AU = 149597870.7;
+  P.observer.offset = P.moonOffset;
+  const где = (date) => {
+    const d = P.julianDay(date) - 2451543.5;
+    const o = P.observer.offset(d), M = P.moonPos(d + 2451543.5);
+    const r = Math.hypot(Math.hypot(o.x,o.y), o.z)*AU;
+    return { r, лунаНа: M.dist };
+  };
+  const t0 = new Date("2026-08-01T00:00:00Z");
+  const a = где(t0), b = где(new Date(t0.getTime() + 7*86400000));
+  /* Наблюдатель обязан оставаться НА Луне: его расстояние от Земли равно
+     лунному в любой момент, а не только в тот, для которого считали. */
+  if (Math.abs(a.r - a.лунаНа) > 1) throw new Error(`в начале наблюдатель в ${a.r.toFixed(0)} км, Луна в ${a.лунаНа.toFixed(0)}`);
+  if (Math.abs(b.r - b.лунаНа) > 1) throw new Error(`через неделю наблюдатель в ${b.r.toFixed(0)} км, Луна в ${b.лунаНа.toFixed(0)}`);
+  /* И он обязан ПЕРЕМЕСТИТЬСЯ: за неделю Луна проходит четверть орбиты,
+     это добрых полтора миллиона километров пути. */
+  const прошёл = Math.hypot(
+      Math.hypot((P.observer.offset(P.julianDay(new Date(t0.getTime()+7*86400000))-2451543.5).x
+                - P.observer.offset(P.julianDay(t0)-2451543.5).x)*AU,
+                 (P.observer.offset(P.julianDay(new Date(t0.getTime()+7*86400000))-2451543.5).y
+                - P.observer.offset(P.julianDay(t0)-2451543.5).y)*AU),
+      (P.observer.offset(P.julianDay(new Date(t0.getTime()+7*86400000))-2451543.5).z
+     - P.observer.offset(P.julianDay(t0)-2451543.5).z)*AU);
+  console.log(`  за неделю наблюдатель сместился на ${(прошёл/1000).toFixed(0)} тыс. км, оставаясь на Луне`);
+  if (прошёл < 3e5) throw new Error(`за неделю сместился всего на ${(прошёл/1000).toFixed(0)} тыс. км — не летит`);
+  P.observer.offset = null;
+  const z = P.obsHelio(0);
+  if (z.moved) throw new Error("на Земле наблюдатель считается смещённым");
+  console.log('  на Земле смещения нет вовсе, счёт прежний');
+}
+
+
+/* Атмосфера — свойство тела. Без воздуха рассеивать свет нечему: небо
+   чёрное при любом Солнце, звёзды видны днём, зари не бывает. */
+console.log('\nнебо без воздуха:');
+{
+  const было = { day: P.opt.day, lat: P.cam.lat, lon: P.cam.longiWest, date: P.cam.date };
+  P.opt.day = true;                                  // «как видно на небе»
+  P.cam.lat = 0; P.cam.longiWest = 0;
+  P.cam.date = new Date("2026-08-01T09:00:00Z");     // день
+  P.body.at = "earth"; P.body.pole = null; P.body.spin = null; P.body.air = true;
+  P.observer.offset = null;
+  P.updateView(); P.updateSky();
+  const наЗемле = { mlim: P.view.mlim, level: P.view.level, glow: P.view.glow, sun: P.view.sunAlt };
+  console.log(`  Земля, Солнце на ${наЗемле.sun.toFixed(0)}°: предел ${наЗемле.mlim.toFixed(2)}, фон ${(наЗемле.level*100).toFixed(0)}%`);
+  if (наЗемле.mlim > 0) throw new Error("днём на Земле звёзды всё ещё видны");
+
+  P.observer.offset = P.moonOffset;
+  Object.assign(P.body, P.MOON_BODY);
+  P.updateView(); P.updateSky();
+  console.log(`  Луна, Солнце на ${P.view.sunAlt.toFixed(0)}°: предел ${P.view.mlim.toFixed(2)}, фон ${(P.view.level*100).toFixed(0)}%`);
+  if (P.view.mlim < 5) throw new Error(`на Луне днём предел ${P.view.mlim.toFixed(2)} — звёзды пропали, хотя воздуха нет`);
+  if (P.view.level !== 0) throw new Error(`на Луне светлый фон ${P.view.level}`);
+  if (P.view.moonUp && P.view.moonUp.loss !== 0) throw new Error("на Луне считается лунная засветка");
+
+  P.body.at = "earth"; P.body.pole = null; P.body.spin = null; P.body.air = true;
+  P.observer.offset = null;
+  P.opt.day = было.day; P.cam.lat = было.lat; P.cam.longiWest = было.lon; P.cam.date = было.date;
+  P.updateView(); P.updateSky();
+  console.log('  возврат на Землю: дневное небо снова светлое');
 }
