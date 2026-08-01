@@ -134,6 +134,16 @@
      иначе строка дёргается при каждом пуске: ровно та же беда, что была
      у подписи направления и у показаний в шапке. */
   .t.run{width:9ch;text-align:center}
+  /* список промежутка стоит справа от пуска: он относится только к ходу */
+  #span{
+    font:inherit;font-size:11px;margin-left:9px;
+    background:transparent;color:var(--ink-dim);
+    border:1px solid var(--rule);border-radius:2px;padding:4px 6px;cursor:pointer;
+  }
+  #span:hover{color:var(--ink)}
+  #span:focus-visible{outline:1px solid var(--spec-A);outline-offset:1px}
+  #span option{background:#0b1017;color:var(--ink)}
+  .cmprow{margin-top:14px}
   .row output{font-size:12px;text-align:right;min-width:52px;color:var(--ink)}
   .row .pair{display:flex;align-items:center;gap:9px}
 

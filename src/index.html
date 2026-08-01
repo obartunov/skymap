@@ -58,27 +58,20 @@
       </div>
     </div>
     <div class="row">
-      <span class="lab">Показать за</span>
-      <div class="chips">
-        <button class="t" data-span="3600">час</button>
-        <button class="t" data-span="86400" aria-pressed="true">сутки</button>
-        <button class="t" data-span="2629800">месяц</button>
-        <button class="t" data-span="31557600">год</button>
-        <button class="t" id="moreSpan" aria-pressed="false">ещё</button>
-      </div>
-    </div>
-    <div class="row" id="moreRow" hidden>
-      <span class="lab">Эволюция звёзд</span>
-      <div class="chips">
-        <button class="t" data-span="3155760000">век</button>
-        <button class="t" data-span="31557600000">1000 лет</button>
-      </div>
-    </div>
-    <div class="row">
       <span class="seg"
         ><button class="t run" id="playBack" aria-pressed="false">&#9664; Пуск</button
         ><button class="t run" id="play"     aria-pressed="false">Пуск &#9654;</button
       ></span>
+      <!-- за сколько проходит экранная секунда: список, а не россыпь чипов,
+           и стоит он рядом с пуском, потому что относится только к нему -->
+      <select id="span" class="num" title="За сколько проходит экранная секунда">
+        <option value="900">15 минут</option>
+        <option value="3600" selected>1 час</option>
+        <option value="86400">сутки</option>
+        <option value="2629800">месяц</option>
+        <option value="3155760000">век</option>
+        <option value="31557600000">1000 лет</option>
+      </select>
     </div>
 
     <div class="toggles">
@@ -87,8 +80,6 @@
       <button class="t" id="tCol"   aria-pressed="true">Цвет</button>
       <button class="t" id="tNight" aria-pressed="false">Ночной режим</button>
       <button class="t" id="tLeg"   aria-pressed="false">Шкала</button>
-      <button class="t" id="tCmp"   aria-pressed="false">Сравнить</button>
-      <button class="t" id="mark">Отметить</button>
     </div>
     <button class="act" id="tilt">Навести телефон на небо</button>
 
@@ -125,6 +116,15 @@
          в Карте, и раньше её появление и исчезновение при переключении
          режима сдвигало всю панель под собой. Здесь ниже неё только
          яркость, которая и сама показывается по кнопке. -->
+    <!-- Сравнение эпох: редкий исследовательский инструмент, ему не место
+         среди повседневных переключателей. Стоит внизу, у прочего редкого. -->
+    <div class="row cmprow">
+      <span class="lab">Сравнить эпохи</span>
+      <div class="chips">
+        <button class="t" id="mark">Отметить</button>
+        <button class="t" id="tCmp" aria-pressed="false">Сравнить</button>
+      </div>
+    </div>
     <div class="row" id="fovRow" hidden>
       <label for="fov">Поле</label>
       <div class="pair">

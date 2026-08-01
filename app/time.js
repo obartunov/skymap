@@ -97,7 +97,7 @@ dateEl.addEventListener("change", ()=>{
    выбором степени мелькания.
    Промежуток целиком проходит за SCREEN секунд. */
 const SCREEN = 20;
-let playing=false, playRaf=0, playSpan=86400, playPrev=null;
+let playing=false, playRaf=0, playSpan=3600, playPrev=null;   // умолчание — час
 let playRate = playSpan/SCREEN;
 /* направление хода: вперёд или в прошлое. Подпись кнопки постоянна,
    состояние показано нажатостью — иначе строка меняла бы ширину. */
@@ -207,16 +207,7 @@ function runClick(dir){
   playDir = dir;
   if (playing) syncRunButtons(); else startPlay();
 }
-/* «Ещё» открывает век и тысячу лет. Они другого рода: там смотрят не ход
-   ночи, а как расходятся звёзды и уходит полюс, — рядом с часом и
-   сутками им не место. */
-{
-  const b=document.getElementById("moreSpan"), row=document.getElementById("moreRow");
-  b.addEventListener("click", ()=>{
-    row.hidden = !row.hidden;
-    b.setAttribute("aria-pressed", String(!row.hidden));
-  });
-}
+
 /* Тап по небу во время хода — пауза, следующий тап — продолжение.
    Флаг отличает паузу тапом от остановки кнопкой: если ход не шёл,
    тап по небу не должен внезапно запускать время. */
@@ -226,12 +217,25 @@ function tapPlayToggle(){
   if (tapPaused){ startPlay(); note("Пуск", 1200); return true; }
   return false;
 }
-for (const b of document.querySelectorAll("[data-span]")){
-  b.addEventListener("click", ()=>{
-    for (const x of document.querySelectorAll("[data-span]")) x.setAttribute("aria-pressed","false");
-    b.setAttribute("aria-pressed","true");
-    playSpan = +b.dataset.span; playRate = playSpan/SCREEN; dayAcc = 0;
+/* За сколько проходит экранная секунда. Раньше это была россыпь чипов в
+   отдельной строке, да ещё с кнопкой «ещё», прятавшей век и тысячу лет:
+   шесть кнопок ради одного значения. Теперь список, и стоит он рядом с
+   пуском, потому что относится только к ходу. Умолчание — час: за
+   экранную секунду небо поворачивается на пятнадцать градусов, движение
+   видно сразу, а сутки прокручивали слишком быстро, чтобы уследить. */
+{
+  const sel = document.getElementById("span");
+  /* Умолчание берём из своей же переменной, а не из разметки: пока список
+     не тронут, sel.value может быть пустым (так ведут себя макеты и
+     некоторые старые движки), и ход тогда встал бы намертво. Разметка
+     лишь показывает то же значение — за их согласием следит стенд. */
+  sel.value = String(playSpan);
+  sel.addEventListener("change", ()=>{
+    const v = +sel.value;
+    if (!(v > 0)) return;                    // пустое значение не принимаем
+    playSpan = v; playRate = playSpan/SCREEN; dayAcc = 0;
   });
+  playRate = playSpan/SCREEN;
 }
 addEventListener("keydown", e=>{
   if (e.key===" " && e.target===document.body){ e.preventDefault(); playing?stopPlay():startPlay(); }

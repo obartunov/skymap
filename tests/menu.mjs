@@ -13,7 +13,8 @@ const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]
 /* ── что вообще есть в разметке ── */
 const ids = new Set();
 for (const m of html.matchAll(/<(?:input|button|select)[^>]*\sid="([^"]+)"/g)) ids.add(m[1]);
-const rateChips = [...html.matchAll(/data-span="(\d+)"/g)].map(m => +m[1]);
+/* промежутки хода живут в списке #span, а не в россыпи чипов */
+const rateChips = [...html.matchAll(/<option value="(\d+)"/g)].map(m => +m[1]);
 
 /* ── заглушки ── */
 let arcs = 0, texts = [], images = 0, strokes = 0, moves = 0, styles = [], fonts = [];
@@ -65,12 +66,11 @@ const els = {}, cvs = mkEl('sky');
 cvs.getContext = () => main;
 cvs.getBoundingClientRect = () => ({left:0, top:0});
 els['sky'] = cvs;
-const rateEls = rateChips.map(r => { const e = mkEl('rate'+r); e.dataset.span = String(r); return e; });
 const fsCalls = [];
 global.document = {
   getElementById: id => id==='sky' ? cvs : (els[id] ||= mkEl(id)),
   createElement: () => mkEl('tmp'), body: mkEl('body'),
-  addEventListener(){}, querySelectorAll: sel => sel==="[data-span]" ? rateEls : [],
+  addEventListener(){}, querySelectorAll: () => [],
   documentElement: { requestFullscreen(){ fsCalls.push("request"); } },
   exitFullscreen(){ fsCalls.push("exit"); },
   fullscreenElement: null,
@@ -115,6 +115,8 @@ P.cam.date=new Date(Date.UTC(2026,6,29,21,6));
 /* Вид и освещение переключаются ОДНОЙ кнопкой: нажатие всегда меняет
    позицию. Стенду нужно приводить карту в нужное состояние, а не жать
    именованную половинку, — отсюда эти два помощника. */
+/* промежуток хода выбирают списком: ставим значение и шлём change */
+function setSpan(sec){ els["span"].value = String(sec); fire("span","change"); }
 function toDome(on){ if (P.cam.dome !== on) fire("tView","click"); }
 function toReal(on){ if (P.opt.day !== on) fire("tLight","click"); }
 function frame(){ arcs=0; texts=[]; images=0; strokes=0; moves=0; styles=[]; P.draw();
@@ -475,13 +477,10 @@ check("runBar", "ползунок под крупным временем", () =>
        `время стало ${P.cam.date.getHours()}:${P.cam.date.getMinutes()}`);
   return "ставит время суток и останавливает ход";
 });
+checked.add("span");
 for (const r of rateChips){
-  checked.add('rate'+r);
-  const el = rateEls.find(e => +e.dataset.span === r);
   try {
-    const f = (listeners['rate'+r]||{}).click;
-    if (!f) throw new Error("нет обработчика click");
-    f({});
+    setSpan(r);
     /* промежуток проходит за постоянное экранное время: скорость — это
        промежуток, делённый на него, а не число из разметки */
     must(Math.abs(P.playRate() - r/20) < 1,
@@ -489,6 +488,7 @@ for (const r of rateChips){
     console.log(`  ok    промежуток ${r} с за экранное время`);
   } catch(e){ console.log(`  ПРОВАЛ промежуток ${r}: ${e.message}`); fails++; }
 }
+setSpan(3600);            // возвращаем умолчание
 
 /* ── прицеливание ── */
 check("alt", "ползунок высоты", () => {
@@ -828,6 +828,9 @@ check("порядок разделов панели", "иерархия пане
      собой. Ниже неё только яркость, которая и сама показывается по
      кнопке, — значит двигаться больше нечему. */
   must(at("fovRow") > at("lbl"), "строка поля стоит выше редких ползунков");
+  /* Сравнение эпох — редкий исследовательский инструмент, ему не место
+     среди повседневных переключателей: стоит внизу, ниже списка слоёв */
+  must(at("mark") > last && at("tCmp") > last, "сравнение эпох стоит среди повседневных кнопок");
   must(at("dimRow") > at("fovRow"), "яркость выше строки поля");
   // место и время — по-прежнему первыми, до всего показа
   for (const id of ["place","date","time","play"])
@@ -956,7 +959,7 @@ check("что меняется на каждой скорости", "догов�
   };
   const probe = span => {
     P.cam.date = new Date(Date.UTC(2026,6,30,21,0));
-    (listeners["rate"+span]||{}).click?.();
+    setSpan(span);
     P.updateView(); P.updateSky();
     const t0 = P.cam.date.getTime(), g0 = gap();
     frames = []; fire("play","click");
@@ -977,7 +980,7 @@ check("что меняется на каждой скорости", "догов�
   must(cent.shape < 0.05, `на веку форма изменилась на ${cent.shape.toFixed(3)}° — слишком много`);
   /* тысяча лет: форма меняется заметно — ради этого режим и нужен */
   must(mil.shape > 0.1, `за тысячу лет форма изменилась лишь на ${mil.shape.toFixed(3)}°`);
-  (listeners["rate86400"]||{}).click?.();
+  setSpan(86400);
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return `век: форма ${cent.shape.toFixed(3)}°, тысяча лет: ${mil.shape.toFixed(2)}°`;
 });
@@ -990,7 +993,7 @@ check("небо не прыгает на крупных скоростях", "п
   if (P.playing()) fire("play","click");
   const turn = span => {
     P.cam.date = new Date(Date.UTC(2026,6,30,21,0));
-    (listeners["rate"+span]||{}).click?.();
+    setSpan(span);
     frames = []; fire("play","click");
     let f = frames.pop(); f(0);
     let prev = null, worst = 0;
@@ -1006,7 +1009,7 @@ check("небо не прыгает на крупных скоростях", "п
   for (const span of [2629800, 31557600, 3155760000])
     must(turn(span) < 0.01, `на промежутке ${span} небо поворачивается на ${turn(span).toFixed(1)}° за кадр`);
   must(turn(86400) > 0.5, "на сутках небо не поворачивается вовсе — вращения не видно");
-  (listeners["rate86400"]||{}).click?.();
+  setSpan(86400);
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return "от месяца и выше звёзды стоят, на сутках вращаются";
 });
@@ -1020,7 +1023,7 @@ check("шаг веками", "экранное время и мелькание"
   const t0 = new Date(Date.UTC(2026,6,30,21,0));
   const run = (span, frames_) => {
     P.cam.date = new Date(t0);
-    (listeners["rate"+span]||{}).click?.();
+    setSpan(span);
     frames = []; fire("play","click");
     let f = frames.pop(); f(0);
     for (let k = 1; k <= frames_; k++){ f = frames.pop(); f(k*250); }
@@ -1040,7 +1043,7 @@ check("шаг веками", "экранное время и мелькание"
   const day = run(86400, 4);
   must(day.getUTCHours() !== 21 || day.getUTCMinutes() !== 0,
        "на сутках время суток не сдвинулось — вращение не показывается");
-  (listeners["rate86400"]||{}).click?.();
+  setSpan(86400);
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return `век — целыми сутками, сутки — непрерывно`;
 });
@@ -1086,31 +1089,40 @@ check("разворот на ходу", "соседняя кнопка не ос
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return "разворот на ходу, время идёт обратно";
 });
-check("moreSpan", "«ещё»: век и тысяча лет", () => {
-  /* век и тысяча лет убраны с глаз: там смотрят не ход ночи, а движение
-     самих звёзд. Но добраться до них обязано быть можно */
-  /* закрыта при загрузке — это состояние задано разметкой, макет DOM
-     в стенде атрибутов из разметки не наследует, поэтому смотрим её */
-  must(/id="moreRow"[^>]*\bhidden\b/.test(html), "в разметке строка не закрыта");
-  els["moreRow"].hidden = true;
-  fire("moreSpan","click");
-  must(!els["moreRow"].hidden, "не открылась");
-  must(els["moreSpan"].getAttribute("aria-pressed") === "true", "нажатость не встала");
-  // промежутки внутри работают
-  (listeners["rate3155760000"]||{}).click?.();
-  must(Math.abs(P.playRate() - 3155760000/20) < 1, `скорость ${P.playRate()}`);
-  (listeners["rate86400"]||{}).click?.();
-  fire("moreSpan","click");
-  must(els["moreRow"].hidden, "не закрылась");
-  return "открывается, век выбирается, закрывается";
+check("span", "промежуток хода — списком", () => {
+  /* Была россыпь из четырёх чипов плюс кнопка «ещё», прятавшая век и
+     тысячу лет: шесть кнопок и целых две строки ради одного значения.
+     Теперь список, и стоит он рядом с пуском — относится только к ходу. */
+  must(!/id="moreSpan"|id="moreRow"/.test(html), "кнопка «ещё» осталась в разметке");
+  must(!/data-span=/.test(html), "чипы промежутков остались в разметке");
+  must(/<select id="span"/.test(html), "списка промежутков нет");
+  /* умолчание — час: за экранную секунду небо поворачивается на 15°.
+     Разметка и код обязаны сходиться: код берёт умолчание из своей
+     переменной, разметка лишь показывает его, и разъехаться они не должны */
+  must(/<option value="3600" selected/.test(html), "в разметке по умолчанию выбран не час");
+  must(Math.abs(rate0 - 3600/20) < 1, `код при загрузке даёт ${rate0}, а не 3600/20`);
+  // век и тысяча лет доступны без всякого «ещё»
+  for (const v of [900, 3155760000, 31557600000])
+    must(new RegExp(`<option value="${v}"`).test(html), `нет промежутка ${v}`);
+  setSpan(3155760000);
+  must(Math.abs(P.playRate() - 3155760000/20) < 1, `век: скорость ${P.playRate()}`);
+  setSpan(900);
+  must(Math.abs(P.playRate() - 900/20) < 1, `15 минут: скорость ${P.playRate()}`);
+  setSpan(3600);
+  // список стоит в одной строке с кнопками пуска
+  const row = /<div class="row">\s*<span class="seg"[\s\S]*?<\/div>/.exec(html);
+  must(row && /id="span"/.test(row[0]), "список стоит не рядом с пуском");
+  return "15 минут, час, сутки, месяц, век, 1000 лет; умолчание — час";
 });
 check("умолчание скорости хода", "скорость по умолчанию", () => {
-  must(Math.abs(rate0 - 86400/20) < 1, `${rate0} при загрузке, ожидалось 86400/20`);
-  const pressed = [...html.matchAll(/data-span="(\d+)"([^>]*)>/g)]
-    .filter(m => m[2].includes('aria-pressed="true"')).map(m => +m[1]);
-  must(pressed.length === 1 && pressed[0] === 86400,
-       `в разметке отмечены: ${pressed}`);
-  return "сутки за экранное время";
+  /* Час: за экранную секунду небо поворачивается на пятнадцать градусов —
+     движение видно сразу. Сутки, стоявшие раньше, прокручивались слишком
+     быстро, чтобы уследить. */
+  must(Math.abs(rate0 - 3600/20) < 1, `${rate0} при загрузке, ожидалось 3600/20`);
+  const sel = [...html.matchAll(/<option value="(\d+)"([^>]*)>/g)]
+    .filter(m => m[2].includes("selected")).map(m => +m[1]);
+  must(sel.length === 1 && sel[0] === 3600, `в разметке отмечены: ${sel}`);
+  return "час за экранное время";
 });
 check("вращение вокруг полюса", "купол вертится вокруг Полярной", () => {
   /* «Всё небо» значит взгляд в зенит: горизонт по ободу, а небо за сутки
