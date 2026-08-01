@@ -378,23 +378,23 @@ function objectInfo(o){
     if (o) showCard(o, e.clientX, e.clientY); else hideCard();
   });
   cvs.addEventListener("pointerleave", hideCard);
-  /* палец: долгое нажатие. Тап остаётся паузой и поворотом по метке */
-  cvs.addEventListener("pointerdown", e => {
+  /* Палец: карточку даёт обычный ТАП по объекту — самое ожидаемое
+     действие отдано самому простому жесту. Раньше требовалось долгое
+     нажатие, а тап значил паузу и поворот к стороне света: мышью клик
+     показывал карточку, пальцем нет — один жест значил разное на разных
+     устройствах. Тап по пустому месту карточку убирает и больше ничего
+     не делает.
+     Решение принимается по pointerup, а не по таймеру: карточка обязана
+     появляться сразу, как только палец отпущен. */
+  cvs.addEventListener("pointerup", e => {
     if (e.pointerType === "mouse") return;
-    clearTimeout(holdTimer);
-    const cx = e.clientX, cy = e.clientY;
-    holdTimer = setTimeout(()=>{
-      holdTimer = 0;
-      if (tapMoved >= 10) return;                // это протяжка, а не нажатие
-      const o = pickObject(cx, cy);
-      if (o) showCard(o, cx, cy, true);
-    }, 450);
+    if (tapMoved >= 10) return;                  // это протяжка, а не тап
+    const o = pickObject(e.clientX, e.clientY);
+    if (o) showCard(o, e.clientX, e.clientY, true);
+    else hideCard();
   });
   const endHold = () => { clearTimeout(holdTimer); holdTimer = 0; };
-  cvs.addEventListener("pointerup", endHold);
   cvs.addEventListener("pointercancel", endHold);
-  /* карточку пальцем убирает следующее касание, мышью — уход с объекта */
-  cvs.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" && shown) hideCard(); });
   addEventListener("keydown", e => { if (e.key === "Escape") hideCard(); });
   globalThis.__card = {pick: pickObject, show: showCard, hide: hideCard,
                        shown: () => shown, box};

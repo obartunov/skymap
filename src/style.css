@@ -423,6 +423,17 @@
   #card .r span:last-child{text-align:right}
   /* вторая строка ячейки: народное имя под каталожным */
   #card .v2{display:block;color:var(--ink-dim);font-size:10px;margin-top:1px}
+  /* Пауза на карте: ход останавливали тапом по небу, но тап отдан
+     карточке объекта. Кнопка видна ровно пока время идёт. */
+  #pauseHere{
+    position:fixed;z-index:6;left:50%;transform:translateX(-50%);
+    bottom:max(18px,env(safe-area-inset-bottom));
+    font:inherit;font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 16px;border:1px solid var(--rule);border-radius:2px;
+    background:var(--panel);backdrop-filter:blur(14px);color:var(--ink);cursor:pointer;
+  }
+  #pauseHere[hidden]{display:none}
+  body.night #pauseHere{filter:brightness(var(--dim,1))}
   .hint{
     position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));
     font-size:10px;letter-spacing:.09em;color:var(--ink-dim);text-align:right;

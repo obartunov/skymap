@@ -605,24 +605,26 @@ try {
   console.log("  ok    двойной тап по небу показывает и прячет меню");
 } catch(e){ console.log(`  ПРОВАЛ двойной тап: ${e.message}`); fails++; }
 
-checked.add("tapPause");
+checked.add("pauseHere");
 try {
+  /* Тап отдан карточке объекта, и паузе понадобился свой дом: кнопка
+     поверх карты, видимая ровно пока время идёт. Прежней паузы тапом
+     больше нет — тап по пустому небу не должен трогать ход. */
   if (P.playing()) fire("play","click");
+  must(els["pauseHere"].hidden === true, "кнопка паузы видна при остановленном ходе");
   timers.clear();
   tapSky(1); flushTimers();
   must(!P.playing(), "тап при выключенном ходе запустил время");
   fire("play","click");
   must(P.playing(), "кнопка не запустила ход");
+  must(els["pauseHere"].hidden === false, "кнопка паузы не появилась на ходу");
   tapSky(1); flushTimers();
-  must(!P.playing(), "тап во время хода не остановил его");
-  tapSky(1); flushTimers();
-  must(P.playing(), "тап после паузы тапом не продолжил ход");
-  fire("play","click");
-  must(!P.playing(), "кнопка не остановила ход");
-  tapSky(1); flushTimers();
-  must(!P.playing(), "после остановки кнопкой тап не должен запускать ход");
-  console.log("  ok    тап: пауза и продолжение хода, без самозапуска");
-} catch(e){ console.log(`  ПРОВАЛ тап-пауза: ${e.message}`); fails++; }
+  must(P.playing(), "тап по небу остановил ход — он отдан карточке");
+  fire("pauseHere","click");
+  must(!P.playing(), "кнопка на карте не остановила ход");
+  must(els["pauseHere"].hidden === true, "кнопка паузы осталась после остановки");
+  console.log("  ok    пауза на карте: видна на ходу, тап по небу ход не трогает");
+} catch(e){ console.log(`  ПРОВАЛ пауза на карте: ${e.message}`); fails++; }
 
 check("заря", "часть режима, а не своя кнопка", () => {
   /* Скрытое сцепление: жали освещение — менялось свечение у горизонта,

@@ -98,6 +98,7 @@ dateEl.addEventListener("change", ()=>{
    Промежуток целиком проходит за SCREEN секунд. */
 const SCREEN = 20;
 let playing=false, playRaf=0, playSpan=3600, playPrev=null;   // умолчание — час
+let syncPauseBtn = ()=>{};      // кнопку паузы на карте заводим ниже
 let playRate = playSpan/SCREEN;
 /* направление хода: вперёд или в прошлое. Подпись кнопки постоянна,
    состояние показано нажатостью — иначе строка меняла бы ширину. */
@@ -126,6 +127,7 @@ function syncRunButtons(){
   playBtn    .textContent = fwd  ? "Пауза \u25B6" : "Пуск \u25B6";
   playBackBtn.setAttribute("aria-pressed", String(back));
   playBtn    .setAttribute("aria-pressed", String(fwd));
+  syncPauseBtn();
 }
 function stopPlay(){
   if (!playing) return;
@@ -208,14 +210,14 @@ function runClick(dir){
   if (playing) syncRunButtons(); else startPlay();
 }
 
-/* Тап по небу во время хода — пауза, следующий тап — продолжение.
-   Флаг отличает паузу тапом от остановки кнопкой: если ход не шёл,
-   тап по небу не должен внезапно запускать время. */
-let tapPaused = false;
-function tapPlayToggle(){
-  if (playing){ stopPlay(); tapPaused = true; note("Пауза — тап по небу продолжит", 1600); return true; }
-  if (tapPaused){ startPlay(); note("Пуск", 1200); return true; }
-  return false;
+/* Пауза на карте. Прежде ход останавливали тапом по небу, но тап отдан
+   карточке объекта — и остановить время, не открывая меню, стало нечем.
+   Кнопка висит поверх карты и видна ровно пока время идёт. */
+{
+  const b = document.getElementById("pauseHere");
+  b.addEventListener("click", ()=> stopPlay());
+  syncPauseBtn = ()=>{ b.hidden = !playing; };
+  syncPauseBtn();
 }
 /* За сколько проходит экранная секунда. Раньше это была россыпь чипов в
    отдельной строке, да ещё с кнопкой «ещё», прятавшей век и тысячу лет:
