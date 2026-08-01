@@ -311,6 +311,47 @@ check("карточка не под пальцем", () => {
   C.hide();
   return "слева и выше пальца, у краёв отступает";
 });
+check("небо идёт за пальцем по горизонтали", () => {
+  /* Скорость протяжки берётся из самой проекции: точка на угловом
+     расстоянии θ ложится на радиус K·tan(θ/2), значит у центра пиксель
+     стоит 2/K радиан. Прежняя формула для купола брала 180°, делённые на
+     ширину окна, и промахивалась вдвое: в портрете небо убегало от
+     пальца, в ландшафте отставало.
+     По вертикали в куполе небо почти не идёт — это следствие двух правил
+     разом (горизонт прибит, масштаб не зависит от наклона), а не ошибка
+     расчёта; проверять тут нечего, пока владелец не решил, что развязать. */
+  P.cam.dome = true; P.cam.alt = 40; P.cam.az = 0; P.cam.zoom = 1;
+  P.updateView(); P.updateSky(); P.draw();
+  /* Звезду берём БЛИЖАЙШУЮ К ЦЕНТРУ ВИДА. Поворот по азимуту идёт вокруг
+     зенита, и звезда у верхнего края почти стоит на месте — на такой
+     мерить скорость протяжки бессмысленно. Скорость задана для центра. */
+  const dpr = P.view.w/1040;
+  const cx = P.view.cx/dpr, cy = P.view.cy/dpr;
+  let k = -1, best = 1e9;
+  for (let i=0;i<P.STARS.n;i++){
+    if (P.STARS.mag[i] > 3.5) continue;
+    const q = screenOf(i);
+    if (!q) continue;
+    const d = Math.hypot(q.x-cx, q.y-cy);
+    if (d < best && q.x>60 && q.y>60 && q.x<980 && q.y<680){ best = d; k = i; }
+  }
+  must(k >= 0, "в кадре нет подходящей звезды");
+  must(best < 200, `ближайшая звезда в ${best.toFixed(0)} px от центра вида`);
+  const was = screenOf(k);
+  const ev = {pointerType:"touch", pointerId:3, clientX:500, clientY:400,
+              preventDefault(){}, stopPropagation(){}};
+  fire("sky","pointerdown",ev);
+  fire("sky","pointermove",{...ev, clientX:560});
+  fire("sky","pointerup",{...ev, clientX:560});
+  P.updateView(); P.updateSky(); P.draw();
+  const now = screenOf(k);
+  must(now, "звезда ушла из кадра");
+  must(now.x > was.x, `палец вправо на 60, а звезда с ${was.x.toFixed(0)} на ${now.x.toFixed(0)}`);
+  const шаг = now.x - was.x;
+  must(Math.abs(шаг - 60) < 15, `палец на 60 px, небо на ${шаг.toFixed(0)} px`);
+  P.cam.az = 0; P.updateView(); P.updateSky(); P.draw();
+  return `небо идёт за пальцем: 60 px пальца — ${шаг.toFixed(0)} px неба`;
+});
 check("палец: тап по объекту даёт карточку", () => {
   /* Самое ожидаемое действие — ткнуть в звезду — было отдано самому
      неочевидному жесту: пальцем требовалось долгое нажатие, а мышью
