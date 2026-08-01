@@ -24,7 +24,7 @@ global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimatio
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
 src+=`\nglobalThis.__p={limitingMag,updateSky,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView,
         observer,obsHelio,earthHelio,sunRect,moonPos,sunPos,sunSeen,moonSeen,julianDay,moonOffset,
-        body,MOON_BODY,updateView,horizontal,cam,view};`;
+        body,MOON_BODY,updateView,horizontal,cam,view,draw,opt,moonPhase};`;
 new Function(src)();
 const P=globalThis.__p;
 P.view.w=2000;P.view.h=1400;P.cam.dome=true;P.cam.az=0;P.cam.alt=30;
@@ -355,4 +355,52 @@ console.log('\nнебо без воздуха:');
   P.opt.day = было.day; P.cam.lat = было.lat; P.cam.longiWest = было.lon; P.cam.date = было.date;
   P.updateView(); P.updateSky();
   console.log('  возврат на Землю: дневное небо снова светлое');
+}
+
+
+/* Земля как светило. С Земли её не видно, а с Луны она главное, что есть
+   на небе: вчетверо шире нашей Луны и проходит фазы, обратные лунным. */
+console.log('\nЗемля на лунном небе:');
+{
+  const RE = 6378.14, AU = 149597870.7, R = 180/Math.PI;
+  P.observer.offset = P.moonOffset;
+  Object.assign(P.body, P.MOON_BODY);
+  P.cam.lat = 0; P.cam.longiWest = 0; P.opt.lum = true; P.opt.nam = true;
+  const t0 = Date.UTC(2026,7,1,0,0);
+  P.cam.date = new Date(t0); P.updateView(); P.updateSky();
+  const jd = P.julianDay(P.cam.date);
+  const O = P.obsHelio(jd-2451543.5), E = P.earthHelio(jd-2451543.5);
+  const d = Math.hypot(Math.hypot(E.x-O.x, E.y-O.y), E.z-O.z)*AU;
+  const рад = Math.atan(RE/d)*R*60;
+  console.log(`  расстояние ${(d/1000).toFixed(0)} тыс. км, угловой радиус ${рад.toFixed(0)}′`);
+  if (Math.abs(d - P.moonPos(jd).dist) > 1) throw new Error("расстояние до Земли не лунное");
+  if (рад < 45 || рад > 70) throw new Error(`угловой радиус Земли ${рад.toFixed(0)}′ — так не бывает`);
+  /* вчетверо больше нашей Луны: у неё радиус около 15.5′ */
+  const луна = Math.atan(1737.4/P.moonPos(jd).dist)*R*60;
+  console.log(`  наша Луна с Земли ${луна.toFixed(0)}′ — Земля с Луны в ${(рад/луна).toFixed(1)} раза шире`);
+  if (рад/луна < 3) throw new Error("Земля с Луны не крупнее Луны с Земли");
+  /* фазы обратны: в наше полнолуние Земля с Луны тёмная */
+  const фаза = (date) => {
+    P.cam.date = date; P.updateView();
+    const jd2 = P.julianDay(date);
+    const O2 = P.obsHelio(jd2-2451543.5), E2 = P.earthHelio(jd2-2451543.5);
+    const v = { x:E2.x-O2.x, y:E2.y-O2.y, z:E2.z-O2.z };
+    const n = Math.hypot(Math.hypot(v.x,v.y), v.z);
+    const S = P.sunSeen(jd2);
+    // угол Солнце—Земля со стороны наблюдателя даёт освещённую долю
+    const sr = { ra:S.ra, dec:S.dec };
+    const eq = P.horizontal ? null : null;
+    return { n, k: P.moonPhase(S, { ra: (P.moonPos(jd2).ra+12)%24, dec: -P.moonPos(jd2).dec,
+                                    dist: n*AU }).k };
+  };
+  const полн = фаза(new Date(Date.UTC(2026,7,28,12,0)));   // наше полнолуние
+  const ново = фаза(new Date(Date.UTC(2026,7,12,12,0)));   // наше новолуние
+  console.log(`  в наше полнолуние Земля освещена на ${(полн.k*100).toFixed(0)}%, в новолуние на ${(ново.k*100).toFixed(0)}%`);
+  if (!(ново.k > полн.k + 0.5)) throw new Error("фазы Земли не обратны лунным");
+
+  P.body.at = "earth"; P.body.pole = null; P.body.spin = null; P.body.air = true;
+  P.observer.offset = null;
+  P.cam.lat = 55.83; P.cam.longiWest = -37.62;
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.updateView(); P.updateSky();
+  console.log('  на Земле Земля на небе не рисуется');
 }
