@@ -325,10 +325,34 @@
     flex:1;min-height:0;overflow:hidden;
     display:flex;align-items:stretch;justify-content:center;
   }
+  /* Ползунок высоты был линией в два пикселя — пальцем не зацепишь, да и
+     мышью попадаешь не с первого раза. Теперь широкая полоса захвата в
+     34 пикселя, а видимая линия рисуется фоном по её середине: на глаз
+     всё та же тонкая шкала, но взяться есть за что. */
   #altbar input[type=range]{
     writing-mode:vertical-lr;direction:rtl;
-    -webkit-appearance:slider-vertical;appearance:slider-vertical;
-    width:2px;height:100%;margin:0;
+    -webkit-appearance:none;appearance:none;
+    width:34px;height:100%;margin:0;
+    background:linear-gradient(var(--rule),var(--rule)) center/2px 100% no-repeat;
+  }
+  /* Бегунок — кольцо со зрачком: круглое пятно сливалось бы со звёздами,
+     а кольцо читается как орган управления и видно, где именно взяться. */
+  #altbar input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+    background:radial-gradient(circle, var(--ink) 0 2.5px, transparent 3px),
+               var(--panel);
+    border:1.5px solid var(--ink);box-shadow:0 0 0 1px rgba(0,0,0,.55);
+    cursor:pointer;
+  }
+  #altbar input[type=range]::-moz-range-thumb{
+    width:20px;height:20px;border-radius:50%;
+    background:radial-gradient(circle, var(--ink) 0 2.5px, transparent 3px),
+               var(--panel);
+    border:1.5px solid var(--ink);box-shadow:0 0 0 1px rgba(0,0,0,.55);
+    cursor:pointer;
+  }
+  #altbar input[type=range]::-moz-range-track{
+    width:2px;background:var(--rule);
   }
   #azbar{
     position:fixed;left:16px;right:64px;
