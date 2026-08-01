@@ -124,6 +124,29 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[430,93
   console.log(`  ${lab.padEnd(18)} азимут в кадре ${az.toFixed(0)}°`);
 }
 
+console.log("\nотдаление: на пределе всё небо в кадре");
+for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,390,3,"телефон ландшафт"],
+                             [1000,700,2,"ноутбук"]]){
+  setScreen(w,h,dpr);
+  P.cam.dome = true; P.cam.alt = 0; P.cam.az = 0; P.cam.zoom = 1;
+  P.updateView();
+  const K0 = P.view.K, base = P.view.h - P.view.botInset;
+  const пол = Math.min(1, Math.min(P.view.w/2, base - P.view.topInset)/K0);
+  P.cam.zoom = пол; P.updateView();
+  const азимут = 4*Math.atan((P.view.w/2)/P.view.K)*180/Math.PI;
+  /* Предел отдаления не число, а смысл: дальше некуда, когда встало всё
+     полушарие. Значит на пределе азимут не меньше 180°, а по высоте от
+     горизонта до зенита всё влезло. */
+  must(азимут >= 179, `${lab}: на пределе только ${азимут.toFixed(0)}° азимута`);
+  must(P.view.K <= base - P.view.topInset + 1,
+       `${lab}: по высоте не влезло, K ${P.view.K.toFixed(0)} при ${(base-P.view.topInset).toFixed(0)}`);
+  /* и отдаление обязано быть возможно: на широком экране 180° и так в
+     кадре, но и там предел меньше единицы либо равен ей */
+  must(пол <= 1, `${lab}: предел отдаления ${пол.toFixed(2)} больше единицы`);
+  console.log(`  ${lab.padEnd(18)} предел x${пол.toFixed(2)}, азимут ${азимут.toFixed(0)}°`);
+  P.cam.zoom = 1; P.updateView();
+}
+
 console.log("\nувеличение не уводит купол за нижний край");
 for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,390,3,"телефон ландшафт"],
                              [1000,700,2,"ноутбук"]]){

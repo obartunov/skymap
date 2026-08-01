@@ -23,7 +23,9 @@ function updateHud(){
     `высота ${cam.alt.toFixed(0)}°   ·   поле ${fovShown().toFixed(0)}°   ·   `+
     /* увеличение показываем только когда оно есть: прибор в руках —
        событие, а «×1» в подстрочнике было бы шумом */
-    (cam.dome && cam.zoom > 1.005 ? `×${cam.zoom.toFixed(cam.zoom<10?1:0)}   ·   ` : "")+
+    /* показываем и отдаление: «×0.5» так же важно знать, как «×6» */
+    (cam.dome && Math.abs(cam.zoom-1) > 0.005
+       ? `×${cam.zoom.toFixed(cam.zoom<10?1:0)}   ·   ` : "")+
     `S ${fmtH(((view.st%24)+24)%24)}`;
 }
 function fmtH(h){

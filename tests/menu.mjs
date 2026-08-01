@@ -1600,9 +1600,25 @@ check("зум в Горизонте", "колесо приближает, реж
   P.cam.alt = 70; P.updateView();
   must(Math.abs(P.view.K - K2) < 0.5, `наклон изменил масштаб: ${K2.toFixed(0)} -> ${P.view.K.toFixed(0)}`);
   P.cam.alt = 0;
-  // ниже единицы не пускает: глаз и есть единица
-  for (let i=0;i<40;i++) w({ deltaY: 300, preventDefault(){}, stopPropagation(){}, target: els["sky"] });
-  must(P.cam.zoom === 1, `зум ушёл ниже единицы: x${P.cam.zoom}`);
+  /* Отдаление есть, и предел у него не число, а смысл: дальше некуда,
+     когда в кадр целиком встало полушарие — 180° по азимуту и вся высота
+     от горизонта до зенита. Единица это глаз, ниже неё — вид шире
+     человеческого, и он нужен, чтобы охватить небо разом. */
+  for (let i=0;i<60;i++) w({ deltaY: 300, preventDefault(){}, stopPropagation(){}, target: els["sky"] });
+  must(P.cam.zoom < 1, `отдалить не удалось: x${P.cam.zoom}`);
+  const пол = P.cam.zoom;
+  const base = P.view.h - P.view.botInset;
+  const K0 = P.view.K/пол;
+  must(Math.abs(пол - Math.min(1, Math.min(P.view.w/2, base - P.view.topInset)/K0)) < 1e-6,
+       `предел отдаления ${пол.toFixed(3)} не совпал с расчётным`);
+  // на пределе всё небо в кадре: и по ширине, и по высоте
+  const азимут = 4*Math.atan((P.view.w/2)/P.view.K)*180/Math.PI;
+  must(азимут >= 179, `на пределе в кадре только ${азимут.toFixed(0)}° азимута`);
+  must(P.view.K <= base - P.view.topInset + 1, "по высоте небо не влезло");
+  // и обратно приближается
+  for (let i=0;i<60;i++) w({ deltaY: -300, preventDefault(){}, stopPropagation(){}, target: els["sky"] });
+  must(P.cam.zoom > 1, "обратно не приблизилось");
+  P.cam.zoom = 1; P.updateView();
   // в Карте то же колесо по-прежнему меняет поле
   toDome(false);
   const f0 = P.cam.fov;

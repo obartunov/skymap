@@ -144,8 +144,21 @@ cvs.addEventListener("pointercancel",endPtr);
    Верхний предел — телескопический; ниже единицы не пускаем: глаз и
    есть единица, а дальше пошли бы пустые поля. */
 const ZOOM_MAX = 60;
+/* Отдаление. Единица — глаз: столько человек и охватывает. Но смотреть
+   иногда хочется шире — увидеть всё небо разом, от горизонта до
+   горизонта. Предел отдаления не число, а смысл: дальше некуда, когда
+   в кадр целиком встало полушарие, то есть сто восемьдесят градусов по
+   азимуту и вся высота от горизонта до зенита. Отсюда и считаем.
+   В ландшафте это почти единица — там 180° и так в кадре; в портрете
+   около 0.4, потому что кадр узкий. */
+function zoomFloor(){
+  const base = view.h - view.botInset;
+  const K0 = view.K/Math.max(cam.zoom, 1e-6);          // посадка без увеличения
+  if (!(K0 > 0)) return 1;
+  return Math.min(1, Math.min(view.w/2, base - view.topInset)/K0);
+}
 function setZoom(z){
-  const nz = clamp(z, 1, ZOOM_MAX);
+  const nz = clamp(z, zoomFloor(), ZOOM_MAX);
   if (nz === cam.zoom) return;
   cam.zoom = nz;
   updateView(); syncAim(); draw();
