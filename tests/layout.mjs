@@ -131,7 +131,9 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
   P.cam.dome = true; P.cam.alt = 0; P.cam.az = 0; P.cam.zoom = 1;
   P.updateView();
   const K0 = P.view.K, base = P.view.h - P.view.botInset;
-  const пол = Math.min(1, Math.min(P.view.w/2, base - P.view.topInset)/K0);
+  /* Предел отдаления: круг всего неба радиусом K обязан влезть целиком,
+     значит и по ширине, и по высоте нужен поперечник, а не радиус. */
+  const пол = Math.min(1, Math.min(P.view.w/2, (base - P.view.topInset)/2)/K0);
   P.cam.zoom = пол; P.updateView();
   const азимут = 4*Math.atan((P.view.w/2)/P.view.K)*180/Math.PI;
   /* Предел отдаления не число, а смысл: дальше некуда, когда встало всё
@@ -143,8 +145,19 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
   /* и отдаление обязано быть возможно: на широком экране 180° и так в
      кадре, но и там предел меньше единицы либо равен ей */
   must(пол <= 1, `${lab}: предел отдаления ${пол.toFixed(2)} больше единицы`);
-  console.log(`  ${lab.padEnd(18)} предел x${пол.toFixed(2)}, азимут ${азимут.toFixed(0)}°`);
-  P.cam.zoom = 1; P.updateView();
+  /* И главное, ради чего отдаление заведено: при взгляде в ЗЕНИТ на
+     пределе всё небо ложится кругом с горизонтом по краю — вид старой
+     карты астронета. Круг радиусом K вокруг центра обязан целиком
+     влезть в полезную область. */
+  P.cam.alt = 90; P.updateView();
+  const c = P.view.cy, K = P.view.K;
+  const верх = P.topInset ? P.topInset : P.view.topInset;
+  must(c - K >= верх - 1, `${lab}: круг неба уходит за верх (${(c-K).toFixed(0)} при ${верх})`);
+  must(c + K <= P.view.h - P.view.botInset + 1,
+       `${lab}: круг неба уходит за низ (${(c+K).toFixed(0)} при ${(P.view.h-P.view.botInset).toFixed(0)})`);
+  must(K*2 <= P.view.w + 1, `${lab}: круг шире экрана`);
+  console.log(`  ${lab.padEnd(18)} предел x${пол.toFixed(2)}, азимут ${азимут.toFixed(0)}°, в зените круг ${(2*K).toFixed(0)} px при полезной высоте ${(P.view.h-P.view.botInset-P.view.topInset).toFixed(0)}`);
+  P.cam.alt = 0; P.cam.zoom = 1; P.updateView();
 }
 
 console.log("\nувеличение не уводит купол за нижний край");
@@ -197,12 +210,12 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
     must(Math.abs(P.view.K - K0) < 0.5,
          `${lab} ${alt}°: масштаб ${K0.toFixed(0)} -> ${P.view.K.toFixed(0)}`);
     const t = Math.tan(alt*Math.PI/360);
-    /* Горизонт отпущен: центр проекции стоит на своей строке, а горизонт
-       съезжает ниже на K·tan(h/2) — иначе наклон не двигал бы картину. */
+    /* Горизонт отпущен: при обычном взгляде центр проекции стоит на своей
+       строке, а горизонт съезжает ниже на K·tan(h/2) — иначе наклон не
+       двигал бы картину. Центр уходит к середине только при отдалении,
+       ради вида «всё небо», и здесь увеличение единичное. */
     must(Math.abs(P.view.cy - base) < 1,
-         `${lab} ${alt}°: центр проекции сошёл со строки`);
-    must(Math.abs((P.view.cy + P.view.K*t) - (base + P.view.K*t)) < 1,
-         `${lab} ${alt}°: горизонт не там, где велит наклон`);
+         `${lab} ${alt}°: центр проекции сошёл со строки при увеличении ×1`);
   }
   // зум и только зум меняет масштаб
   P.cam.alt = 0; P.cam.zoom = 10; P.updateView();

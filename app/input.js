@@ -155,7 +155,10 @@ function zoomFloor(){
   const base = view.h - view.botInset;
   const K0 = view.K/Math.max(cam.zoom, 1e-6);          // посадка без увеличения
   if (!(K0 > 0)) return 1;
-  return Math.min(1, Math.min(view.w/2, base - view.topInset)/K0);
+  /* Мера — «всё небо в кадре»: при взгляде в зенит горизонт ложится
+     кругом радиусом K, и круг обязан влезть целиком — значит и по
+     ширине, и по высоте нужен ПОПЕРЕЧНИК, а не радиус. */
+  return Math.min(1, Math.min(view.w/2, (base - view.topInset)/2)/K0);
 }
 function setZoom(z){
   const nz = clamp(z, zoomFloor(), ZOOM_MAX);

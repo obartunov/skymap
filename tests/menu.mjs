@@ -1609,12 +1609,25 @@ check("зум в Горизонте", "колесо приближает, реж
   const пол = P.cam.zoom;
   const base = P.view.h - P.view.botInset;
   const K0 = P.view.K/пол;
-  must(Math.abs(пол - Math.min(1, Math.min(P.view.w/2, base - P.view.topInset)/K0)) < 1e-6,
+  must(Math.abs(пол - Math.min(1, Math.min(P.view.w/2, (base - P.view.topInset)/2)/K0)) < 1e-6,
        `предел отдаления ${пол.toFixed(3)} не совпал с расчётным`);
   // на пределе всё небо в кадре: и по ширине, и по высоте
   const азимут = 4*Math.atan((P.view.w/2)/P.view.K)*180/Math.PI;
   must(азимут >= 179, `на пределе в кадре только ${азимут.toFixed(0)}° азимута`);
-  must(P.view.K <= base - P.view.topInset + 1, "по высоте небо не влезло");
+  /* И главное: при взгляде в ЗЕНИТ на пределе небо ложится КРУГОМ с
+     горизонтом по краю — вид старой карты астронета. При обычном
+     увеличении центр стоит внизу, и такой круг ушёл бы за экран
+     наполовину; при отдалении он переезжает к середине. */
+  P.cam.alt = 90; P.updateView();
+  must(P.view.cy - P.view.K >= P.view.topInset - 1 &&
+       P.view.cy + P.view.K <= P.view.h - P.view.botInset + 1,
+       `круг всего неба не влез: ${(P.view.cy-P.view.K).toFixed(0)}..${(P.view.cy+P.view.K).toFixed(0)}`);
+  /* а при увеличении ×1 центр обязан вернуться на нижнюю строку —
+     иначе наклон перестанет быть протяжкой */
+  P.cam.zoom = 1; P.updateView();
+  must(Math.abs(P.view.cy - (P.view.h - P.view.botInset)) < 1,
+       `при ×1 центр не на нижней строке: ${P.view.cy.toFixed(0)}`);
+  P.cam.alt = 0; P.cam.zoom = пол; P.updateView();
   // и обратно приближается
   for (let i=0;i<60;i++) w({ deltaY: -300, preventDefault(){}, stopPropagation(){}, target: els["sky"] });
   must(P.cam.zoom > 1, "обратно не приблизилось");
