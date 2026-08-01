@@ -121,6 +121,7 @@ src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>ma
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>playing,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs,lst,starRA,starDec,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,toCam,project,cmpDate:()=>cmpDate,body,observer,placeMatch,
+        setSpan:s=>setSpan(s),
         setCmpDate:d=>{cmpDate=d;}};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -134,6 +135,9 @@ P.cam.date=new Date(Date.UTC(2026,6,29,21,6));
    позицию. Стенду нужно приводить карту в нужное состояние, а не жать
    именованную половинку, — отсюда эти два помощника. */
 /* промежуток хода выбирают из выпадающего списка: жмём его строку */
+/* произвольная скорость: кнопки «быстрее»/«медленнее» дают дробные
+   значения, которых в списке нет */
+function setSpanRate(sec){ P.setSpan(sec); }
 function setSpan(sec){
   const el = spanOpts.find(o => +o.dataset.span === sec);
   if (!el) throw new Error(`нет промежутка ${sec}`);
@@ -1291,6 +1295,41 @@ check("разворот на ходу", "соседняя кнопка не ос
   must(!P.playing(), "не остановился");
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return "разворот на ходу, время идёт обратно";
+});
+check("плавность на больших промежутках", "шагов за кадр", () => {
+  /* Ход большими промежутками идёт целыми квантами — звёздными сутками
+     или годом, — чтобы звёзды не мелькали. Но если за кадр не набирается
+     даже одного кванта, картина стоит несколько кадров и прыгает: на веку
+     выходило 0.08 шага за кадр, то есть двенадцать кадров неподвижности,
+     потом скачок на год. Требуем хотя бы один шаг за кадр. */
+  toReal(false);                                   // «Всегда ночь»
+  if (P.playing()) fire("play","click");
+  const проба = (span) => {
+    setSpanRate(span);
+    if (P.playing()) fire("play","click");
+    frames = []; fire("play","click");
+    let f = frames.pop(); f(0);
+    const t0 = P.cam.date.getTime();
+    let шагов = 0, кадров = 0;
+    for (let i=1; i<=30 && frames.length; i++){
+      const прежде = P.cam.date.getTime();
+      f = frames.pop(); f(i*16.7);
+      кадров++;
+      if (P.cam.date.getTime() !== прежде) шагов++;
+    }
+    fire("play","click");
+    return { доля: шагов/кадров, всего: P.cam.date.getTime()-t0 };
+  };
+  const итоги = [];
+  for (const [имя, span] of [["век", 3155760000], ["300 лет", 9467280000],
+                             ["1000 лет", 31557600000], ["100 тыс. лет", 31557600000*100]]){
+    const r = проба(span);
+    итоги.push(`${имя}: ${(r.доля*100).toFixed(0)}% кадров`);
+    must(r.доля > 0.9, `${имя}: время меняется лишь в ${(r.доля*100).toFixed(0)}% кадров — карта дёргается`);
+    must(r.всего !== 0, `${имя}: время вовсе не идёт`);
+  }
+  setSpan(3600);
+  return итоги.join("; ");
 });
 check("span", "промежуток хода — списком", () => {
   /* Была россыпь из четырёх чипов плюс кнопка «ещё», прятавшая век и
