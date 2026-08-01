@@ -403,7 +403,7 @@ const layersN = document.getElementById("layersN");
 /* Список задан явно, а не выведен из разметки: строй панели меняется
    чаще, чем состав слоёв, и счётчик, зависящий от вёрстки, однажды
    молча обнулился бы. */
-const LAYER_KEYS = ["fig","bnd","nam","lum","mw","cl","dso","met","bh","sn"];
+const LAYER_KEYS = ["stars","fig","bnd","nam","lum","mw","cl","dso","met","bh","sn"];
 function syncLayersN(){
   const on = LAYER_KEYS.filter(k => opt[k]).length;
   layersN.textContent = `${on} из ${LAYER_KEYS.length}`;
@@ -417,7 +417,7 @@ function bindToggle(id,key){
     draw();
   });
 }
-bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
+bindToggle("tStars","stars"); bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
 bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tLum","lum"); bindToggle("tMw","mw"); bindToggle("tCl","cl"); bindToggle("tDso","dso"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn");
 syncLayersN();
 /* Освещение: выбор из двух названных режимов вместо флага «Дневное небо»,
