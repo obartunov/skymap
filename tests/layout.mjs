@@ -63,6 +63,7 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
                              [1000,700,2,"ноутбук"],[430,930,3,"большой телефон"],
                              [815,200,3,"лист браузера"],[900,150,2,"очень низкий"]]){
   setScreen(w,h,dpr);
+  let hy0 = 0;
   for (const alt of [0,30,61,90]){
     P.cam.alt=alt; P.updateView();
     const g=P.almucantar(0);
@@ -71,13 +72,20 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
     const gap=P.view.h-hy;
     if (alt===0 || alt===61)
       console.log(`  ${lab.padEnd(18)} ${String(P.view.w).padStart(4)}x${String(P.view.h).padStart(4)}  ${String(alt).padStart(3)}  ${P.view.K.toFixed(0).padStart(5)}  ${x0.toFixed(0).padStart(6)}..${x1.toFixed(0).padStart(6)}   ${hy.toFixed(0).padStart(6)}   ${gap.toFixed(0).padStart(6)}`);
-    // горизонт обязан быть в кадре и выше нижних органов
-    must(hy > 0 && hy < P.view.h - P.view.botInset*0.5,
-         `${lab} ${alt}°: горизонт на ${hy.toFixed(0)} при холсте ${P.view.h} и запасе ${P.view.botInset}`);
-    // и обязан рисоваться
-    strokes=[];texts=[]; P.draw();
-    must(strokes.some(s=>s.style==="rgba(200,212,220,.55)"), `${lab} ${alt}°: линия горизонта не нарисована`);
-    must(texts.some(t=>/^(С|В|Ю|З|СВ|СЗ|ЮВ|ЮЗ)$/.test(t.t)), `${lab} ${alt}°: нет меток сторон света`);
+    /* ГОРИЗОНТ ОТПУЩЕН: он стоит внизу, пока смотришь на него, и съезжает
+       вниз, когда поднимаешь взгляд, — как в жизни, когда запрокидываешь
+       голову. Прежде он был прибит к постоянной строке, и наклон вообще
+       не двигал картину. */
+    if (alt === 0){
+      must(hy > 0 && hy < P.view.h - P.view.botInset*0.5,
+           `${lab}: горизонт на ${hy.toFixed(0)} при холсте ${P.view.h} и запасе ${P.view.botInset}`);
+      strokes=[];texts=[]; P.draw();
+      must(strokes.some(s=>s.style==="rgba(200,212,220,.55)"), `${lab}: линия горизонта не нарисована`);
+      must(texts.some(t=>/^(С|В|Ю|З|СВ|СЗ|ЮВ|ЮЗ)$/.test(t.t)), `${lab}: нет меток сторон света`);
+    } else {
+      must(hy > hy0, `${lab} ${alt}°: горизонт не съехал вниз (${hy0.toFixed(0)} -> ${hy.toFixed(0)})`);
+    }
+    if (alt === 0) hy0 = hy;
     // ширина заполнена в любой ориентации: пустых полос по бокам нет
     must(x0 <= 1 && x1 >= P.view.w-1, `${lab} ${alt}°: полоса по бокам, купол ${x0.toFixed(0)}..${x1.toFixed(0)} из ${P.view.w}`);
     /* И высота заполнена тоже. В портрете стояло правило min ради полного
@@ -141,8 +149,12 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
     must(Math.abs(P.view.K - K0) < 0.5,
          `${lab} ${alt}°: масштаб ${K0.toFixed(0)} -> ${P.view.K.toFixed(0)}`);
     const t = Math.tan(alt*Math.PI/360);
-    must(Math.abs((P.view.cy + P.view.K*t) - base) < 1,
-         `${lab} ${alt}°: горизонт сошёл со строки`);
+    /* Горизонт отпущен: центр проекции стоит на своей строке, а горизонт
+       съезжает ниже на K·tan(h/2) — иначе наклон не двигал бы картину. */
+    must(Math.abs(P.view.cy - base) < 1,
+         `${lab} ${alt}°: центр проекции сошёл со строки`);
+    must(Math.abs((P.view.cy + P.view.K*t) - (base + P.view.K*t)) < 1,
+         `${lab} ${alt}°: горизонт не там, где велит наклон`);
   }
   // зум и только зум меняет масштаб
   P.cam.alt = 0; P.cam.zoom = 10; P.updateView();

@@ -311,6 +311,45 @@ check("карточка не под пальцем", () => {
   C.hide();
   return "слева и выше пальца, у краёв отступает";
 });
+check("небо идёт за пальцем по вертикали", () => {
+  /* Горизонт отпущен ради этого. Прежде он был прибит к постоянной
+     строке, и вместе с независимостью масштаба от наклона это значило,
+     что наклон вообще не двигает картину: за весь ход от 0 до 70° звезда
+     уходила на шесть десятков пикселей и возвращалась. */
+  P.cam.dome = true; P.cam.alt = 30; P.cam.az = 0; P.cam.zoom = 1;
+  P.updateView(); P.updateSky(); P.draw();
+  const dpr = P.view.w/1040;
+  const cx = P.view.cx/dpr, cy = P.view.cy/dpr;
+  let k = -1, best = 1e9;
+  for (let i=0;i<P.STARS.n;i++){
+    if (P.STARS.mag[i] > 3.5) continue;
+    const q = screenOf(i);
+    if (!q) continue;
+    const d = Math.hypot(q.x-cx, q.y-cy);
+    if (d < best && q.y > 120 && q.y < 620){ best = d; k = i; }
+  }
+  must(k >= 0, "в кадре нет подходящей звезды");
+  const was = screenOf(k);
+  const ev = {pointerType:"touch", pointerId:4, clientX:500, clientY:400,
+              preventDefault(){}, stopPropagation(){}};
+  fire("sky","pointerdown",ev);
+  fire("sky","pointermove",{...ev, clientY:460});
+  fire("sky","pointerup",{...ev, clientY:460});
+  P.updateView(); P.updateSky(); P.draw();
+  const now = screenOf(k);
+  must(now, "звезда ушла из кадра");
+  must(now.y > was.y, `палец вниз на 60, а звезда с ${was.y.toFixed(0)} на ${now.y.toFixed(0)}`);
+  const шаг = now.y - was.y;
+  must(Math.abs(шаг - 60) < 18, `палец на 60 px, небо на ${шаг.toFixed(0)} px`);
+  // и горизонт при подъёме взгляда уходит вниз, а не стоит
+  P.cam.alt = 0; P.updateView();
+  const h0 = P.view.cy + P.view.K*Math.tan(0);
+  P.cam.alt = 45; P.updateView();
+  const h45 = P.view.cy + P.view.K*Math.tan(45*Math.PI/360);
+  must(h45 > h0 + P.view.K*0.3, `горизонт с ${h0.toFixed(0)} только на ${h45.toFixed(0)}`);
+  P.cam.alt = 30; P.updateView(); P.updateSky(); P.draw();
+  return `палец на 60 px — небо на ${шаг.toFixed(0)} px, горизонт уходит вниз`;
+});
 check("небо идёт за пальцем по горизонтали", () => {
   /* Скорость протяжки берётся из самой проекции: точка на угловом
      расстоянии θ ложится на радиус K·tan(θ/2), значит у центра пиксель
