@@ -237,6 +237,25 @@ const SPAN_UNITS = [
   [31557600*1000, "тыс. лет"], [31557600, "лет"], [2629800, "мес"],
   [86400, "сут"], [3600, "ч"], [60, "мин"], [1, "с"],
 ];
+/* Разбор своего промежутка: «500 лет», «3 месяца», «15 мин», «2 ч».
+   Меры узнаём по началу слова — окончания в русском разные, а «м» без
+   продолжения двусмысленно (минута или месяц), поэтому одну букву «м»
+   считаем минутами, как более частой при наборе от руки. */
+const SPAN_WORDS = [
+  [/^тыс/, 31557600*1000], [/^лет|^год|^г$/, 31557600], [/^мес/, 2629800],
+  [/^нед/, 604800], [/^сут|^д(ен|н|$)/, 86400], [/^ч/, 3600], [/^м/, 60], [/^с/, 1],
+];
+function parseSpan(text){
+  const m = /^\s*(-?[\d.,]+)\s*([а-яa-z.\s]*)$/i.exec(String(text||"").trim());
+  if (!m) return null;
+  const n = parseFloat(m[1].replace(",", "."));
+  if (!isFinite(n) || n <= 0) return null;
+  const слово = m[2].trim().toLowerCase().replace(/[.\s]+/g, "");
+  if (!слово) return null;                       // без меры не угадаешь
+  /* «тыс лет» и «тысяча лет» — тысячи лет; проверяем до одиночного «т» */
+  for (const [re, mul] of SPAN_WORDS) if (re.test(слово)) return n*mul;
+  return null;
+}
 function spanLabel(sec){
   for (const [u, name] of SPAN_UNITS){
     if (sec + 1e-9 < u) continue;
@@ -292,6 +311,21 @@ let setSpan = ()=>{};
   };
   for (const o of opts)
     o.addEventListener("click", ()=> setSpan(+o.dataset.span));
+  /* Своё значение: список покрывает обычные нужды, а «пятьсот лет» или
+     «три тысячи» набираются от руки. Непонятное не молчит, а говорит. */
+  {
+    const free = document.getElementById("spanFree");
+    free.addEventListener("change", ()=>{
+      const v = parseSpan(free.value);
+      if (v === null){
+        if (free.value.trim()) note("Напиши, например: 500 лет, 3 месяца, 15 мин", 3000);
+        return;
+      }
+      setSpan(v);
+      free.value = "";
+    });
+    free.addEventListener("keydown", e => e.stopPropagation());
+  }
   /* Ход обязан идти даже без списка: playSpan задан в коде, и если строк
      не нашлось, скорость всё равно считается. Иначе одна опечатка в
      разметке останавливала бы время намертво. Наличие строк проверяет

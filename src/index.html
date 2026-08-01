@@ -69,12 +69,15 @@
       <details class="drop pick" id="spanPick">
         <summary title="За сколько проходит экранная секунда"><span id="spanNow">1 час</span></summary>
         <div class="picklist">
-          <button class="t" data-span="900">15 минут</button>
           <button class="t" data-span="3600" aria-pressed="true">1 час</button>
           <button class="t" data-span="86400">сутки</button>
           <button class="t" data-span="2629800">месяц</button>
+          <button class="t" data-span="31557600">год</button>
           <button class="t" data-span="3155760000">век</button>
-          <button class="t" data-span="31557600000">1000 лет</button>
+          <!-- своё значение: список из пяти строк покрывает обычные нужды,
+               а «пятьсот лет» или «три тысячи» набираются здесь -->
+          <input type="text" id="spanFree" class="num" spellcheck="false"
+                 autocomplete="off" placeholder="своё: 500 лет">
         </div>
       </details>
     </div>

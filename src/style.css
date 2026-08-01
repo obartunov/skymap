@@ -181,6 +181,12 @@
   .picklist .t[aria-pressed=true]{background:transparent;color:var(--ink);border-color:transparent}
   .picklist .t[aria-pressed=true]::before{content:"✓";color:var(--spec-A)}
   .picklist .t:hover{background:rgba(200,212,220,.09)}
+  #spanFree{
+    margin-top:4px;width:100%;font-size:12px;padding:5px 8px;
+    background:transparent;color:var(--ink);
+    border:0;border-top:1px solid var(--rule);border-radius:0;
+  }
+  #spanFree::placeholder{color:var(--ink-dim)}
   /* «Ночной режим» назван своим цветом: он красит карту в красное, и
      подпись обязана об этом говорить прежде, чем его нажмут */
   .picklist .t.red{color:#c8695e}
