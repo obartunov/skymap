@@ -235,6 +235,7 @@
      россыпью чипов они забивали панель. Стоит последним, поэтому его
      раскрытие ничего выше не двигает. Каждая строка отменяется нажатием. */
   .drop{border-top:1px solid var(--rule);padding-top:9px}
+  #extra .row{margin-top:6px}
   .drop summary{
     display:flex;align-items:baseline;justify-content:space-between;
     gap:8px;cursor:pointer;list-style:none;padding:2px 0;
@@ -268,8 +269,12 @@
   }
   /* знак рисуется стилем, а не узлом в разметке: подпись кнопки меняется
      присвоением textContent, и вложенный узел он бы стёр */
-  .t.sw::after{content:"\21C6";color:var(--rule);font-size:12px;line-height:1;margin-left:6px}
-  .t.sw:hover::after{color:var(--ink-dim)}
+  /* знак виден сразу, а не только по наведению: иначе кнопка не сообщает,
+     что она переключатель, и её принимают за подпись состояния */
+  .t.sw::after{content:"\21C6";color:var(--ink-dim);font-size:12px;line-height:1;margin-left:6px}
+  .t.sw{color:var(--ink);border-color:var(--rule)}
+  .t.sw:hover{border-color:var(--ink-dim)}
+  .t.sw:hover::after{color:var(--ink)}
   .seg{display:inline-flex}
   .seg .t{border-radius:0}
   .seg .t:first-child{border-radius:2px 0 0 2px}

@@ -89,9 +89,7 @@
     <div class="toggles">
       <button class="t sw" id="tView"  title="Переключить: Горизонт или Карта">Горизонт</button>
       <button class="t sw" id="tLight" title="Переключить: всегда ночь или как видно на небе">Всегда ночь</button>
-      <button class="t" id="tCol"   aria-pressed="true">Цвет</button>
       <button class="t" id="tNight" aria-pressed="false">Ночной режим</button>
-      <button class="t" id="tLeg"   aria-pressed="false">Шкала</button>
     </div>
     <button class="act" id="tilt">Навести телефон на небо</button>
 
@@ -117,13 +115,22 @@
         <output class="num" id="magOut">5.0<sup>m</sup></output>
       </div>
     </div>
-    <div class="row">
-      <label for="lbl">Подписи</label>
-      <div class="pair">
-        <input type="range" id="lbl" min="50" max="150" step="5" value="80">
-        <output class="num" id="lblOut">80%</output>
+    <!-- Дополнительно: то, что трогают едва ли не раз за всё время. Держать
+         это на виду незачем, а убрать совсем нельзя — иногда нужно. -->
+    <details class="drop" id="extra">
+      <summary><span class="cap">Дополнительно</span></summary>
+      <div class="toggles col">
+        <button class="t" id="tCol" aria-pressed="true">Спектральный цвет звёзд</button>
+        <button class="t" id="tLeg" aria-pressed="true">Шкала величин</button>
       </div>
-    </div>
+      <div class="row">
+        <label for="lbl">Подписи</label>
+        <div class="pair">
+          <input type="range" id="lbl" min="50" max="150" step="5" value="80">
+          <output class="num" id="lblOut">80%</output>
+        </div>
+      </div>
+    </details>
     <!-- «Поле» стоит внизу, у прочих редких ползунков: строка живёт только
          в Карте, и раньше её появление и исчезновение при переключении
          режима сдвигало всю панель под собой. Здесь ниже неё только

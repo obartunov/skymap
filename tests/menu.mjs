@@ -111,7 +111,8 @@ let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
 src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>magLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>playing,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs,lst,starRA,starDec,BSC,STARS,
-        NAMED_STARS:()=>NAMED_STARS,toCam,project,cmpDate:()=>cmpDate};`;
+        NAMED_STARS:()=>NAMED_STARS,toCam,project,cmpDate:()=>cmpDate,
+        setCmpDate:d=>{cmpDate=d;}};`;
 new Function(src)();
 const P = globalThis.__p;
 const rate0 = P.playRate();   // до того, как стенд сам защёлкает скорости
@@ -676,6 +677,42 @@ for (const [id, key, name] of layers){
 }
 
 /* ── день, ночь, вид, меню, яркость ── */
+check("tCmp", "«Сравнить» без отметки не включается", () => {
+  /* Слой рисует, куда звёзды ушли от запомненного мига. Без отметки
+     показывать нечего, и кнопка раньше молча нажималась, ничего не
+     меняя, — теперь она говорит, чего не хватает. */
+  P.setCmpDate(null); P.opt.cmp = false;
+  els["tCmp"].setAttribute("aria-pressed","false");
+  fire("tCmp","click");
+  must(P.opt.cmp === false, "сравнение включилось без отметки");
+  must(els["tCmp"].getAttribute("aria-pressed") === "false", "кнопка нажалась впустую");
+  must(/отметьте/i.test(els["note"].textContent), `сказано: «${els["note"].textContent}»`);
+  // после отметки включается и выключается как обычно
+  fire("mark","click");
+  must(P.opt.cmp === true, "«Отметить» не включило сравнение");
+  fire("tCmp","click");
+  must(P.opt.cmp === false, "не выключается после отметки");
+  fire("tCmp","click");
+  must(P.opt.cmp === true, "не включается обратно");
+  fire("tCmp","click");
+  return "без отметки отказ с подсказкой, после отметки работает";
+});
+check("extra", "«Дополнительно» прячет редкое", () => {
+  /* Спектральный цвет, шкала величин и размер подписей — то, что трогают
+     едва ли не раз за всё время; на виду им не место. */
+  must(/<details class="drop" id="extra">/.test(html), "блока «Дополнительно» нет");
+  must(!/<details[^>]*id="extra"[^>]*\bopen\b/.test(html), "раскрыт при загрузке");
+  // и то, что внутри, по-прежнему работает
+  const was = P.opt.col;
+  fire("tCol","click");
+  must(P.opt.col !== was, "спектральный цвет не переключается");
+  fire("tCol","click");
+  const legWas = P.opt.leg;
+  fire("tLeg","click");
+  must(P.opt.leg !== legWas, "шкала не переключается");
+  fire("tLeg","click");
+  return "три редких органа спрятаны, но живы";
+});
 check("tView", "одна кнопка на две позиции", () => {
   /* Раньше пара стояла двумя кнопками, и «Как видно» жали второй раз,
      чтобы выключить, — не понимая, что выключает сосед. Теперь кнопка
@@ -714,7 +751,7 @@ check("панель не прыгает", "переключение режима
      могло бы от неё поехать: она предпоследняя, а последняя — яркость,
      и та показывается по своей кнопке. */
   const at = id => html.indexOf(`id="${id}"`);
-  const after = ["mag","lbl","layers","tNight","tLight","tCol","tLeg"].filter(id => at(id) > at("fovRow"));
+  const after = ["mag","layers","tNight","tLight","extra"].filter(id => at(id) > at("fovRow"));
   must(after.length === 0, `ниже строки поля стоят: ${after.join(", ")}`);
   // и сама строка действительно появляется и исчезает вместе с режимом
   toDome(true);
@@ -814,7 +851,7 @@ check("порядок разделов панели", "иерархия пане
   must(caps.length === 0, `в панели остались заголовки: ${caps}`);
   const at = id => html.indexOf(`id="${id}"`);
   const css = html.replace(/\s+/g, "");
-  const order = ["q","place","date","time","play","tView","tNight","layers","mag","lbl","fovRow","dimRow"];
+  const order = ["q","place","date","time","play","tView","tNight","layers","mag","extra","fovRow","dimRow"];
   for (let i = 1; i < order.length; i++)
     must(at(order[i]) > at(order[i-1]) && at(order[i]) > 0,
          `${order[i]} стоит выше ${order[i-1]}`);
@@ -834,8 +871,12 @@ check("порядок разделов панели", "иерархия пане
     must(!new RegExp(`${id}[^\\n]*textContent\\s*=`).test(html), `${id}: подпись переписывается кодом`);
   }
   // переключатели вида и освещения остаются выше списка слоёв
-  for (const id of ["tView","tLight","tCol","tNight","tLeg"])
+  for (const id of ["tView","tLight","tNight"])
     must(at(id) < last && at(id) > 0, `${id} оказался ниже списка слоёв`);
+  /* Спектральный цвет, шкала величин и размер подписей — то, что трогают
+     едва ли не раз за всё время. Их место в «Дополнительно», внизу. */
+  for (const id of ["tCol","tLeg","lbl"])
+    must(at(id) > at("extra") && at("extra") > last, `${id} не в «Дополнительно»`);
   /* «Поле» уехало вниз к редким ползункам: строка живёт только в Карте,
      и её появление при переключении режима сдвигало всю панель под
      собой. Ниже неё только яркость, которая и сама показывается по
@@ -860,13 +901,21 @@ check("умолчания слоёв", "что включено при загр�
   /* снято при загрузке: стенд ниже сам переключает слои */
   must(opt0.bh === true, "чёрные дыры выключены");
   must(opt0.sn === true, "сверхновые выключены");
-  must(opt0.leg === false, "шкала включена");
-  /* разметка обязана согласовываться с кодом, иначе кнопка врёт о состоянии */
-  for (const [id, want] of [["tBh","true"],["tSn","true"],["tLeg","false"]]){
-    const m = new RegExp(`id="${id}"[^>]*aria-pressed="([^"]+)"`).exec(html);
-    must(m && m[1] === want, `${id}: в разметке ${m && m[1]}, в коде ${want}`);
+  must(opt0.leg === true, "шкала выключена");
+  /* Разметка обязана согласовываться с кодом, иначе кнопка врёт о
+     состоянии. Сверяем ВСЕ переключатели слоёв разом, а не три
+     выбранных: список кнопок и умолчания живут в разных файлах и
+     разъезжаются молча. */
+  const keyOf = { tFig:"fig", tBnd:"bnd", tNam:"nam", tLum:"lum", tMw:"mw", tCl:"cl",
+                  tDso:"dso", tMet:"met", tBh:"bh", tSn:"sn", tLeg:"leg", tCol:"col" };
+  let n = 0;
+  for (const [, id, want] of html.matchAll(/id="(t[A-Za-z]+)"\s+aria-pressed="(true|false)"/g)){
+    if (!keyOf[id]) continue;
+    must(String(opt0[keyOf[id]]) === want, `${id}: в разметке ${want}, в коде ${opt0[keyOf[id]]}`);
+    n++;
   }
-  return "чёрные дыры и сверхновые видны, шкала скрыта";
+  must(n >= 12, `сверено только ${n} переключателей — список ключей отстал от разметки`);
+  return `чёрные дыры, сверхновые и шкала видны; сверено ${n} переключателей`;
 });
 check("год виден всегда", "год в дате", () => {
   /* На веку год — единственное, по чему видно, что время идёт. На узком

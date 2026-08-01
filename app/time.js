@@ -305,7 +305,7 @@ function bindToggle(id,key){
   });
 }
 bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
-bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tLum","lum"); bindToggle("tMw","mw"); bindToggle("tCl","cl"); bindToggle("tDso","dso"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn"); bindToggle("tCmp","cmp");
+bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tLum","lum"); bindToggle("tMw","mw"); bindToggle("tCl","cl"); bindToggle("tDso","dso"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn");
 syncLayersN();
 /* Освещение: выбор из двух названных режимов вместо флага «Дневное небо»,
    который не говорил, что значит его выключение.
@@ -321,6 +321,21 @@ syncLayersN();
   bLight.addEventListener("click", ()=> setLight(!opt.day));
 }
 
+/* «Сравнить» без отметки включать нечего: слой рисует, куда звёзды ушли
+   от запомненного мига, и без него показал бы пустоту. Раньше кнопка
+   молча нажималась и ничего не меняла — теперь говорит, чего не хватает. */
+{
+  const b = document.getElementById("tCmp");
+  b.addEventListener("click", ()=>{
+    if (!cmpDate && !opt.cmp){
+      note("Сначала отметьте момент, с которым сравнивать", 3000);
+      return;
+    }
+    opt.cmp = !opt.cmp;
+    b.setAttribute("aria-pressed", String(opt.cmp));
+    draw();
+  });
+}
 /* «Отметить» — запомнить нынешний момент как точку сравнения и сразу
    включить сравнение: иначе пришлось бы жать две кнопки подряд. */
 document.getElementById("mark").addEventListener("click", ()=>{
