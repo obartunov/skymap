@@ -1052,7 +1052,7 @@ check("порядок разделов панели", "иерархия пане
   must(caps.length === 0, `в панели остались заголовки: ${caps}`);
   const at = id => html.indexOf(`id="${id}"`);
   const css = html.replace(/\s+/g, "");
-  const order = ["q","place","date","time","play","tView","lightPick","layers","mag","extra","fovRow","dimRow"];
+  const order = ["q","place","date","time","play","tView","lightPick","events","tilt","layers","mag","extra","fovRow","dimRow"];
   for (let i = 1; i < order.length; i++)
     must(at(order[i]) > at(order[i-1]) && at(order[i]) > 0,
          `${order[i]} стоит выше ${order[i-1]}`);
@@ -1073,6 +1073,11 @@ check("порядок разделов панели", "иерархия пане
   // переключатели вида и освещения остаются выше списка слоёв
   for (const id of ["tView","lightPick"])
     must(at(id) < last && at(id) > 0, `${id} оказался ниже списка слоёв`);
+  /* Библиотека явлений стоит ВЫШЕ кнопки «Навести телефон на небо»: это
+     главный способ что-то увидеть, а наведение телефона — приём для
+     редкого случая, когда стоишь под открытым небом. */
+  must(at("events") < at("tilt"), "явления оказались ниже кнопки наведения телефона");
+  must(at("events") > at("tView"), "явления оторвались от настроек вида");
   /* Спектральный цвет, шкала величин и размер подписей — то, что трогают
      едва ли не раз за всё время. Их место в «Дополнительно», внизу. */
   for (const id of ["tCol","tLeg","lbl"])
