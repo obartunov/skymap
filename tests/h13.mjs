@@ -523,12 +523,28 @@ console.log('\nбиблиотека явлений:');
     if (P.opt[k] !== s.layers[k]) throw new Error(`слой ${k}: ${P.opt[k]} вместо ${s.layers[k]}`);
   /* эклиптика включена не случайно: петля выписывается вдоль неё */
   if (!P.opt.ecl) throw new Error("эклиптика не включена");
-  /* и Марс обязан оказаться В КАДРЕ: иначе показывать нечего */
+  /* Марс обязан быть НЕ ПРОСТО В КАДРЕ, А ВЫСОКО НАД ГОРИЗОНТОМ и ночью.
+     Прежняя проверка спрашивала только «в кадре» и потому молчала, когда
+     Марс стоял под ногами: показ наследовал час от того, что стоял на
+     карте, и днём показывать было нечего. Открываем в разные часы —
+     рецепт обязан сам выбрать ночь. */
   const Mars = P.PLANETS.find(p => p[0] === "Марс");
-  const q = P.planetPos(Mars, P.julianDay(P.cam.date) - 2451543.5);
-  const v = P.toCam(q.ra, q.dec);
-  const p = {x:0, y:0}; P.project(v, p);
-  const вКадре = v.y > P.view.cut && p.x > 0 && p.x < P.view.w && p.y > 0 && p.y < P.view.h;
-  console.log(`  после показа: Карта, поле ${P.cam.fov.toFixed(0)}°, эклиптика включена, Марс ${вКадре ? "в кадре" : "ЗА КАДРОМ"}`);
-  if (!вКадре) throw new Error("после показа Марса нет в кадре");
+  let худшая = 90;
+  for (const час of [3, 9, 13, 18, 23]){
+    P.cam.date = new Date(Date.UTC(2026, 7, 2, час, 0));
+    P.showEvent(ev);
+    const q = P.planetPos(Mars, P.julianDay(P.cam.date) - 2451543.5);
+    const h = P.horizontal(q.ra, q.dec, true);
+    const S = P.sunSeen(P.julianDay(P.cam.date));
+    const sh = P.horizontal(S.ra, S.dec, true);
+    const v = P.toCam(q.ra, q.dec);
+    const p = {x:0, y:0}; P.project(v, p);
+    const вКадре = v.y > P.view.cut && p.x > 0 && p.x < P.view.w && p.y > 0 && p.y < P.view.h;
+    if (!вКадре) throw new Error(`открыв в ${час}:00, Марса нет в кадре`);
+    if (h.alt < 15) throw new Error(`открыв в ${час}:00, Марс на высоте ${h.alt.toFixed(1)}°`);
+    if (sh.alt > -6) throw new Error(`открыв в ${час}:00, Солнце на ${sh.alt.toFixed(1)}° — не ночь`);
+    худшая = Math.min(худшая, h.alt);
+  }
+  console.log(`  после показа: Карта, поле ${P.cam.fov.toFixed(0)}°, эклиптика включена; `
+    + `с любого часа открытия Марс не ниже ${худшая.toFixed(0)}° и небо тёмное`);
 }

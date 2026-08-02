@@ -40,6 +40,30 @@ function eventDate(ev, from = cam.date){
   return null;
 }
 
+/* Выбрать ЧАС. Срок явления — это дата, а увидеть его можно лишь тогда,
+   когда тело поднялось над горизонтом и небо тёмное. Час прежде
+   наследовался от того, что стоял на карте: открыл днём — и Марс под
+   ногами, показывать нечего. Перебираем сутки с шагом в четверть часа и
+   берём миг наибольшей высоты среди тех, когда Солнце ниже −6°
+   (гражданские сумерки). Если таких нет вовсе — полярный день, светлое
+   лето, — берём просто наибольшую высоту и говорим об этом. */
+function bestHour(ra, dec, date, now){
+  const d0 = new Date(date); d0.setUTCHours(0, 0, 0, 0);
+  let лучший = null, лучшийЛюбой = null;
+  const было = cam.date;
+  for (let m = 0; m < 24*60; m += 15){
+    cam.date = new Date(d0.getTime() + m*60000);
+    updateView();
+    const h = horizontal(ra, dec, now);
+    const S = sunSeen(julianDay(cam.date));
+    const sh = horizontal(S.ra, S.dec, true);
+    if (!лучшийЛюбой || h.alt > лучшийЛюбой.alt) лучшийЛюбой = { alt: h.alt, t: cam.date };
+    if (sh.alt < -6 && (!лучший || h.alt > лучший.alt)) лучший = { alt: h.alt, t: cam.date };
+  }
+  cam.date = было;
+  return лучший || лучшийЛюбой;
+}
+
 /* Показать явление: поставить время, режим, слои и навестись. */
 function showEvent(ev){
   const срок = eventDate(ev);
@@ -56,12 +80,20 @@ function showEvent(ev){
   /* наводимся на само тело: где оно окажется, зависит от даты, поэтому
      сперва время, потом наведение */
   const цель = SEARCH_INDEX.find(e => e.name === (ev.find.planet||""));
-  if (цель) aimAt(цель);
+  let низко = false;
+  if (цель){
+    /* сперва час, потом наведение: где тело окажется, зависит от часа */
+    const c = resolve(цель);
+    const час = bestHour(c.ra, c.dec, cam.date, c.now);
+    if (час){ cam.date = час.t; updateView(); updateSky(); низко = час.alt < 10; }
+    aimAt(цель);
+  }
   /* отметка для сравнения: с ней за телом потянется след от начала */
   if (s.mark){ cmpDate = new Date(cam.date); }
   updateSky(); draw();
   const год = срок.станция.toLocaleDateString("ru-RU");
-  note(`${ev.name}: ${ev.hint||""} Станция ${год}`, 5000);
+  note(`${ev.name}: ${ev.hint||""} Станция ${год}`
+     + (низко ? " Тело низко над горизонтом — в эти дни иначе не выходит." : ""), 5000);
   return срок;
 }
 
