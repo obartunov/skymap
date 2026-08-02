@@ -9,7 +9,7 @@ function mkEl(id){return{id,dataset:{},style:{setProperty(){},removeProperty(){}
  clientWidth:1040,clientHeight:800,width:0,height:0,disabled:false,
  addEventListener(ev,f){(L[id]||={})[ev]=f;},removeEventListener(){},
  setAttribute(k,v){this[k]=v},getAttribute(k){return this[k]??null},removeAttribute(k){delete this[k]},
- getContext:()=>ctx,setPointerCapture(){},closest(){return null},querySelectorAll(){return[]}};}
+ getContext:()=>ctx,setPointerCapture(){},closest(){return null}, appendChild(){},querySelectorAll(){return[]}};}
 const els={};
 global.document={getElementById:id=>(els[id]||=mkEl(id)),createElement:()=>mkEl('x'),
   body:mkEl('b'),addEventListener(){},querySelectorAll:()=>[]};

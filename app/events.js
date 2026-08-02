@@ -1,0 +1,86 @@
+/* ── Библиотека явлений ─────────────────────────────────────────────
+   Рецепты лежат в data/events.js; здесь только поиск срока и установка
+   карты. Сроки вычисляются нашими же эфемеридами — теми самыми, что
+   рисуют планеты, — а не берутся из таблицы: таблица устареет, а правило
+   нет. Сверено с независимым расчётом: станции Марса совпадают день в
+   день. */
+
+/* Станция планеты: миг, когда её движение по прямому восхождению меняет
+   знак. Ищем с шагом в сутки, начиная от заданной даты; возвращаем начало
+   ближайшей ПЕТЛИ, то есть переход с прямого движения на попятное. */
+function findStation(planetName, from, limitDays = 365*3){
+  const P = PLANETS.find(p => p[0] === planetName);
+  if (!P) return null;
+  const d0 = julianDay(from) - 2451543.5;
+  const шаг = (d) => {
+    const a1 = planetPos(P, d).ra, a2 = planetPos(P, d+1).ra;
+    let v = a2 - a1;
+    if (v > 12) v -= 24;
+    if (v < -12) v += 24;
+    return v;
+  };
+  let prev = шаг(d0);
+  for (let i = 1; i < limitDays; i++){
+    const v = шаг(d0 + i);
+    /* нас занимает начало петли: было прямое движение, стало попятное */
+    if (prev > 0 && v <= 0)
+      return new Date((d0 + i + 2451543.5 - 2440587.5)*86400000);
+    prev = v;
+  }
+  return null;
+}
+
+/* Найти срок явления по его правилу. Ничего не меняет — только считает. */
+function eventDate(ev, from = cam.date){
+  if (ev.find.kind === "retrograde"){
+    const st = findStation(ev.find.planet, from);
+    if (!st) return null;
+    return { when: new Date(st.getTime() - (ev.find.before||0)*86400000), станция: st };
+  }
+  return null;
+}
+
+/* Показать явление: поставить время, режим, слои и навестись. */
+function showEvent(ev){
+  const срок = eventDate(ev);
+  if (!срок){ note(`«${ev.name}»: срок не найден`, 3000); return null; }
+  const s = ev.set;
+  cam.date = срок.when;
+  if (s.dome !== undefined && cam.dome !== s.dome) setDome(s.dome);
+  if (s.fov)  setFov(s.fov);
+  if (s.zoom) setZoom(s.zoom);
+  if (s.span) setSpan(s.span);
+  for (const k in (s.layers||{})) opt[k] = s.layers[k];
+  syncLayersN();
+  updateView(); updateSky();
+  /* наводимся на само тело: где оно окажется, зависит от даты, поэтому
+     сперва время, потом наведение */
+  const цель = SEARCH_INDEX.find(e => e.name === (ev.find.planet||""));
+  if (цель) aimAt(цель);
+  /* отметка для сравнения: с ней за телом потянется след от начала */
+  if (s.mark){ cmpDate = new Date(cam.date); }
+  updateSky(); draw();
+  const год = срок.станция.toLocaleDateString("ru-RU");
+  note(`${ev.name}: ${ev.hint||""} Станция ${год}`, 5000);
+  return срок;
+}
+
+/* Список явлений в панели: собирается из данных, а не пишется в разметке
+   — иначе новая запись в data/events.js осталась бы невидимой. */
+{
+  const box = document.getElementById("eventsList");
+  const счёт = document.getElementById("eventsN");
+  const список = window.EVENTS || [];
+  счёт.textContent = список.length ? `${список.length}` : "";
+  for (const ev of список){
+    const b = document.createElement("button");
+    b.className = "t"; b.id = "ev-" + ev.id;
+    b.textContent = ev.name;
+    b.title = ev.note;
+    b.addEventListener("click", ()=>{
+      showEvent(ev);
+      document.getElementById("events").removeAttribute("open");
+    });
+    box.appendChild(b);
+  }
+}

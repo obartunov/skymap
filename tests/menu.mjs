@@ -59,7 +59,7 @@ function mkEl(id){
     removeEventListener(){}, setAttribute(k,v){ (attrs[id] ||= {})[k]=v; },
     getAttribute(k){ return (attrs[id]||{})[k] ?? null },
     getContext:()=>new FakeCtx(), setPointerCapture(){}, blur(){},
-    closest(){ return null },
+    closest(){ return null }, appendChild(){},
     /* строки выпадающего списка ищут через querySelectorAll по data-span */
     querySelectorAll(sel){ return sel === "[data-span]" ? spanOpts
                          : sel === "[data-light]" ? lightOpts : [] },

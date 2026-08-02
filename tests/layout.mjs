@@ -26,7 +26,7 @@ function mkEl(id){return{id,dataset:{},style:{width:'',height:'',setProperty(){}
  get clientHeight(){ return parseInt(this.style.height)||0 },
  width:0,height:0,addEventListener(ev,f){(L[id]||={})[ev]=f;},removeEventListener(){},setAttribute(){},removeAttribute(){},
  getAttribute(){return null},getContext:()=>new FakeCtx(),setPointerCapture(){},blur(){},
- getBoundingClientRect:()=>({left:0,top:0}),closest(){return null},querySelectorAll(){return[]}};}
+ getBoundingClientRect:()=>({left:0,top:0}),closest(){return null}, appendChild(){},querySelectorAll(){return[]}};}
 const els={}; const cvs=mkEl('sky'); cvs.getContext=()=>main; els['sky']=cvs;
 global.document={getElementById:id=>id==='sky'?cvs:(els[id]||=mkEl(id)),createElement:()=>mkEl('x'),
   body:mkEl('b'),addEventListener(){},querySelectorAll:()=>[]};

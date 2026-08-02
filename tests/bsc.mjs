@@ -19,7 +19,7 @@ function mkEl(id){return{id,dataset:{},style:{setProperty(){},removeProperty(){}
  width:0,height:0,disabled:false,
  addEventListener(ev,f){ (listeners[id] ||= {})[ev] ??= []; listeners[id][ev].push(f); },
  removeEventListener(){},setAttribute(){},removeAttribute(){},getAttribute(){return null},getContext:()=>ctx,
- setPointerCapture(){},releasePointerCapture(){},closest(){return null},querySelectorAll(){return[]},
+ setPointerCapture(){},releasePointerCapture(){},closest(){return null}, appendChild(){},querySelectorAll(){return[]},
  getBoundingClientRect:()=>({left:0,top:0})};}
 const els={};
 global.document={getElementById:id=>(els[id]||=mkEl(id)),createElement:()=>mkEl('x'),body:mkEl('b'),

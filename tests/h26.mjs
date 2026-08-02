@@ -22,7 +22,7 @@ function mkEl(id){return{id,dataset:{},style:{setProperty(){},removeProperty(){}
  clientWidth:1000,clientHeight:700,width:0,height:0,disabled:false,
  addEventListener(ev,f){(L[id]||={})[ev]=f;},removeEventListener(){},setAttribute(){},removeAttribute(){},
  getAttribute(){return null},getContext:()=>new FakeCtx(),setPointerCapture(){},blur(){},
- closest(){return null},
+ closest(){return null}, appendChild(){},
  /* строки выпадающих выборов ищут через querySelectorAll: освещение и
     промежуток хода живут списками, а не отдельными кнопками */
  querySelectorAll(sel){ return pickRows[sel] || []; }};}

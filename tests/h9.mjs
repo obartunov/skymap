@@ -6,7 +6,7 @@ const ctx=new Proxy({},{get:(t,k)=>{ if(k==='canvas')return{}; if(k==='createRad
 function mkEl(id){return{id,dataset:{},style:{setProperty(){},removeProperty(){}},value:'',textContent:'',innerHTML:'',children:[],
  classList:{add(){},remove(){},toggle(){},contains(){return false}},clientWidth:1040,clientHeight:800,
  width:0,height:0,disabled:false,addEventListener(){},removeEventListener(){},setAttribute(){},removeAttribute(){},
- getAttribute(){return null},getContext:()=>ctx,setPointerCapture(){},closest(){return null},querySelectorAll(){return[]}};}
+ getAttribute(){return null},getContext:()=>ctx,setPointerCapture(){},closest(){return null}, appendChild(){},querySelectorAll(){return[]}};}
 const els={};
 global.document={getElementById:id=>(els[id]||=mkEl(id)),createElement:()=>mkEl('x'),body:mkEl('b'),
   addEventListener(){},querySelectorAll:()=>[]};

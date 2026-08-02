@@ -23,6 +23,7 @@ ORDER = [
  ("data/catalog.js",   None),          # каталоги, вынесенные из кода
  ("data/places.js",    None),          # места для выбора точки наблюдения
  ("data/places_moon.js", None),      # места на Луне: селенографические координаты
+ ("data/events.js",     None),       # библиотека явлений: рецепты, а не даты
  ("data/bsc.js",       None),          # метаданные звёзд из BSC5
  ("data/clusters.js",  None),          # звёздные скопления из OpenNGC
  ("data/amend.js",     None),          # поправки к BSC после 1991 года
@@ -39,6 +40,7 @@ ORDER = [
  ("lib/sunmoon.js",    "Солнце и Луна."),
  ("lib/planets.js",    "Планеты. Метод Шлютера"),
  ("app/search.js",     "Поиск ярких объектов."),
+ ("app/events.js",     "Библиотека явлений: рецепты и поиск сроков."),
  ("app/clusters.js",   "Звёздные скопления."),
  ("app/dso.js",        "Галактики и туманности."),
  ("app/constel.js",    "Созвездие по координатам."),

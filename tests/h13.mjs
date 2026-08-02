@@ -11,7 +11,7 @@ const ctx=new Proxy({},{get:(t,k)=>{ if(k==='canvas')return{};
 function mkEl(id){return{id,dataset:{},style:{setProperty(){},removeProperty(){}},value:'',textContent:'',innerHTML:'',children:[],
  classList:{add(){},remove(){},toggle(){},contains(){return false}},clientWidth:1040,clientHeight:800,
  width:0,height:0,disabled:false,addEventListener(){},removeEventListener(){},setAttribute(){},removeAttribute(){},
- getAttribute(){return null},getContext:()=>ctx,setPointerCapture(){},closest(){return null},querySelectorAll(){return[]}};}
+ getAttribute(){return null},getContext:()=>ctx,setPointerCapture(){},closest(){return null}, appendChild(){},querySelectorAll(){return[]}};}
 const els={};
 global.document={getElementById:id=>(els[id]||=mkEl(id)),createElement:()=>mkEl('x'),body:mkEl('b'),
   addEventListener(){},querySelectorAll:()=>[]};
@@ -24,7 +24,8 @@ global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimatio
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
 src+=`\nglobalThis.__p={limitingMag,updateSky,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView,
         observer,obsHelio,earthHelio,sunRect,moonPos,sunPos,sunSeen,moonSeen,julianDay,moonOffset,
-        body,MOON_BODY,setBodyEarth,updateView,horizontal,cam,view,draw,opt,moonPhase,obliq,toCam,project};`;
+        body,MOON_BODY,setBodyEarth,updateView,horizontal,cam,view,draw,opt,moonPhase,obliq,toCam,project,
+        EVENTS:window.EVENTS,findStation,eventDate,showEvent};`;
 new Function(src)();
 const P=globalThis.__p;
 P.view.w=2000;P.view.h=1400;P.cam.dome=true;P.cam.az=0;P.cam.alt=30;
@@ -485,4 +486,49 @@ console.log('\nэклиптика:');
   const eps2000 = P.obliq(0)*D, eps4000 = P.obliq(20)*D;
   console.log(`  наклон: ${eps2000.toFixed(3)}° в 2000 году, ${eps4000.toFixed(3)}° в 4000-м`);
   if (!(eps2000 - eps4000 > 0.1)) throw new Error("наклон эклиптики не меняется со временем");
+}
+
+
+/* Библиотека явлений. Хранится не дата, а рецепт: правило поиска срока и
+   настройки карты. Проверяем и то, и другое — иначе рецепт мог бы
+   находить верный день и показывать не то. */
+console.log('\nбиблиотека явлений:');
+{
+  const ev = (P.EVENTS||[]).find(e => e.id === "mars-retro");
+  if (!ev) throw new Error("нет записи о петле Марса");
+  /* Срок обязан быть НАЙДЕН ВЫЧИСЛЕНИЕМ, а не взят из данных: в записи
+     дат нет вовсе, и это её главное свойство — она не устареет. */
+  if (JSON.stringify(ev).match(/20\d\d-\d\d-\d\d/))
+    throw new Error("в записи оказалась зашитая дата");
+  /* Станции Марса, сверенные с независимым расчётом (pyephem): начало
+     петли 12.01.2027 и 15.02.2029. Ищем от двух разных дат — правило
+     обязано находить ближайшую вперёд, а не одну заученную. */
+  for (const [от, ждём] of [["2026-08-02", "2027-01-1"], ["2027-06-01", "2029-02-1"]]){
+    P.cam.date = new Date(от + "T21:00:00Z");
+    const с = P.eventDate(ev);
+    if (!с) throw new Error(`от ${от} срок не найден`);
+    const д = с.станция.toISOString().slice(0,10);
+    console.log(`  от ${от}: станция ${д}, карта встаёт на ${с.when.toISOString().slice(0,10)}`);
+    if (!д.startsWith(ждём)) throw new Error(`от ${от} найдено ${д}, ожидалось около ${ждём}x`);
+    /* карта встаёт РАНЬШЕ станции — чтобы движение было видно с разбега */
+    if (!(с.when < с.станция)) throw new Error("карта встаёт после станции");
+  }
+  /* И установка: показ обязан поставить дату, режим, поле и слои. */
+  P.cam.date = new Date("2026-08-02T21:00:00Z");
+  P.showEvent(ev);
+  const s = ev.set;
+  if (P.cam.dome !== s.dome) throw new Error(`режим ${P.cam.dome?"Горизонт":"Карта"}, а нужен другой`);
+  if (Math.abs(P.cam.fov - s.fov) > 1) throw new Error(`поле ${P.cam.fov.toFixed(0)}° вместо ${s.fov}°`);
+  for (const k in s.layers)
+    if (P.opt[k] !== s.layers[k]) throw new Error(`слой ${k}: ${P.opt[k]} вместо ${s.layers[k]}`);
+  /* эклиптика включена не случайно: петля выписывается вдоль неё */
+  if (!P.opt.ecl) throw new Error("эклиптика не включена");
+  /* и Марс обязан оказаться В КАДРЕ: иначе показывать нечего */
+  const Mars = P.PLANETS.find(p => p[0] === "Марс");
+  const q = P.planetPos(Mars, P.julianDay(P.cam.date) - 2451543.5);
+  const v = P.toCam(q.ra, q.dec);
+  const p = {x:0, y:0}; P.project(v, p);
+  const вКадре = v.y > P.view.cut && p.x > 0 && p.x < P.view.w && p.y > 0 && p.y < P.view.h;
+  console.log(`  после показа: Карта, поле ${P.cam.fov.toFixed(0)}°, эклиптика включена, Марс ${вКадре ? "в кадре" : "ЗА КАДРОМ"}`);
+  if (!вКадре) throw new Error("после показа Марса нет в кадре");
 }
