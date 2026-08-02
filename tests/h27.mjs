@@ -41,6 +41,10 @@ const P=globalThis.__p;
 /* стенд о размерах подписей — он сам включает всех, кто подписи рисует,
    включая шкалу, и не зависит от умолчаний: их меняют по другим поводам */
 P.opt.nam=true; P.opt.sn=true; P.opt.bh=true; P.opt.leg=true;
+/* Эклиптику гасим: она подписывает точки равноденствий, а здесь меряются
+   размеры подписей ОБЪЕКТОВ. Стенд обязан задавать себе условия сам —
+   уже второй раз он ломается от смены умолчаний (первый был со шкалой). */
+P.opt.ecl=false;
 P.cam.date=new Date(Date.UTC(2026,6,29,21,0)); P.cam.az=31;
 function probe(cssW, cssH, dpr, fov, dome){
   cvs.clientWidth=cssW; cvs.clientHeight=cssH;
