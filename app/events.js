@@ -71,7 +71,9 @@ function showEvent(ev){
   const s = ev.set;
   cam.date = срок.when;
   if (s.dome !== undefined && cam.dome !== s.dome) setDome(s.dome);
-  if (s.fov)  setFov(s.fov);
+  /* «sky» — поле во всё небо: сколько именно градусов, зависит от
+     пропорций экрана, поэтому храним намерение, а не число. */
+  if (s.fov)  setFov(s.fov === "sky" ? fovWholeSky() : s.fov);
   if (s.zoom) setZoom(s.zoom);
   if (s.span) setSpan(s.span);
   for (const k in (s.layers||{})) opt[k] = s.layers[k];
@@ -82,11 +84,19 @@ function showEvent(ev){
   const цель = SEARCH_INDEX.find(e => e.name === (ev.find.planet||""));
   let низко = false;
   if (цель){
-    /* сперва час, потом наведение: где тело окажется, зависит от часа */
+    /* сперва час, потом взгляд: где тело окажется, зависит от часа */
     const c = resolve(цель);
     const час = bestHour(c.ra, c.dec, cam.date, c.now);
     if (час){ cam.date = час.t; updateView(); updateSky(); низко = час.alt < 10; }
-    aimAt(цель);
+    /* Наведение на тело — не всегда то, что нужно. Когда рецепт задаёт
+       свой взгляд (весь круг неба, север внизу), наведение перебило бы
+       его и петля ушла бы из кадра. */
+    if (s.aim === false){
+      if (s.alt !== undefined) cam.alt = clamp(s.alt, cam.dome?0:-20, 90);
+      if (s.az  !== undefined) cam.az  = norm360(s.az);
+      target = цель;                       // метка на теле всё равно нужна
+      syncAim();
+    } else aimAt(цель);
   }
   /* отметка для сравнения: с ней за телом потянется след от начала */
   if (s.mark){ cmpDate = new Date(cam.date); }

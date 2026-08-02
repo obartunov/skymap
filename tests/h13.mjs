@@ -25,7 +25,7 @@ let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window
 src+=`\nglobalThis.__p={limitingMag,updateSky,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView,
         observer,obsHelio,earthHelio,sunRect,moonPos,sunPos,sunSeen,moonSeen,julianDay,moonOffset,
         body,MOON_BODY,setBodyEarth,updateView,horizontal,cam,view,draw,opt,moonPhase,obliq,toCam,project,
-        EVENTS:window.EVENTS,findStation,eventDate,showEvent};`;
+        EVENTS:window.EVENTS,findStation,eventDate,showEvent,fovWholeSky,playRate:()=>playRate};`;
 new Function(src)();
 const P=globalThis.__p;
 P.view.w=2000;P.view.h=1400;P.cam.dome=true;P.cam.az=0;P.cam.alt=30;
@@ -542,6 +542,14 @@ console.log('\nбиблиотека явлений:');
     const вКадре = v.y > P.view.cut && p.x > 0 && p.x < P.view.w && p.y > 0 && p.y < P.view.h;
     if (!вКадре) throw new Error(`открыв в ${час}:00, Марса нет в кадре`);
     if (h.alt < 15) throw new Error(`открыв в ${час}:00, Марс на высоте ${h.alt.toFixed(1)}°`);
+    /* Кадр: весь круг неба, север внизу, шаг год — иначе петлю не
+       охватить. Проверяем сами настройки, а не только попадание в кадр. */
+    if (Math.abs(P.cam.az - 180) > 0.5) throw new Error(`азимут ${P.cam.az.toFixed(0)}°, а север должен быть внизу`);
+    if (P.cam.alt < 85) throw new Error(`взгляд на ${P.cam.alt.toFixed(0)}°, а нужен зенит`);
+    if (Math.abs(P.cam.fov - P.fovWholeSky()) > 1)
+      throw new Error(`поле ${P.cam.fov.toFixed(0)}° вместо «всё небо» ${P.fovWholeSky().toFixed(0)}°`);
+    if (Math.abs(P.playRate()*20 - 31557600) > 1)
+      throw new Error(`шаг ${(P.playRate()*20/31557600).toFixed(2)} года вместо года`);
     if (sh.alt > -6) throw new Error(`открыв в ${час}:00, Солнце на ${sh.alt.toFixed(1)}° — не ночь`);
     худшая = Math.min(худшая, h.alt);
   }
