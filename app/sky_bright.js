@@ -132,6 +132,39 @@ function drawHorizon(){
   ctx.restore();
 }
 
+/* Эклиптика — путь Солнца по небу, то есть плоскость земной орбиты,
+   продолженная на сферу. По ней же ходят Луна и планеты, отклоняясь на
+   единицы градусов: без этой линии видно, что светила идут цепочкой, но
+   не видно, по чему именно. Оттого она и нужна библиотеке явлений.
+
+   Строим прямо из определения: точки с эклиптической широтой ноль,
+   долгота от 0 до 360°. Наклон берём на дату — он медленно убывает, и на
+   тысячелетних промежутках это заметно. Координаты получаются на ту же
+   дату, что и у Солнца с планетами, иначе линия разошлась бы с ними.
+   Точки равноденствий отмечаем: в них эклиптика пересекает экватор, и
+   именно от весенней ведётся счёт прямых восхождений. */
+function drawEcliptic(){
+  const jd = julianDay(cam.date);
+  const eps = obliq((jd - 2451545)/36525);
+  const se = Math.sin(eps), ce = Math.cos(eps);
+  const точка = (lamDeg) => {
+    const l = lamDeg*D2R, sl = Math.sin(l), cl = Math.cos(l);
+    return { ra: ((Math.atan2(cl*0 + sl*ce, cl)/D2R/15)%24+24)%24,
+             dec: Math.asin(sl*se)/D2R };
+  };
+  const poly = { ra: [], dec: [] };
+  for (let l = 0; l <= 360; l += 2){ const t = точка(l); poly.ra.push(t.ra); poly.dec.push(t.dec); }
+  drawPolys([poly], "rgba(232,196,110,.55)", hair(0.9));
+  if (!opt.nam) return;
+  const p = {x:0,y:0};
+  for (const [l, имя] of [[0, "точка Овна"], [180, "точка Весов"]]){
+    const t = точка(l), v = toCam(t.ra, t.dec);
+    if (v.alt < 0 || v.y <= view.cut) continue;
+    project(v, p);
+    ctx.fillStyle = "rgba(232,196,110,.8)";
+    label(имя, p.x, p.y - px(5, 0.2), ctx.fillStyle, 3);
+  }
+}
 function drawPolys(polys, style, width){
   ctx.strokeStyle = style;
   ctx.lineWidth = width;

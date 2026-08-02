@@ -24,7 +24,7 @@ global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimatio
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
 src+=`\nglobalThis.__p={limitingMag,updateSky,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView,
         observer,obsHelio,earthHelio,sunRect,moonPos,sunPos,sunSeen,moonSeen,julianDay,moonOffset,
-        body,MOON_BODY,setBodyEarth,updateView,horizontal,cam,view,draw,opt,moonPhase};`;
+        body,MOON_BODY,setBodyEarth,updateView,horizontal,cam,view,draw,opt,moonPhase,obliq,toCam,project};`;
 new Function(src)();
 const P=globalThis.__p;
 P.view.w=2000;P.view.h=1400;P.cam.dome=true;P.cam.az=0;P.cam.alt=30;
@@ -432,4 +432,57 @@ console.log('\nЗемля с лунных полюсов:');
   P.setBodyEarth(); P.observer.offset = null;
   P.cam.lat = 55.83; P.cam.longiWest = -37.62;
   P.updateView();
+}
+
+
+/* Эклиптика: путь Солнца по небу. Проверка простая и беспощадная —
+   Солнце обязано лежать НА этой линии в любой день года, а Луна и
+   планеты рядом с ней, в пределах своих наклонений. */
+console.log('\nэклиптика:');
+{
+  P.setBodyEarth(); P.observer.offset = null;
+  const D = 180/Math.PI;
+  const дуга = (ra1, d1, ra2, d2) => Math.acos(Math.max(-1, Math.min(1,
+      Math.sin(d1/D)*Math.sin(d2/D) + Math.cos(d1/D)*Math.cos(d2/D)*Math.cos((ra1-ra2)*15/D))))*D;
+  /* точка эклиптики по долготе — тем же способом, каким её рисует карта */
+  const точка = (lam, jd) => {
+    const eps = P.obliq((jd - 2451545)/36525);
+    const l = lam/D, sl = Math.sin(l), cl = Math.cos(l);
+    /* atan2 и asin дают РАДИАНЫ: в градусы их умножают на 180/π, а не
+       делят. Здесь я поделил — и проверка объявила, что Солнце в 90° от
+       эклиптики, хотя рисование было верным. */
+    return { ra: ((Math.atan2(sl*Math.cos(eps), cl)*D/15)%24+24)%24,
+             dec: Math.asin(sl*Math.sin(eps))*D };
+  };
+  const ближайшая = (ra, dec, jd) => {
+    let best = 90;
+    for (let l = 0; l < 360; l += 0.25){
+      const t = точка(l, jd);
+      const d = дуга(ra, dec, t.ra, t.dec);
+      if (d < best) best = d;
+    }
+    return best;
+  };
+  let худшее = 0;
+  for (const [м, д] of [[0,15],[3,20],[6,29],[9,10],[11,1]]){
+    P.cam.date = new Date(Date.UTC(2026, м, д, 12, 0));
+    const jd = P.julianDay(P.cam.date);
+    const S = P.sunSeen(jd);
+    const off = ближайшая(S.ra, S.dec, jd);
+    худшее = Math.max(худшее, off);
+    console.log(`  ${String(д).padStart(2)}.${String(м+1).padStart(2,"0")}: Солнце в ${off.toFixed(3)}° от линии`);
+  }
+  if (худшее > 0.2) throw new Error(`Солнце отходит от эклиптики на ${худшее.toFixed(2)}°`);
+  // Луна рядом, но не на ней: наклон её орбиты 5.1°
+  P.cam.date = new Date(Date.UTC(2026, 6, 29, 21, 0));
+  const jd = P.julianDay(P.cam.date);
+  const M = P.moonSeen(jd);
+  const лун = ближайшая(M.ra, M.dec, jd);
+  console.log(`  Луна в ${лун.toFixed(1)}° от эклиптики (наклон её орбиты 5.1°)`);
+  if (лун > 6) throw new Error(`Луна в ${лун.toFixed(1)}° от эклиптики`);
+  /* наклон эклиптики убывает: на тысячелетних промежутках это заметно,
+     и линия обязана считаться НА ДАТУ, а не на J2000 */
+  const eps2000 = P.obliq(0)*D, eps4000 = P.obliq(20)*D;
+  console.log(`  наклон: ${eps2000.toFixed(3)}° в 2000 году, ${eps4000.toFixed(3)}° в 4000-м`);
+  if (!(eps2000 - eps4000 > 0.1)) throw new Error("наклон эклиптики не меняется со временем");
 }

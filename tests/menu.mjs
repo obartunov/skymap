@@ -734,7 +734,7 @@ check("заря", "часть режима, а не своя кнопка", () =
 /* ── переключатели слоёв ── */
 const layers = [
   ["tFig","fig","Фигуры"], ["tBnd","bnd","Границы"], ["tCol","col","Цвет"],
-  ["tStars","stars","Звёзды"], ["tNam","nam","Названия"],
+  ["tStars","stars","Звёзды"], ["tEcl","ecl","Эклиптика"], ["tNam","nam","Названия"],
   ["tLum","lum","Светила"], ["tMw","mw","Млечный Путь"], ["tMet","met","Потоки"],
   ["tCl","cl","Скопления"], ["tDso","dso","Галактики"],
   ["tBh","bh","Чёрные дыры"], ["tSn","sn","Сверхновые"], ["tLeg","leg","Шкала"],
@@ -1109,7 +1109,7 @@ check("умолчания слоёв", "что включено при загр�
      состоянии. Сверяем ВСЕ переключатели слоёв разом, а не три
      выбранных: список кнопок и умолчания живут в разных файлах и
      разъезжаются молча. */
-  const keyOf = { tStars:"stars", tFig:"fig", tBnd:"bnd", tNam:"nam", tLum:"lum", tMw:"mw", tCl:"cl",
+  const keyOf = { tStars:"stars", tEcl:"ecl", tFig:"fig", tBnd:"bnd", tNam:"nam", tLum:"lum", tMw:"mw", tCl:"cl",
                   tDso:"dso", tMet:"met", tBh:"bh", tSn:"sn", tLeg:"leg", tCol:"col" };
   let n = 0;
   for (const [, id, want] of html.matchAll(/id="(t[A-Za-z]+)"\s+aria-pressed="(true|false)"/g)){
