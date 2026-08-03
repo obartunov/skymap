@@ -616,3 +616,43 @@ console.log('\nbestHour без побочных действий:');
      отличается от вида 21:00 на часы звёздного времени */
   console.log(`  дата и view.st восстановлены; выбранный час ${час.t.toISOString().slice(11,16)} UT, высота ${час.alt.toFixed(1)}°`);
 }
+
+/* Дуга дня: суточный путь Солнца в Горизонте. Проверяем и рецепт, и
+   физику: показ обязан поставить Горизонт с полуднем и Солнцем высоко в
+   кадре, а дуга за сутки — подняться до полуденного максимума широты и
+   уйти под горизонт на ночь. */
+console.log('\nдуга дня:');
+{
+  P.setBodyEarth(); P.observer.offset = null;
+  P.cam.lat = 55.83; P.cam.longiWest = -37.62;
+  const ev = (P.EVENTS||[]).find(e => e.id === "sun-day-arc");
+  if (!ev) throw new Error("нет записи о дуге дня");
+  if (!ev.set.trail) throw new Error("след не включён — дуги не будет");
+  if (ev.set.sample) throw new Error("выборка не нужна: дуга — непрерывный ход");
+  P.cam.date = new Date(Date.UTC(2026, 0, 24, 6, 0));
+  P.showEvent(ev);
+  if (!P.cam.dome) throw new Error("режим не Горизонт");
+  const слои = ["stars","fig","bnd","ecl","nam","sun","moon","pl","mw","cl","dso","met","bh","sn"];
+  for (const k of слои)
+    if (!!P.opt[k] !== (k === "sun")) throw new Error(`слой ${k}: ${P.opt[k]}`);
+  /* час — около истинного полудня: Солнце на максимуме и в кадре */
+  const S0 = P.sunSeen(P.julianDay(P.cam.date));
+  const h0 = P.horizontal(S0.ra, S0.dec, true);
+  if (h0.alt < 13) throw new Error(`после показа Солнце на ${h0.alt.toFixed(1)}° — не полдень января`);
+  /* сутки от этого мига: максимум ≈ 90−φ+δ, ночь под горизонтом */
+  let верх = -90, низ = 90, надГоризонтом = 0;
+  const t0 = P.cam.date.getTime();
+  for (let m = 0; m < 24*60; m += 15){
+    P.cam.date = new Date(t0 + m*60000); P.updateView();
+    const S = P.sunSeen(P.julianDay(P.cam.date));
+    const h = P.horizontal(S.ra, S.dec, true);
+    верх = Math.max(верх, h.alt); низ = Math.min(низ, h.alt);
+    if (h.alt > 0) надГоризонтом++;
+  }
+  const деньЧасов = надГоризонтом*15/60;
+  console.log(`  максимум ${верх.toFixed(1)}°, минимум ${низ.toFixed(1)}°, день ${деньЧасов.toFixed(1)} ч`);
+  if (верх < 13 || верх > 17) throw new Error(`полуденный максимум ${верх.toFixed(1)}° — в конце января в Москве около 15°`);
+  if (низ > -30) throw new Error(`ночной минимум ${низ.toFixed(1)}° — Солнце не ушло под горизонт`);
+  if (деньЧасов < 7 || деньЧасов > 9)
+    throw new Error(`день ${деньЧасов.toFixed(1)} ч — в конце января в Москве около 8`);
+}
