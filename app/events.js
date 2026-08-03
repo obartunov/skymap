@@ -107,7 +107,7 @@ function applyFrame(s){
 function applyRun(s){
   if (s.sample) setSpan(s.sample);
   else if (s.span) setSpan(s.span);
-  sampleStepSec = s.sample || 0;                 // секунды, как span
+  state.playback.sampleStepSec = s.sample || 0;                 // секунды, как span
 }
 
 /* Слои ставим ОТ ЧИСТОГО ЛИСТА: сперва гасим все до единого, потом

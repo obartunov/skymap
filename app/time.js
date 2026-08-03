@@ -97,18 +97,18 @@ dateEl.addEventListener("change", ()=>{
    выбором степени мелькания.
    Промежуток целиком проходит за SCREEN секунд. */
 const SCREEN = 20;
-let playing=false, playRaf=0, playSpanSec=3600, playPrev=null;   // умолчание — час
+let playRaf=0, playPrev=null;   // ход: running/direction/span/sample живут в state.playback
 /* Выборка: если задана, время идёт не непрерывно, а ровно этими шагами —
    по одному за кадр. Так снимают аналемму: ровно сутки между снимками,
    и Солнце возвращается почти в тот же час, показывая восьмёрку вместо
-   суточного круга. В СЕКУНДАХ, как и playSpanSec: у хода одна единица.
+   суточного круга. В СЕКУНДАХ, как и state.playback.spanSec: у хода одна единица.
    Ноль — обычный непрерывный ход. */
-let sampleStepSec = 0;
+
 let syncPauseBtn = ()=>{};      // кнопку паузы на карте заводим ниже
-let playRate = playSpanSec/SCREEN;
+let playRate = state.playback.spanSec/SCREEN;
 /* направление хода: вперёд или в прошлое. Подпись кнопки постоянна,
    состояние показано нажатостью — иначе строка меняла бы ширину. */
-let playDir = 1;
+
 let accumulatedMs = 0;                        // накопленный остаток, мс неба
 /* Небо поворачивается на 15 градусов в час. Если за кадр набегает
    больше градуса, вращение рассыпается в мелькание: и звёзды прыгают, и
@@ -128,7 +128,7 @@ const YEAR_Q  = 366*SID_DAY;           // год целым числом звё�
    не останавливая его. Ширина обеих прибита в стилях (.t.run): слова
    разной длины, иначе пара дёргалась бы при каждом пуске. */
 function syncRunButtons(){
-  const back = playing && playDir < 0, fwd = playing && playDir > 0;
+  const back = state.playback.running && state.playback.direction < 0, fwd = state.playback.running && state.playback.direction > 0;
   playBackBtn.textContent = back ? "\u25C0 Пауза" : "\u25C0 Пуск";
   playBtn    .textContent = fwd  ? "Пауза \u25B6" : "Пуск \u25B6";
   playBackBtn.setAttribute("aria-pressed", String(back));
@@ -136,14 +136,14 @@ function syncRunButtons(){
   syncPauseBtn();
 }
 function stopPlay(){
-  if (!playing) return;
-  playing=false;
+  if (!state.playback.running) return;
+  state.playback.running=false;
   if (playRaf) cancelAnimationFrame(playRaf);
   syncRunButtons();
 }
 function startPlay(){
-  if (playing) return;
-  playing=true; playPrev=null; tapPaused=false;
+  if (state.playback.running) return;
+  state.playback.running=true; playPrev=null; tapPaused=false;
   /* начало хода запоминается как точка сравнения — но только пока
      сравнение не включено: явную «Отметить» пуск хода не затирает */
   if (!opt.cmp) cmpDate = new Date(cam.date);
@@ -151,15 +151,15 @@ function startPlay(){
   playRaf=requestAnimationFrame(step);
 }
 function step(ts){
-  if (!playing) return;
+  if (!state.playback.running) return;
   if (playPrev===null) playPrev=ts;           // ts может быть ровно 0
   const dt = Math.min(ts-playPrev, 250);      // после сворачивания вкладки не прыгаем
   playPrev = ts;
   /* Дробная часть суток копится, чтобы скорость оставалась верной. */
   /* Выборка идёт вперёд шагами и не считает скорости: один шаг за кадр.
      Обычный ход при этом не трогается вовсе. */
-  if (sampleStepSec){
-    cam.date = new Date(cam.date.getTime() + sampleStepSec*1000*playDir);
+  if (state.playback.sampleStepSec){
+    cam.date = new Date(cam.date.getTime() + state.playback.sampleStepSec*1000*state.playback.direction);
     updateSky(); draw(); syncTimeInputs();
     playRaf = requestAnimationFrame(step);
     return;
@@ -203,14 +203,14 @@ function step(ts){
     const bodyYear = Math.max(1, Math.round(YEAR_Q/bodyDay))*bodyDay;
     const мигалоБы = opt.day && body.air && perFrameDays > 15;
     const q = (perFrameDays*86400000 > bodyYear || мигалоБы) ? bodyYear : bodyDay;
-    accumulatedMs += dt*playRate*playDir;
+    accumulatedMs += dt*playRate*state.playback.direction;
     const n = Math.trunc(accumulatedMs/q);
     if (n){
       accumulatedMs -= n*q;
       cam.date = new Date(cam.date.getTime() + n*q);
     }
   } else {
-    cam.date = new Date(cam.date.getTime() + dt*playRate*playDir);
+    cam.date = new Date(cam.date.getTime() + dt*playRate*state.playback.direction);
   }
   syncTimeInputs();
   draw();
@@ -239,9 +239,9 @@ document.getElementById("nowTime").addEventListener("click", ()=>{
    Разворот на ходу время не останавливает: смотреть, как небо пошло
    обратно, интереснее, чем нажимать дважды. */
 function runClick(dir){
-  if (playing && playDir === dir){ stopPlay(); return; }
-  playDir = dir;
-  if (playing) syncRunButtons(); else startPlay();
+  if (state.playback.running && state.playback.direction === dir){ stopPlay(); return; }
+  state.playback.direction = dir;
+  if (state.playback.running) syncRunButtons(); else startPlay();
 }
 
 /* Промежуток словами. Скорость меняется десятыми долями, и готовых
@@ -297,9 +297,9 @@ let setLight = ()=>{};
      готовому промежутку: так скорость подбирается на ощупь, а частые
      нажатия быстро уносят далеко. Сотня тысяч лет — предел: дальше
      собственные движения звёзд врут сильнее, чем видно на глаз. */
-  document.getElementById("slower").addEventListener("click", ()=> setSpan(playSpanSec/1.1));
-  document.getElementById("faster").addEventListener("click", ()=> setSpan(playSpanSec*1.1));
-  syncPauseBtn = ()=>{ bar.hidden = !playing; out.textContent = spanLabel(playSpanSec); };
+  document.getElementById("slower").addEventListener("click", ()=> setSpan(state.playback.spanSec/1.1));
+  document.getElementById("faster").addEventListener("click", ()=> setSpan(state.playback.spanSec*1.1));
+  syncPauseBtn = ()=>{ bar.hidden = !state.playback.running; out.textContent = spanLabel(state.playback.spanSec); };
   syncPauseBtn();
 }
 /* За сколько проходит экранная секунда. Раньше это была россыпь чипов в
@@ -321,11 +321,11 @@ let setLight = ()=>{};
     /* Выбор промежутка означает обычный непрерывный ход. Без этой строки
        выборка залипала: показал аналемму — и время до перезагрузки шло
        посуточными скачками, что бы ты ни выбрал. */
-    sampleStepSec = 0;
-    playSpanSec = clamp(sec, SPAN_MIN, SPAN_MAX);
-    playRate = playSpanSec/SCREEN; accumulatedMs = 0;
-    const exact = opts.find(o => +o.dataset.span === playSpanSec);
-    now.textContent = exact ? exact.textContent : spanLabel(playSpanSec);
+    state.playback.sampleStepSec = 0;
+    state.playback.spanSec = clamp(sec, SPAN_MIN, SPAN_MAX);
+    playRate = state.playback.spanSec/SCREEN; accumulatedMs = 0;
+    const exact = opts.find(o => +o.dataset.span === state.playback.spanSec);
+    now.textContent = exact ? exact.textContent : spanLabel(state.playback.spanSec);
     for (const o of opts) o.setAttribute("aria-pressed", String(o === exact));
     pick.removeAttribute("open");            // выбрал — список закрылся
     syncPauseBtn();
@@ -347,14 +347,14 @@ let setLight = ()=>{};
     });
     free.addEventListener("keydown", e => e.stopPropagation());
   }
-  /* Ход обязан идти даже без списка: playSpanSec задан в коде, и если строк
+  /* Ход обязан идти даже без списка: state.playback.spanSec задан в коде, и если строк
      не нашлось, скорость всё равно считается. Иначе одна опечатка в
      разметке останавливала бы время намертво. Наличие строк проверяет
      стенд панели, а не падение здесь. */
-  setSpan(playSpanSec);
+  setSpan(state.playback.spanSec);
 }
 addEventListener("keydown", e=>{
-  if (e.key===" " && e.target===document.body){ e.preventDefault(); playing?stopPlay():startPlay(); }
+  if (e.key===" " && e.target===document.body){ e.preventDefault(); state.playback.running?stopPlay():startPlay(); }
 });
 
 /* ── строка поиска ── */
@@ -470,7 +470,7 @@ bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tSun","sun"); bi
   });
   сброс.addEventListener("click", ()=>{
     for (const k in OPT0) opt[k] = OPT0[k];
-    sampleStepSec = 0;                      // и посуточная выборка снимается
+    state.playback.sampleStepSec = 0;                      // и посуточная выборка снимается
     syncToggles(); updateSky(); draw();
     note("Слои возвращены к умолчаниям", 2000);
   });

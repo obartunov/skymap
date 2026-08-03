@@ -105,13 +105,13 @@ function px(cssPx, zoomPow){
    считывает плавность по звёздам, а не по ним. Обе величины объявлены
    ниже по сборке, но вызывается это только из draw(), то есть после
    загрузки всего файла. */
-function moving(){ return playing || pts.size > 0; }
+function moving(){ return state.playback.running || pts.size > 0; }
 /* Ход настолько быстрый, что светила за кадр перескакивают заметную часть
    неба. Порог — пять градусов эклиптической долготы Солнца за кадр: это
    уже не движение, а мельтешение. При 60 кадрах в секунду выходит около
    пятнадцати лет за экранную секунду. */
 function fastPlay(){
-  if (!playing) return false;
+  if (!state.playback.running) return false;
   const сутокЗаКадр = Math.abs(playRate)*(1000/60)/86400000;
   return сутокЗаКадр*(360/365.2422) > 5;
 }
