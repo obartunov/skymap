@@ -90,6 +90,17 @@ function scheduleRender(){
   requestAnimationFrame(() => { renderPending = false; renderNow(); });
 }
 
+/* ── Слой границ созвездий: ПЕРВЫЙ на договоре шага 8 ────────────────
+   Слой получает готовый кадр и display и не читает ни cam, ни view, ни
+   opt: рисует через frame.xf, замкнутый на кадр. Контракт прибит
+   стендом frame.mjs — кадр чужого вида даёт чужой рисунок при
+   безучастных глобалях. По этому образцу переводятся остальные слои. */
+function drawBoundariesLayer(c, frame, display){
+  if (!display.layers.bnd) return;
+  drawPolysWith(c, frame.xf, BOUNDS,
+                "rgba(90,150,110,.5)", frame.xf.hair(0.7), frame.xf.j2000ToCamera);
+}
+
 function draw(){
   updateView();
   updateSky();
@@ -139,7 +150,7 @@ function draw(){
   // тоже в комментарии, и добавить кнопку в панель.
   // if (opt.grid===1) drawGridHoriz();
   // else if (opt.grid===2) drawGrid();
-  if (opt.bnd)  drawPolys(BOUNDS, "rgba(90,150,110,.5)", hair(0.7), j2000ToCamera);
+  drawBoundariesLayer(ctx, frame, state.display);
   if (opt.ecl)  drawEcliptic();
   /* Линии фигур идут по каталожным местам без собственных движений: к
      1000 году они отстают от звёзд не больше чем на 2.5 угловой минуты,

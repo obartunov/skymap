@@ -177,25 +177,33 @@ function drawEcliptic(){
    умолчание и позволило отправить координаты даты как J2000. Каталожные
    данные (фигуры, границы) идут с j2000ToCamera, построения на дату — с
    ofDateToCamera. */
-function drawPolys(polys, style, width, transform){
-  ctx.strokeStyle = style;
-  ctx.lineWidth = width;
+/* Ядро полилиний (шаг 8): холст и кадр — параметры, глобалей нет.
+   Старый drawPolys — обёртка над глобальными ctx/view для
+   непереведённых вызовов. */
+function drawPolysWith(c, xf, polys, style, width, transform){
+  c.strokeStyle = style;
+  c.lineWidth = width;
   const p={x:0,y:0};
   for (const poly of polys){
-    ctx.beginPath();
+    c.beginPath();
     let pen=false, px=0, py=0;
     for (let i=0;i<poly.ra.length;i++){
       const v = transform(poly.ra[i], poly.dec[i]);
       // рвём линию под горизонтом и за спиной
-      if (v.alt < -0.02 || v.y <= view.cut){ pen=false; continue; }
-      project(v,p);
+      if (v.alt < -0.02 || v.y <= xf.cut){ pen=false; continue; }
+      xf.project(v,p);
       // защита от скачка через полюс проекции
-      if (pen && (Math.abs(p.x-px) > view.w*0.6 || Math.abs(p.y-py) > view.h*0.9)) pen=false;
-      if (!pen){ ctx.moveTo(p.x,p.y); pen=true; } else ctx.lineTo(p.x,p.y);
+      if (pen && (Math.abs(p.x-px) > xf.w*0.6 || Math.abs(p.y-py) > xf.h*0.9)) pen=false;
+      if (!pen){ c.moveTo(p.x,p.y); pen=true; } else c.lineTo(p.x,p.y);
       px=p.x; py=p.y;
     }
-    ctx.stroke();
+    c.stroke();
   }
+}
+const _globalXf = { project: (v,o)=>project(v,o),
+  get cut(){ return view.cut; }, get w(){ return view.w; }, get h(){ return view.h; } };
+function drawPolys(polys, style, width, transform){
+  drawPolysWith(ctx, _globalXf, polys, style, width, transform);
 }
 
 /* размер звезды — comp_radius() из stmagf.h:211-217 (там это диаметр) */

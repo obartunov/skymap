@@ -32,7 +32,7 @@ global.TextDecoder = (await import('util')).TextDecoder;
 global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
 
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '').replace('window.SKYDATA', 'globalThis.SKYDATA');
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -83,6 +83,35 @@ const г = P.computeLayout({ w: 100, h: 50, topInset: undefined, botInset: NaN }
 must(г.topInset === 0 && (г.botInset === 0 || Number.isFinite(г.botInset)),
      'NaN-отступы просочились сквозь computeLayout');
 console.log('  ok    отступы: NaN гибнет на границе computeLayout');
+
+/* 6. Слой на договоре: рисует свой кадр, глобали безучастны */
+{
+  Object.assign(P.state.observer, { body:"earth", latitudeDeg:55.8333, longitudeEastDeg:37.6167,
+    air:true, pole:null, spin:null, rotationPeriodMs:null, offset:null });
+  P.state.camera.mode = 'horizon'; P.state.camera.altitudeDeg = 25; P.state.camera.azimuthNorthDeg = 180;
+  const холст = () => { const линии = []; return { линии,
+    strokeStyle:'', lineWidth:0, beginPath(){}, stroke(){},
+    moveTo(x,y){ линии.push(['m',x.toFixed(1),y.toFixed(1)]); },
+    lineTo(x,y){ линии.push(['l',x.toFixed(1),y.toFixed(1)]); } }; };
+  const дисплей = { layers: { bnd: true } };
+  const кадрА = P.deriveFrame(P.state, окно);
+  P.state.camera.azimuthNorthDeg = 220;
+  const кадрБ = P.deriveFrame(P.state, окно);
+  P.state.camera.azimuthNorthDeg = 180;
+  const х1 = холст(); P.drawBoundariesLayer(х1, кадрА, дисплей);
+  const х2 = холст(); P.drawBoundariesLayer(х2, кадрБ, дисплей);
+  must(х1.линии.length > 100, 'слой границ ничего не нарисовал');
+  must(JSON.stringify(х1.линии) !== JSON.stringify(х2.линии),
+       'кадр другого вида дал тот же рисунок — слой читает не кадр');
+  /* глобали безучастны: курочим cam между двумя одинаковыми кадрами */
+  P.cam.azimuthNorthDeg = 77; P.cam.altitudeDeg = 3; P.updateView();
+  const х3 = холст(); P.drawBoundariesLayer(х3, кадрА, дисплей);
+  must(JSON.stringify(х3.линии) === JSON.stringify(х1.линии),
+       'глобальный вид просочился в слой');
+  const х4 = холст(); P.drawBoundariesLayer(х4, кадрА, { layers: { bnd: false } });
+  must(х4.линии.length === 0, 'слой рисует при погашенном bnd');
+  console.log('  ok    слой границ: рисует кадр, а не глобали; гаснет по display');
+}
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
 process.exit(fails ? 1 : 0);
