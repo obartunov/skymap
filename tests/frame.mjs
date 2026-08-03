@@ -4,7 +4,8 @@
      2) чистота — вывод кадра не трогает ни state, ни view;
      3) адаптер честен — updateView переписывает во view ровно то,
         что возвращает deriveFrame.
-   Небесная часть (updateSky) сюда вольётся при переводе слоёв (шаг 8). */
+   Небесная часть — frame.sky (computeSkyState): Солнце, яркость,
+   предел величин, лунная засветка; эталон физики — pyephem. */
 
 import { readFileSync } from 'fs';
 const html = readFileSync(new URL('../dist/skymap.html', import.meta.url), 'utf8');
@@ -32,7 +33,7 @@ global.TextDecoder = (await import('util')).TextDecoder;
 global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
 
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '').replace('window.SKYDATA', 'globalThis.SKYDATA');
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -115,6 +116,51 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const х4 = холст(); P.drawBoundariesLayer(х4, кадрА, { layers: { bnd: false } });
   must(х4.линии.length === 0, 'слой рисует при погашенном bnd');
   console.log('  ok    слой границ: рисует кадр, а не глобали; гаснет по display');
+}
+
+/* 7. Sky-часть кадра: computeSkyState. Место и момент — КГО,
+   03.08.2026 18:00 UT; эталон pyephem (pressure=0, elevation=0):
+   Солнце alt −14.322°, Луна alt −5.726°, освещено 74.8%. */
+{
+  Object.assign(P.state.observer, { body:"earth", latitudeDeg:43.7361, longitudeEastDeg:42.6675,
+    air:true, pole:null, spin:null, rotationPeriodMs:null, offset:null });
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  const дн0 = P.state.display.layers.day, mag = P.state.display.magnitudeLimit;
+  /* день выключен (умолчание карты): замороженный путь — уровень 0,
+     предел ручной, засветки нет; Солнце при этом считается всегда */
+  P.state.display.layers.day = false;
+  const кн = P.deriveFrame(P.state, окно);
+  for (const f of ['sunAlt','level','mlim','glow','moonUp'])
+    must(f in кн.sky, `в frame.sky нет поля ${f}`);
+  must(кн.sky.level === 0 && кн.sky.mlim === mag && кн.sky.moonUp.loss === 0,
+       'выключенный день не заморозил небо');
+  /* день включён: физика против pyephem */
+  P.state.display.layers.day = true;
+  const кд = P.deriveFrame(P.state, окно);
+  must(Math.abs(кд.sky.sunAlt - (-14.322)) < 0.05,
+       `Солнце ${кд.sky.sunAlt.toFixed(3)}° против pyephem −14.322°`);
+  must(Math.abs(кд.sky.moonUp.alt - (-5.726)) < 0.3,
+       `Луна ${кд.sky.moonUp.alt.toFixed(3)}° против pyephem −5.726°`);
+  must(Math.abs(кд.sky.moonUp.k - 0.748) < 0.02,
+       `фаза ${кд.sky.moonUp.k.toFixed(3)} против pyephem 0.748`);
+  must(кд.sky.moonUp.loss === 0, 'Луна под горизонтом, а засветка не ноль');
+  must(Math.abs(кд.sky.level - (1 + кд.sky.sunAlt/18)) < 1e-9,
+       'уровень зари разошёлся с высотой Солнца');
+  must(кд.sky.mlim === mag, 'в навигационные сумерки предел обязан упереться в ручной');
+  console.log('  ok    sky: Солнце, Луна и фаза сходятся с pyephem, день/ночь честны');
+  /* глобали безучастны: старый путь лунного параллакса читал
+     cam.lat и view.cth/sth — курочим именно их */
+  P.view.cth = 0.123; P.view.sth = -0.9; P.view.st = 4.56;
+  const кг = P.deriveFrame(P.state, окно);
+  must(слепок(кг.sky) === слепок(кд.sky), 'глобальный view просочился в sky-часть');
+  P.updateView();   // прибрать за коверканьем
+  /* адаптер: updateSky кладёт frame.sky во view поле в поле */
+  P.updateSky();
+  for (const f of ['sunAlt','level','mlim','glow'])
+    must(P.view[f] === кд.sky[f], `view.${f} расходится с frame.sky`);
+  must(слепок(P.view.moonUp) === слепок(кд.sky.moonUp), 'view.moonUp не из кадра');
+  console.log('  ok    sky: глобали безучастны, адаптер честен');
+  P.state.display.layers.day = дн0; P.updateView();
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');

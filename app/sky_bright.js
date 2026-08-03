@@ -15,26 +15,41 @@ function limitingMag(h){
   if (h >= -18) return  4.5 + (-12-h)/6*1.5;
   return 99;
 }
-function updateSky(){
-  updatePM();                    // собственные движения зависят от даты
-  const S = sunPos(julianDay(cam.date));
-  const v = ofDateToCamera(S.ra, S.dec);
-  const alt = Math.asin(Math.max(-1,Math.min(1,v.alt)))/D2R;
-  view.sunAlt = alt;
+/* Sky-часть кадра (шаг 8): чистая функция — момент, наблюдатель, режим
+   дневного неба, ручной предел величин и преобразования кадра входят
+   параметрами, глобалей нет. Возвращает { sunAlt, level, mlim, glow,
+   moonUp }; deriveFrame кладёт это в frame.sky, слои звёзд/МП/светил
+   будут читать оттуда. */
+function computeSkyState(instant, observer, dayOn, magnitudeLimit, xf, obsFrame){
+  const jd = julianDay(instant);
+  const S = sunPos(jd);
+  const v = xf.ofDateToCamera(S.ra, S.dec);
+  const sunAlt = Math.asin(Math.max(-1,Math.min(1,v.alt)))/D2R;
   /* Без воздуха рассеивать свет нечему: небо чёрное при любом Солнце,
      звёзды видны днём, зари не бывает. Поэтому на теле без атмосферы
      режим «как видно на небе» совпадает со «всегда ночь» — и это не
      упрощение, а то, что там и увидишь. */
-  if (!opt.day || !body.air){
-    view.level = 0; view.mlim = magLimit; view.glow = 1;
-    view.moonUp = { alt:-90, k:0, loss:0 };
-    return;
-  }
-  view.level = alt>=0 ? 1 : Math.max(0, 1 + alt/18);
-  view.mlim  = Math.min(magLimit, limitingMag(alt));
+  if (!dayOn || !observer.air)
+    return { sunAlt, level: 0, mlim: magnitudeLimit, glow: 1,
+             moonUp: { alt:-90, k:0, loss:0 } };
+  const level = sunAlt>=0 ? 1 : Math.max(0, 1 + sunAlt/18);
+  let mlim = Math.min(magnitudeLimit, limitingMag(sunAlt));
   // заря сильнее всего не в полдень, а на закате: днём фон и так светлый
-  view.glow  = alt>=0 ? 1 - 0.65*Math.min(alt,6)/6 : Math.max(0, 1 + alt/18);
-  view.moonUp = moonGlow(alt);
+  const glow = sunAlt>=0 ? 1 - 0.65*Math.min(sunAlt,6)/6 : Math.max(0, 1 + sunAlt/18);
+  const moonUp = _moonGlow(jd, sunAlt, xf,
+                           observerVec(observer.latitudeDeg, obsFrame.cth, obsFrame.sth));
+  mlim = Math.min(mlim, magnitudeLimit - moonUp.loss);
+  return { sunAlt, level, mlim, glow, moonUp };
+}
+/* Адаптер прежнего имени: собственные движения (каталожный кэш по дате,
+   не кадр) — и переписывание frame.sky в view для непереведённых
+   читателей. Контракт вызова прежний: updateSky идёт ПОСЛЕ updateView —
+   кадр к этому моменту свежий; сам он ничего не считает. */
+function updateSky(){
+  updatePM();                    // собственные движения зависят от даты
+  const s = frame.sky;
+  view.sunAlt = s.sunAlt; view.level = s.level; view.mlim = s.mlim;
+  view.glow = s.glow; view.moonUp = s.moonUp;
 }
 /* Засветка от Луны. Полная Луна высоко в небе съедает около двух звёздных
    величин: слабые звёзды тонут, и настоящее тёмное небо бывает только в
@@ -50,10 +65,9 @@ function updateSky(){
    атмосферы и углового расстояния до каждой звезды; для карты это
    излишне, а вот исчезновение слабых звёзд в полнолуние — то, что видно
    глазом. */
-function moonGlow(sunAlt){
-  const jd = julianDay(cam.date);
-  const S = sunSeen(jd), Mg = moonSeen(jd), M = moonTopo(Mg);
-  const v = ofDateToCamera(M.ra, M.dec);
+function _moonGlow(jd, sunAlt, xf, obsVec){
+  const S = sunSeen(jd), Mg = moonSeen(jd), M = _moonTopo(Mg, obsVec);
+  const v = xf.ofDateToCamera(M.ra, M.dec);
   const mAlt = Math.asin(Math.max(-1,Math.min(1,v.alt)))/D2R;
   const k = moonPhase(S, Mg).k;                 // освещённая доля, 0..1
   if (mAlt <= 0 || sunAlt > -6) return {alt:mAlt, k, loss:0};
@@ -61,9 +75,9 @@ function moonGlow(sunAlt){
      стороне, к зениту действует в полную силу */
   const byAlt = Math.min(1, Math.sin(mAlt*D2R)/Math.sin(40*D2R));
   /* по фазе — не линейно: у полной Луны блеск резко выше, чем у
-     половины (оппозиционный эффект), потому берём степень */
+     половины (оппозиционный эффект), потому берём степень.
+     Потерю в предел величин вписывает computeSkyState. */
   const loss = 2.0 * Math.pow(k, 2.2) * byAlt;
-  view.mlim = Math.min(view.mlim, magLimit - loss);
   return {alt:mAlt, k, loss};
 }
 const lerp = (a,b,t)=>Math.round(a+(b-a)*t);
