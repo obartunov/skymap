@@ -2043,8 +2043,9 @@ check("city", "выбор места из списка", () => {
   els["city"].value = "эверист"; fire("city","input");
   must(!els["cityres"].hidden, "список мест не показался");
   (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
-  must(Math.abs(P.cam.lat-27.988)<0.01 && Math.abs(P.cam.longitudeEastDeg+86.925)<0.01,
-       `Эверест дал ${P.cam.lat}, ${-P.cam.longitudeEastDeg}`);
+  /* долгота хранится ВОСТОЧНОЙ: Эверест +86.925 */
+  must(Math.abs(P.cam.lat-27.988)<0.01 && Math.abs(P.cam.longitudeEastDeg-86.925)<0.01,
+       `Эверест дал ${P.cam.lat}, ${P.cam.longitudeEastDeg}`);
   els["city"].value = "пулково"; fire("city","input");
   (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
   must(Math.abs(P.cam.lat-59.771)<0.01, `Пулково дало широту ${P.cam.lat}`);
@@ -2055,8 +2056,8 @@ check("city", "выбор места из списка", () => {
   // сокращение: «кго» обязано вести к Кавказской горной обсерватории
   els["city"].value = "кго"; fire("city","input");
   (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
-  must(Math.abs(P.cam.lat-43.736)<0.01 && Math.abs(-P.cam.longitudeEastDeg-42.667)<0.01,
-       `КГО дало ${P.cam.lat}, ${-P.cam.longitudeEastDeg}`);
+  must(Math.abs(P.cam.lat-43.736)<0.01 && Math.abs(P.cam.longitudeEastDeg-42.667)<0.01,
+       `КГО дало ${P.cam.lat}, ${P.cam.longitudeEastDeg}`);
   return "опечатка, кириллица, латиница и сокращение ведут в точку";
 });
 check("q", "строка поиска", () => {
