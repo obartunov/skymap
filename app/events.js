@@ -115,9 +115,8 @@ function applyRun(s){
    слой поимённо — и однажды забудет: в аналемме забылись метеорные
    потоки, и их радианты размазало следом по всему небу. Новый слой
    тоже будет погашен, а не всплывёт в чужом рецепте. Кнопки обязаны
-   показать правду (syncToggles), а рисунок — начаться заново
-   (clearOnce): без этого на холсте оставалось всё, что было до нажатия,
-   и казалось, будто слои не гаснут. */
+   показать правду (syncToggles), а буфер следа — очиститься
+   (trailWipe): иначе под новым рисунком лежал бы старый. */
 function applyLayers(s){
   if (s.layers){
     for (const k of LAYER_KEYS) opt[k] = false;
@@ -132,7 +131,7 @@ function applyLayers(s){
      рецепта, а opt.day в красном и так погашен. */
   if (s.day !== undefined && !night) setLight(s.day ? "real" : "night");
   syncToggles();
-  clearOnce = true;
+  trailWipe = true;
   syncLayersN();
 }
 

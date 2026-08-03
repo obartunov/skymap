@@ -441,7 +441,7 @@ function bindToggle(id,key){
     b.setAttribute("aria-pressed",String(opt[key]));
     /* включили след — начинаем рисунок с чистого холста, иначе на нём
        останется всё, что было до сих пор */
-    if (key === "trail" && opt.trail) clearOnce = true;
+    if (key === "trail" && opt.trail) trailWipe = true;
     syncLayersN();
     draw();
   });

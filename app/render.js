@@ -7,8 +7,38 @@ let night = false;
 /* «Стереть один раз»: со следом холст не стирается вовсе, и прежняя
    картинка остаётся на нём навсегда. Взводится при включении следа и при
    показе явления — то есть всякий раз, когда рисунок начинают заново. */
-let clearOnce = false;
+let trailWipe = false;     // очистить буфер следа перед кадром
 let drawnView = "";        // подпись вида последнего кадра — для следа
+
+/* ── След: отдельный накопительный слой ──────────────────────────────
+   Прежде след был устроен как «главный холст не стирается», и всё
+   рисовалось в него полноразмерным: диск Солнца выжигался каждый кадр,
+   и вместо тонкой линии выходила колбаса; прицел и служебные кольца
+   приходилось глушить поимённо. Теперь след — свой холст: светила
+   ставят в него ТОНКУЮ точку, буфер подкладывается под кадр, а сам
+   кадр стирается и живёт как обычно. За телом тянется тонкая линия,
+   диск один и живой, и служебной графике больше ничего не запрещено. */
+let trailCvs = null, trailTx = null;
+function trailReady(){
+  if (!trailCvs) trailCvs = document.createElement("canvas");
+  if (trailCvs.width !== cvs.width || trailCvs.height !== cvs.height){
+    trailCvs.width = cvs.width; trailCvs.height = cvs.height;   // и это очистка
+    trailTx = null;
+  }
+  if (!trailTx) trailTx = trailCvs.getContext("2d");
+  return trailTx;
+}
+function trailClear(){
+  const t = trailReady();
+  t.clearRect(0, 0, trailCvs.width, trailCvs.height);
+}
+/* Точка следа. Тонкость — суть: на непрерывном ходе точки сливаются в
+   линию волосяной толщины, на выборке (аналемма) ложатся бусинами. */
+function trailDot(x, y, color){
+  const t = trailReady();
+  t.fillStyle = night ? nightColor(color) : color;
+  t.beginPath(); t.arc(x, y, Math.max(1, hair(1.3)), 0, 7); t.fill();
+}
 let nightLevel = 0.55;      // яркость ночного режима, 0.1 … 1.0
 
 /* Ночной режим: всё рисуется красным, чтобы не сбивать адаптацию глаза.
