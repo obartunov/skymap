@@ -97,6 +97,11 @@ function viewportSize(){
 function resize(){
   const dpr = Math.min(window.devicePixelRatio||1, 2.5);
   const vp = viewportSize();
+  /* Окно — единственный внешний вход раскладки, и читается он только
+     здесь. Нет окна (загрузка в безоконной среде, стенды) — нет и
+     раскладки: выйти, а не отравить view NaN-ом. Именно этот NaN топтал
+     отступы и молча ломал купольную проекцию в голом node. */
+  if (!Number.isFinite(vp.w) || !Number.isFinite(vp.h)) return;
   cvs.style.width  = vp.w + "px";
   cvs.style.height = vp.h + "px";
   view.cssW = vp.w; view.cssH = vp.h;
