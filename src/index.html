@@ -116,6 +116,12 @@
     <details class="drop" id="layers">
       <summary><span class="cap">Что показывать</span><span class="num" id="layersN"></span></summary>
       <div class="toggles col">
+      <!-- Быстрые действия: чаще всего нужно оставить одни светила и
+           потом вернуть всё как было, а лазать по списку долго. -->
+      <div class="chips">
+        <button class="t" id="onlyLum">Только светила</button>
+        <button class="t" id="resetLayers">Сброс</button>
+      </div>
       <button class="t" id="tStars" aria-pressed="true">Звёзды</button>
       <button class="t" id="tFig"   aria-pressed="true">Фигуры</button>
       <button class="t" id="tBnd"   aria-pressed="false">Границы</button>

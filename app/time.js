@@ -421,8 +421,13 @@ function syncLayersN(){
   const on = LAYER_KEYS.filter(k => opt[k]).length;
   layersN.textContent = `${on} из ${LAYER_KEYS.length}`;
 }
+/* Кнопки слоёв помнят, за что отвечают: без этого нельзя менять слои
+   ПРОГРАММНО — нажатость на кнопках разошлась бы с делом. А менять их
+   программно нужно и рецептам явлений, и двум кнопкам ниже. */
+const TOGGLES = [];
 function bindToggle(id,key){
   const b=document.getElementById(id);
+  TOGGLES.push({b, key});
   b.addEventListener("click",()=>{
     opt[key]=!opt[key];
     b.setAttribute("aria-pressed",String(opt[key]));
@@ -430,8 +435,34 @@ function bindToggle(id,key){
     draw();
   });
 }
+function syncToggles(){
+  for (const {b, key} of TOGGLES) b.setAttribute("aria-pressed", String(!!opt[key]));
+  syncLayersN();
+}
 bindToggle("tStars","stars"); bindToggle("tEcl","ecl"); bindToggle("tTrail","trail"); bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
 bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tLum","lum"); bindToggle("tMw","mw"); bindToggle("tCl","cl"); bindToggle("tDso","dso"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn");
+
+/* Два быстрых действия над слоями — чтобы не лазать по списку.
+   «Только светила» гасит всё, кроме Солнца, Луны и планет: с этого
+   начинается всякий опыт про их движение — аналемма, петли, соединения.
+   Подписи оставляем, иначе не понять, что перед тобой.
+   «Сброс» возвращает умолчания: OPT0 снят при загрузке, до единой
+   правки, и потому не зависит от того, что успели натрогать. */
+{
+  const только = document.getElementById("onlyLum");
+  const сброс  = document.getElementById("resetLayers");
+  только.addEventListener("click", ()=>{
+    for (const {key} of TOGGLES) opt[key] = false;
+    opt.lum = true; opt.nam = true;
+    syncToggles(); draw();
+    note("Осталось только Солнце, Луна и планеты", 2500);
+  });
+  сброс.addEventListener("click", ()=>{
+    for (const k in OPT0) opt[k] = OPT0[k];
+    syncToggles(); updateSky(); draw();
+    note("Слои возвращены к умолчаниям", 2000);
+  });
+}
 syncLayersN();
 /* Освещение: выбор из двух названных режимов вместо флага «Дневное небо»,
    который не говорил, что значит его выключение.

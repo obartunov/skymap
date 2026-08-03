@@ -124,7 +124,7 @@ let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
 src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>magLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>playing,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs,lst,starRA,starDec,BSC,STARS,
-        NAMED_STARS:()=>NAMED_STARS,toCam,project,cmpDate:()=>cmpDate,body,setBodyEarth,observer,sunSeen,horizontal,julianDay,placeMatch,
+        NAMED_STARS:()=>NAMED_STARS,toCam,project,cmpDate:()=>cmpDate,body,setBodyEarth,observer,sunSeen,horizontal,julianDay,syncT:syncToggles,placeMatch,
         setSpan:s=>setSpan(s),
         setCmpDate:d=>{cmpDate=d;}};`;
 new Function(src)();
@@ -683,6 +683,30 @@ try {
   console.log("  ok    полоса хода: пауза, «медленнее» и «быстрее» с шагом в десятую долю");
 } catch(e){ console.log(`  ПРОВАЛ пауза на карте: ${e.message}`); fails++; }
 
+check("быстрые действия над слоями", "только светила и сброс", () => {
+  /* Чтобы показать движение Солнца, нужно погасить всё остальное — а
+     лазать по списку из четырнадцати переключателей долго. И вернуться
+     потом тоже надо одним нажатием. */
+  checked.add("onlyLum"); checked.add("resetLayers");
+  // сперва натрогаем: включим то, что по умолчанию выключено
+  P.opt.bh = true; P.opt.sn = true; P.opt.trail = true; P.syncT();
+  fire("onlyLum","click");
+  must(P.opt.lum === true, "светила погашены");
+  must(P.opt.nam === true, "подписи погашены — не понять, что перед тобой");
+  for (const k of ["stars","fig","bnd","ecl","mw","cl","dso","met","bh","sn","trail"])
+    must(P.opt[k] === false, `слой ${k} остался включённым`);
+  /* нажатость на кнопках обязана совпасть с делом, иначе список врёт */
+  must(els["tStars"].getAttribute("aria-pressed") === "false", "кнопка «Звёзды» врёт о состоянии");
+  must(els["tLum"].getAttribute("aria-pressed") === "true", "кнопка «Светила» врёт о состоянии");
+  // и сброс возвращает ровно умолчания, а не то, что было минуту назад
+  fire("resetLayers","click");
+  must(P.opt.stars === true && P.opt.ecl === true && P.opt.leg === true,
+       "сброс не вернул включённые по умолчанию слои");
+  must(P.opt.bh === false && P.opt.sn === false && P.opt.trail === false,
+       "сброс не выключил то, что по умолчанию выключено");
+  must(els["tEcl"].getAttribute("aria-pressed") === "true", "после сброса кнопки не обновились");
+  return "всё гаснет кроме светил, сброс возвращает умолчания";
+});
 check("tTrail", "след: холст не стирается", () => {
   /* Без следа видно движение, но не его рисунок. Аналемма — восьмёрка,
      которую Солнце выписывает за год, если снимать его в один и тот же
