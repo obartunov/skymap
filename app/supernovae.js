@@ -84,7 +84,7 @@ function draw(){
      от чего зависит место рисунка на экране; ВРЕМЯ в неё не входит
      нарочно: ход времени и есть то, что след записывает. */
   const вид = `${cam.altitudeDeg}|${cam.azimuthNorthDeg}|${cam.zoom}|${cam.fov}|${cam.dome}|`
-            + `${cam.lat}|${cam.longiWest}|${body.at}`;
+            + `${cam.lat}|${cam.longitudeEastDeg}|${body.at}`;
   if (opt.trail && вид !== drawnView) trailWipe = true;
   drawnView = вид;
   if (trailWipe){ trailWipe = false; trailClear(); }

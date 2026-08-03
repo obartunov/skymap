@@ -56,7 +56,7 @@ function check(name, fn){
 }
 function fire(id, ev, o){ (listeners[id]?.[ev]||[]).forEach(f=>f(o)); }
 
-P.view.w=2000; P.view.h=1400; P.cam.azimuthNorthDeg = 0; P.cam.altitudeDeg=40; P.cam.lat=55.833; P.cam.longiWest=-37.617;
+P.view.w=2000; P.view.h=1400; P.cam.azimuthNorthDeg = 0; P.cam.altitudeDeg=40; P.cam.lat=55.833; P.cam.longitudeEastDeg = 37.617;
 P.cam.date=new Date(Date.UTC(2026,0,15,21,0));
 P.updateView(); P.updateSky();
 
@@ -630,10 +630,10 @@ check("карточка Земли с Луны", () => {
   /* С Луны Земля — главное, что есть на небе, а карточки у неё не было:
      тот же пропуск, что был у скоплений, галактик, сверхновых и дыр.
      Рисовалась, но указателем не ловилась. */
-  const было = { lat: P.cam.lat, lon: P.cam.longiWest, date: P.cam.date, dome: P.cam.dome };
+  const было = { lat: P.cam.lat, lon: P.cam.longitudeEastDeg, date: P.cam.date, dome: P.cam.dome };
   P.observer.offset = P.moonOffset;
   Object.assign(P.body, P.MOON_BODY);
-  P.cam.lat = 0; P.cam.longiWest = 0; P.cam.dome = false; P.cam.fov = 150;
+  P.cam.lat = 0; P.cam.longitudeEastDeg = 0; P.cam.dome = false; P.cam.fov = 150;
   P.cam.date = new Date(Date.UTC(2026,7,1,0,0));
   P.opt.sun = true; P.opt.moon = true; P.opt.pl = true;
   let карточка = null;
@@ -665,7 +665,7 @@ check("карточка Земли с Луны", () => {
   // на Земле карточки Земли нет вовсе
   P.setBodyEarth();
   P.observer.offset = null;
-  P.cam.lat = было.lat; P.cam.longiWest = было.lon; P.cam.date = было.date; P.cam.dome = было.dome;
+  P.cam.lat = было.lat; P.cam.longitudeEastDeg = было.lon; P.cam.date = было.date; P.cam.dome = было.dome;
   P.updateView(); P.updateSky(); P.draw();
   return `Земля ловится и подписана: ${размер.v} поперёк`;
 });

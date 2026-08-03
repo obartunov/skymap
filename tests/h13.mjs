@@ -87,7 +87,7 @@ console.log('\nблеск Сатурна на разном раскрытии к
    ночь. */
 console.log('\nзасветка от Луны:');
 {
-  P.opt.day = true; P.cam.lat = 55.83; P.cam.longiWest = -37.62;
+  P.opt.day = true; P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62;
   const проба = (когда) => {
     P.cam.date = new Date(когда); P.updateView(); P.updateSky();
     let n = 0; for (let i=0;i<P.STARS.n;i++) if (P.STARS.mag[i] <= P.view.mlim) n++;
@@ -251,7 +251,7 @@ console.log('\nпепельный свет:');
 console.log('\nЗемля в лунном небе:');
 {
   const AU = 149597870.7, R = 180/Math.PI;
-  const было = { lat: P.cam.lat, lon: P.cam.longiWest, date: P.cam.date };
+  const было = { lat: P.cam.lat, lon: P.cam.longitudeEastDeg, date: P.cam.date };
   const наЛуну = (date) => {
     const jd = P.julianDay(date), M = P.moonPos(jd);
     const obl = (23.439291 - 0.0130042*(jd-2451545)/36525)/R;
@@ -259,7 +259,7 @@ console.log('\nЗемля в лунном небе:');
     const xe = r*cd*Math.cos(a), ye = r*cd*Math.sin(a), ze = r*Math.sin(d);
     P.observer.offset = P.moonOffset;      // Луна как место: летит вместе с ней
     Object.assign(P.body, P.MOON_BODY);
-    P.cam.date = date; P.cam.lat = 0; P.cam.longiWest = 0;   // центр видимого полушария
+    P.cam.date = date; P.cam.lat = 0; P.cam.longitudeEastDeg = 0;   // центр видимого полушария
     P.updateView();
     /* Земля видна с Луны ровно с противоположной стороны неба, чем Луна
        с Земли: тот же луч, только назад. */
@@ -284,7 +284,7 @@ console.log('\nЗемля в лунном небе:');
   // возвращаем наблюдателя на Землю и убеждаемся, что всё как было
   P.observer.offset = null;
   P.body.at = "earth"; P.body.pole = null; P.body.spin = null;
-  P.cam.lat = было.lat; P.cam.longiWest = было.lon; P.cam.date = было.date;
+  P.cam.lat = было.lat; P.cam.longitudeEastDeg = было.lon; P.cam.date = было.date;
   P.updateView();
   if (P.view.bodyR !== null) throw new Error("на Земле осталась матрица поворота тела");
   console.log('  возврат на Землю: матрицы поворота нет, счёт прежний');
@@ -333,9 +333,9 @@ console.log('\nнаблюдатель летит вместе с телом:');
    чёрное при любом Солнце, звёзды видны днём, зари не бывает. */
 console.log('\nнебо без воздуха:');
 {
-  const было = { day: P.opt.day, lat: P.cam.lat, lon: P.cam.longiWest, date: P.cam.date };
+  const было = { day: P.opt.day, lat: P.cam.lat, lon: P.cam.longitudeEastDeg, date: P.cam.date };
   P.opt.day = true;                                  // «как видно на небе»
-  P.cam.lat = 0; P.cam.longiWest = 0;
+  P.cam.lat = 0; P.cam.longitudeEastDeg = 0;
   P.cam.date = new Date("2026-08-01T09:00:00Z");     // день
   P.setBodyEarth();
   P.observer.offset = null;
@@ -354,7 +354,7 @@ console.log('\nнебо без воздуха:');
 
   P.setBodyEarth();
   P.observer.offset = null;
-  P.opt.day = было.day; P.cam.lat = было.lat; P.cam.longiWest = было.lon; P.cam.date = было.date;
+  P.opt.day = было.day; P.cam.lat = было.lat; P.cam.longitudeEastDeg = было.lon; P.cam.date = было.date;
   P.updateView(); P.updateSky();
   console.log('  возврат на Землю: дневное небо снова светлое');
 }
@@ -367,7 +367,7 @@ console.log('\nЗемля на лунном небе:');
   const RE = 6378.14, AU = 149597870.7, R = 180/Math.PI;
   P.observer.offset = P.moonOffset;
   Object.assign(P.body, P.MOON_BODY);
-  P.cam.lat = 0; P.cam.longiWest = 0; P.opt.sun = true; P.opt.moon = true; P.opt.pl = true; P.opt.nam = true;
+  P.cam.lat = 0; P.cam.longitudeEastDeg = 0; P.opt.sun = true; P.opt.moon = true; P.opt.pl = true; P.opt.nam = true;
   const t0 = Date.UTC(2026,7,1,0,0);
   P.cam.date = new Date(t0); P.updateView(); P.updateSky();
   const jd = P.julianDay(P.cam.date);
@@ -402,7 +402,7 @@ console.log('\nЗемля на лунном небе:');
 
   P.setBodyEarth();
   P.observer.offset = null;
-  P.cam.lat = 55.83; P.cam.longiWest = -37.62;
+  P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62;
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.updateView(); P.updateSky();
   console.log('  на Земле Земля на небе не рисуется');
 }
@@ -416,7 +416,7 @@ console.log('\nЗемля с лунных полюсов:');
   P.observer.offset = P.moonOffset;
   Object.assign(P.body, P.MOON_BODY);
   for (const [имя, lat] of [["северный", 90], ["южный", -90]]){
-    P.cam.lat = lat; P.cam.longiWest = 0;
+    P.cam.lat = lat; P.cam.longitudeEastDeg = 0;
     let низ = 90, верх = -90;
     for (let i = 0; i < 28; i += 2){
       P.cam.date = new Date(Date.UTC(2026, 7, 1+i));
@@ -432,7 +432,7 @@ console.log('\nЗемля с лунных полюсов:');
       throw new Error(`${имя} полюс: либрации нет вовсе, разброс ${(верх-низ).toFixed(1)}°`);
   }
   P.setBodyEarth(); P.observer.offset = null;
-  P.cam.lat = 55.83; P.cam.longiWest = -37.62;
+  P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62;
   P.updateView();
 }
 
@@ -567,7 +567,7 @@ console.log('\nбиблиотека явлений:');
 console.log('\nаналемма:');
 {
   P.setBodyEarth(); P.observer.offset = null;
-  P.cam.lat = 55.83; P.cam.longiWest = -37.62;
+  P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62;
   const ev = (P.EVENTS||[]).find(e => e.id === "analemma");
   if (!ev) throw new Error("нет записи об аналемме");
   if (!ev.set.trail) throw new Error("у аналеммы не включён след — рисунка не будет");
@@ -602,7 +602,7 @@ console.log('\nаналемма:');
 console.log('\nbestHour без побочных действий:');
 {
   P.setBodyEarth(); P.observer.offset = null;
-  P.cam.lat = 55.83; P.cam.longiWest = -37.62;
+  P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62;
   P.cam.date = new Date(Date.UTC(2026, 7, 2, 21, 0));
   P.updateView();
   const дата = P.cam.date.getTime(), st = P.view.st;
@@ -625,7 +625,7 @@ console.log('\nbestHour без побочных действий:');
 console.log('\nдуга дня:');
 {
   P.setBodyEarth(); P.observer.offset = null;
-  P.cam.lat = 55.83; P.cam.longiWest = -37.62;
+  P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62;
   const ev = (P.EVENTS||[]).find(e => e.id === "sun-day-arc");
   if (!ev) throw new Error("нет записи о дуге дня");
   if (!ev.set.trail) throw new Error("след не включён — дуги не будет");
@@ -675,7 +675,7 @@ console.log('\nдуга дня:');
 console.log('\nнарисованная эклиптика:');
 {
   P.setBodyEarth(); P.observer.offset = null;
-  P.cam.lat = 55.83; P.cam.longiWest = -37.62; P.cam.dome = false;
+  P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62; P.cam.dome = false;
   P.view.w = 2000; P.view.h = 1400;
   const D = 180/Math.PI;
   for (const дата of ["2026-03-20T12:00:00Z", "4000-06-15T12:00:00Z"]){

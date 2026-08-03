@@ -46,7 +46,7 @@ function parseCoords(s){
   return {lat, lon};
 }
 function applyCoords(lat, lon){
-  cam.lat = lat; cam.longiWest = -lon;
+  cam.lat = lat; cam.longitudeEastDeg = lon;
   setPlaceLabel(lat, lon);
   note(`Небо для ${lat.toFixed(2)}°, ${lon.toFixed(2)}°`);
   draw();
@@ -127,7 +127,7 @@ function pickPlace(p){
      не значат — у Луны и ось другая, и вращение своё, и воздуха нет. */
   if (p[4] === "moon"){ Object.assign(body, MOON_BODY); observer.offset = moonOffset; }
   else { setBodyEarth(); observer.offset=null; }
-  cam.lat=p[2]; cam.longiWest=-p[3];
+  cam.lat=p[2]; cam.longitudeEastDeg=p[3];
   setPlaceLabel(p[2], p[3]);
   cityEl.value = p[0];
   cityList=[]; cityRes.hidden=true; cityRes.innerHTML="";

@@ -97,19 +97,19 @@ dateEl.addEventListener("change", ()=>{
    выбором степени мелькания.
    Промежуток целиком проходит за SCREEN секунд. */
 const SCREEN = 20;
-let playing=false, playRaf=0, playSpan=3600, playPrev=null;   // умолчание — час
+let playing=false, playRaf=0, playSpanSec=3600, playPrev=null;   // умолчание — час
 /* Выборка: если задана, время идёт не непрерывно, а ровно этими шагами —
    по одному за кадр. Так снимают аналемму: ровно сутки между снимками,
    и Солнце возвращается почти в тот же час, показывая восьмёрку вместо
-   суточного круга. В СЕКУНДАХ, как и playSpan: у хода одна единица.
+   суточного круга. В СЕКУНДАХ, как и playSpanSec: у хода одна единица.
    Ноль — обычный непрерывный ход. */
-let playSample = 0;
+let sampleStepSec = 0;
 let syncPauseBtn = ()=>{};      // кнопку паузы на карте заводим ниже
-let playRate = playSpan/SCREEN;
+let playRate = playSpanSec/SCREEN;
 /* направление хода: вперёд или в прошлое. Подпись кнопки постоянна,
    состояние показано нажатостью — иначе строка меняла бы ширину. */
 let playDir = 1;
-let dayAcc = 0;                        // накопленный остаток, мс неба
+let accumulatedMs = 0;                        // накопленный остаток, мс неба
 /* Небо поворачивается на 15 градусов в час. Если за кадр набегает
    больше градуса, вращение рассыпается в мелькание: и звёзды прыгают, и
    заря дёргается. Поэтому выше этого предела суточное вращение не
@@ -158,8 +158,8 @@ function step(ts){
   /* Дробная часть суток копится, чтобы скорость оставалась верной. */
   /* Выборка идёт вперёд шагами и не считает скорости: один шаг за кадр.
      Обычный ход при этом не трогается вовсе. */
-  if (playSample){
-    cam.date = new Date(cam.date.getTime() + playSample*1000*playDir);
+  if (sampleStepSec){
+    cam.date = new Date(cam.date.getTime() + sampleStepSec*1000*playDir);
     updateSky(); draw(); syncTimeInputs();
     playRaf = requestAnimationFrame(step);
     return;
@@ -199,14 +199,14 @@ function step(ts){
        раз. Крупный квант — целое число оборотов, ближайшее к году: для
        Земли это те же 366 звёздных суток, для Луны тринадцать её
        оборотов. */
-    const bodyDay  = body.day || SID_DAY;
+    const bodyDay  = body.rotationPeriodMs || SID_DAY;
     const bodyYear = Math.max(1, Math.round(YEAR_Q/bodyDay))*bodyDay;
     const мигалоБы = opt.day && body.air && perFrameDays > 15;
     const q = (perFrameDays*86400000 > bodyYear || мигалоБы) ? bodyYear : bodyDay;
-    dayAcc += dt*playRate*playDir;
-    const n = Math.trunc(dayAcc/q);
+    accumulatedMs += dt*playRate*playDir;
+    const n = Math.trunc(accumulatedMs/q);
     if (n){
-      dayAcc -= n*q;
+      accumulatedMs -= n*q;
       cam.date = new Date(cam.date.getTime() + n*q);
     }
   } else {
@@ -297,9 +297,9 @@ let setLight = ()=>{};
      готовому промежутку: так скорость подбирается на ощупь, а частые
      нажатия быстро уносят далеко. Сотня тысяч лет — предел: дальше
      собственные движения звёзд врут сильнее, чем видно на глаз. */
-  document.getElementById("slower").addEventListener("click", ()=> setSpan(playSpan/1.1));
-  document.getElementById("faster").addEventListener("click", ()=> setSpan(playSpan*1.1));
-  syncPauseBtn = ()=>{ bar.hidden = !playing; out.textContent = spanLabel(playSpan); };
+  document.getElementById("slower").addEventListener("click", ()=> setSpan(playSpanSec/1.1));
+  document.getElementById("faster").addEventListener("click", ()=> setSpan(playSpanSec*1.1));
+  syncPauseBtn = ()=>{ bar.hidden = !playing; out.textContent = spanLabel(playSpanSec); };
   syncPauseBtn();
 }
 /* За сколько проходит экранная секунда. Раньше это была россыпь чипов в
@@ -321,11 +321,11 @@ let setLight = ()=>{};
     /* Выбор промежутка означает обычный непрерывный ход. Без этой строки
        выборка залипала: показал аналемму — и время до перезагрузки шло
        посуточными скачками, что бы ты ни выбрал. */
-    playSample = 0;
-    playSpan = clamp(sec, SPAN_MIN, SPAN_MAX);
-    playRate = playSpan/SCREEN; dayAcc = 0;
-    const exact = opts.find(o => +o.dataset.span === playSpan);
-    now.textContent = exact ? exact.textContent : spanLabel(playSpan);
+    sampleStepSec = 0;
+    playSpanSec = clamp(sec, SPAN_MIN, SPAN_MAX);
+    playRate = playSpanSec/SCREEN; accumulatedMs = 0;
+    const exact = opts.find(o => +o.dataset.span === playSpanSec);
+    now.textContent = exact ? exact.textContent : spanLabel(playSpanSec);
     for (const o of opts) o.setAttribute("aria-pressed", String(o === exact));
     pick.removeAttribute("open");            // выбрал — список закрылся
     syncPauseBtn();
@@ -347,11 +347,11 @@ let setLight = ()=>{};
     });
     free.addEventListener("keydown", e => e.stopPropagation());
   }
-  /* Ход обязан идти даже без списка: playSpan задан в коде, и если строк
+  /* Ход обязан идти даже без списка: playSpanSec задан в коде, и если строк
      не нашлось, скорость всё равно считается. Иначе одна опечатка в
      разметке останавливала бы время намертво. Наличие строк проверяет
      стенд панели, а не падение здесь. */
-  setSpan(playSpan);
+  setSpan(playSpanSec);
 }
 addEventListener("keydown", e=>{
   if (e.key===" " && e.target===document.body){ e.preventDefault(); playing?stopPlay():startPlay(); }
@@ -470,7 +470,7 @@ bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tSun","sun"); bi
   });
   сброс.addEventListener("click", ()=>{
     for (const k in OPT0) opt[k] = OPT0[k];
-    playSample = 0;                      // и посуточная выборка снимается
+    sampleStepSec = 0;                      // и посуточная выборка снимается
     syncToggles(); updateSky(); draw();
     note("Слои возвращены к умолчаниям", 2000);
   });
@@ -624,7 +624,7 @@ function useHere(auto){
   if (auto) note("Определяю место…", 0);
   navigator.geolocation.getCurrentPosition(pos=>{
     cam.lat = pos.coords.latitude;
-    cam.longiWest = -pos.coords.longitude;
+    cam.longitudeEastDeg = pos.coords.longitude;
     setPlaceLabel(cam.lat, pos.coords.longitude);
     located = true;
     note(`Небо для ${cam.lat.toFixed(2)}°, ${pos.coords.longitude.toFixed(2)}°`);

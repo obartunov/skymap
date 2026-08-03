@@ -67,7 +67,7 @@ src += `\nglobalThis.__x = { cam, resize, updateView, updateSky, draw,
 win.eval(src);
 const X = win.__x;
 
-X.cam.lat = 55.83; X.cam.longiWest = -37.62;
+X.cam.lat = 55.83; X.cam.longitudeEastDeg = 37.62;
 X.cam.date = new win.Date(win.Date.UTC(2026, 7, 3, 18, 0));
 X.resize(); X.updateView(); X.updateSky(); X.draw();
 

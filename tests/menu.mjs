@@ -242,7 +242,7 @@ check("координаты в строке места", "ввод коорди�
   must(Math.abs(P.cam.lat - 59.94) < 1e-6, "мусор не должен менять координаты");
   slide("city", "120, 0", "change");
   must(Math.abs(P.cam.lat - 59.94) < 1e-6, "широта больше 90 не должна приниматься");
-  P.cam.lat = 55.8333; P.cam.longiWest = -37.6167;
+  P.cam.lat = 55.8333; P.cam.longitudeEastDeg = 37.6167;
   els["city"].value = "";
   return "принимает верное, отвергает мусор и запредельное";
 });
@@ -896,7 +896,7 @@ check("tTrail", "след: тонкая линия в своём буфере", 
      полноразмерными дисками — вместо тонкой линии выходила колбаса. */
   checked.add("tTrail");
   P.setBodyEarth(); P.observer.offset = null;
-  P.cam.lat = 55.83; P.cam.longiWest = -37.62; P.cam.dome = false;
+  P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62; P.cam.dome = false;
   P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180; P.cam.date = new Date(Date.UTC(2026, 6, 29, 10, 0));
   for (const k of ["fig","bnd","ecl","nam","moon","pl","mw","cl","dso","met","bh","sn","trail"]) P.opt[k] = false;
   P.opt.stars = true; P.opt.sun = true; P.syncT();
@@ -927,7 +927,7 @@ check("tTrail", "след: тонкая линия в своём буфере", 
   /* прицел со следом снова рисуется: он на живом слое и стирается сам */
   P.cam.altitudeDeg = 88; P.updateView();
   P.setTarget({ name: "x",
-    ra: P.lst(P.cam.date, P.cam.longiWest), dec: P.cam.lat });
+    ra: P.lst(P.cam.date, -P.cam.longitudeEastDeg), dec: P.cam.lat });
   styles = []; P.draw();
   must(styles.includes("rgba(0,255,255,.85)"), "кольцо наводки пропало при следе — запрет должен быть снят");
   P.setTarget(null);
@@ -943,7 +943,7 @@ check("следСветила", "точка следа — только над �
      при следе никому не мешает. А вот точка в БУФЕР под горизонтом не
      ставится: дуга дня обязана начинаться восходом и кончаться заходом. */
   P.setBodyEarth(); P.observer.offset = null;
-  P.cam.lat = 55.83; P.cam.longiWest = -37.62; P.cam.dome = true; P.cam.altitudeDeg = 0; P.cam.azimuthNorthDeg = 0;
+  P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62; P.cam.dome = true; P.cam.altitudeDeg = 0; P.cam.azimuthNorthDeg = 0;
   P.cam.date = new Date(Date.UTC(2026, 6, 29, 22, 30));   // Солнце под горизонтом, на севере
   for (const k of ["stars","fig","bnd","ecl","nam","moon","pl","mw","cl","dso","met","bh","sn"]) P.opt[k] = false;
   const шкала = P.opt.leg; P.opt.leg = false;   // кружочки шкалы тоже мелкие дуги
@@ -975,7 +975,7 @@ check("только светила", "звёзды гасятся, движен�
      движение Солнца, Луны и планет по эклиптике — фон их больше не
      заслоняет. Проверяем, что гаснут именно звёзды, а светила остаются. */
   P.setBodyEarth(); P.observer.offset = null;
-  P.cam.lat = 55.83; P.cam.longiWest = -37.62; P.cam.dome = true; P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180;
+  P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62; P.cam.dome = true; P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180;
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   P.opt.stars = true; P.opt.sun = true; P.opt.moon = true; P.opt.pl = true; P.opt.nam = true;
   P.updateView(); P.updateSky();
@@ -1001,7 +1001,7 @@ check("заря", "часть режима, а не своя кнопка", () =
      есть в этот час. */
   must(!/id="tGrad"/.test(html), "кнопка «Заря» снова в разметке");
   /* место объявляем сами: предыдущие проверки могли увезти наблюдателя */
-  P.cam.lat = 55.7558; P.cam.longiWest = -37.6176;    // Москва
+  P.cam.lat = 55.7558; P.cam.longitudeEastDeg = 37.6176;    // Москва
   P.cam.dome = true; P.cam.altitudeDeg = 0; P.cam.azimuthNorthDeg = 180;
   P.cam.date = new Date(Date.UTC(2026,6,29,17,30));   // сумерки: заря есть
   toReal(false); P.updateView(); P.updateSky();
@@ -1151,7 +1151,7 @@ check("места на Луне", "«Луна, Тихо» находится н�
   /* Лунные места идут тем же триграммным поиском, что и земные, и выбор
      переставляет не только координаты, но и ТЕЛО: у Луны своя ось, своё
      вращение и нет воздуха. */
-  const было = { lat: P.cam.lat, lon: P.cam.longiWest };
+  const было = { lat: P.cam.lat, lon: P.cam.longitudeEastDeg };
   /* «тхо» — пропущенная буква. Симметричная похожесть даёт 0.286 при
      пороге 0.3, то есть промах на четырнадцать тысячных; берём его
      покрытием запроса, как word_similarity в pg_trgm. */
@@ -1160,8 +1160,8 @@ check("места на Луне", "«Луна, Тихо» находится н�
     (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
     must(Math.abs(P.cam.lat - (-43.31)) < 0.01,
          `«${запрос}» дало широту ${P.cam.lat.toFixed(2)}, а у Тихо −43.31`);
-    must(Math.abs(-P.cam.longiWest - (-11.36)) < 0.01,
-         `«${запрос}» дало долготу ${(-P.cam.longiWest).toFixed(2)}`);
+    must(Math.abs(P.cam.longitudeEastDeg - (-11.36)) < 0.01,
+         `«${запрос}» дало долготу ${P.cam.longitudeEastDeg.toFixed(2)}`);
     must(P.body.at === "moon", `«${запрос}»: тело осталось ${P.body.at}`);
     must(P.body.air === false, "на Луне включена атмосфера");
     must(P.observer.offset, "наблюдатель не переставлен на Луну");
@@ -1181,7 +1181,7 @@ check("места на Луне", "«Луна, Тихо» находится н�
     if (ждём === null) must(r.length === 0, `«${запрос}» нашло ${r.length}: ${r.slice(0,3).map(p=>p[0])}`);
     else must(r[0] && r[0][0] === ждём, `«${запрос}» дало ${r[0] && r[0][0]}, а не ${ждём}`);
   }
-  P.cam.lat = было.lat; P.cam.longiWest = было.lon; P.updateView(); P.updateSky();
+  P.cam.lat = было.lat; P.cam.longitudeEastDeg = было.lon; P.updateView(); P.updateSky();
   return "тихо, tycho, тхо и опечатки ведут на Луну; мусор не находит ничего";
 });
 check("lightPick", "как показано небо — один выбор из трёх", () => {
@@ -1574,7 +1574,7 @@ check("небо не прыгает на крупных скоростях", "п
     let prev = null, worst = 0;
     for (let k = 1; k <= 10; k++){
       f = frames.pop(); f(k*250);
-      const s = ((P.lst(P.cam.date, P.cam.longiWest) % 24) + 24) % 24;
+      const s = ((P.lst(P.cam.date, -P.cam.longitudeEastDeg) % 24) + 24) % 24;
       if (prev !== null){ let d = Math.abs(s - prev); if (d > 12) d = 24 - d; worst = Math.max(worst, d); }
       prev = s;
     }
@@ -1722,12 +1722,12 @@ check("быстрый ход на Луне", "шаг оборотами свое
     (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}}); };
   наМесто("луна, кеплер");
   must(P.body.at === "moon", "не перебрались на Луну");
-  must(P.body.day > 20*86400000, `период вращения Луны не задан: ${P.body.day}`);
+  must(P.body.rotationPeriodMs > 20*86400000, `период вращения Луны не задан: ${P.body.rotationPeriodMs}`);
   const наЛуне = поворотЗаКадр();
   must(наЛуне < 2, `на Луне звезда уходит на ${наЛуне.toFixed(1)}° за кадр — мельтешение`);
   // возврат на Землю обязан вернуть и период вращения
   наМесто("москва");
-  must(P.body.day === null, "после возврата остался чужой период вращения");
+  must(P.body.rotationPeriodMs === null, "после возврата остался чужой период вращения");
   const снова = поворотЗаКадр();
   must(снова < 2, `после возврата звезда уходит на ${снова.toFixed(1)}° за кадр`);
   setSpan(3600);
@@ -1866,7 +1866,7 @@ check("вращение вокруг полюса", "купол вертится
   /* вращение вокруг полюса смотрим при взгляде в зенит: так виден весь
      оборот. Умолчание купола другое — высота 0, — и это отдельный вопрос */
   P.cam.dome = true; P.cam.altitudeDeg = 90; P.cam.azimuthNorthDeg = 0;
-  P.cam.lat = 55.75; P.cam.longiWest = -37.6;
+  P.cam.lat = 55.75; P.cam.longitudeEastDeg = 37.6;
   const pol = P.NAMED_STARS().find(s => s[0] === "Полярная");
   const p = {x:0, y:0};
   let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
@@ -2043,8 +2043,8 @@ check("city", "выбор места из списка", () => {
   els["city"].value = "эверист"; fire("city","input");
   must(!els["cityres"].hidden, "список мест не показался");
   (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
-  must(Math.abs(P.cam.lat-27.988)<0.01 && Math.abs(P.cam.longiWest+86.925)<0.01,
-       `Эверест дал ${P.cam.lat}, ${-P.cam.longiWest}`);
+  must(Math.abs(P.cam.lat-27.988)<0.01 && Math.abs(P.cam.longitudeEastDeg+86.925)<0.01,
+       `Эверест дал ${P.cam.lat}, ${-P.cam.longitudeEastDeg}`);
   els["city"].value = "пулково"; fire("city","input");
   (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
   must(Math.abs(P.cam.lat-59.771)<0.01, `Пулково дало широту ${P.cam.lat}`);
@@ -2055,8 +2055,8 @@ check("city", "выбор места из списка", () => {
   // сокращение: «кго» обязано вести к Кавказской горной обсерватории
   els["city"].value = "кго"; fire("city","input");
   (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
-  must(Math.abs(P.cam.lat-43.736)<0.01 && Math.abs(-P.cam.longiWest-42.667)<0.01,
-       `КГО дало ${P.cam.lat}, ${-P.cam.longiWest}`);
+  must(Math.abs(P.cam.lat-43.736)<0.01 && Math.abs(-P.cam.longitudeEastDeg-42.667)<0.01,
+       `КГО дало ${P.cam.lat}, ${-P.cam.longitudeEastDeg}`);
   return "опечатка, кириллица, латиница и сокращение ведут в точку";
 });
 check("q", "строка поиска", () => {
