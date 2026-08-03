@@ -19,14 +19,14 @@ function drawDSO(){
   const p = {x:0, y:0}, q = {x:0, y:0};
   for (const d of DSO){
     if (d[4] > view.mlim + 1.0) continue;      // светлое небо гасит слабые
-    const v = toCam(d[2], d[3]);
+    const v = j2000ToCamera(d[2], d[3]);
     if (v.alt < 0 || v.y <= view.cut) continue;
     project(v, p);
     const ax = dsoAxes(d);
     if (p.x < -ax.a-10 || p.x > view.w+ax.a+10 ||
         p.y < -ax.a-10 || p.y > view.h+ax.a+10) continue;
     /* куда на холсте смотрит север в этой точке */
-    const north = toCam(d[2], Math.min(89.9, d[3] + 0.25));
+    const north = j2000ToCamera(d[2], Math.min(89.9, d[3] + 0.25));
     let rot = 0;
     if (north.alt >= 0){
       project(north, q);

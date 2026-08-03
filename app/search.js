@@ -9,12 +9,12 @@ let target = null;         // на что наведено: {name, kind, ra, dec
 
 /* горизонтальные координаты объекта: азимут от юга, как cam.az */
 function horizontal(raH, decDeg, now){
-  const v = now ? toCamNowRaw(raH, decDeg) : toCamRaw(raH, decDeg);
+  const v = now ? ofDateToHorizontal(raH, decDeg) : j2000ToHorizontal(raH, decDeg);
   return { alt: Math.asin(Math.max(-1,Math.min(1,v.z)))/D2R,
            az:  Math.atan2(v.x, v.y)/D2R };
 }
 /* горизонтальные составляющие без поворота камеры.
-   Тот же счёт, что в toCamVec, и поворот в систему тела наблюдателя
+   Тот же счёт, что в vecToCamera, и поворот в систему тела наблюдателя
    обязан быть тем же: иначе с Луны карта показывала бы одно, а поиск и
    показания — другое. У Земли матрицы нет, и строка ничего не стоит. */
 function _horizComp(xe, ye, ze){
@@ -29,11 +29,11 @@ function _horizComp(xe, ye, ze){
   const sH = view.sth*xe - view.cth*ye;
   return { x: sH, y: cH*view.slat - ze*view.clat, z: cH*view.clat + ze*view.slat };
 }
-function toCamNowRaw(raH, decDeg){
+function ofDateToHorizontal(raH, decDeg){
   const a=raH*15*D2R, d=decDeg*D2R, cd=Math.cos(d);
   return _horizComp(cd*Math.cos(a), cd*Math.sin(a), Math.sin(d));
 }
-function toCamRaw(raH, decDeg){
+function j2000ToHorizontal(raH, decDeg){
   const a=raH*15*D2R, d=decDeg*D2R, cd=Math.cos(d);
   const x0=cd*Math.cos(a), y0=cd*Math.sin(a), z0=Math.sin(d), P=view.prec;
   return _horizComp(P[0]*x0+P[1]*y0+P[2]*z0, P[3]*x0+P[4]*y0+P[5]*z0, P[6]*x0+P[7]*y0+P[8]*z0);
@@ -185,7 +185,7 @@ function aimAt(e){
 function drawTarget(){
   if (!target) return;
   const c = resolve(target);
-  const v = c.now ? toCamNow(c.ra, c.dec) : toCam(c.ra, c.dec);
+  const v = c.now ? ofDateToCamera(c.ra, c.dec) : j2000ToCamera(c.ra, c.dec);
   if (v.y <= view.cut) return;
   const p = project(v,{x:0,y:0});
   const r = px(16, 0.3);

@@ -17,7 +17,7 @@ global.atob=s=>Buffer.from(s,'base64').toString('binary');
 global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={sunPos,moonPos,moonPhase,brightLimbAngle,toCam,toCamNow,project,julianDay,updateView,cam,view};`;
+src+=`\nglobalThis.__p={sunPos,moonPos,moonPhase,brightLimbAngle,j2000ToCamera,ofDateToCamera,project,julianDay,updateView,cam,view};`;
 new Function(src)();
 const P=globalThis.__p;
 const jd=(y,m,d,ut=0)=>{if(m<=2){y--;m+=12;}const a=Math.floor(y/100),b=2-a+Math.floor(a/4);
@@ -35,7 +35,7 @@ for (const [y,m,dd] of [[2026,7,1],[2026,7,4],[2026,7,7],[2026,7,10],[2026,7,16]
     P.view.w=2000; P.view.h=1400; P.updateView();
     const S=P.sunPos(j), M=P.moonPos(j), ph=P.moonPhase(S,M);
     const pm={x:0,y:0};
-    P.project(P.toCamNow(M.ra,M.dec),pm);
+    P.project(P.ofDateToCamera(M.ra,M.dec),pm);
     const ang=P.brightLimbAngle(M, ph.chi, pm);
     // шаг от Луны по большому кругу в сторону Солнца, затем на экран
     const R2=Math.PI/180, u=q=>[Math.cos(q.dec*R2)*Math.cos(q.ra*15*R2),
@@ -46,7 +46,7 @@ for (const [y,m,dd] of [[2026,7,1],[2026,7,4],[2026,7,7],[2026,7,10],[2026,7,16]
     const tn=Math.hypot(...t); t=t.map(x=>x/tn);
     const e=0.02*R2, pw=mv.map((x,i)=>x*Math.cos(e)+t[i]*Math.sin(e));
     const ra2=((Math.atan2(pw[1],pw[0])/R2/15)%24+24)%24, dec2=Math.asin(pw[2])/R2;
-    const pt={x:0,y:0}; P.project(P.toCamNow(ra2,dec2),pt);
+    const pt={x:0,y:0}; P.project(P.ofDateToCamera(ra2,dec2),pt);
     const toSun=Math.atan2(pt.y-pm.y, pt.x-pm.x);
     let d=((ang-toSun)*180/Math.PI+540)%360-180;
     worst=Math.max(worst,Math.abs(d));

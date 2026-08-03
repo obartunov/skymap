@@ -31,7 +31,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={precMatrix,toCam,toCamNow,horizontal,moonPos,moonTopo,sunPos,julianDay,activeShowers,solarLon,
+src+=`\nglobalThis.__p={precMatrix,j2000ToCamera,ofDateToCamera,horizontal,moonPos,moonTopo,sunPos,julianDay,activeShowers,solarLon,
                         NAMED_STARS,cam,view,updateView,updateSky,draw,searchMatch,resolve};`;
 new Function(src)();
 const P=globalThis.__p;
@@ -45,8 +45,8 @@ console.log("1. сдвиг каталожных координат к дате (
 function sepDeg(a,b){ const c=a.x*b.x+a.y*b.y+a.z*b.z; return Math.acos(Math.max(-1,Math.min(1,c)))/D2R; }
 let sum=0,mn=9,mx=0,mnN='',mxN='';
 for (const [n,en,ra,dec] of P.NAMED_STARS){
-  const withP = {...P.toCam(ra,dec)};
-  const noP   = {...P.toCamNow(ra,dec)};
+  const withP = {...P.j2000ToCamera(ra,dec)};
+  const noP   = {...P.ofDateToCamera(ra,dec)};
   const s = sepDeg(withP,noP);
   sum+=s; if(s<mn){mn=s;mnN=n;} if(s>mx){mx=s;mxN=n;}
 }
@@ -94,8 +94,8 @@ for (let hh=0; hh<24*31; hh++){
   P.cam.date=new Date(Date.UTC(2026,6,1,hh)); P.updateView();
   const jd=P.julianDay(P.cam.date);
   const g=P.moonPos(jd), t=P.moonTopo(g);
-  const A=P.toCamNow(g.ra,g.dec), a={...A};
-  const B=P.toCamNow(t.ra,t.dec), b={...B};
+  const A=P.ofDateToCamera(g.ra,g.dec), a={...A};
+  const B=P.ofDateToCamera(t.ra,t.dec), b={...B};
   ds.push(sepDeg(a,b)*60);
 }
 ds.sort((x,y)=>x-y);

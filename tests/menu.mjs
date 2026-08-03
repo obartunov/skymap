@@ -129,7 +129,7 @@ let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
 src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>magLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>playing,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs,lst,starRA,starDec,BSC,STARS,
-        NAMED_STARS:()=>NAMED_STARS,toCam,project,cmpDate:()=>cmpDate,body,setBodyEarth,observer,sunSeen,horizontal,julianDay,syncT:syncToggles,
+        NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,body,setBodyEarth,observer,sunSeen,horizontal,julianDay,syncT:syncToggles,
         EVENTS:window.EVENTS,showEvent,placeMatch,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;}};`;
@@ -723,7 +723,7 @@ check("рецепт ставит всё, что обещал", "и панель 
   const S = P.sunSeen(P.julianDay(P.cam.date));
   const hs = P.horizontal(S.ra, S.dec, true);
   must(hs.alt > 10, `Солнце на высоте ${hs.alt.toFixed(1)}° — снимать нечего`);
-  const v = P.toCam(S.ra, S.dec), q = {x:0,y:0}; P.project(v, q);
+  const v = P.j2000ToCamera(S.ra, S.dec), q = {x:0,y:0}; P.project(v, q);
   must(v.y > P.view.cut && q.x > 0 && q.x < P.view.w && q.y > 0 && q.y < P.view.h,
        "Солнца нет в кадре — небо будет пустым");
   must(P.opt.trail === true, "след не включён — рисунка не будет");
@@ -1703,11 +1703,11 @@ check("быстрый ход на Луне", "шаг оборотами свое
     let f = frames.pop(); f(0);
     P.updateView();
     const t0 = P.cam.date.getTime();
-    const a = P.toCam(P.starRA(i), P.starDec(i));
+    const a = P.j2000ToCamera(P.starRA(i), P.starDec(i));
     const было = {x:a.x, y:a.y, z:a.z};
     f = frames.pop(); f(16.7);
     P.updateView();
-    const b = P.toCam(P.starRA(i), P.starDec(i));
+    const b = P.j2000ToCamera(P.starRA(i), P.starDec(i));
     fire("play","click");
     const c = было.x*b.x + было.y*b.y + было.z*b.z;
     const у = Math.acos(Math.max(-1,Math.min(1,c)))*180/Math.PI;
@@ -1873,7 +1873,7 @@ check("вращение вокруг полюса", "купол вертится
   for (let hh = 0; hh < 24; hh += 3){
     P.cam.date = new Date(Date.UTC(2026,0,15,hh,0));
     P.updateView(); P.updateSky();
-    const v = P.toCam(pol[2], pol[3]);
+    const v = P.j2000ToCamera(pol[2], pol[3]);
     must(v.alt > 0, `в ${hh}ч Полярная ушла под горизонт — купол смотрит не в зенит`);
     P.project(v, p);
     minx = Math.min(minx, p.x); maxx = Math.max(maxx, p.x);

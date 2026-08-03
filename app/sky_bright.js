@@ -18,7 +18,7 @@ function limitingMag(h){
 function updateSky(){
   updatePM();                    // собственные движения зависят от даты
   const S = sunPos(julianDay(cam.date));
-  const v = toCamNow(S.ra, S.dec);
+  const v = ofDateToCamera(S.ra, S.dec);
   const alt = Math.asin(Math.max(-1,Math.min(1,v.alt)))/D2R;
   view.sunAlt = alt;
   /* Без воздуха рассеивать свет нечему: небо чёрное при любом Солнце,
@@ -53,7 +53,7 @@ function updateSky(){
 function moonGlow(sunAlt){
   const jd = julianDay(cam.date);
   const S = sunSeen(jd), Mg = moonSeen(jd), M = moonTopo(Mg);
-  const v = toCamNow(M.ra, M.dec);
+  const v = ofDateToCamera(M.ra, M.dec);
   const mAlt = Math.asin(Math.max(-1,Math.min(1,v.alt)))/D2R;
   const k = moonPhase(S, Mg).k;                 // освещённая доля, 0..1
   if (mAlt <= 0 || sunAlt > -6) return {alt:mAlt, k, loss:0};
@@ -144,13 +144,13 @@ function drawHorizon(){
    Точки равноденствий отмечаем: в них эклиптика пересекает экватор, и
    именно от весенней ведётся счёт прямых восхождений. */
 /* Эклиптика строится в координатах ДАТЫ — она в них и определена
-   (широта ноль, наклон на jd). Рисуется поэтому через toCamNow:
-   прогон через toCam применял бы прецессию J2000→дата ВТОРОЙ раз.
+   (широта ноль, наклон на jd). Рисуется поэтому через ofDateToCamera:
+   прогон через j2000ToCamera применял бы прецессию J2000→дата ВТОРОЙ раз.
    Линию это почти прощало — плоскость эклиптики к прецессии
    инвариантна, точки лишь скользили вдоль неё, — а вот метки
    равноденствий уезжали на всю лишнюю прецессию: 0.36° к 2026 году.
    Стенд h13 сторожит и линию на экране, и метку. */
-const ECLIPTIC_TRANSFORM = toCamNow;   // координаты ДАТЫ; стенд h13 держится за этот символ
+const ECLIPTIC_TRANSFORM = ofDateToCamera;   // координаты ДАТЫ; стенд h13 держится за этот символ
 function drawEcliptic(){
   const jd = julianDay(cam.date);
   const eps = obliq((jd - 2451545)/36525);
@@ -175,8 +175,8 @@ function drawEcliptic(){
 }
 /* Система координат полилиний — ОБЯЗАТЕЛЬНЫЙ параметр, без умолчания:
    умолчание и позволило отправить координаты даты как J2000. Каталожные
-   данные (фигуры, границы) идут с toCam, построения на дату — с
-   toCamNow. */
+   данные (фигуры, границы) идут с j2000ToCamera, построения на дату — с
+   ofDateToCamera. */
 function drawPolys(polys, style, width, transform){
   ctx.strokeStyle = style;
   ctx.lineWidth = width;
@@ -218,7 +218,7 @@ function drawStars(){
     // гаснут не разом, а по мере приближения к текущему пределу
     const a = Math.min(1, Math.max(0, (view.mlim + 0.6 - m)/1.2));
     if (a <= 0.02) continue;
-    const v = toCam(starRA(i), starDec(i));
+    const v = j2000ToCamera(starRA(i), starDec(i));
     if (v.alt < 0 || v.y <= view.cut) continue;
     project(v,p);
     if (p.x<-20||p.x>view.w+20||p.y<-20||p.y>view.h+20) continue;
@@ -249,7 +249,7 @@ function drawFigureNames(){
     let minx=1e9, maxx=-1e9, miny=1e9, maxy=-1e9;
     for (const poly of f.polys){
       for (let i=0;i<poly.ra.length;i++){
-        const v=toCam(poly.ra[i],poly.dec[i]);
+        const v=j2000ToCamera(poly.ra[i],poly.dec[i]);
         if (v.alt<0 || v.y<=view.cut) continue;
         project(v,p);
         if (p.x<0||p.x>view.w||p.y<0||p.y>view.h) continue;
@@ -282,7 +282,7 @@ function drawGrid(){
     ctx.beginPath();
     let pen=false, px=0, py=0;
     for (const [ra,dec] of pts){
-      const v=toCam(ra,dec);
+      const v=j2000ToCamera(ra,dec);
       if (v.alt<-0.02 || v.y<=view.cut){ pen=false; continue; }
       project(v,p);
       if (pen && (Math.abs(p.x-px)>view.w*0.6||Math.abs(p.y-py)>view.h*0.9)) pen=false;
@@ -317,7 +317,7 @@ function drawGridHoriz(){
     let pen=false, px=0, py=0;
     for (let alt=0; alt<=89.5; alt+=1.5){
       const c=Math.cos(alt*D2R);
-      camFromHoriz({x:Math.sin(ar)*c, y:Math.cos(ar)*c, z:Math.sin(alt*D2R)}, v);
+      horizontalToCamera({x:Math.sin(ar)*c, y:Math.cos(ar)*c, z:Math.sin(alt*D2R)}, v);
       if (v.y<=view.cut){ pen=false; continue; }
       project(v,p);
       if (pen && (Math.abs(p.x-px)>view.w*0.6||Math.abs(p.y-py)>view.h*0.9)) pen=false;

@@ -42,7 +42,7 @@ globalThis.__sne=()=>SNE;
 globalThis.__dso={DSO,dsoAxes};
 globalThis.__fig=()=>figSpots;
 globalThis.__p={starRA,starDec,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
-        updateView,updateSky,draw,project,toCam,NAMED_BY_STAR,magLimit:()=>magLimit,
+        updateView,updateSky,draw,project,j2000ToCamera,NAMED_BY_STAR,magLimit:()=>magLimit,
         HOLES,horizontal,PLANETS,planetPos,skyPoint,julianDay,
         moonSeen,sunSeen,moonTopo,moonPhase,moonPos,body,MOON_BODY,setBodyEarth,observer,moonOffset,obsHelio,earthHelio};`;
 new Function(src)();
@@ -223,7 +223,7 @@ check("Бетельгейзе: спутник из поправки", () => {
 
 console.log('\nпопадание указателя:');
 function screenOf(i){
-  const v = P.toCam(P.STARS.ra[i], P.STARS.dec[i]);
+  const v = P.j2000ToCamera(P.STARS.ra[i], P.STARS.dec[i]);
   /* Отсекаем ровно тем же условием, что и отрисовка с pickObject: alt<0
      — под горизонтом, y<=view.cut — за спиной. Без второго условия
      стенд брал звезду, которой на карте нет, но проекция всё равно
@@ -559,10 +559,10 @@ check("Мицар и Алькор: зум их разводит", () => {
   const gap = () => {
     P.updateView();
     const a={x:0,y:0}, b={x:0,y:0};
-    const va=P.toCam(P.STARS.ra[mi],P.STARS.dec[mi]);
+    const va=P.j2000ToCamera(P.STARS.ra[mi],P.STARS.dec[mi]);
     if (va.alt<0 || va.y<=P.view.cut) return null;
     P.project(va,a);
-    const vb=P.toCam(P.STARS.ra[al],P.STARS.dec[al]);
+    const vb=P.j2000ToCamera(P.STARS.ra[al],P.STARS.dec[al]);
     if (vb.alt<0 || vb.y<=P.view.cut) return null;
     P.project(vb,b);
     return Math.hypot(a.x-b.x,a.y-b.y)/(P.view.w/1040);   // в CSS-пикселях
@@ -645,7 +645,7 @@ check("карточка Земли с Луны", () => {
     const O = P.obsHelio(jd-2451543.5), E = P.earthHelio(jd-2451543.5);
     const n = Math.hypot(Math.hypot(E.x-O.x, E.y-O.y), E.z-O.z);
     const M = P.moonPos(jd);
-    const v = P.toCam((M.ra+12)%24, -M.dec);          // Земля — напротив Луны
+    const v = P.j2000ToCamera((M.ra+12)%24, -M.dec);          // Земля — напротив Луны
     if (v.alt < 0 || v.y <= P.view.cut) continue;
     const q = {x:0,y:0}; P.project(v, q);
     if (q.x<60||q.y<60||q.x>P.view.w-60||q.y>P.view.h-60) continue;
@@ -687,7 +687,7 @@ check("карточка светил: Луна и Солнце", () => {
       for (const [что, поз] of [["луна", P.moonTopo(P.moonSeen(P.julianDay(P.cam.date)))],
                                 ["солнце", P.sunSeen(P.julianDay(P.cam.date))]]){
         if (найдено.includes(что)) continue;
-        const v = P.toCam(поз.ra, поз.dec);
+        const v = P.j2000ToCamera(поз.ra, поз.dec);
         if (v.alt < 0 || v.y <= P.view.cut) continue;
         const q = {x:0,y:0}; P.project(v, q);
         if (q.x<80||q.y<80||q.x>P.view.w-80||q.y>P.view.h-80) continue;
@@ -737,7 +737,7 @@ check("карточка чёрной дыры", () => {
     let hit = null, где = null;
     for (let az = -180; az < 180 && !hit; az += 15){
       P.cam.az = az; P.updateView(); P.updateSky(); P.draw();
-      const v = P.toCam(H[2], H[3]);
+      const v = P.j2000ToCamera(H[2], H[3]);
       if (v.alt < 0 || v.y <= P.view.cut) continue;
       const q = {x:0,y:0}; P.project(v, q);
       if (q.x < 60 || q.y < 60 || q.x > P.view.w-60 || q.y > P.view.h-60) continue;
@@ -784,7 +784,7 @@ check("карточка сверхновой", () => {
   for (const az of [0,45,90,135,180,225,270,315]){
     for (const alt of [20,40,60]){
       P.cam.az = az; P.cam.alt = alt; P.updateView(); P.updateSky();
-      const v = P.toCam(s[2], s[3]);
+      const v = P.j2000ToCamera(s[2], s[3]);
       if (v.alt <= 0) continue;
       P.project(v, q);
       if (q.x < 40 || q.y < 40 || q.x > P.view.w-40 || q.y > P.view.h-40) continue;
@@ -834,7 +834,7 @@ check("карточка созвездия", () => {
   for (const f of spots){
     for (let i=0;i<P.STARS.n;i++){
       if (P.STARS.mag[i] > 2.5) continue;
-      const v = P.toCam(P.STARS.ra[i], P.STARS.dec[i]);
+      const v = P.j2000ToCamera(P.STARS.ra[i], P.STARS.dec[i]);
       if (v.alt < 0 || v.y <= P.view.cut) continue;
       const q = {x:0,y:0}; P.project(v, q);
       if (Math.abs(q.x - f.x) > f.w/2 || Math.abs(q.y - f.y) > f.h*0.8) continue;

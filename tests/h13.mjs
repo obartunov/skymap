@@ -24,9 +24,9 @@ global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimatio
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
 src+=`\nglobalThis.__p={limitingMag,updateSky,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView,
         observer,obsHelio,earthHelio,sunRect,moonPos,sunPos,sunSeen,moonSeen,julianDay,moonOffset,
-        body,MOON_BODY,setBodyEarth,updateView,horizontal,cam,view,draw,opt,moonPhase,obliq,toCam,project,
+        body,MOON_BODY,setBodyEarth,updateView,horizontal,cam,view,draw,opt,moonPhase,obliq,j2000ToCamera,project,
         EVENTS:window.EVENTS,findStation,eventDate,showEvent,fovWholeSky,bestHour,withDate,playRate:()=>playRate,
-        toCamNow,eclDrawCam:(ra,dec)=>ECLIPTIC_TRANSFORM(ra,dec)};`;
+        ofDateToCamera,eclDrawCam:(ra,dec)=>ECLIPTIC_TRANSFORM(ra,dec)};`;
 new Function(src)();
 const P=globalThis.__p;
 P.view.w=2000;P.view.h=1400;P.cam.dome=true;P.cam.az=0;P.cam.alt=30;
@@ -538,7 +538,7 @@ console.log('\nбиблиотека явлений:');
     const h = P.horizontal(q.ra, q.dec, true);
     const S = P.sunSeen(P.julianDay(P.cam.date));
     const sh = P.horizontal(S.ra, S.dec, true);
-    const v = P.toCam(q.ra, q.dec);
+    const v = P.j2000ToCamera(q.ra, q.dec);
     const p = {x:0, y:0}; P.project(v, p);
     const вКадре = v.y > P.view.cut && p.x > 0 && p.x < P.view.w && p.y > 0 && p.y < P.view.h;
     if (!вКадре) throw new Error(`открыв в ${час}:00, Марса нет в кадре`);
@@ -661,9 +661,9 @@ console.log('\nдуга дня:');
 /* НАРИСОВАННАЯ эклиптика: прежняя проверка пересчитывала точки сама и
    сравнивала в RA/Dec — рисовальный путь она не трогала, и двойная
    прецессия (координаты даты, прогнанные через J2000-преобразование
-   toCam) оставалась невидимой. Теперь Солнце и линия сравниваются НА
+   j2000ToCamera) оставалась невидимой. Теперь Солнце и линия сравниваются НА
    ЭКРАНЕ, теми же преобразованиями, какими рисует draw: Солнце через
-   toCamNow (координаты даты), линия — тем путём, каким её ведёт
+   ofDateToCamera (координаты даты), линия — тем путём, каким её ведёт
    drawEcliptic. К 2026 году лишняя прецессия — 22 угловых минуты, к
    4000-му — градусы. */
 console.log('\nнарисованная эклиптика:');
@@ -681,7 +681,7 @@ console.log('\nнарисованная эклиптика:');
     const hs = P.horizontal(S.ra, S.dec, true);
     P.cam.az = hs.az; P.cam.alt = Math.max(5, hs.alt); P.cam.fov = 60;
     P.updateView();
-    const ps = {x:0,y:0}; P.project(P.toCamNow(S.ra, S.dec), ps);
+    const ps = {x:0,y:0}; P.project(P.ofDateToCamera(S.ra, S.dec), ps);
     /* линия — точками через градус, ЭКРАННЫМИ преобразованиями рисования */
     const eps = P.obliq((jd - 2451545)/36525), se = Math.sin(eps), ce = Math.cos(eps);
     let лучший = 1e9;
@@ -708,7 +708,7 @@ console.log('\nнарисованная эклиптика:');
        к 2026 году, градусы к 4000-му. */
     const метка = {x:0,y:0}, истина = {x:0,y:0};
     P.project(P.eclDrawCam(0, 0), метка);
-    P.project(P.toCamNow(0, 0), истина);
+    P.project(P.ofDateToCamera(0, 0), истина);
     const сдвиг = Math.hypot(метка.x-истина.x, метка.y-истина.y);
     console.log(`    метка равноденствия в ${сдвиг.toFixed(1)} px от истинной точки`);
     if (сдвиг > пкс)

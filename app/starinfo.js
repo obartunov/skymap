@@ -213,39 +213,39 @@ function pickObject(cx, cy){
   for (let i=0;i<STARS.n;i++){
     const m = STARS.mag[i];
     if (m > magLimit) continue;
-    test(toCam(starRA(i), starDec(i)), {kind:"звезда", i}, starRadius(m)*dpr);
+    test(j2000ToCamera(starRA(i), starDec(i)), {kind:"звезда", i}, starRadius(m)*dpr);
   }
   /* галактика ловится по всему пятну: у Туманности Андромеды это три
      градуса, точкой в неё не попасть */
   if (opt.dso) for (const d of DSO){
     if (d[4] > view.mlim + 1.0) continue;
-    test(toCam(d[2], d[3]), {kind:"галактика", d}, dsoAxes(d).a);
+    test(j2000ToCamera(d[2], d[3]), {kind:"галактика", d}, dsoAxes(d).a);
   }
   /* скопление ловится по всему пятну: у Плеяд это градусы, и захват
      размером со звезду означал бы, что мимо них нельзя не промахнуться */
   if (opt.cl) for (const c of CLUSTERS){
     if (c[4] > view.mlim + 0.5) continue;
-    test(toCam(c[2], c[3]), {kind:"скопление", c}, clusterRadius(c[5]));
+    test(j2000ToCamera(c[2], c[3]), {kind:"скопление", c}, clusterRadius(c[5]));
   }
   const jd = julianDay(cam.date), dd = jd - 2451543.5;
   for (const pl of PLANETS){
     const q = planetPos(pl, dd);
     if (q.mag > view.mlim) continue;
-    test(toCamNow(q.ra, q.dec), {kind:"планета", pl, q}, starRadius(q.mag)*dpr);
+    test(ofDateToCamera(q.ra, q.dec), {kind:"планета", pl, q}, starRadius(q.mag)*dpr);
   }
   /* сверхновые: рисуются, а карточки не было — тот же пропуск, что был
      у скоплений и галактик */
   if (opt.sn) for (const S of SNE)
     /* значок сверхновой — лучистая звёздочка радиусом R; ловим по ней
        целиком, иначе попасть можно было только в самый центр */
-    test(toCam(S[2], S[3]), {kind:"сверхновая", sn:S}, px(16,0.14));
+    test(j2000ToCamera(S[2], S[3]), {kind:"сверхновая", sn:S}, px(16,0.14));
   const s = sunSeen(jd), mo = moonTopo(moonSeen(jd));
   /* чёрные дыры: рисуются, а карточки не было — тот же пропуск, что был
      у скоплений, галактик и сверхновых. Ловим по нарисованному кольцу */
   if (opt.bh) for (const H of HOLES)
-    test(toCam(H[2], H[3]), {kind:"чёрная дыра", h:H}, px(3.2,0.35)*1.7);
-  test(toCamNow(s.ra, s.dec), {kind:"солнце", q:s}, px(14,0.12));
-  test(toCamNow(mo.ra, mo.dec), {kind:"луна", q:mo, jd}, px(14,0.12));
+    test(j2000ToCamera(H[2], H[3]), {kind:"чёрная дыра", h:H}, px(3.2,0.35)*1.7);
+  test(ofDateToCamera(s.ra, s.dec), {kind:"солнце", q:s}, px(14,0.12));
+  test(ofDateToCamera(mo.ra, mo.dec), {kind:"луна", q:mo, jd}, px(14,0.12));
   /* Земля ловится указателем там же, где рисуется — когда наблюдатель не
      на ней. С Луны она главное, что есть на небе, а карточки не было:
      тот же пропуск, что был у скоплений, галактик, сверхновых и дыр. */
@@ -255,7 +255,7 @@ function pickObject(cx, cy){
     /* ловим по видимому размеру, а не по точке: с Луны Земля почти
        вчетверо шире нашей Луны, мимо такого диска не промахнёшься */
     const rad = Math.atan(RE_KM/(e.dist*AU_KM))/D2R;
-    test(toCamNow(e.ra, e.dec), {kind:"земля", q:e, jd}, Math.max(px(14,0.12), rad*view.K*2*D2R));
+    test(ofDateToCamera(e.ra, e.dec), {kind:"земля", q:e, jd}, Math.max(px(14,0.12), rad*view.K*2*D2R));
   }
   /* Указатель ВНУТРИ самого объекта — на диске звезды, в пятне скопления
      или галактики — сильнее подписи созвездия: раньше проход по именам

@@ -10,7 +10,7 @@ function drawHoles(){
   ctx.textAlign="center";
   const r = px(3.2, 0.35);
   for (const H of HOLES){
-    const v=toCam(H[2],H[3]);
+    const v=j2000ToCamera(H[2],H[3]);
     if (v.alt<0 || v.y<=view.cut) continue;
     project(v,p);
     if (p.x<-30||p.x>view.w+30||p.y<-30||p.y>view.h+30) continue;

@@ -85,13 +85,13 @@ function drawCompare(){
   let shown = 0;
   for (let i=0;i<STARS.n;i++){
     if (STARS.mag[i] > Math.min(magLimit, 4.5)) continue;   // только заметные
-    /* toCam возвращает ОБЩИЙ буфер _v — второй вызов затирает первый.
+    /* j2000ToCamera возвращает ОБЩИЙ буфер _v — второй вызов затирает первый.
        Поэтому проецируем каждый результат сразу, как делает drawStars,
        и не держим два "вектора" одновременно. */
-    const vNow = toCam(starRA(i), starDec(i));
+    const vNow = j2000ToCamera(starRA(i), starDec(i));
     if (vNow.alt < 0 || vNow.y <= view.cut) continue;
     project(vNow, p);
-    const vOld = toCam(starRAAt(i, years), starDecAt(i, years));
+    const vOld = j2000ToCamera(starRAAt(i, years), starDecAt(i, years));
     if (vOld.alt < 0 || vOld.y <= view.cut) continue;
     project(vOld, q);
     const d = Math.hypot(p.x-q.x, p.y-q.y);

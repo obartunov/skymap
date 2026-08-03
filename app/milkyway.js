@@ -57,7 +57,7 @@ function drawMilkyWay(){
   ctx.globalCompositeOperation = "lighter";
   let prevA=-1;
   for (let i=0;i<MW.n;i+=step){
-    const w = toCam(MW.ra[i], MW.dec[i]);
+    const w = j2000ToCamera(MW.ra[i], MW.dec[i]);
     if (w.alt < 0 || w.y <= view.cut) continue;
     project(w,p);
     if (p.x<-r||p.x>view.w+r||p.y<-r||p.y>view.h+r) continue;

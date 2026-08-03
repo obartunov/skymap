@@ -55,7 +55,7 @@ function drawShowers(){
   ctx.textAlign="center";
   for (const {sh, s} of act){
     const rad = showerRadiant(sh, lam);
-    const v = toCam(rad.ra, rad.dec);
+    const v = j2000ToCamera(rad.ra, rad.dec);
     if (v.alt < 0 || v.y <= view.cut) continue;
     project(v,p);
     if (p.x<-40||p.x>view.w+40||p.y<-40||p.y>view.h+40) continue;

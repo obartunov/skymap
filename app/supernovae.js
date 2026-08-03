@@ -10,7 +10,7 @@ function drawSNe(){
   ctx.textAlign="center";
   const R = px(4, 0.35);
   for (const S of SNE){
-    const v=toCam(S[2],S[3]);
+    const v=j2000ToCamera(S[2],S[3]);
     if (v.alt<0 || v.y<=view.cut) continue;
     project(v,p);
     if (p.x<-30||p.x>view.w+30||p.y<-30||p.y>view.h+30) continue;
@@ -116,13 +116,13 @@ function draw(){
   // тоже в комментарии, и добавить кнопку в панель.
   // if (opt.grid===1) drawGridHoriz();
   // else if (opt.grid===2) drawGrid();
-  if (opt.bnd)  drawPolys(BOUNDS, "rgba(90,150,110,.5)", hair(0.7), toCam);
+  if (opt.bnd)  drawPolys(BOUNDS, "rgba(90,150,110,.5)", hair(0.7), j2000ToCamera);
   if (opt.ecl)  drawEcliptic();
   /* Линии фигур идут по каталожным местам без собственных движений: к
      1000 году они отстают от звёзд не больше чем на 2.5 угловой минуты,
      это меньше пикселя при обычном поле. На десятках тысяч лет разрыв
      станет виден, и тогда вершины придётся привязать к самим звёздам. */
-  if (opt.fig)  drawPolys(FIGPOLYS, "rgba(70,190,110,.72)", hair(1.0), toCam);
+  if (opt.fig)  drawPolys(FIGPOLYS, "rgba(70,190,110,.72)", hair(1.0), j2000ToCamera);
   ctx.globalAlpha = 1;
   if (opt.dso) drawDSO();          // до звёзд: пятно — фон, звёзды поверх
   if (opt.cl) drawClusters();

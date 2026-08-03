@@ -27,7 +27,7 @@ function drawClusters(){
   for (const c of CLUSTERS){
     const m = c[4];
     if (m > view.mlim + 0.5) continue;          // светлое небо гасит слабые
-    const v = toCam(c[2], c[3]);
+    const v = j2000ToCamera(c[2], c[3]);
     if (v.alt < 0 || v.y <= view.cut) continue;
     project(v, p);
     const r = clusterRadius(c[5]);
