@@ -59,6 +59,8 @@ function mkEl(id){
                 toggle:(c,on)=>on?classes.add(id+':'+c):classes.delete(id+':'+c),
                 contains:c=>classes.has(id+':'+c) },
     clientWidth:1000, clientHeight:700, width:0, height:0,
+    toBlob(cb){ cb({ size: 1, type: "image/png" }); },
+    click(){}, remove(){},
     addEventListener(ev,f){ (listeners[id] ||= {})[ev]=f; },
     removeEventListener(){}, setAttribute(k,v){ (attrs[id] ||= {})[k]=v; },
     getAttribute(k){ return (attrs[id]||{})[k] ?? null },
@@ -116,6 +118,7 @@ global.setTimeout=(f)=>{ timers.set(++timerId,f); return timerId; };
 global.clearTimeout=(id)=>{ timers.delete(id); };
 function flushTimers(){ const fs=[...timers.values()]; timers.clear(); fs.forEach(f=>f()); }
 let frames=[]; global.requestAnimationFrame=f=>{frames.push(f);return 1;};
+global.URL={createObjectURL:()=>"blob:x", revokeObjectURL(){}};
 global.cancelAnimationFrame=()=>{};
 
 let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
@@ -126,7 +129,7 @@ src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>ma
         searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs,lst,starRA,starDec,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,toCam,project,cmpDate:()=>cmpDate,body,setBodyEarth,observer,sunSeen,horizontal,julianDay,syncT:syncToggles,
         EVENTS:window.EVENTS,showEvent,placeMatch,
-        setSpan:s=>setSpan(s),
+        setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;}};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -2032,6 +2035,23 @@ check("fsTop", "переключатель в правом верхнем угл
   must(fsCalls.includes("exit"), "выход из полного экрана не запрошен");
   document.fullscreenElement = null;
   return "единственная кнопка полного экрана, вход и выход запрошены";
+});
+check("shotTop", "снимок карты: подпись говорит то же, что экран", () => {
+  /* Снимается сам холст (след и красный режим нарисованы в нём), снизу
+     дорисовывается строка с местом, датой и временем — небо без «когда
+     и откуда» не прочесть. Тексты берутся из показаний, а не собираются
+     заново: одно место истины. */
+  els["place"].textContent = "55.8° 37.6°";
+  els["runDate"].textContent = "3 августа 2026";
+  els["runTime"].textContent = "21:06";
+  const п = P.shotCaption();
+  for (const кусок of ["55.8° 37.6°", "3 августа 2026", "21:06"])
+    must(п.includes(кусок), `в подписи нет «${кусок}»: ${п}`);
+  const c = P.snapshotCanvas();
+  must(c.height > els["sky"].height, "снимок не выше холста — полосы подписи нет");
+  /* и кнопка проходит весь путь до скачивания, не падая на заглушках */
+  fire("shotTop","click");
+  return `подпись «${п}», холст ${c.width}×${c.height}`;
 });
 check("tilt", "кнопка датчика", () => {
   // на настольном экране кнопка скрыта и обработчика не имеет — это норма
