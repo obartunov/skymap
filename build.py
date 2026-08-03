@@ -125,6 +125,17 @@ def build(outdir="dist"):
     parts  = [open(T("data/embedded.js"), encoding="utf-8").read()]
     for f, _ in ORDER:
         parts.append(open(T(f), encoding="utf-8").read())
+    # Отметка сборки — видимая, в панели. Без неё нельзя отличить свежий
+    # файл от вчерашнего: телефон сохраняет новый рядом со старым, ярлык
+    # ведёт на прежний, и правка «не работает» без всякой причины.
+    import subprocess, datetime
+    try:
+        хеш = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT,
+                             capture_output=True, text=True).stdout.strip() or "-"
+    except Exception:
+        хеш = "-"
+    когда = datetime.datetime.now().strftime("%d.%m.%Y %H:%M")
+    markup = markup.replace("@@BUILD@@", f"{когда} · {хеш}")
     html = banner + markup.replace("@@STYLE@@", "<style>"+style+"</style>") \
          + "<script>\n" + "".join(parts) + "</script>\n</body>\n</html>\n"
     os.makedirs(os.path.join(ROOT, outdir), exist_ok=True)

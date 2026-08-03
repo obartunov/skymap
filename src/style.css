@@ -195,6 +195,8 @@
   /* Сравнение эпох — под кнопками пуска, без подписи: свой ряд, потому
      что общая сетка «подпись + поле» втиснула бы первую кнопку в колонку
      подписи шириной 52 пикселя. Та же беда, что была у строки хода. */
+  .buildrow{margin-top:10px;opacity:.55}
+  .buildrow .num{font-size:10px;letter-spacing:.04em}
   .cmprow{display:flex;align-items:center;gap:4px;margin-top:6px}
   .row output{font-size:12px;text-align:right;min-width:52px;color:var(--ink)}
   .row .pair{display:flex;align-items:center;gap:9px}
