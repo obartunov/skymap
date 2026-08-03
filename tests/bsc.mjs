@@ -44,7 +44,8 @@ globalThis.__fig=()=>figSpots;
 globalThis.__p={starRA,starDec,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
         updateView,updateSky,draw,project,j2000ToCamera,NAMED_BY_STAR,magLimit:()=>magLimit,
         HOLES,horizontal,PLANETS,planetPos,skyPoint,julianDay,
-        moonSeen,sunSeen,moonTopo,moonPhase,moonPos,body,MOON_BODY,setBodyEarth,observer,moonOffset,obsHelio,earthHelio};`;
+        moonSeen,sunSeen,moonTopo,moonPhase,moonPos,body,MOON_BODY,setBodyEarth,observer,moonOffset,obsHelio,earthHelio,
+        state,createEarthObserver,createMoonObserver};`;
 new Function(src)();
 const P=globalThis.__p, C=globalThis.__card;
 
@@ -663,12 +664,37 @@ check("карточка Земли с Луны", () => {
   const нота = карточка.find(r => r.note && /либрац/i.test(r.note));
   must(нота && нота.src, "нет заметки о том, что Земля висит на месте, или она без источника");
   // на Земле карточки Земли нет вовсе
+
   P.setBodyEarth();
   P.observer.offset = null;
   P.cam.lat = было.lat; P.cam.longitudeEastDeg = было.lon; P.cam.date = было.date; P.cam.dome = было.dome;
   P.updateView(); P.updateSky(); P.draw();
   return `Земля ловится и подписана: ${размер.v} поперёк`;
 });
+check("Земля → Луна → Земля", () => {
+  /* Наблюдатель восстанавливается ЦЕЛИКОМ — сцена из документа цели.
+     Конструкторы обязаны возвращать полный набор полей: смена тела с
+     забытым полем уже кусалась (период вращения оставался лунным после
+     возврата). Круг начинается с ЯВНОЙ Земли — прошлые проверки могли
+     оставить наблюдателя где угодно. */
+  Object.assign(P.state.observer, P.createEarthObserver({ latitudeDeg: 55.8333, longitudeEastDeg: 37.6167 }));
+  const снимок = () => JSON.stringify(Object.entries(P.state.observer)
+    .map(([k, v]) => [k, typeof v === "function" ? "fn" : v]));
+  const до = снимок();
+  const луна = P.createMoonObserver({ latitudeDeg: 0.674, longitudeEastDeg: 23.473 });
+  const ключиЛуны = Object.keys(луна).sort().join(",");
+  const ключиСост = Object.keys(P.state.observer).sort().join(",");
+  if (ключиЛуны !== ключиСост)
+    throw new Error(`конструктор неполон: [${ключиЛуны}] против [${ключиСост}] — забытое поле переживёт смену тела`);
+  Object.assign(P.state.observer, луна);
+  if (P.body.at !== "moon" || P.body.air !== false || !P.body.spin)
+    throw new Error("адаптер body не видит лунного наблюдателя");
+  Object.assign(P.state.observer, P.createEarthObserver({ latitudeDeg: 55.8333, longitudeEastDeg: 37.6167 }));
+  if (снимок() !== до)
+    throw new Error(`наблюдатель не восстановился:\n${до}\n${снимок()}`);
+  return "конструктор полон; круг возвращает всё до поля";
+});
+
 check("карточка светил: Луна и Солнце", () => {
   /* Карточка Луны падала с ReferenceError при каждом наведении: функция
      зовётся moonPhase, а вызывалось phase. Стенд этого не ловил — он

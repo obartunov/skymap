@@ -125,9 +125,9 @@ function pickPlace(p){
   if (!p) return;
   /* Выбор места переставляет и ТЕЛО: широта с долготой без него ничего
      не значат — у Луны и ось другая, и вращение своё, и воздуха нет. */
-  if (p[4] === "moon"){ Object.assign(body, MOON_BODY); observer.offset = moonOffset; }
-  else { setBodyEarth(); observer.offset=null; }
-  cam.lat=p[2]; cam.longitudeEastDeg=p[3];
+  const место = { latitudeDeg: p[2], longitudeEastDeg: p[3] };
+  Object.assign(state.observer,
+    p[4] === "moon" ? createMoonObserver(место) : createEarthObserver(место));
   setPlaceLabel(p[2], p[3]);
   cityEl.value = p[0];
   cityList=[]; cityRes.hidden=true; cityRes.innerHTML="";
