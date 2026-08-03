@@ -702,6 +702,12 @@ check("рецепт ставит всё, что обещал", "и панель 
   must(P.opt.trail === true, "след не включён — рисунка не будет");
   must(P.opt.day === false, "освещение честное: фон будет мигать день-ночь поверх следа");
   for (const k in s.layers) must(P.opt[k] === s.layers[k], `слой ${k}: ${P.opt[k]}`);
+  /* Ничего лишнего на небе: имена созвездий висели, хотя фигур уже нет. */
+  must(P.opt.nam === false, "названия остались — на пустом небе висят имена созвездий");
+  /* И полоса хода обязана говорить правду: шаг задан выборкой, а
+     показывала она прежний «1 ч». */
+  must(/сут/.test(els["runSpan"].textContent) || /сут/.test(els["spanNow"].textContent),
+       `ход показывает «${els["runSpan"].textContent}», а идёт сутками`);
   /* и кнопки обязаны совпасть с делом */
   for (const [id, key] of [["tStars","stars"], ["tTrail","trail"], ["tLum","lum"], ["tBh","bh"]])
     must(els[id].getAttribute("aria-pressed") === String(P.opt[key]),

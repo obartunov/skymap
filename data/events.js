@@ -59,7 +59,11 @@ window.EVENTS = [
        и фон обязан быть одним. */
     set:  { dome: true, zoom: 0.8, alt: 35, az: 180, aim: false,
             sample: 86400000, trail: true, day: false,
-            layers: { stars: false, fig: false, nam: true, ecl: false, lum: true,
+            /* Названия гасим: остаются только светила. Прежде я оставлял
+               подписи ради имени Солнца, но вместе с ним на пустом небе
+               висели имена созвездий — их фигур уже нет, а подписи есть.
+               Солнце в пустом небе и так ни с чем не спутать. */
+            layers: { stars: false, fig: false, nam: false, ecl: false, lum: true,
                       bnd: false, mw: false, cl: false, dso: false, bh: false, sn: false } },
     hint: "Выключено всё, кроме светил; след включён. Пуск — и за год Солнце нарисует восьмёрку."
   },
