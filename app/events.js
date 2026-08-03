@@ -32,6 +32,7 @@ function findStation(planetName, from, limitDays = 365*3){
 
 /* Найти срок явления по его правилу. Ничего не меняет — только считает. */
 function eventDate(ev, from = cam.date){
+  if (ev.find.kind === "now") return { when: new Date(from), станция: new Date(from) };
   if (ev.find.kind === "retrograde"){
     const st = findStation(ev.find.planet, from);
     if (!st) return null;
@@ -77,10 +78,21 @@ function showEvent(ev){
   if (s.zoom) setZoom(s.zoom);
   if (s.span) setSpan(s.span);
   for (const k in (s.layers||{})) opt[k] = s.layers[k];
+  if (s.trail !== undefined) opt.trail = s.trail;
+  if (s.day   !== undefined) opt.day   = s.day;
+  /* Выборка: снимок ровно через заданный срок. Обычному ходу это не
+     мешает — там она нулевая. */
+  playSample = s.sample || 0;
   syncLayersN();
   updateView(); updateSky();
   /* наводимся на само тело: где оно окажется, зависит от даты, поэтому
      сперва время, потом наведение */
+  /* Взгляд рецепта: если тела для наведения нет, ставим его прямо. */
+  if (!ev.find.planet){
+    if (s.alt !== undefined) cam.alt = clamp(s.alt, cam.dome?0:-20, 90);
+    if (s.az  !== undefined) cam.az  = norm360(s.az);
+    syncAim();
+  }
   const цель = SEARCH_INDEX.find(e => e.name === (ev.find.planet||""));
   let низко = false;
   if (цель){

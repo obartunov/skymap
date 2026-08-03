@@ -98,6 +98,11 @@ dateEl.addEventListener("change", ()=>{
    Промежуток целиком проходит за SCREEN секунд. */
 const SCREEN = 20;
 let playing=false, playRaf=0, playSpan=3600, playPrev=null;   // умолчание — час
+/* Выборка: если задана, время идёт не непрерывно, а ровно этими шагами —
+   по одному за кадр. Так снимают аналемму: ровно сутки между снимками,
+   и Солнце возвращается почти в тот же час, показывая восьмёрку вместо
+   суточного круга. Ноль — обычный непрерывный ход. */
+let playSample = 0;
 let syncPauseBtn = ()=>{};      // кнопку паузы на карте заводим ниже
 let playRate = playSpan/SCREEN;
 /* направление хода: вперёд или в прошлое. Подпись кнопки постоянна,
@@ -150,6 +155,14 @@ function step(ts){
   const dt = Math.min(ts-playPrev, 250);      // после сворачивания вкладки не прыгаем
   playPrev = ts;
   /* Дробная часть суток копится, чтобы скорость оставалась верной. */
+  /* Выборка идёт вперёд шагами и не считает скорости: один шаг за кадр.
+     Обычный ход при этом не трогается вовсе. */
+  if (playSample){
+    cam.date = new Date(cam.date.getTime() + playSample*playDir);
+    updateSky(); draw(); syncTimeInputs();
+    playRaf = requestAnimationFrame(step);
+    return;
+  }
   if (playRate > SMOOTH_LIMIT){
     /* Шаг подгоняется под естественный период, который и не должен
        мелькать. Целых солнечных суток мало: звёздное время уходит на
@@ -403,7 +416,7 @@ const layersN = document.getElementById("layersN");
 /* Список задан явно, а не выведен из разметки: строй панели меняется
    чаще, чем состав слоёв, и счётчик, зависящий от вёрстки, однажды
    молча обнулился бы. */
-const LAYER_KEYS = ["stars","fig","bnd","ecl","nam","lum","mw","cl","dso","met","bh","sn"];
+const LAYER_KEYS = ["stars","fig","bnd","ecl","trail","nam","lum","mw","cl","dso","met","bh","sn"];
 function syncLayersN(){
   const on = LAYER_KEYS.filter(k => opt[k]).length;
   layersN.textContent = `${on} из ${LAYER_KEYS.length}`;
@@ -417,7 +430,7 @@ function bindToggle(id,key){
     draw();
   });
 }
-bindToggle("tStars","stars"); bindToggle("tEcl","ecl"); bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
+bindToggle("tStars","stars"); bindToggle("tEcl","ecl"); bindToggle("tTrail","trail"); bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
 bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tLum","lum"); bindToggle("tMw","mw"); bindToggle("tCl","cl"); bindToggle("tDso","dso"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn");
 syncLayersN();
 /* Освещение: выбор из двух названных режимов вместо флага «Дневное небо»,

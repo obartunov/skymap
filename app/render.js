@@ -42,7 +42,7 @@ const ctx = new Proxy(rawCtx, {
 });
 const opt = {fig:true,bnd:false,col:true,grad:true,hor:true,
 // opt.hor больше нет: горизонт не отключается
-             stars:true,ecl:true,nam:true,grid:0,leg:true,lum:true,day:false,mw:true,met:true,bh:false,sn:false,cl:true,dso:true};   // grid: 0 нет, 1 высоты, 2 экватор
+             stars:true,ecl:true,trail:false,nam:true,grid:0,leg:true,lum:true,day:false,mw:true,met:true,bh:false,sn:false,cl:true,dso:true};   // grid: 0 нет, 1 высоты, 2 экватор
 let magLimit = 5.0;
 let setDome;          // присваивается ниже, в блоке переключателя вида
 let labelScale = 0.8;   // размер подписей, ползунок в панели

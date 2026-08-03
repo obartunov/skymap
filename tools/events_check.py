@@ -37,10 +37,11 @@ for n in notes:
 # правило поиска обязано называть свой вид и тело
 for f in finds:
     check('kind:' in f, f"в правиле нет вида: {f.strip()[:40]}")
-    check('planet:' in f, f"в правиле нет тела: {f.strip()[:40]}")
+    if 'kind: "now"' not in f:
+        check('planet:' in f, f"в правиле нет тела: {f.strip()[:40]}")
 
 # известные виды правил — те, что умеет app/events.js
-известные = {"retrograde"}
+известные = {"retrograde", "now"}
 for k in re.findall(r'kind:\s*"([^"]+)"', тело):
     check(k in известные, f"вид правила «{k}» не реализован в app/events.js")
 

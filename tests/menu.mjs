@@ -39,7 +39,11 @@ for (const m of ["save","restore","beginPath","closePath","ellipse","rect",
   FakeCtx.prototype[m]=function(){};
 /* счётчик рисующих вызовов — обёрткой поверх готовых, чтобы не отнять у
    стенда его собственные счётчики точек, обводок и подписей */
-let ops = 0;
+let ops = 0, fills = 0;
+{ /* заливки холста считаем отдельно: по ним видно, стирается ли кадр */
+  const prev = FakeCtx.prototype.fillRect || function(){};
+  FakeCtx.prototype.fillRect = function(...a){ fills++; return prev.apply(this, a); };
+}
 for (const m of ["fill","fillRect","stroke","drawImage","arc","fillText"]){
   const prev = FakeCtx.prototype[m] || function(){};
   FakeCtx.prototype[m] = function(...a){ ops++; return prev.apply(this, a); };
@@ -679,6 +683,23 @@ try {
   console.log("  ok    полоса хода: пауза, «медленнее» и «быстрее» с шагом в десятую долю");
 } catch(e){ console.log(`  ПРОВАЛ пауза на карте: ${e.message}`); fails++; }
 
+check("tTrail", "след: холст не стирается", () => {
+  /* Без следа видно движение, но не его рисунок. Аналемма — восьмёрка,
+     которую Солнце выписывает за год, если снимать его в один и тот же
+     час, — существует только как след. */
+  checked.add("tTrail");
+  P.opt.trail = false;
+  P.updateView(); P.updateSky();
+  fills = 0; P.draw();
+  const сОчисткой = fills;
+  fire("tTrail","click");
+  must(P.opt.trail === true, "переключатель не включил след");
+  fills = 0; P.draw();
+  must(fills < сОчисткой, `заливок было ${сОчисткой}, стало ${fills} — холст всё ещё стирается`);
+  fire("tTrail","click");
+  must(P.opt.trail === false, "след не выключился");
+  return "со следом холст не заливается";
+});
 check("только светила", "звёзды гасятся, движение видно чисто", () => {
   /* Ради этого выключатель и заведён: погасив звёзды, видно чистое
      движение Солнца, Луны и планет по эклиптике — фон их больше не
@@ -1117,7 +1138,7 @@ check("умолчания слоёв", "что включено при загр�
      состоянии. Сверяем ВСЕ переключатели слоёв разом, а не три
      выбранных: список кнопок и умолчания живут в разных файлах и
      разъезжаются молча. */
-  const keyOf = { tStars:"stars", tEcl:"ecl", tFig:"fig", tBnd:"bnd", tNam:"nam", tLum:"lum", tMw:"mw", tCl:"cl",
+  const keyOf = { tStars:"stars", tEcl:"ecl", tTrail:"trail", tFig:"fig", tBnd:"bnd", tNam:"nam", tLum:"lum", tMw:"mw", tCl:"cl",
                   tDso:"dso", tMet:"met", tBh:"bh", tSn:"sn", tLeg:"leg", tCol:"col" };
   let n = 0;
   for (const [, id, want] of html.matchAll(/id="(t[A-Za-z]+)"\s+aria-pressed="(true|false)"/g)){
