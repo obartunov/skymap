@@ -31,6 +31,7 @@ ORDER = [
  ("data/folk.js",      None),          # народные названия неба
  ("data/conbnd.js",    None),          # границы созвездий (таблица Роман)
  ("data/dso.js",       None),          # галактики и туманности из OpenNGC
+ ("lib/state.js",      "Исходное состояние."),
  ("lib/astro.js",      "Астрономия"),
  ("lib/geom.js",       "Камера и проекция"),
  ("lib/precess.js",    "Единая система координат."),
