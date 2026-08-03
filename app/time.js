@@ -495,14 +495,18 @@ syncLayersN();
   });
 }
 /* «Отметить» — запомнить нынешний момент как точку сравнения и сразу
-   включить сравнение: иначе пришлось бы жать две кнопки подряд. */
-document.getElementById("mark").addEventListener("click", ()=>{
+   включить сравнение: иначе пришлось бы жать две кнопки подряд. Хозяин
+   отметки один: этой же функцией отмечает и показ явления — иначе кнопка
+   «Сравнить» врала бы о состоянии. quiet — без всплывающей заметки: у
+   показа своя. */
+function markEpoch(quiet){
   cmpDate = new Date(cam.date);
   opt.cmp = true;
   document.getElementById("tCmp").setAttribute("aria-pressed","true");
-  note(`Отмечено: ${cmpDate.getFullYear()} год. Сравнение включено`, 2200);
+  if (!quiet) note(`Отмечено: ${cmpDate.getFullYear()} год. Сравнение включено`, 2200);
   updateSky(); draw();
-});
+}
+document.getElementById("mark").addEventListener("click", ()=> markEpoch());
 
 /* ночной режим и его яркость */
 {

@@ -35,7 +35,7 @@ window.EVENTS = [
     set:  { dome: false, fov: "sky", alt: 89, az: 180, aim: false,
             span: 31557600, mark: true,
             layers: { stars: true, fig: true, nam: true, ecl: true, pl: true, sun: true } },
-    hint: "Весь круг неба, север внизу, шаг год. Отмечено начало: включи «Сравнить» — и за Марсом потянется след."
+    hint: "Весь круг неба, север внизу, шаг год. Начало отмечено, сравнение включено: Пуск — и за Марсом потянется след."
   },
   {
     id: "analemma",

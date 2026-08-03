@@ -772,6 +772,69 @@ check("рецепт ставит всё, что обещал", "и панель 
   P.updateView(); P.updateSky(); P.draw();
   return "режим, взгляд, увеличение, след и слои встали; кнопки не врут; выборка снимается";
 });
+
+check("показ явлений", "идемпотентность, чередование, отметка", () => {
+  /* Ревизия механизма показа. Три свойства, которых заплатки не давали:
+     показ дважды — то же состояние; показ после показа другого явления
+     не наследует ничего чужого; отметка эпохи явная и Пуском не
+     перетирается. */
+  const анал = P.EVENTS.find(e => e.id === "analemma");
+  const марс = P.EVENTS.find(e => e.id === "mars-retro");
+  const КЛЮЧИ = ["stars","fig","bnd","ecl","trail","nam","sun","moon","pl","mw","cl","dso","met","bh","sn"];
+  const снимок = () => JSON.stringify({
+    слои: КЛЮЧИ.map(k => !!P.opt[k]), day: !!P.opt.day,
+    dome: P.cam.dome, fov: Math.round(P.cam.fov),
+    alt: Math.round(P.cam.alt), az: Math.round(P.cam.az),
+    rate: P.playRate()});
+  /* показ дважды с одной исходной даты — одно и то же состояние */
+  P.cam.date = new Date(Date.UTC(2026, 0, 1, 9, 0));
+  P.showEvent(анал); const один = снимок();
+  P.cam.date = new Date(Date.UTC(2026, 0, 1, 9, 0));
+  P.showEvent(анал);
+  must(снимок() === один, "показ дважды даёт разное состояние");
+  /* чередование: после аналеммы Марс обязан получить РОВНО свои слои —
+     ни следа, ни выборки, ни чего-либо ещё из чужого рецепта */
+  P.cam.date = new Date(Date.UTC(2026, 7, 2, 21, 0));
+  P.showEvent(марс);
+  const марсовы = Object.keys(марс.set.layers).filter(k => марс.set.layers[k]);
+  for (const k of КЛЮЧИ)
+    must(!!P.opt[k] === марсовы.includes(k), `после аналеммы слой ${k}: ${P.opt[k]}`);
+  must(P.opt.trail === false, "след аналеммы пережил показ Марса");
+  /* отметка явная: сравнение включено, кнопка не врёт, дата — дата показа.
+     Проверяем ДО пуска хода — ход уводит cam.date. */
+  must(P.opt.cmp === true, "показ с mark не включил сравнение");
+  must(els["tCmp"].getAttribute("aria-pressed") === "true", "кнопка «Сравнить» врёт после показа");
+  must(P.cmpDate() && Math.abs(P.cmpDate().getTime() - P.cam.date.getTime()) < 86400000,
+       "отметка не на дате показа");
+  const метка = P.cmpDate().getTime();
+  // выборка аналеммы не должна пережить показ Марса: кадр движется ходом
+  if (P.playing()) fire("play","click");
+  frames = []; fire("play","click");
+  let f = frames.pop(); f(0);
+  const т0 = P.cam.date.getTime();
+  /* на годовом ходу за кадр 16.7 мс набегает лишь 0.3 звёздных суток и
+     движение квантуется — меряем пачкой кадров по 250 мс (кадровый
+     предел step), за восемь кадров обязаны пройти целые сутки не раз */
+  for (let i = 1; i <= 8; i++){ f = frames.pop(); f(i*250); }
+  const шаг = Math.abs(P.cam.date.getTime() - т0);
+  fire("play","click");
+  must(шаг > 86400000, `после аналеммы за 2 с хода Марс прошёл ${(шаг/86400000).toFixed(2)} сут — не годовой ход`);
+  /* ход только что шёл с включённым сравнением — и отметку не тронул */
+  must(P.cmpDate().getTime() === метка, "Пуск перетёр явную отметку показа");
+  /* и Пуск с совсем другой даты её тоже не трогает */
+  P.cam.date = new Date(P.cam.date.getTime() + 30*86400000);
+  frames = []; fire("play","click"); f = frames.pop(); f(0); fire("play","click");
+  must(P.cmpDate().getTime() === метка, "Пуск перетёр явную отметку показа");
+  /* прибираем за собой */
+  P.opt.cmp = false; els["tCmp"].setAttribute("aria-pressed","false");
+  P.setCmpDate(null);
+  fire("resetLayers","click");
+  toDome(true);
+  P.cam.alt = 30; P.cam.az = 0;
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  P.updateView(); P.updateSky(); P.draw();
+  return "дважды — одно; чужого не наследует; отметка явная и живучая";
+});
 check("быстрые действия над слоями", "только светила и сброс", () => {
   /* Чтобы показать движение Солнца, нужно погасить всё остальное — а
      лазать по списку из четырнадцати переключателей долго. И вернуться
