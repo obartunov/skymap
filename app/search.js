@@ -184,6 +184,11 @@ function aimAt(e){
 }
 function drawTarget(){
   if (!target) return;
+  /* Со следом прицел не рисуется: холст не стирается, и кольцо
+     перерисовывалось каждый кадр вслед за телом — аналемма зарастала
+     толстой голубой трубой из тысяч колец наводки. След пишет небо,
+     а не инструментальную графику. */
+  if (opt.trail) return;
   const c = resolve(target);
   const v = c.now ? toCamNow(c.ra, c.dec) : toCam(c.ra, c.dec);
   if (v.y <= view.cut) return;

@@ -130,7 +130,7 @@ src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>ma
         NAMED_STARS:()=>NAMED_STARS,toCam,project,cmpDate:()=>cmpDate,body,setBodyEarth,observer,sunSeen,horizontal,julianDay,syncT:syncToggles,
         EVENTS:window.EVENTS,showEvent,placeMatch,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
-        setCmpDate:d=>{cmpDate=d;}};`;
+        setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;}};`;
 new Function(src)();
 const P = globalThis.__p;
 const rate0 = P.playRate();   // до того, как стенд сам защёлкает скорости
@@ -923,7 +923,20 @@ check("tTrail", "след: холст не стирается", () => {
   P.cam.date = new Date(P.cam.date.getTime() + 3600000);
   fills = 0; P.draw();
   must(fills <= наСледе, "ход времени стёр рисунок следа");
+  /* Прицел со следом не рисуется: кольцо наводки перерисовывалось каждый
+     кадр вслед за телом, и аналемма зарастала толстой голубой трубой из
+     тысяч колец. След пишет небо, а не инструментальную графику. */
+  /* цель кладём в зенит — она в кадре при любом часе стенда */
+  P.cam.alt = 88; P.updateView();
+  P.setTarget({ name: "x",
+    ra: P.lst(P.cam.date, P.cam.longiWest), dec: P.cam.lat });
+  styles = []; P.draw();
+  must(!styles.includes("rgba(0,255,255,.85)"), "кольцо наводки выжигается в след");
   fire("tTrail","click");
+  must(P.opt.trail === false, "след не выключился");
+  styles = []; P.draw();
+  must(styles.includes("rgba(0,255,255,.85)"), "без следа кольцо наводки пропало вовсе");
+  P.setTarget(null);
   must(P.opt.trail === false, "след не выключился");
   return "со следом холст не заливается; поворот стирает один раз, время — никогда";
 });
