@@ -128,5 +128,38 @@ function сцена(титул, установка, эталоны){
   ['Вега', 2524.77, 641.8], ['Антарес', 893.98, 240.32],
 ]);
 
+/* ── Внешний эталон ──────────────────────────────────────────────────
+   Все опоры выше — самосогласованность карты: они ловят СЛОМ, но не
+   исходную кривизну. Здесь Вега строится РУКАМИ от независимых углов
+   pyephem (03.08.2026 18:00 UT, Москва: выс 68.60°, аз 134.48°, без
+   рефракции) по закону купольной проекции: угловое расстояние d от
+   центра вида, радиус K·tan(d/2), пеленг от вертикали; K, cx, cy
+   честно берутся у карты — руки проверяют МАТРИЦУ, не раскладку.
+   Именно этот счёт вынес приговор в деле о «+15%»: старая матрица
+   врала на две сотни пикселей, исправленная совпала до десятой.
+   Разошлось — сломана матрица, чинить её, а не эталон. */
+{
+  P.setBodyEarth(); P.observer.offset = null;
+  P.cam.lat = 55.8333; P.cam.longitudeEastDeg = 37.6167;
+  P.cam.date = new Date(Date.UTC(2026, 7, 3, 18, 0, 0));
+  P.cam.dome = true; P.cam.azimuthNorthDeg = 180; P.cam.altitudeDeg = 25; P.cam.zoom = 1;
+  P.updateView(); P.updateSky();
+  const Д = Math.PI/180;
+  const выс = 68.60*Д, аз = 134.48*Д;              // pyephem, внешние углы
+  const в0 = 25*Д, а0 = 180*Д;                     // центр вида
+  const cosd = Math.sin(в0)*Math.sin(выс) + Math.cos(в0)*Math.cos(выс)*Math.cos(аз - а0);
+  const d = Math.acos(cosd);
+  const r = P.view.K * Math.tan(d/2);
+  const sinб = Math.cos(выс)*Math.sin(аз - а0)/Math.sin(d);
+  const cosб = (Math.sin(выс) - Math.sin(в0)*cosd)/(Math.cos(в0)*Math.sin(d));
+  const ждём = { x: P.view.cx + r*sinб, y: P.view.cy - r*cosб };
+  const p = точка('Вега');
+  const расход = Math.hypot(p.x - ждём.x, p.y - ждём.y);
+  console.log(`\nВнешний эталон (Вега от углов pyephem):`);
+  const ok = расход <= 0.75;
+  if (!ok) fails++;
+  console.log(`  ${ok ? 'ok   ' : 'ПРОВАЛ'} карта (${p.x.toFixed(2)}, ${p.y.toFixed(2)}), руки (${ждём.x.toFixed(2)}, ${ждём.y.toFixed(2)}), расход ${расход.toFixed(2)} px`);
+}
+
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nвсе эталоны сошлись');
 process.exit(fails ? 1 : 0);
