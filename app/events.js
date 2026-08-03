@@ -83,7 +83,15 @@ function showEvent(ev){
      деления полоса хода показывала «2.7 лет» вместо суток */
   if (s.sample) setSpan(s.sample/1000);
   else if (s.span) setSpan(s.span);
-  for (const k in (s.layers||{})) opt[k] = s.layers[k];
+  /* Слои ставим ОТ ЧИСТОГО ЛИСТА: сперва гасим все до единого, потом
+     включаем перечисленные в рецепте. Иначе рецепт обязан помнить каждый
+     слой поимённо — и однажды забудет: в аналемме забылись метеорные
+     потоки, и их радианты размазало следом по всему небу. Новый слой
+     теперь тоже будет погашен, а не всплывёт в чужом рецепте. */
+  if (s.layers){
+    for (const k of LAYER_KEYS) opt[k] = false;
+    for (const k in s.layers) opt[k] = s.layers[k];
+  }
   if (s.trail !== undefined) opt.trail = s.trail;
   if (s.day   !== undefined) opt.day   = s.day;
   /* Выборка: снимок ровно через заданный срок. Обычному ходу это не
