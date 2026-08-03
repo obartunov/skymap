@@ -132,7 +132,7 @@ src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>ma
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,body,setBodyEarth,observer,sunSeen,horizontal,julianDay,syncT:syncToggles,
         EVENTS:window.EVENTS,showEvent,placeMatch,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
-        setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;}};`;
+        setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state};`;
 new Function(src)();
 const P = globalThis.__p;
 const rate0 = P.playRate();   // до того, как стенд сам защёлкает скорости
@@ -2093,6 +2093,24 @@ check("fsTop", "переключатель в правом верхнем угл
   must(fsCalls.includes("exit"), "выход из полного экрана не запрошен");
   document.fullscreenElement = null;
   return "единственная кнопка полного экрана, вход и выход запрошены";
+});
+check("state", "display: слои те же, освещение — один переключатель", () => {
+  /* Ломоть display: layers обязан быть ТЕМ ЖЕ объектом, что opt, — не
+     копией; lighting — enum поверх пары night/opt.day, запись через
+     хозяина setLight, так что и селектор в панели говорит правду. */
+  checked.add("state");
+  must(P.state.display.layers === P.opt, "display.layers — копия, а не тот же объект");
+  const было = P.state.display.lighting;
+  P.state.display.lighting = "red";
+  must(P.night() === true && P.state.display.lighting === "red", "enum не включил красный");
+  P.state.display.lighting = "realistic";
+  must(P.night() === false && P.opt.day === true, "enum не включил «как видно»");
+  must(lightOpts.find(o => o.dataset.light === "real").getAttribute("aria-pressed") === "true",
+       "селектор не следует за enum — запись пошла мимо setLight");
+  P.state.display.lighting = "catalog";
+  must(P.opt.day === false && P.night() === false, "enum не вернул «всегда ночь»");
+  P.state.display.lighting = было;
+  return "layers по ссылке; catalog/realistic/red ходят через setLight";
 });
 check("shotTop", "снимок карты: подпись говорит то же, что экран", () => {
   /* Снимается сам холст (след и красный режим нарисованы в нём), снизу

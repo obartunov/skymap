@@ -83,6 +83,28 @@ const opt = {fig:true,bnd:false,col:true,grad:true,hor:true,
    натроганное. */
 const OPT0 = Object.assign({}, opt);
 let magLimit = 5.0;
+/* Ломоть display заполняется здесь — у нынешних хозяев величин.
+   layers — тот же объект opt, по ссылке; lighting — enum
+   "catalog" | "realistic" | "red" поверх пары night/opt.day: хранение
+   прежнее, алгоритмы не тронуты, инверсия хранения — шаг 6; запись
+   идёт через setLight, единственного хозяина освещения.
+   magnitudeLimit пробрасывается в magLimit. */
+state.display = { layers: opt };
+Object.defineProperty(state.display, "lighting", {
+  enumerable: true,
+  get: () => night ? "red" : (opt.day ? "realistic" : "catalog"),
+  set: v => setLight(v === "red" ? "red" : v === "realistic" ? "real" : "night"),
+});
+Object.defineProperty(state.display, "magnitudeLimit", {
+  enumerable: true,
+  get: () => magLimit,
+  set: v => { magLimit = v; },
+});
+Object.defineProperty(state.display, "labelScale", {
+  enumerable: true,
+  get: () => labelScale,
+  set: v => { labelScale = v; },
+});
 let setDome;          // присваивается ниже, в блоке переключателя вида
 let labelScale = 0.8;   // размер подписей, ползунок в панели
 
