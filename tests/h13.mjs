@@ -26,7 +26,11 @@ src+=`\nglobalThis.__p={limitingMag,updateSky,STARS,PLANETS,planetPos,julianDay,
         observer,obsHelio,earthHelio,sunRect,moonPos,sunPos,sunSeen,moonSeen,julianDay,moonOffset,
         body,MOON_BODY,setBodyEarth,updateView,horizontal,cam,view,draw,opt,moonPhase,obliq,j2000ToCamera,project,
         EVENTS:window.EVENTS,findStation,eventDate,showEvent,fovWholeSky,bestHour,withDate,playRate:()=>playRate,
-        ofDateToCamera,eclDrawCam:(ra,dec)=>ECLIPTIC_TRANSFORM(ra,dec)};`;
+        ofDateToCamera,
+        /* преобразование, каким рисует слой эклиптики: символ системы
+           ECLIPTIC_SYSTEM применяется к текущему кадру — подмена символа
+           на J2000 (двойная прецессия меток) обязана краснить стенд */
+        eclDrawCam:(ra,dec)=>frame.xf[ECLIPTIC_SYSTEM](ra,dec)};`;
 new Function(src)();
 const P=globalThis.__p;
 P.view.w=2000;P.view.h=1400;P.cam.dome=true;P.cam.azimuthNorthDeg = 180;P.cam.altitudeDeg=30;

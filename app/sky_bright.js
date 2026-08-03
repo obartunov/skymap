@@ -150,9 +150,16 @@ function drawHorizon(){
    инвариантна, точки лишь скользили вдоль неё, — а вот метки
    равноденствий уезжали на всю лишнюю прецессию: 0.36° к 2026 году.
    Стенд h13 сторожит и линию на экране, и метку. */
-const ECLIPTIC_TRANSFORM = ofDateToCamera;   // координаты ДАТЫ; стенд h13 держится за этот символ
-function drawEcliptic(){
-  const jd = julianDay(cam.date);
+/* Слой эклиптики на договоре шага 8. Дата — из кадра (frame.precession.jd),
+   а не из cam; преобразование — ofDateToCamera кадра, и выбор системы
+   держится одним символом ECLIPTIC_SYSTEM: стенд h13 крепится к нему и
+   краснеет при подмене на J2000 (та самая двойная прецессия меток).
+   Метчик приходит параметром: движок меток — шаг 9, но глобалей слой не
+   читает уже сейчас. */
+const ECLIPTIC_SYSTEM = "ofDateToCamera";   // координаты ДАТЫ; эклиптика в них определена
+function drawEclipticLayer(c, frame, display, метка){
+  if (!display.layers.ecl) return;
+  const jd = frame.precession.jd;
   const eps = obliq((jd - 2451545)/36525);
   const se = Math.sin(eps), ce = Math.cos(eps);
   const точка = (lamDeg) => {
@@ -160,17 +167,18 @@ function drawEcliptic(){
     return { ra: ((Math.atan2(cl*0 + sl*ce, cl)/D2R/15)%24+24)%24,
              dec: Math.asin(sl*se)/D2R };
   };
+  const xfT = frame.xf[ECLIPTIC_SYSTEM];
   const poly = { ra: [], dec: [] };
   for (let l = 0; l <= 360; l += 2){ const t = точка(l); poly.ra.push(t.ra); poly.dec.push(t.dec); }
-  drawPolys([poly], "rgba(232,196,110,.55)", hair(0.9), ECLIPTIC_TRANSFORM);
-  if (!opt.nam) return;
+  drawPolysWith(c, frame.xf, [poly], "rgba(232,196,110,.55)", frame.xf.hair(0.9), xfT);
+  if (!display.layers.nam) return;
   const p = {x:0,y:0};
   for (const [l, имя] of [[0, "точка Овна"], [180, "точка Весов"]]){
-    const t = точка(l), v = ECLIPTIC_TRANSFORM(t.ra, t.dec);
-    if (v.alt < 0 || v.y <= view.cut) continue;
-    project(v, p);
-    ctx.fillStyle = "rgba(232,196,110,.8)";
-    label(имя, p.x, p.y - px(5, 0.2), ctx.fillStyle, 3);
+    const t = точка(l), v = xfT(t.ra, t.dec);
+    if (v.alt < 0 || v.y <= frame.xf.cut) continue;
+    frame.xf.project(v, p);
+    c.fillStyle = "rgba(232,196,110,.8)";
+    метка(имя, p.x, p.y - frame.xf.px(5, 0.2), c.fillStyle, 3);
   }
 }
 /* Система координат полилиний — ОБЯЗАТЕЛЬНЫЙ параметр, без умолчания:

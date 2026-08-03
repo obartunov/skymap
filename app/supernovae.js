@@ -95,6 +95,12 @@ function scheduleRender(){
    opt: рисует через frame.xf, замкнутый на кадр. Контракт прибит
    стендом frame.mjs — кадр чужого вида даёт чужой рисунок при
    безучастных глобалях. По этому образцу переводятся остальные слои. */
+function drawFiguresLayer(c, frame, display){
+  if (!display.layers.fig) return;
+  drawPolysWith(c, frame.xf, FIGPOLYS,
+                "rgba(70,190,110,.72)", frame.xf.hair(1.0), frame.xf.j2000ToCamera);
+}
+
 function drawBoundariesLayer(c, frame, display){
   if (!display.layers.bnd) return;
   drawPolysWith(c, frame.xf, BOUNDS,
@@ -151,12 +157,13 @@ function draw(){
   // if (opt.grid===1) drawGridHoriz();
   // else if (opt.grid===2) drawGrid();
   drawBoundariesLayer(ctx, frame, state.display);
-  if (opt.ecl)  drawEcliptic();
+  /* фигуры — тот же образец, что границы */
+  drawEclipticLayer(ctx, frame, state.display, label);
   /* Линии фигур идут по каталожным местам без собственных движений: к
      1000 году они отстают от звёзд не больше чем на 2.5 угловой минуты,
      это меньше пикселя при обычном поле. На десятках тысяч лет разрыв
      станет виден, и тогда вершины придётся привязать к самим звёздам. */
-  if (opt.fig)  drawPolys(FIGPOLYS, "rgba(70,190,110,.72)", hair(1.0), j2000ToCamera);
+  drawFiguresLayer(ctx, frame, state.display);
   ctx.globalAlpha = 1;
   if (opt.dso) drawDSO();          // до звёзд: пятно — фон, звёзды поверх
   if (opt.cl) drawClusters();
