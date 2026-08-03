@@ -46,15 +46,15 @@ src+=`\nglobalThis.__p={MW,draw,cam,view,opt,updateView,updateSky};`;
 new Function(src)();
 const P=globalThis.__p;
 console.log(`ячеек в таблице: ${P.MW.n}`);
-P.view.w=2000;P.view.h=1400;P.cam.az=31;P.cam.alt=25;
+P.view.w=2000;P.view.h=1400;P.cam.azimuthNorthDeg=31;P.cam.altitudeDeg=25;
 function run(lbl){
   images=0;comp=[];alphas=[]; P.draw();
   const a=alphas.filter(x=>x>0);
   console.log(`  ${lbl.padEnd(28)} пятен ${String(images).padStart(4)}   режим наложения: ${comp.includes("lighter")?"lighter":"—"}   альфа ${a.length?Math.min(...a).toFixed(3)+"…"+Math.max(...a).toFixed(3):"—"}`);
 }
 P.cam.date=new Date(Date.UTC(2026,6,29,21,0)); run("ночь, взгляд на юг");
-P.cam.alt=80; run("ночь, почти зенит");
-P.cam.alt=25; P.cam.date=new Date(Date.UTC(2026,6,29,10,0));
+P.cam.altitudeDeg=80; run("ночь, почти зенит");
+P.cam.altitudeDeg=25; P.cam.date=new Date(Date.UTC(2026,6,29,10,0));
 P.opt.day=true; run("полдень (должно гаснуть)"); P.opt.day=false;  // дневное небо теперь выключено по умолчанию
 P.cam.date=new Date(Date.UTC(2026,6,29,21,0));
 L['tMw'].click(); run("переключатель выключен");

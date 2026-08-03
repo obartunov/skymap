@@ -18,7 +18,7 @@ cvs.addEventListener("pointerdown", e=>{
      а вот исключение здесь обрывало бы весь обработчик нажатия. */
   try { cvs.setPointerCapture(e.pointerId); } catch {}
   if (pts.size===0){ tapStart={x:e.clientX,y:e.clientY}; tapMoved=0;
-                     axis=null; dragX=0; dragY=0; az0=cam.az; alt0=cam.alt; }
+                     axis=null; dragX=0; dragY=0; az0=cam.azimuthNorthDeg; alt0=cam.altitudeDeg; }
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   cvs.classList.add("drag");
   document.getElementById("panel").classList.add("hide");
@@ -60,7 +60,7 @@ cvs.addEventListener("pointermove", e=>{
      ноль. Поэтому азимут крутим быстрее ровно во столько же раз, иначе
      при взгляде вверх протяжка вязнет. Ниже 0.25 не опускаемся: у зенита
      деление на косинус ушло бы в бесконечность и небо срывалось бы. */
-  const byAlt = Math.max(0.25, Math.cos(cam.alt*D2R));
+  const byAlt = Math.max(0.25, Math.cos(cam.altitudeDeg*D2R));
   let dx = e.clientX-last.x, dy = e.clientY-last.y;
   tapMoved += Math.hypot(dx, dy);
   /* Ось выбирается один раз за жест. Ведут пальцем вбок — небо только
@@ -78,13 +78,13 @@ cvs.addEventListener("pointermove", e=>{
     /* Первые пиксели до решения успели сдвинуть обе оси — возвращаем ту,
        которую жест не выбрал, к значению на начало жеста. Иначе уклон в
        эти четырнадцать пикселей всё равно уводил бы высоту на полградуса. */
-    if (axis === "x") cam.alt = alt0;
-    else if (axis === "y") cam.az = az0;
+    if (axis === "x") cam.altitudeDeg = alt0;
+    else if (axis === "y") cam.azimuthNorthDeg = az0;
   }
   if (axis === "x") dy = 0;
   else if (axis === "y") dx = 0;
-  cam.az  = norm360(cam.az  - dx*degPerPx/byAlt);
-  cam.alt = clamp(cam.alt + dy*degPerPx, cam.dome?0:-20, 90);
+  cam.azimuthNorthDeg  = norm360(cam.azimuthNorthDeg  - dx*degPerPx/byAlt);
+  cam.altitudeDeg = clamp(cam.altitudeDeg + dy*degPerPx, cam.dome?0:-20, 90);
   last={x:e.clientX,y:e.clientY};
   syncAim(); draw();
 });
@@ -102,8 +102,8 @@ function singleTap(cx, cy){
   const x = (cx - r.left)*dpr, y = (cy - r.top)*dpr;
   for (const h of hitSpots){
     if (Math.hypot(x-h.x, y-h.y) <= h.r){
-      cam.az = norm360(h.az);
-      if (cam.dome) cam.alt = clamp(cam.alt, 0, 90);
+      cam.azimuthNorthDeg = norm360(h.az);
+      if (cam.dome) cam.altitudeDeg = clamp(cam.altitudeDeg, 0, 90);
       syncAim(); draw();
       note(`Поворот на ${h.lab}`, 1600);
       return;
@@ -202,10 +202,10 @@ addEventListener("keydown", e=>{
   if (isTyping(e.target)) return;
   const step = e.shiftKey ? 10 : 2;
   const lo = cam.dome?0:-20;
-  if (e.key==="ArrowLeft")  { cam.az=norm360(cam.az-step); syncAim(); draw(); }
-  else if (e.key==="ArrowRight"){ cam.az=norm360(cam.az+step); syncAim(); draw(); }
-  else if (e.key==="ArrowUp")   { cam.alt=clamp(cam.alt+step,lo,90); syncAim(); draw(); }
-  else if (e.key==="ArrowDown") { cam.alt=clamp(cam.alt-step,lo,90); syncAim(); draw(); }
+  if (e.key==="ArrowLeft")  { cam.azimuthNorthDeg=norm360(cam.azimuthNorthDeg-step); syncAim(); draw(); }
+  else if (e.key==="ArrowRight"){ cam.azimuthNorthDeg=norm360(cam.azimuthNorthDeg+step); syncAim(); draw(); }
+  else if (e.key==="ArrowUp")   { cam.altitudeDeg=clamp(cam.altitudeDeg+step,lo,90); syncAim(); draw(); }
+  else if (e.key==="ArrowDown") { cam.altitudeDeg=clamp(cam.altitudeDeg-step,lo,90); syncAim(); draw(); }
   else if (e.key==="+"||e.key==="="){ if(cam.dome) setZoom(cam.zoom*1.15); else setFov(cam.fov/1.15); }
   else if (e.key==="-"){ if(cam.dome) setZoom(cam.zoom/1.15); else setFov(cam.fov*1.15); }
   else return;
@@ -214,15 +214,15 @@ addEventListener("keydown", e=>{
 
 const altEl=document.getElementById("alt");
 function syncAim(){
-  altEl.value = cam.alt.toFixed(1);
-  // azEl.value = (((cam.az+180)%360)+360)%360;   // ползунок направления
+  altEl.value = cam.altitudeDeg.toFixed(1);
+  // azEl.value = (((cam.azimuthNorthDeg+180)%360)+360)%360;   // ползунок направления
 }
-altEl.addEventListener("input", ()=>{ cam.alt=+altEl.value; draw(); });
+altEl.addEventListener("input", ()=>{ cam.altitudeDeg=+altEl.value; draw(); });
 /* Концы полосы — кнопки: разом уехать к горизонту или в зенит. В Карте
    можно смотреть и ниже горизонта, но конец полосы означает ноль, а не
    предел камеры: «горизонт» и есть горизонт. */
 {
-  const jump = (deg) => { cam.alt = deg; syncAim(); updateView(); draw(); };
+  const jump = (deg) => { cam.altitudeDeg = deg; syncAim(); updateView(); draw(); };
   /* Слушаем pointerup, а не click. После протяжки ползунка соседнее
      нажатие click иногда не доходит вовсе: браузеры гасят его, считая
      продолжением жеста, — а на pointerup это не распространяется.
@@ -254,10 +254,10 @@ altEl.addEventListener("input", ()=>{ cam.alt=+altEl.value; draw(); });
 }
 /* Проводка ползунка направления. Сам ползунок закомментирован в
    src/index.html; направление задаётся протяжкой по небу и стрелками, а
-   показание стоит в шапке. Считал он от севера, cam.az — от юга (как
+   показание стоит в шапке. Оба теперь от севера (как
    azimuth в CGI).
 const azEl = document.getElementById("az");
-azEl.addEventListener("input", ()=>{ cam.az=norm360(+azEl.value-180); draw(); });
+azEl.addEventListener("input", ()=>{ cam.azimuthNorthDeg=norm360(+azEl.value); draw(); });
 */
 
 {
@@ -269,13 +269,13 @@ azEl.addEventListener("input", ()=>{ cam.az=norm360(+azEl.value-180); draw(); })
      отстоящая на v в единицах проекции, отвечает углу 2·atan(v) от оси
      взгляда — стереографическая проекция это даёт точно. */
   function centerAlt(){
-    if (!cam.dome) return cam.alt;
+    if (!cam.dome) return cam.altitudeDeg;
     const v = (view.cy - view.h/2)/view.K;
-    return clamp(cam.alt + 2*Math.atan(v)/D2R, -20, 90);
+    return clamp(cam.altitudeDeg + 2*Math.atan(v)/D2R, -20, 90);
   }
   setDome = function(on, keepCenter){
     if (cam.dome === on) return;
-    const a = keepCenter ? centerAlt() : cam.alt;
+    const a = keepCenter ? centerAlt() : cam.altitudeDeg;
     // поле, дающее тот же масштаб, что вписанный купол, — иначе при
     // переключении картинка скачком меняет размер
     const L = Math.max(view.w, view.h)/2;
@@ -287,8 +287,8 @@ azEl.addEventListener("input", ()=>{ cam.az=norm360(+azEl.value-180); draw(); })
        (Небо и при этом вращается вокруг полюса — проверено стендом; при
        взгляде в зенит оборот виден целиком, но это другой вид.) */
     // входя в Горизонт, «снимаем бинокль»: там же сбрасывается и наклон
-    if (on){ cam.alt = 0; cam.zoom = 1; }
-    else  { cam.alt = a; cam.fov = equivFov; }
+    if (on){ cam.altitudeDeg = 0; cam.zoom = 1; }
+    else  { cam.altitudeDeg = a; cam.fov = equivFov; }
     /* Два названных режима вместо одного флага: «Купол» не сообщал, что
        будет после выключения. Горизонт — естественный вид со связью с
        местом и сторонами света; Карта — участок сферы для точных

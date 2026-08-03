@@ -39,7 +39,7 @@ src+=`\nglobalThis.__p={draw,cam,view,opt,updateView,stats:()=>_labelStats,dbg:v
 new Function(src)();
 const P=globalThis.__p;
 P.dbg(true);
-P.view.w=1170; P.view.h=2280; P.cam.dome=true; P.cam.az=31; P.cam.alt=61;
+P.view.w=1170; P.view.h=2280; P.cam.dome=true; P.cam.azimuthNorthDeg=31; P.cam.altitudeDeg=61;
 console.log("по звёздному времени: сколько кандидатов и сколько выложено\n");
 console.log("  UT     S       кандидатов  выложено  пересечений  обрезанных  планет/потоков");
 for (const hh of [19,21,23,1,3]){

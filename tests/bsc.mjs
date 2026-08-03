@@ -56,7 +56,7 @@ function check(name, fn){
 }
 function fire(id, ev, o){ (listeners[id]?.[ev]||[]).forEach(f=>f(o)); }
 
-P.view.w=2000; P.view.h=1400; P.cam.az=180; P.cam.alt=40; P.cam.lat=55.833; P.cam.longiWest=-37.617;
+P.view.w=2000; P.view.h=1400; P.cam.azimuthNorthDeg = 0; P.cam.altitudeDeg=40; P.cam.lat=55.833; P.cam.longiWest=-37.617;
 P.cam.date=new Date(Date.UTC(2026,0,15,21,0));
 P.updateView(); P.updateSky();
 
@@ -330,7 +330,7 @@ check("подпись не висит без объекта", () => {
      случай, когда имя прижималось к кромке без своей планеты. */
   for (const [alt, az, месяц] of [[80,300,9],[0,0,6],[40,0,6],[70,90,6],[20,270,6]]){
     P.cam.date = new Date(Date.UTC(2026, месяц, 15, 21, 0));
-    P.cam.alt = alt; P.cam.az = az;
+    P.cam.altitudeDeg = alt; P.cam.azimuthNorthDeg = az;
     P.updateView(); P.updateSky();
     for (const pl of P.PLANETS){
       const q = P.planetPos(pl, P.julianDay(P.cam.date)-2451543.5);
@@ -360,7 +360,7 @@ check("подпись не висит без объекта", () => {
   }
   must(случай > 0, "ни одна планета не ушла за холст — стенд ничего не проверил");
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
-  P.cam.alt = 30; P.cam.az = 0; P.updateView(); P.updateSky(); P.draw();
+  P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180; P.updateView(); P.updateSky(); P.draw();
   return `${проверено} подписей светил в пяти положениях, ${случай} планет за краем холста`;
 });
 check("ось жеста выбирается один раз", () => {
@@ -370,26 +370,26 @@ check("ось жеста выбирается один раз", () => {
      высота». Ось выбирается один раз за жест по накопленному пути. */
   P.cam.dome = true; P.cam.zoom = 1;
   const жест = (dx, dy) => {
-    P.cam.az = 0; P.cam.alt = 20;
+    P.cam.azimuthNorthDeg = 180; P.cam.altitudeDeg = 20;
     const ev = {pointerType:"touch", pointerId:5, clientX:400, clientY:300,
                 preventDefault(){}, stopPropagation(){}};
     fire("sky","pointerdown",ev);
     for (let i=1;i<=6;i++)
       fire("sky","pointermove",{...ev, clientX:400+dx*i/6, clientY:300+dy*i/6});
     fire("sky","pointerup",{...ev, clientX:400+dx, clientY:300+dy});
-    return {az: P.cam.az, alt: P.cam.alt};
+    return {az: P.cam.azimuthNorthDeg, alt: P.cam.altitudeDeg};
   };
   const вбок = жест(120, 15);
   must(Math.abs(вбок.alt - 20) < 0.01, `вбок с уклоном увёл высоту на ${(вбок.alt-20).toFixed(1)}°`);
-  must(Math.abs(вбок.az) > 1, "вбок не повернуло небо");
+  must(Math.abs(вбок.az - 180) > 1, "вбок не повернуло небо");
   const вверх = жест(15, 120);
-  must(Math.abs(вверх.az) < 0.01, `вверх с уклоном повернуло небо на ${вверх.az.toFixed(1)}°`);
+  must(Math.abs(вверх.az - 180) < 0.01, `вверх с уклоном повернуло небо на ${(вверх.az-180).toFixed(1)}°`);
   must(Math.abs(вверх.alt - 20) > 1, "вверх не наклонило небо");
   // по косой обе оси остаются свободными: жест явно диагональный
   const косо = жест(100, 100);
-  must(Math.abs(косо.az) > 1 && Math.abs(косо.alt - 20) > 1,
-       `по косой: az ${косо.az.toFixed(1)}, alt ${косо.alt.toFixed(1)}`);
-  P.cam.az = 0; P.cam.alt = 30; P.updateView(); P.updateSky(); P.draw();
+  must(Math.abs(косо.az - 180) > 1 && Math.abs(косо.alt - 20) > 1,
+       `по косой: az ${(косо.az-180).toFixed(1)}, alt ${косо.alt.toFixed(1)}`);
+  P.cam.azimuthNorthDeg = 180; P.cam.altitudeDeg = 30; P.updateView(); P.updateSky(); P.draw();
   return "вбок — только поворот, вверх — только наклон, по косой — свободно";
 });
 check("небо идёт за пальцем по вертикали", () => {
@@ -397,7 +397,7 @@ check("небо идёт за пальцем по вертикали", () => {
      строке, и вместе с независимостью масштаба от наклона это значило,
      что наклон вообще не двигает картину: за весь ход от 0 до 70° звезда
      уходила на шесть десятков пикселей и возвращалась. */
-  P.cam.dome = true; P.cam.alt = 30; P.cam.az = 0; P.cam.zoom = 1;
+  P.cam.dome = true; P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180; P.cam.zoom = 1;
   P.updateView(); P.updateSky(); P.draw();
   const dpr = P.view.w/1040;
   const cx = P.view.cx/dpr, cy = P.view.cy/dpr;
@@ -423,12 +423,12 @@ check("небо идёт за пальцем по вертикали", () => {
   const шаг = now.y - was.y;
   must(Math.abs(шаг - 60) < 18, `палец на 60 px, небо на ${шаг.toFixed(0)} px`);
   // и горизонт при подъёме взгляда уходит вниз, а не стоит
-  P.cam.alt = 0; P.updateView();
+  P.cam.altitudeDeg = 0; P.updateView();
   const h0 = P.view.cy + P.view.K*Math.tan(0);
-  P.cam.alt = 45; P.updateView();
+  P.cam.altitudeDeg = 45; P.updateView();
   const h45 = P.view.cy + P.view.K*Math.tan(45*Math.PI/360);
   must(h45 > h0 + P.view.K*0.3, `горизонт с ${h0.toFixed(0)} только на ${h45.toFixed(0)}`);
-  P.cam.alt = 30; P.updateView(); P.updateSky(); P.draw();
+  P.cam.altitudeDeg = 30; P.updateView(); P.updateSky(); P.draw();
   return `палец на 60 px — небо на ${шаг.toFixed(0)} px, горизонт уходит вниз`;
 });
 check("небо идёт за пальцем по горизонтали", () => {
@@ -440,7 +440,7 @@ check("небо идёт за пальцем по горизонтали", () =>
      По вертикали в куполе небо почти не идёт — это следствие двух правил
      разом (горизонт прибит, масштаб не зависит от наклона), а не ошибка
      расчёта; проверять тут нечего, пока владелец не решил, что развязать. */
-  P.cam.dome = true; P.cam.alt = 40; P.cam.az = 0; P.cam.zoom = 1;
+  P.cam.dome = true; P.cam.altitudeDeg = 40; P.cam.azimuthNorthDeg = 180; P.cam.zoom = 1;
   P.updateView(); P.updateSky(); P.draw();
   /* Звезду берём БЛИЖАЙШУЮ К ЦЕНТРУ ВИДА. Поворот по азимуту идёт вокруг
      зенита, и звезда у верхнего края почти стоит на месте — на такой
@@ -469,7 +469,7 @@ check("небо идёт за пальцем по горизонтали", () =>
   must(now.x > was.x, `палец вправо на 60, а звезда с ${was.x.toFixed(0)} на ${now.x.toFixed(0)}`);
   const шаг = now.x - was.x;
   must(Math.abs(шаг - 60) < 15, `палец на 60 px, небо на ${шаг.toFixed(0)} px`);
-  P.cam.az = 0; P.updateView(); P.updateSky(); P.draw();
+  P.cam.azimuthNorthDeg = 180; P.updateView(); P.updateSky(); P.draw();
   return `небо идёт за пальцем: 60 px пальца — ${шаг.toFixed(0)} px неба`;
 });
 check("палец: тап по объекту даёт карточку", () => {
@@ -484,7 +484,7 @@ check("палец: тап по объекту даёт карточку", () => 
     if (q && q.x>60 && q.y>60 && q.x<980 && q.y<740){ s=q; break; }
   }
   must(s, "в кадре нет яркой звезды");
-  const azWas = P.cam.az, altWas = P.cam.alt;   // протяжки ниже вертят небо
+  const azWas = P.cam.azimuthNorthDeg, altWas = P.cam.altitudeDeg;   // протяжки ниже вертят небо
   C.hide(); timers.clear();
   const ev={pointerType:"touch", pointerId:1, clientX:s.x, clientY:s.y,
             preventDefault(){}, stopPropagation(){}};
@@ -509,7 +509,7 @@ check("палец: тап по объекту даёт карточку", () => 
   C.hide();
   /* Вид возвращаем: протяжка выше повернула небо, и звезда ушла из-под
      пальца — иначе стенд провалился бы по другой причине. */
-  P.cam.az = azWas; P.cam.alt = altWas; P.updateView(); P.updateSky(); P.draw();
+  P.cam.azimuthNorthDeg = azWas; P.cam.altitudeDeg = altWas; P.updateView(); P.updateSky(); P.draw();
   fire("sky","pointerdown",{...ev, pointerId: 7, clientX: 300, clientY: 300});
   fire("sky","pointerdown",ev);
   fire("sky","pointerup",ev);
@@ -519,7 +519,7 @@ check("палец: тап по объекту даёт карточку", () => 
      переставляет, и открытая тапом карточка гасла в тот же миг: со
      стороны выглядело, будто нажатие не работает вовсе. */
   C.hide();
-  P.cam.az = azWas; P.cam.alt = altWas; P.updateView(); P.updateSky(); P.draw();
+  P.cam.azimuthNorthDeg = azWas; P.cam.altitudeDeg = altWas; P.updateView(); P.updateSky(); P.draw();
   fire("sky","pointerdown",ev);
   fire("sky","pointerup",ev);
   must(C.shown(), "тап карточку не открыл");
@@ -555,7 +555,7 @@ check("Мицар и Алькор: зум их разводит", () => {
   const mi = byhr.get(5054), al = byhr.get(5062);
   P.cam.dome = true; P.cam.zoom = 1;
   P.cam.date = new Date(Date.UTC(2026,2,20,22,0));
-  P.cam.az = 0; P.cam.alt = 45;
+  P.cam.azimuthNorthDeg = 180; P.cam.altitudeDeg = 45;
   const gap = () => {
     P.updateView();
     const a={x:0,y:0}, b={x:0,y:0};
@@ -574,7 +574,7 @@ check("Мицар и Алькор: зум их разводит", () => {
   const g10 = gap();
   must(g10 > 8, `на десяти кратах пара разнесена всего на ${g10.toFixed(1)} px`);
   must(Math.abs(g10/g1 - 10) < 0.6, `увеличение дало ${(g10/g1).toFixed(1)}x вместо 10x`);
-  P.cam.zoom = 1; P.cam.alt = 0; P.updateView();
+  P.cam.zoom = 1; P.cam.altitudeDeg = 0; P.updateView();
   return `глазом ${g1.toFixed(1)} px, в бинокль ${g10.toFixed(0)} px`;
 });
 check("Мицар и Алькор: пара и заметка", () => {
@@ -639,7 +639,7 @@ check("карточка Земли с Луны", () => {
   let карточка = null;
   for (let alt = 40; alt <= 90 && !карточка; alt += 10)
   for (let az = -180; az < 180 && !карточка; az += 20){
-    P.cam.az = az; P.cam.alt = alt;
+    P.cam.azimuthNorthDeg = az; P.cam.altitudeDeg = alt;
     P.updateView(); P.updateSky(); P.draw();
     const jd = P.julianDay(P.cam.date);
     const O = P.obsHelio(jd-2451543.5), E = P.earthHelio(jd-2451543.5);
@@ -681,7 +681,7 @@ check("карточка светил: Луна и Солнце", () => {
   for (const [месяц, день, час] of [[6,29,21],[6,29,10],[7,15,12],[0,20,9],[3,10,15]]){
     P.cam.date = new Date(Date.UTC(2026, месяц, день, час, 0));
     for (let az = -180; az < 180; az += 30){
-      P.cam.az = az; P.cam.alt = 30;
+      P.cam.azimuthNorthDeg = az; P.cam.altitudeDeg = 30;
       P.updateView(); P.updateSky(); P.draw();
       const dpr = P.view.w/1040;
       for (const [что, поз] of [["луна", P.moonTopo(P.moonSeen(P.julianDay(P.cam.date)))],
@@ -721,14 +721,14 @@ check("карточка светил: Луна и Солнце", () => {
   const rows2 = P.objectInfo({kind:"луна", q:P.moonTopo(P.moonSeen(jd2)), jd:jd2});
   must(k2 > 0.5 && !rows2.find(r => r.note && /пепельн/i.test(r.note)),
        `при фазе ${(k2*100).toFixed(0)}% карточка всё равно говорит о пепельном свете`);
-  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.cam.dome = true; P.cam.alt = 0; P.cam.az = 0;
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.cam.dome = true; P.cam.altitudeDeg = 0; P.cam.azimuthNorthDeg = 180;
   return `карточки Луны и Солнца открываются; пепельный свет назван при ${(k*100).toFixed(0)}% и молчит при ${(k2*100).toFixed(0)}%`;
 });
 check("карточка чёрной дыры", () => {
   /* Дыры рисовались, но указателем не ловились: тычешь в V404 — и
      ничего. Тот же пропуск, что был у скоплений, галактик и сверхновых.
      Вид не наводим — просто ищем, где объект оказался на экране. */
-  P.opt.bh = true; P.cam.dome = false; P.cam.fov = 150; P.cam.alt = 60;
+  P.opt.bh = true; P.cam.dome = false; P.cam.fov = 150; P.cam.altitudeDeg = 60;
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   const seen = [];
   for (const name of ["V404 Лебедя", "Лебедь X-1"]){
@@ -736,7 +736,7 @@ check("карточка чёрной дыры", () => {
     must(H, `${name} нет в списке`);
     let hit = null, где = null;
     for (let az = -180; az < 180 && !hit; az += 15){
-      P.cam.az = az; P.updateView(); P.updateSky(); P.draw();
+      P.cam.azimuthNorthDeg = az; P.updateView(); P.updateSky(); P.draw();
       const v = P.j2000ToCamera(H[2], H[3]);
       if (v.alt < 0 || v.y <= P.view.cut) continue;
       const q = {x:0,y:0}; P.project(v, q);
@@ -756,7 +756,7 @@ check("карточка чёрной дыры", () => {
      вроде «микроквазар» ничего не объясняет */
   const short = P.HOLES.filter(h => h[5].length < 120).map(h => `${h[0]} (${h[5].length})`);
   must(short.length === 0, `заметки в одну строку: ${short.join(", ")}`);
-  P.cam.az = 0; P.cam.alt = 0; P.cam.dome = true; P.cam.fov = 150;
+  P.cam.azimuthNorthDeg = 180; P.cam.altitudeDeg = 0; P.cam.dome = true; P.cam.fov = 150;
   return seen.join("; ");
 });
 check("карточка сверхновой", () => {
@@ -783,7 +783,7 @@ check("карточка сверхновой", () => {
   let hit = null;
   for (const az of [0,45,90,135,180,225,270,315]){
     for (const alt of [20,40,60]){
-      P.cam.az = az; P.cam.alt = alt; P.updateView(); P.updateSky();
+      P.cam.azimuthNorthDeg = az; P.cam.altitudeDeg = alt; P.updateView(); P.updateSky();
       const v = P.j2000ToCamera(s[2], s[3]);
       if (v.alt <= 0) continue;
       P.project(v, q);
@@ -797,7 +797,7 @@ check("карточка сверхновой", () => {
        `по значку SN 1054 указатель ничего не поймал`);
   /* подпись на карте — с именем, а не голым годом */
   must(/label\(seen \? `\$\{S\[0\]\}/.test(html), "подпись всё ещё без «SN»");
-  P.cam.dome = true; P.cam.alt = 0;
+  P.cam.dome = true; P.cam.altitudeDeg = 0;
   P.cam.date = new Date(Date.UTC(2026,0,15,21,0));
   return `${rows[0].head}: ${get("созвездие")}, ${get("в максимуме")}`;
 });
@@ -809,7 +809,7 @@ check("карточка созвездия", () => {
      оказывалось одно. Скрытая связка того же рода, что уже ловилась. */
   P.cam.dome = false; P.cam.fov = 90;
   P.cam.date = new Date(Date.UTC(2026,0,15,21,0));
-  P.cam.az = 0; P.cam.alt = 45; P.opt.nam = true;
+  P.cam.azimuthNorthDeg = 180; P.cam.altitudeDeg = 45; P.opt.nam = true;
   P.updateView(); P.updateSky(); P.draw();
   const spots = globalThis.__fig();
   must(spots.length > 3, `имён созвездий в кадре: ${spots.length}`);
@@ -855,7 +855,7 @@ check("галактики и туманности", () => {
   must(m31 && m31[0] === "Туманность Андромеды", `M31: ${m31 && m31[0]}`);
   /* три градуса по большой оси — рисоваться обязана пятном, не точкой */
   P.cam.date = new Date(Date.UTC(2026,0,15,21,0));
-  P.cam.az = 150; P.cam.alt = 55; P.updateView(); P.updateSky();
+  P.cam.azimuthNorthDeg = 330; P.cam.altitudeDeg = 55; P.updateView(); P.updateSky();
   const ax = globalThis.__dso.dsoAxes(m31);
   must(ax.a > 10, `полуось M31 на холсте ${ax.a.toFixed(1)} px — как у звезды`);
   must(ax.b < ax.a, "M31 обязана быть вытянутой");
@@ -887,7 +887,7 @@ check("Плеяды рисуются пятном по своему размер
   /* 150 угловых минут — это два с половиной градуса: радиус на холсте
      обязан быть заметно больше звёздного кружка */
   P.cam.date = new Date(Date.UTC(2026,0,15,21,0));
-  P.cam.az = 170; P.cam.alt = 45; P.updateView(); P.updateSky();
+  P.cam.azimuthNorthDeg = 350; P.cam.altitudeDeg = 45; P.updateView(); P.updateSky();
   const r = globalThis.__cl.clusterRadius(pl[5]);
   must(r > 8, `радиус Плеяд на холсте ${r.toFixed(1)} — как у звезды`);
   const rm13 = globalThis.__cl.clusterRadius(C.find(c=>c[1]==="M13")[5]);

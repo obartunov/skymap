@@ -58,8 +58,8 @@ for (const q of ["Вега","Юпитер","Плеяды","Сириус","Бол
   if(!e){ console.log(`  ${q}: не найдено`); continue; }
   const hh=P.aimAt(e);
   const back=P.horizontal(P.resolve(e).ra, P.resolve(e).dec);
-  const err=Math.hypot(((back.az-P.cam.az+540)%360-180)*Math.cos(back.alt*Math.PI/180), back.alt-P.cam.alt);
-  console.log(`  ${e.name.padEnd(20)} азимут ${((P.cam.az+180)%360+360)%360|0}° от С, высота ${hh.alt.toFixed(1).padStart(6)}°  ошибка наведения ${err.toFixed(4)}°`);
+  const err=Math.hypot(((back.az-P.cam.azimuthNorthDeg+540)%360-180)*Math.cos(back.alt*Math.PI/180), back.alt-P.cam.altitudeDeg);
+  console.log(`  ${e.name.padEnd(20)} азимут ${((P.cam.azimuthNorthDeg+180)%360+360)%360|0}° от С, высота ${hh.alt.toFixed(1).padStart(6)}°  ошибка наведения ${err.toFixed(4)}°`);
 }
 {
   let bad=0;
@@ -68,7 +68,7 @@ for (const q of ["Вега","Юпитер","Плеяды","Сириус","Бол
     const hh=P.aimAt(e);
     if (hh.alt > 5){
       const c=P.resolve(e), b=P.horizontal(c.ra,c.dec,c.now);
-      const err=Math.hypot(((b.az-P.cam.az+540)%360-180)*Math.cos(b.alt*Math.PI/180), b.alt-P.cam.alt);
+      const err=Math.hypot(((b.az-P.cam.azimuthNorthDeg+540)%360-180)*Math.cos(b.alt*Math.PI/180), b.alt-P.cam.altitudeDeg);
       if (err > 0.01){ console.error(`ПРОВАЛ: наведение на ${e.name} ошибается на ${err.toFixed(3)}°`); bad++; }
     }
   }

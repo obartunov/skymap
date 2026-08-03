@@ -3,8 +3,8 @@
    ══════════════════════════════════════════════════════════════════ */
 const hudDir = document.getElementById("hudDir");
 const hudSub = document.getElementById("hudSub");
-function compass(azFromSouth){
-  const azN = (((azFromSouth + 180) % 360) + 360) % 360;   // от севера
+function compass(azNorth){
+  const azN = ((azNorth % 360) + 360) % 360;
   const names = ["С","ССВ","СВ","ВСВ","В","ВЮВ","ЮВ","ЮЮВ","Ю","ЮЮЗ","ЮЗ","ЗЮЗ","З","ЗСЗ","СЗ","ССЗ"];
   return {name:names[Math.round(azN/22.5)%16], deg:azN};
 }
@@ -21,14 +21,14 @@ function fovShown(){
   return 4*Math.atan((view.w/2)/Math.max(1, view.K))/D2R;
 }
 function updateHud(){
-  const c = compass(cam.az);
+  const c = compass(cam.azimuthNorthDeg);
   /* ширина фиксирована: имя в слоте из трёх букв (ЮЮЗ — самое длинное),
      градусы в трёх цифрах — иначе время правее скачет при каждой смене
      Ю/ЮЗ/ЮЮЗ и на переходе 99°/100°. Шрифт моноширинный, пробелы
      держит white-space:pre. */
   hudDir.textContent = `${c.name.padEnd(3)} ${c.deg.toFixed(0).padStart(3)}°`;
   hudSub.textContent =
-    `высота ${cam.alt.toFixed(0)}°   ·   поле ${fovShown().toFixed(0)}°   ·   `+
+    `высота ${cam.altitudeDeg.toFixed(0)}°   ·   поле ${fovShown().toFixed(0)}°   ·   `+
     /* увеличение показываем только когда оно есть: прибор в руках —
        событие, а «×1» в подстрочнике было бы шумом */
     /* показываем и отдаление: «×0.5» так же важно знать, как «×6» */

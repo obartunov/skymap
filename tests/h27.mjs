@@ -45,12 +45,12 @@ P.opt.nam=true; P.opt.sn=true; P.opt.bh=true; P.opt.leg=true;
    размеры подписей ОБЪЕКТОВ. Стенд обязан задавать себе условия сам —
    уже второй раз он ломается от смены умолчаний (первый был со шкалой). */
 P.opt.ecl=false;
-P.cam.date=new Date(Date.UTC(2026,6,29,21,0)); P.cam.az=31;
+P.cam.date=new Date(Date.UTC(2026,6,29,21,0)); P.cam.azimuthNorthDeg=31;
 function probe(cssW, cssH, dpr, fov, dome){
   cvs.clientWidth=cssW; cvs.clientHeight=cssH;
   P.view.cssW=cssW; P.view.cssH=cssH;   // размер теперь берётся отсюда
   P.view.w=Math.round(cssW*dpr); P.view.h=Math.round(cssH*dpr);
-  P.cam.dome=dome; P.cam.fov=fov; P.cam.alt=dome?20:20;
+  P.cam.dome=dome; P.cam.fov=fov; P.cam.altitudeDeg=dome?20:20;
   fonts=[]; radii=[]; P.draw();
   const sizes=[...new Set(fonts.map(f=>parseInt(f)))].sort((a,b)=>a-b);
   const cssSizes=sizes.map(x=>+(x/dpr).toFixed(1));

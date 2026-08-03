@@ -29,11 +29,11 @@ const D2R=Math.PI/180;
 function centerDir(){
   P.updateView();
   const v=(P.view.cy-P.view.h/2)/P.view.K;
-  return P.cam.alt + 2*Math.atan(v)/D2R;
+  return P.cam.altitudeDeg + 2*Math.atan(v)/D2R;
 }
 for (const [w,hh,lab] of [[2000,1400,'ноутбук 1000x700'],[1170,2340,'телефон 390x780']]){
   console.log(`\n${lab}`);
-  P.view.w=w;P.view.h=hh;P.cam.dome=true;P.cam.az=31;P.cam.alt=0;P.cam.fov=150;
+  P.view.w=w;P.view.h=hh;P.cam.dome=true;P.cam.azimuthNorthDeg=31;P.cam.altitudeDeg=0;P.cam.fov=150;
   P.updateView();
   const a0=centerDir(), K0=P.view.K;
   console.log(`  в куполе:    K=${K0.toFixed(0)}, высота в центре холста ${a0.toFixed(2)}°`);

@@ -29,7 +29,7 @@ src+=`\nglobalThis.__p={limitingMag,updateSky,STARS,PLANETS,planetPos,julianDay,
         ofDateToCamera,eclDrawCam:(ra,dec)=>ECLIPTIC_TRANSFORM(ra,dec)};`;
 new Function(src)();
 const P=globalThis.__p;
-P.view.w=2000;P.view.h=1400;P.cam.dome=true;P.cam.az=0;P.cam.alt=30;
+P.view.w=2000;P.view.h=1400;P.cam.dome=true;P.cam.azimuthNorthDeg = 180;P.cam.altitudeDeg=30;
 console.log('Москва, вечер 29.07.2026. Ползунок на 5.0 (значение по умолчанию)\n');
 console.log('  время UT  Солнце   предел неба  звёзд видно  планет  яркость фона');
 for (const [hh,mm] of [[10,0],[16,0],[17,0],[17,45],[18,15],[18,45],[19,15],[20,0],[21,0],[23,0]]){
@@ -545,8 +545,8 @@ console.log('\nбиблиотека явлений:');
     if (h.alt < 15) throw new Error(`открыв в ${час}:00, Марс на высоте ${h.alt.toFixed(1)}°`);
     /* Кадр: весь круг неба, север внизу, шаг год — иначе петлю не
        охватить. Проверяем сами настройки, а не только попадание в кадр. */
-    if (Math.abs(P.cam.az - 180) > 0.5) throw new Error(`азимут ${P.cam.az.toFixed(0)}°, а север должен быть внизу`);
-    if (P.cam.alt < 85) throw new Error(`взгляд на ${P.cam.alt.toFixed(0)}°, а нужен зенит`);
+    if (Math.min(P.cam.azimuthNorthDeg, 360 - P.cam.azimuthNorthDeg) > 0.5) throw new Error(`азимут ${P.cam.azimuthNorthDeg.toFixed(0)}°, а север должен быть внизу`);
+    if (P.cam.altitudeDeg < 85) throw new Error(`взгляд на ${P.cam.altitudeDeg.toFixed(0)}°, а нужен зенит`);
     if (Math.abs(P.cam.fov - P.fovWholeSky()) > 1)
       throw new Error(`поле ${P.cam.fov.toFixed(0)}° вместо «всё небо» ${P.fovWholeSky().toFixed(0)}°`);
     if (Math.abs(P.playRate()*20 - 31557600) > 1)
@@ -640,6 +640,12 @@ console.log('\nдуга дня:');
   const S0 = P.sunSeen(P.julianDay(P.cam.date));
   const h0 = P.horizontal(S0.ra, S0.dec, true);
   if (h0.alt < 13) throw new Error(`после показа Солнце на ${h0.alt.toFixed(1)}° — не полдень января`);
+  /* И В КАДРЕ ПО АЗИМУТУ. Этого утверждения не было — и рецепт смотрел
+     на север при Солнце на юге: во внутреннем счёте от юга «180» значило
+     север, а написано было со словами «взгляд на юг». Разворот азимута
+     к компасному счёту эту двойственность убрал; здесь она прибита. */
+  const мимо = Math.abs(((h0.az - P.cam.azimuthNorthDeg + 540) % 360) - 180);
+  if (мимо > 80) throw new Error(`Солнце в ${мимо.toFixed(0)}° от направления взгляда — не в кадре`);
   /* сутки от этого мига: максимум ≈ 90−φ+δ, ночь под горизонтом */
   let верх = -90, низ = 90, надГоризонтом = 0;
   const t0 = P.cam.date.getTime();
@@ -679,7 +685,7 @@ console.log('\nнарисованная эклиптика:');
     const S = P.sunSeen(jd);
     /* наводим камеру на Солнце, чтобы обе точки были в кадре у центра */
     const hs = P.horizontal(S.ra, S.dec, true);
-    P.cam.az = hs.az; P.cam.alt = Math.max(5, hs.alt); P.cam.fov = 60;
+    P.cam.azimuthNorthDeg = hs.az; P.cam.altitudeDeg = Math.max(5, hs.alt); P.cam.fov = 60;
     P.updateView();
     const ps = {x:0,y:0}; P.project(P.ofDateToCamera(S.ra, S.dec), ps);
     /* линия — точками через градус, ЭКРАННЫМИ преобразованиями рисования */

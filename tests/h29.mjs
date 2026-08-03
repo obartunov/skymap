@@ -36,7 +36,7 @@ src+=`\nglobalThis.__p={precMatrix,j2000ToCamera,ofDateToCamera,horizontal,moonP
 new Function(src)();
 const P=globalThis.__p;
 const D2R=Math.PI/180;
-P.view.w=2000;P.view.h=1400;P.cam.az=0;P.cam.alt=30;P.cam.dome=true;
+P.view.w=2000;P.view.h=1400;P.cam.azimuthNorthDeg=0;P.cam.altitudeDeg=30;P.cam.dome=true;
 P.cam.date=new Date(Date.UTC(2026,6,29,21,6));
 P.updateView();
 

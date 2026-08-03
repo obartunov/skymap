@@ -42,12 +42,12 @@ let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window
 src+=`\nglobalThis.__p={draw,cam,view,opt,updateView,almucantar};`;
 new Function(src)();
 const P=globalThis.__p;
-P.view.w=1170;P.view.h=2280;P.cam.az=31;P.cam.dome=true;
+P.view.w=1170;P.view.h=2280;P.cam.azimuthNorthDeg=31;P.cam.dome=true;
 P.cam.date=new Date(Date.UTC(2026,6,29,21,6));
 console.log("режим купола, телефон 390x780 dpr3\n");
 console.log("  высота   линия горизонта     метки сторон света      строка");
 for (const alt of [0,15,30,45,61,75,90]){
-  P.cam.alt=alt; strokes=[];texts=[];clipped=0; P.draw();
+  P.cam.altitudeDeg=alt; strokes=[];texts=[];clipped=0; P.draw();
   const horStyle="rgba(200,212,220,.55)";
   const hor=strokes.filter(s=>s.style===horStyle);
   const marks=texts.filter(t=>/^(С|В|Ю|З|СВ|СЗ|ЮВ|ЮЗ)$/.test(t.t));

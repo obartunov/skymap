@@ -677,10 +677,10 @@ const tiltBtn=document.getElementById("tilt");
 let tiltOn=false;
 function orient(e){
   if (e.alpha==null) return;
-  // компас -> азимут от юга; наклон -> высота
+  // компас и cam.azimuthNorthDeg — оба от севера; наклон -> высота
   const azNorth = (e.webkitCompassHeading!=null) ? e.webkitCompassHeading : (360-e.alpha);
-  cam.az  = norm360(azNorth+180);
-  cam.alt = clamp(90-Math.abs(e.beta||0), cam.dome?0:-20, 90);
+  cam.azimuthNorthDeg  = norm360(azNorth);
+  cam.altitudeDeg = clamp(90-Math.abs(e.beta||0), cam.dome?0:-20, 90);
   syncAim();
   draw();
 }

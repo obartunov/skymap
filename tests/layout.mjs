@@ -51,7 +51,7 @@ let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window
 src+=`\nglobalThis.__p={draw,cam,view,opt,updateView,resize,almucantar};`;
 new Function(src)();
 const P=globalThis.__p;
-P.cam.date=new Date(Date.UTC(2026,6,29,21,6)); P.cam.az=31; P.cam.dome=true;
+P.cam.date=new Date(Date.UTC(2026,6,29,21,6)); P.cam.azimuthNorthDeg=31; P.cam.dome=true;
 
 let fails=0;
 function must(c,m){ if(!c){ console.log("  ПРОВАЛ "+m); fails++; } }
@@ -65,7 +65,7 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
   setScreen(w,h,dpr);
   let hy0 = 0;
   for (const alt of [0,30,61,90]){
-    P.cam.alt=alt; P.updateView();
+    P.cam.altitudeDeg=alt; P.updateView();
     const g=P.almucantar(0);
     const hy = g.line ? P.view.cy-P.view.K*g.v : P.view.cy + P.view.K*Math.tan(alt*Math.PI/360);
     const x0=P.view.cx-P.view.K, x1=P.view.cx+P.view.K;
@@ -110,7 +110,7 @@ console.log("\nугол обзора в портрете: тесно быть н
 for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[430,930,3,"длинный телефон"],
                              [760,390,3,"телефон ландшафт"]]){
   setScreen(w,h,dpr);
-  P.cam.dome = true; P.cam.alt = 0; P.cam.zoom = 1; P.updateView();
+  P.cam.dome = true; P.cam.altitudeDeg = 0; P.cam.zoom = 1; P.updateView();
   /* Азимут в кадре: половина угла есть atan(полуширина / K). В портрете
      было около 69° — тесно; расширили ровно на треть. В ландшафте не
      трогали, там и так вся передняя полусфера. */
@@ -128,7 +128,7 @@ console.log("\nотдаление: на пределе всё небо в кад
 for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,390,3,"телефон ландшафт"],
                              [1000,700,2,"ноутбук"]]){
   setScreen(w,h,dpr);
-  P.cam.dome = true; P.cam.alt = 0; P.cam.az = 0; P.cam.zoom = 1;
+  P.cam.dome = true; P.cam.altitudeDeg = 0; P.cam.azimuthNorthDeg = 0; P.cam.zoom = 1;
   P.updateView();
   const K0 = P.view.K, base = P.view.h - P.view.botInset;
   /* Предел отдаления: круг всего неба радиусом K обязан влезть целиком,
@@ -149,7 +149,7 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
      пределе всё небо ложится кругом с горизонтом по краю — вид старой
      карты астронета. Круг радиусом K вокруг центра обязан целиком
      влезть в полезную область. */
-  P.cam.alt = 90; P.updateView();
+  P.cam.altitudeDeg = 90; P.updateView();
   const c = P.view.cy, K = P.view.K;
   const верх = P.topInset ? P.topInset : P.view.topInset;
   must(c - K >= верх - 1, `${lab}: круг неба уходит за верх (${(c-K).toFixed(0)} при ${верх})`);
@@ -157,14 +157,14 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
        `${lab}: круг неба уходит за низ (${(c+K).toFixed(0)} при ${(P.view.h-P.view.botInset).toFixed(0)})`);
   must(K*2 <= P.view.w + 1, `${lab}: круг шире экрана`);
   console.log(`  ${lab.padEnd(18)} предел x${пол.toFixed(2)}, азимут ${азимут.toFixed(0)}°, в зените круг ${(2*K).toFixed(0)} px при полезной высоте ${(P.view.h-P.view.botInset-P.view.topInset).toFixed(0)}`);
-  P.cam.alt = 0; P.cam.zoom = 1; P.updateView();
+  P.cam.altitudeDeg = 0; P.cam.zoom = 1; P.updateView();
 }
 
 console.log("\nувеличение не уводит купол за нижний край");
 for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,390,3,"телефон ландшафт"],
                              [1000,700,2,"ноутбук"]]){
   setScreen(w,h,dpr);
-  P.cam.dome = true; P.cam.alt = 0; P.cam.az = 0;
+  P.cam.dome = true; P.cam.altitudeDeg = 0; P.cam.azimuthNorthDeg = 0;
   const base = P.view.h - P.view.botInset;
   for (const z of [1, 1.6, 4, 10, 60]){
     P.cam.zoom = z; P.updateView();
@@ -185,7 +185,7 @@ console.log("\nполный круг обязан быть достижим в �
 for (const [w,h,dpr,lab] of [[2410,1512,2,"ноутбук широкий"],[1920,1080,1,"16:9"],
                              [1000,700,2,"ноутбук"],[390,760,3,"телефон портрет"]]){
   setScreen(w,h,dpr);
-  P.cam.dome = false; P.cam.zoom = 1; P.cam.alt = 90; P.cam.az = 0;
+  P.cam.dome = false; P.cam.zoom = 1; P.cam.altitudeDeg = 90; P.cam.azimuthNorthDeg = 0;
   const top = +els["fov"].max;
   P.cam.fov = top; P.updateView();
   /* горизонт лежит в 90° от центра вида, то есть на радиусе K.
@@ -195,7 +195,7 @@ for (const [w,h,dpr,lab] of [[2410,1512,2,"ноутбук широкий"],[1920
   // и чтобы упор не был взят с запасом: на градус меньше круг уже не влезает
   P.cam.fov = top - 3; P.updateView();
   must(P.view.K > S/2, `${lab}: упор ${top}° с запасом, круг влезал и раньше`);
-  P.cam.fov = 150; P.cam.alt = 0; P.cam.dome = true; P.updateView();
+  P.cam.fov = 150; P.cam.altitudeDeg = 0; P.cam.dome = true; P.updateView();
   console.log(`  ${lab.padEnd(18)} весь круг при ${top}°`);
 }
 
@@ -203,10 +203,10 @@ console.log("\nнаклон не трогает масштаб: поле зре�
 for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,390,3,"телефон ландшафт"],
                              [1000,700,2,"ноутбук"]]){
   setScreen(w,h,dpr);
-  P.cam.dome = true; P.cam.zoom = 1; P.cam.alt = 0; P.updateView();
+  P.cam.dome = true; P.cam.zoom = 1; P.cam.altitudeDeg = 0; P.updateView();
   const K0 = P.view.K, base = P.view.h - P.view.botInset;
   for (let alt = 0; alt <= 90; alt += 5){
-    P.cam.alt = alt; P.updateView();
+    P.cam.altitudeDeg = alt; P.updateView();
     must(Math.abs(P.view.K - K0) < 0.5,
          `${lab} ${alt}°: масштаб ${K0.toFixed(0)} -> ${P.view.K.toFixed(0)}`);
     const t = Math.tan(alt*Math.PI/360);
@@ -218,7 +218,7 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
          `${lab} ${alt}°: центр проекции сошёл со строки при увеличении ×1`);
   }
   // зум и только зум меняет масштаб
-  P.cam.alt = 0; P.cam.zoom = 10; P.updateView();
+  P.cam.altitudeDeg = 0; P.cam.zoom = 10; P.updateView();
   must(Math.abs(P.view.K/K0 - 10) < 0.01, `${lab}: x10 дал ${(P.view.K/K0).toFixed(2)}`);
   P.cam.zoom = 1; P.updateView();
   console.log(`  ${lab.padEnd(18)} масштаб ${K0.toFixed(0)} на всех высотах, x10 -> ${(K0*10).toFixed(0)}`);
@@ -235,7 +235,7 @@ for (const [w,h,dpr] of [[390,760,3],[760,390,3],[1000,700,2]]){
 }
 
 console.log("\nповорот экрана: портрет -> ландшафт -> портрет");
-setScreen(390,760,3); P.cam.alt=30; P.updateView(); const a=P.view.K;
+setScreen(390,760,3); P.cam.altitudeDeg=30; P.updateView(); const a=P.view.K;
 setScreen(760,390,3); P.updateView(); const b=P.view.K;
 setScreen(390,760,3); P.updateView(); const c=P.view.K;
 console.log(`  K: ${a.toFixed(0)} -> ${b.toFixed(0)} -> ${c.toFixed(0)}`);

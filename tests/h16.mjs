@@ -22,7 +22,7 @@ src+=`\nglobalThis.__p={cam,view,draw,updateView,setFov,fovShown,opt};`;
 new Function(src)();
 const P=globalThis.__p;
 // телефон: 390x780 CSS, dpr 3 -> холст 1170x2340
-P.view.w=1170;P.view.h=2340;P.cam.az=0;P.cam.alt=20;
+P.view.w=1170;P.view.h=2340;P.cam.azimuthNorthDeg=0;P.cam.altitudeDeg=20;
 P.cam.date=new Date(Date.UTC(2026,6,29,21,0));
 function stars(){ radii=[]; P.draw();
   const r=radii.filter(x=>x<20).sort((a,b)=>a-b);   // отсечь заря/грунт/купол

@@ -52,7 +52,7 @@ let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window
 src+=`\nglobalThis.__p={draw,cam,view,isNight:()=>night,nc:nightColor};`;
 new Function(src)();
 const P=globalThis.__p;
-P.view.w=1600;P.view.h=1000;P.cam.az=31;P.cam.alt=25;
+P.view.w=1600;P.view.h=1000;P.cam.azimuthNorthDeg=31;P.cam.altitudeDeg=25;
 P.cam.date=new Date(Date.UTC(2026,6,29,21,0));
 function probe(){
   seen.length=0; P.draw();

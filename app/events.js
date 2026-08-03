@@ -138,8 +138,8 @@ function applyLayers(s){
 /* Взгляд рецепта: прямое задание высоты и азимута. Одно место на обе
    ветки — раньше эти четыре строки жили дословным дублем. */
 function applyGaze(s){
-  if (s.alt !== undefined) cam.alt = clamp(s.alt, cam.dome?0:-20, 90);
-  if (s.az  !== undefined) cam.az  = norm360(s.az);
+  if (s.alt !== undefined) cam.altitudeDeg = clamp(s.alt, cam.dome?0:-20, 90);
+  if (s.az  !== undefined) cam.azimuthNorthDeg  = norm360(s.az);
   syncAim();
 }
 

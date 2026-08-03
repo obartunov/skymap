@@ -26,7 +26,7 @@ new Function(src)();
 const P=globalThis.__p;
 const W=2080,H=1400;
 function frame(alt,az){
-  P.cam.alt=alt; P.cam.az=az; P.view.w=W; P.view.h=H; P.updateView();
+  P.cam.altitudeDeg=alt; P.cam.azimuthNorthDeg=az; P.view.w=W; P.view.h=H; P.updateView();
   const g=P.almucantar(0);
   let y;
   if (g.line) y = P.view.cy - P.view.K*g.v;
@@ -52,5 +52,5 @@ for (const a of [0,15,30,45]){
 }
 P.cam.dome=true;
 // ползунки (направление ползунком больше не задаётся — он в комментарии)
-P.cam.alt=42; P.cam.az=-90; P.syncAim();
+P.cam.altitudeDeg=42; P.cam.azimuthNorthDeg=-90; P.syncAim();
 console.log('\nползунки: alt=42 -> ползунок высоты', els['alt'].value);

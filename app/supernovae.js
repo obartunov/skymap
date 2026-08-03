@@ -83,7 +83,7 @@ function draw(){
      файлам, и новую забудут — а кадр не обманешь. Подпись вида — всё,
      от чего зависит место рисунка на экране; ВРЕМЯ в неё не входит
      нарочно: ход времени и есть то, что след записывает. */
-  const вид = `${cam.alt}|${cam.az}|${cam.zoom}|${cam.fov}|${cam.dome}|`
+  const вид = `${cam.altitudeDeg}|${cam.azimuthNorthDeg}|${cam.zoom}|${cam.fov}|${cam.dome}|`
             + `${cam.lat}|${cam.longiWest}|${body.at}`;
   if (opt.trail && вид !== drawnView) trailWipe = true;
   drawnView = вид;

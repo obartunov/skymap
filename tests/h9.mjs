@@ -31,7 +31,7 @@ for (const [y,m,dd] of [[2026,7,1],[2026,7,4],[2026,7,7],[2026,7,10],[2026,7,16]
   for (const [az,alt] of [[0,20],[120,50],[250,5]]){
     const j=jd(y,m,dd,21);
     P.cam.date=new Date(Date.UTC(y,m-1,dd,21));
-    P.cam.az=az; P.cam.alt=alt; P.cam.dome=true;
+    P.cam.azimuthNorthDeg=az; P.cam.altitudeDeg=alt; P.cam.dome=true;
     P.view.w=2000; P.view.h=1400; P.updateView();
     const S=P.sunPos(j), M=P.moonPos(j), ph=P.moonPhase(S,M);
     const pm={x:0,y:0};

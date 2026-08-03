@@ -7,11 +7,12 @@
    ══════════════════════════════════════════════════════════════════ */
 let target = null;         // на что наведено: {name, kind, ra, dec} либо планета
 
-/* горизонтальные координаты объекта: азимут от юга, как cam.az */
+/* горизонтальные координаты объекта: азимут ОТ СЕВЕРА, как
+   cam.azimuthNorthDeg; внутренний счёт от юга обращается здесь */
 function horizontal(raH, decDeg, now){
   const v = now ? ofDateToHorizontal(raH, decDeg) : j2000ToHorizontal(raH, decDeg);
   return { alt: Math.asin(Math.max(-1,Math.min(1,v.z)))/D2R,
-           az:  Math.atan2(v.x, v.y)/D2R };
+           az:  norm360(Math.atan2(v.x, v.y)/D2R + 180) };
 }
 /* горизонтальные составляющие без поворота камеры.
    Тот же счёт, что в vecToCamera, и поворот в систему тела наблюдателя
@@ -176,8 +177,8 @@ function aimAt(e){
   updateView();
   const c = resolve(e);
   const h = horizontal(c.ra, c.dec, c.now);
-  cam.az  = norm360(h.az);
-  cam.alt = clamp(h.alt, cam.dome?0:-20, 90);
+  cam.azimuthNorthDeg  = norm360(h.az);
+  cam.altitudeDeg = clamp(h.alt, cam.dome?0:-20, 90);
   target = e;
   syncAim(); draw();
   return h;

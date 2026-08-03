@@ -46,15 +46,15 @@ src+=`\nglobalThis.__p={MW,draw,cam,view,opt,updateView,updateSky,SHOWERS,active
 new Function(src)();
 const P=globalThis.__p;
 console.log(`ячеек в таблице: ${P.MW.n}`);
-P.view.w=2000;P.view.h=1400;P.cam.az=31;P.cam.alt=25;
+P.view.w=2000;P.view.h=1400;P.cam.azimuthNorthDeg=31;P.cam.altitudeDeg=25;
 function run(lbl){
   images=0;comp=[];alphas=[]; P.draw();
   const a=alphas.filter(x=>x>0);
   console.log(`  ${lbl.padEnd(28)} пятен ${String(images).padStart(4)}   режим наложения: ${comp.includes("lighter")?"lighter":"—"}   альфа ${a.length?Math.min(...a).toFixed(3)+"…"+Math.max(...a).toFixed(3):"—"}`);
 }
 P.cam.date=new Date(Date.UTC(2026,6,29,21,0)); run("ночь, взгляд на юг");
-P.cam.alt=80; run("ночь, почти зенит");
-P.cam.alt=25; P.cam.date=new Date(Date.UTC(2026,6,29,10,0));
+P.cam.altitudeDeg=80; run("ночь, почти зенит");
+P.cam.altitudeDeg=25; P.cam.date=new Date(Date.UTC(2026,6,29,10,0));
 P.opt.day=true; run("полдень (должно гаснуть)"); P.opt.day=false;  // дневное небо теперь выключено по умолчанию
 P.cam.date=new Date(Date.UTC(2026,6,29,21,0));
 L['tMw'].click(); run("переключатель выключен");
@@ -64,7 +64,7 @@ const S=globalThis.__p;
 console.log("\n=== чёрные дыры ===");
 console.log(`в каталоге: ${S.HOLES.length}`);
 S.opt.bh=true; S.cam.date=new Date(Date.UTC(2026,6,29,21,0));
-S.cam.az=0; S.cam.alt=25; S.updateView();
+S.cam.azimuthNorthDeg=0; S.cam.altitudeDeg=25; S.updateView();
 let up=0;
 for (const H of S.HOLES){
   const h=S.horizontal(H[2],H[3]);
@@ -107,7 +107,7 @@ for (const q of ["персеид","персиеды","geminid","поток","к�
 console.log("\n=== галактические сверхновые ===");
 console.log(`в каталоге: ${S.SNE.length}`);
 S.opt.sn=true; S.cam.date=new Date(Date.UTC(2026,6,29,21,0));
-S.cam.az=0; S.cam.alt=25; S.updateView();
+S.cam.azimuthNorthDeg=0; S.cam.altitudeDeg=25; S.updateView();
 let n=0; for (const X of S.SNE) if (S.horizontal(X[2],X[3]).alt>0) n++;
 console.log(`над горизонтом (Москва, 29.07 21:00 UT): ${n} из ${S.SNE.length}`);
 console.log("\nпоиск:");

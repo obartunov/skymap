@@ -32,7 +32,7 @@ window.EVENTS = [
        орбиты, и Марс от кадра к кадру выписывает узор, в котором петля
        читается целиком. Наведение на само тело здесь отключено: оно
        перебило бы выбранный взгляд. */
-    set:  { dome: false, fov: "sky", alt: 89, az: 180, aim: false,
+    set:  { dome: false, fov: "sky", alt: 89, az: 0, aim: false,
             span: 31557600, mark: true,
             layers: { stars: true, fig: true, nam: true, ecl: true, pl: true, sun: true } },
     hint: "Весь круг неба, север внизу, шаг год. Начало отмечено, сравнение включено: Пуск — и за Марсом потянется след."
