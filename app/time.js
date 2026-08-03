@@ -101,7 +101,8 @@ let playing=false, playRaf=0, playSpan=3600, playPrev=null;   // умолчан�
 /* Выборка: если задана, время идёт не непрерывно, а ровно этими шагами —
    по одному за кадр. Так снимают аналемму: ровно сутки между снимками,
    и Солнце возвращается почти в тот же час, показывая восьмёрку вместо
-   суточного круга. Ноль — обычный непрерывный ход. */
+   суточного круга. В СЕКУНДАХ, как и playSpan: у хода одна единица.
+   Ноль — обычный непрерывный ход. */
 let playSample = 0;
 let syncPauseBtn = ()=>{};      // кнопку паузы на карте заводим ниже
 let playRate = playSpan/SCREEN;
@@ -158,7 +159,7 @@ function step(ts){
   /* Выборка идёт вперёд шагами и не считает скорости: один шаг за кадр.
      Обычный ход при этом не трогается вовсе. */
   if (playSample){
-    cam.date = new Date(cam.date.getTime() + playSample*playDir);
+    cam.date = new Date(cam.date.getTime() + playSample*1000*playDir);
     updateSky(); draw(); syncTimeInputs();
     playRaf = requestAnimationFrame(step);
     return;
