@@ -103,11 +103,15 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(х1.линии.length > 100, 'слой границ ничего не нарисовал');
   must(JSON.stringify(х1.линии) !== JSON.stringify(х2.линии),
        'кадр другого вида дал тот же рисунок — слой читает не кадр');
-  /* глобали безучастны: курочим cam между двумя одинаковыми кадрами */
-  P.cam.azimuthNorthDeg = 77; P.cam.altitudeDeg = 3; P.updateView();
+  /* глобали безучастны: курочим и матрицу (азимут, наклон), и раскладку
+     (размеры view) — утечка любого из глобальных входов обязана всплыть */
+  P.cam.azimuthNorthDeg = 77; P.cam.altitudeDeg = 3;
+  P.view.w = 640; P.view.h = 480; P.updateView();
+  P.view.w = 2000; P.view.h = 1400;   // размеры вернуть, view внутри остался кривым
   const х3 = холст(); P.drawBoundariesLayer(х3, кадрА, дисплей);
   must(JSON.stringify(х3.линии) === JSON.stringify(х1.линии),
        'глобальный вид просочился в слой');
+  P.updateView();   // прибрать за коверканьем
   const х4 = холст(); P.drawBoundariesLayer(х4, кадрА, { layers: { bnd: false } });
   must(х4.линии.length === 0, 'слой рисует при погашенном bnd');
   console.log('  ok    слой границ: рисует кадр, а не глобали; гаснет по display');
