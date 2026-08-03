@@ -535,6 +535,11 @@ document.getElementById("mark").addEventListener("click", ()=> markEpoch());
      Раньше это были два независимых органа, и красный экран можно было
      включить вместе с «как видно» — сочетание, в котором смотреть нечего. */
   setLight = function(mode){
+    /* ХРАНИЛИЩЕ освещения — enum в state.display (инверсия шага 6);
+       night и opt.day — производные кэши, выводимые здесь же, у
+       единственного хозяина. Читатели по всему коду остаются на кэшах;
+       перевод их на enum — вместе с переводом слоёв. */
+    lightingStore = mode === "red" ? "red" : mode === "real" ? "realistic" : "catalog";
     night   = (mode === "red");
     opt.day = (mode === "real");
     document.body.classList.toggle("night", night);

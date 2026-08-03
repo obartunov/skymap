@@ -90,9 +90,13 @@ let magLimit = 5.0;
    идёт через setLight, единственного хозяина освещения.
    magnitudeLimit пробрасывается в magLimit. */
 state.display = { layers: opt };
+/* Освещение: enum — ХРАНИЛИЩЕ (пишется только setLight-ом), night и
+   opt.day — производные кэши. Чтение отдаёт хранилище; запись идёт
+   через хозяина, чтобы селектор в панели говорил правду. */
+let lightingStore = "catalog";
 Object.defineProperty(state.display, "lighting", {
   enumerable: true,
-  get: () => night ? "red" : (opt.day ? "realistic" : "catalog"),
+  get: () => lightingStore,
   set: v => setLight(v === "red" ? "red" : v === "realistic" ? "real" : "night"),
 });
 Object.defineProperty(state.display, "magnitudeLimit", {
