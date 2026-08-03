@@ -48,7 +48,10 @@ function eventDate(ev, from = cam.date){
    берём миг наибольшей высоты среди тех, когда Солнце ниже −6°
    (гражданские сумерки). Если таких нет вовсе — полярный день, светлое
    лето, — берём просто наибольшую высоту и говорим об этом. */
-function bestHour(ra, dec, date, now){
+/* ночь — нужна ли темнота. Для Солнца, разумеется, нет: его снимают днём,
+   и час выбирается по наибольшей высоте. Без этой оговорки выборка часа
+   для аналеммы искала бы миг, когда Солнце и высоко, и под горизонтом. */
+function bestHour(ra, dec, date, now, ночь = true){
   const d0 = new Date(date); d0.setUTCHours(0, 0, 0, 0);
   let лучший = null, лучшийЛюбой = null;
   const было = cam.date;
@@ -59,7 +62,7 @@ function bestHour(ra, dec, date, now){
     const S = sunSeen(julianDay(cam.date));
     const sh = horizontal(S.ra, S.dec, true);
     if (!лучшийЛюбой || h.alt > лучшийЛюбой.alt) лучшийЛюбой = { alt: h.alt, t: cam.date };
-    if (sh.alt < -6 && (!лучший || h.alt > лучший.alt)) лучший = { alt: h.alt, t: cam.date };
+    if ((!ночь || sh.alt < -6) && (!лучший || h.alt > лучший.alt)) лучший = { alt: h.alt, t: cam.date };
   }
   cam.date = было;
   return лучший || лучшийЛюбой;
@@ -119,7 +122,7 @@ function showEvent(ev){
   if (цель){
     /* сперва час, потом взгляд: где тело окажется, зависит от часа */
     const c = resolve(цель);
-    const час = bestHour(c.ra, c.dec, cam.date, c.now);
+    const час = bestHour(c.ra, c.dec, cam.date, c.now, ev.find.planet !== "Солнце");
     if (час){ cam.date = час.t; updateView(); updateSky(); низко = час.alt < 10; }
     /* Наведение на тело — не всегда то, что нужно. Когда рецепт задаёт
        свой взгляд (весь круг неба, север внизу), наведение перебило бы
