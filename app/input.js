@@ -86,7 +86,7 @@ cvs.addEventListener("pointermove", e=>{
   cam.azimuthNorthDeg  = norm360(cam.azimuthNorthDeg  - dx*degPerPx/byAlt);
   cam.altitudeDeg = clamp(cam.altitudeDeg + dy*degPerPx, cam.dome?0:-20, 90);
   last={x:e.clientX,y:e.clientY};
-  syncAim(); draw();
+  scheduleRender();          // протяжка шлёт событий больше, чем кадров
 });
 /* Тапы по небу. Одинарный — поворот на метку сторон света под пальцем;
    по объекту карточку даёт starinfo.js, по пустому месту не происходит
@@ -104,7 +104,7 @@ function singleTap(cx, cy){
     if (Math.hypot(x-h.x, y-h.y) <= h.r){
       cam.azimuthNorthDeg = norm360(h.az);
       if (cam.dome) cam.altitudeDeg = clamp(cam.altitudeDeg, 0, 90);
-      syncAim(); draw();
+      renderNow();
       note(`Поворот на ${h.lab}`, 1600);
       return;
     }
@@ -164,7 +164,7 @@ function setZoom(z){
   const nz = clamp(z, zoomFloor(), ZOOM_MAX);
   if (nz === cam.zoom) return;
   cam.zoom = nz;
-  updateView(); syncAim(); draw();
+  renderNow();
 }
 
 cvs.addEventListener("wheel", e=>{
@@ -202,10 +202,10 @@ addEventListener("keydown", e=>{
   if (isTyping(e.target)) return;
   const step = e.shiftKey ? 10 : 2;
   const lo = cam.dome?0:-20;
-  if (e.key==="ArrowLeft")  { cam.azimuthNorthDeg=norm360(cam.azimuthNorthDeg-step); syncAim(); draw(); }
-  else if (e.key==="ArrowRight"){ cam.azimuthNorthDeg=norm360(cam.azimuthNorthDeg+step); syncAim(); draw(); }
-  else if (e.key==="ArrowUp")   { cam.altitudeDeg=clamp(cam.altitudeDeg+step,lo,90); syncAim(); draw(); }
-  else if (e.key==="ArrowDown") { cam.altitudeDeg=clamp(cam.altitudeDeg-step,lo,90); syncAim(); draw(); }
+  if (e.key==="ArrowLeft")  { cam.azimuthNorthDeg=norm360(cam.azimuthNorthDeg-step); renderNow(); }
+  else if (e.key==="ArrowRight"){ cam.azimuthNorthDeg=norm360(cam.azimuthNorthDeg+step); renderNow(); }
+  else if (e.key==="ArrowUp")   { cam.altitudeDeg=clamp(cam.altitudeDeg+step,lo,90); renderNow(); }
+  else if (e.key==="ArrowDown") { cam.altitudeDeg=clamp(cam.altitudeDeg-step,lo,90); renderNow(); }
   else if (e.key==="+"||e.key==="="){ if(cam.dome) setZoom(cam.zoom*1.15); else setFov(cam.fov/1.15); }
   else if (e.key==="-"){ if(cam.dome) setZoom(cam.zoom/1.15); else setFov(cam.fov*1.15); }
   else return;
@@ -217,12 +217,12 @@ function syncAim(){
   altEl.value = cam.altitudeDeg.toFixed(1);
   // azEl.value = (((cam.azimuthNorthDeg+180)%360)+360)%360;   // ползунок направления
 }
-altEl.addEventListener("input", ()=>{ cam.altitudeDeg=+altEl.value; draw(); });
+altEl.addEventListener("input", ()=>{ cam.altitudeDeg=+altEl.value; renderNow(); });
 /* Концы полосы — кнопки: разом уехать к горизонту или в зенит. В Карте
    можно смотреть и ниже горизонта, но конец полосы означает ноль, а не
    предел камеры: «горизонт» и есть горизонт. */
 {
-  const jump = (deg) => { cam.altitudeDeg = deg; syncAim(); updateView(); draw(); };
+  const jump = (deg) => { cam.altitudeDeg = deg; renderNow(); };
   /* Слушаем pointerup, а не click. После протяжки ползунка соседнее
      нажатие click иногда не доходит вовсе: браузеры гасят его, считая
      продолжением жеста, — а на pointerup это не распространяется.
@@ -257,7 +257,7 @@ altEl.addEventListener("input", ()=>{ cam.altitudeDeg=+altEl.value; draw(); });
    показание стоит в шапке. Оба теперь от севера (как
    azimuth в CGI).
 const azEl = document.getElementById("az");
-azEl.addEventListener("input", ()=>{ cam.azimuthNorthDeg=norm360(+azEl.value); draw(); });
+azEl.addEventListener("input", ()=>{ cam.azimuthNorthDeg=norm360(+azEl.value); renderNow(); });
 */
 
 {
@@ -301,7 +301,7 @@ azEl.addEventListener("input", ()=>{ cam.azimuthNorthDeg=norm360(+azEl.value); d
     const shown = on ? 180 : cam.fov;
     fovEl.value = shown.toFixed(0);
     fovOut.textContent = `${shown.toFixed(0)}°`;
-    syncAim(); draw();
+    renderNow();
   };
   /* Одна кнопка на две позиции: нажатие всегда меняет режим. Возврат в
      исходное, который раньше висел на повторном нажатии «Горизонта»,
@@ -316,6 +316,6 @@ function setFov(f){
   cam.fov = clamp(f, 10, fovWholeSky());
   fovEl.value = cam.fov.toFixed(0);
   fovOut.textContent = `${cam.fov.toFixed(0)}°`;
-  draw();
+  renderNow();
 }
 

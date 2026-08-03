@@ -78,6 +78,18 @@ function renderNow(){
   syncAim();
 }
 
+/* Сглаживание для штормовых источников (протяжка пальцем): сколько бы
+   событий ни пришло за кадр, рисуем один раз, на ближайшем кадре.
+   Состояние обработчик меняет сразу — откладывается только вывод.
+   Остальные обработчики зовут renderNow напрямую: их частота и так
+   кадровая, а стенды меряют следствие в том же обороте. */
+let renderPending = false;
+function scheduleRender(){
+  if (renderPending) return;
+  renderPending = true;
+  requestAnimationFrame(() => { renderPending = false; renderNow(); });
+}
+
 function draw(){
   updateView();
   updateSky();
