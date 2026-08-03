@@ -124,7 +124,8 @@ let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
 src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>magLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>playing,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs,lst,starRA,starDec,BSC,STARS,
-        NAMED_STARS:()=>NAMED_STARS,toCam,project,cmpDate:()=>cmpDate,body,setBodyEarth,observer,sunSeen,horizontal,julianDay,syncT:syncToggles,placeMatch,
+        NAMED_STARS:()=>NAMED_STARS,toCam,project,cmpDate:()=>cmpDate,body,setBodyEarth,observer,sunSeen,horizontal,julianDay,syncT:syncToggles,
+        EVENTS:window.EVENTS,showEvent,placeMatch,
         setSpan:s=>setSpan(s),
         setCmpDate:d=>{cmpDate=d;}};`;
 new Function(src)();
@@ -683,6 +684,43 @@ try {
   console.log("  ok    полоса хода: пауза, «медленнее» и «быстрее» с шагом в десятую долю");
 } catch(e){ console.log(`  ПРОВАЛ пауза на карте: ${e.message}`); fails++; }
 
+check("рецепт ставит всё, что обещал", "и панель показывает правду", () => {
+  /* Рецепт меняет слои пачками. Прежде он менял только настройки, а
+     кнопки в меню оставались с прежней нажатостью: меню говорило одно,
+     карта делала другое. Проверяем и то, и другое разом. */
+  const ев = (P.EVENTS||[]).find(e => e.id === "analemma");
+  must(ев, "нет записи об аналемме");
+  // натрогаем заранее, чтобы разница была видна
+  P.opt.stars = true; P.opt.bh = true; P.opt.trail = false; P.syncT();
+  P.cam.date = new Date(Date.UTC(2026, 0, 1, 9, 0));
+  P.showEvent(ев);
+  const s = ев.set;
+  must(P.cam.dome === s.dome, `режим ${P.cam.dome ? "Горизонт" : "Карта"}`);
+  must(Math.abs(P.cam.alt - s.alt) < 0.5, `высота ${P.cam.alt}`);
+  must(Math.abs(P.cam.az - s.az) < 0.5, `азимут ${P.cam.az}`);
+  must(Math.abs(P.cam.zoom - s.zoom) < 0.01, `увеличение ${P.cam.zoom}`);
+  must(P.opt.trail === true, "след не включён — рисунка не будет");
+  must(P.opt.day === false, "освещение честное: фон будет мигать день-ночь поверх следа");
+  for (const k in s.layers) must(P.opt[k] === s.layers[k], `слой ${k}: ${P.opt[k]}`);
+  /* и кнопки обязаны совпасть с делом */
+  for (const [id, key] of [["tStars","stars"], ["tTrail","trail"], ["tLum","lum"], ["tBh","bh"]])
+    must(els[id].getAttribute("aria-pressed") === String(P.opt[key]),
+         `кнопка ${id} показывает ${els[id].getAttribute("aria-pressed")}, а слой ${P.opt[key]}`);
+  /* Выборка не должна залипать: показал аналемму — и обычный ход шёл
+     посуточными скачками до перезагрузки. Выбор промежутка и сброс её
+     снимают. */
+  setSpan(3600);
+  if (P.playing()) fire("play","click");
+  frames = []; fire("play","click");
+  let f = frames.pop(); f(0);
+  const t0 = P.cam.date.getTime();
+  f = frames.pop(); f(16.7);
+  const шаг = Math.abs(P.cam.date.getTime() - t0);
+  fire("play","click");
+  must(шаг < 86400000/10, `после аналеммы кадр двигает время на ${(шаг/3600000).toFixed(1)} ч — выборка залипла`);
+  fire("resetLayers","click");
+  return "режим, взгляд, увеличение, след и слои встали; кнопки не врут; выборка снимается";
+});
 check("быстрые действия над слоями", "только светила и сброс", () => {
   /* Чтобы показать движение Солнца, нужно погасить всё остальное — а
      лазать по списку из четырнадцати переключателей долго. И вернуться

@@ -314,6 +314,10 @@ let setSpan = ()=>{};
   /* Одна дорога для всех: и список, и кнопки на карте меняют промежуток
      через setSpan. Иначе подпись на карте расходилась бы со списком. */
   setSpan = (sec) => {
+    /* Выбор промежутка означает обычный непрерывный ход. Без этой строки
+       выборка залипала: показал аналемму — и время до перезагрузки шло
+       посуточными скачками, что бы ты ни выбрал. */
+    playSample = 0;
     playSpan = clamp(sec, SPAN_MIN, SPAN_MAX);
     playRate = playSpan/SCREEN; dayAcc = 0;
     const exact = opts.find(o => +o.dataset.span === playSpan);
@@ -459,6 +463,7 @@ bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tLum","lum"); bi
   });
   сброс.addEventListener("click", ()=>{
     for (const k in OPT0) opt[k] = OPT0[k];
+    playSample = 0;                      // и посуточная выборка снимается
     syncToggles(); updateSky(); draw();
     note("Слои возвращены к умолчаниям", 2000);
   });
