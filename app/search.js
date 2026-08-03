@@ -180,7 +180,7 @@ function aimAt(e){
   cam.azimuthNorthDeg  = norm360(h.az);
   cam.altitudeDeg = clamp(h.alt, cam.dome?0:-20, 90);
   target = e;
-  syncAim(); draw();
+  renderNow();
   return h;
 }
 function drawTarget(){

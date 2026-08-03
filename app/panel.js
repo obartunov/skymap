@@ -10,13 +10,13 @@ const lblEl=document.getElementById("lbl"), lblOut=document.getElementById("lblO
 lblEl.addEventListener("input", ()=>{
   labelScale = (parseFloat(lblEl.value)||80)/100;
   lblOut.textContent = `${Math.round(labelScale*100)}%`;
-  draw();
+  renderNow();
 });
 
 magEl.addEventListener("input", ()=>{
   magLimit = parseFloat(magEl.value);
   magOut.innerHTML = `${magLimit.toFixed(1)}<sup>m</sup>`;
-  draw();
+  renderNow();
 });
 
 /* В куполе поле фиксировано, поэтому раньше ползунок просто гасился и
@@ -49,7 +49,7 @@ function applyCoords(lat, lon){
   cam.lat = lat; cam.longitudeEastDeg = lon;
   setPlaceLabel(lat, lon);
   note(`Небо для ${lat.toFixed(2)}°, ${lon.toFixed(2)}°`);
-  draw();
+  renderNow();
 }
 const dateEl=document.getElementById("date"), timeEl=document.getElementById("time"),
       timeOut=document.getElementById("timeOut"), playBtn=document.getElementById("play"),
@@ -132,7 +132,7 @@ function pickPlace(p){
   cityEl.value = p[0];
   cityList=[]; cityRes.hidden=true; cityRes.innerHTML="";
   note(`${p[0]}: ${p[2].toFixed(2)}°, ${p[3].toFixed(2)}°`);
-  draw();
+  renderNow();
 }
 cityEl.addEventListener("input", ()=>{
   /* похоже на координаты — список не показываем: искать нечего */

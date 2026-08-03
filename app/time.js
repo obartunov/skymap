@@ -28,13 +28,19 @@ function syncRun(){
 }
 function syncTimeInputs(){
   const d = cam.date;
-  timeEl.value = d.getHours()*60 + d.getMinutes();
+  /* Показания на одном маршруте пишутся при каждом кадре — но не в поле,
+     которое человек сейчас набирает: затирать набор на полуслове хуже,
+     чем показать секунду устаревшее. Отпустит поле — следующий кадр
+     догонит. */
+  const занято = document.activeElement;
+  if (занято !== timeEl) timeEl.value = d.getHours()*60 + d.getMinutes();
   timeOut.textContent = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
   /* день-месяц-год, как пишут по-русски. Родное поле type=date сюда не
      годится: формат в нём задаёт локаль браузера, а не страница, и на
      чужой локали выходило год-месяц-день. Ценой стал родной календарик;
      разбор терпит точки, дроби, дефисы и пробелы. */
-  dateEl.value = `${p2(d.getDate())}.${p2(d.getMonth()+1)}.${d.getFullYear()}`;
+  if (занято !== dateEl)
+    dateEl.value = `${p2(d.getDate())}.${p2(d.getMonth()+1)}.${d.getFullYear()}`;
   /* до нашей эры показываем так же, как принимаем: со знаком */
   syncRun();
 }
@@ -46,7 +52,7 @@ runBar.addEventListener("input", ()=>{
   const d = new Date(cam.date);
   d.setHours(Math.floor(m/60), m%60, 0, 0);
   cam.date = d;
-  syncTimeInputs(); updateSky(); draw();
+  renderNow();
 });
 
 /* ползунок: меняем только часы и минуты, календарный день остаётся */
@@ -87,7 +93,7 @@ dateEl.addEventListener("change", ()=>{
   /* месяц с чужим числом дней переносит дату: 31 февраля стало бы 3 марта.
      Возвращаем поле к тому, что вышло, чтобы человек видел правду. */
   cam.date = d;
-  syncTimeInputs(); updateSky(); draw();
+  renderNow();
 });
 
 /* ── ход ── */
@@ -160,7 +166,7 @@ function step(ts){
      Обычный ход при этом не трогается вовсе. */
   if (state.playback.sampleStepSec){
     cam.date = new Date(cam.date.getTime() + state.playback.sampleStepSec*1000*state.playback.direction);
-    updateSky(); draw(); syncTimeInputs();
+    renderNow();
     playRaf = requestAnimationFrame(step);
     return;
   }
@@ -225,14 +231,14 @@ document.getElementById("today").addEventListener("click", ()=>{
   stopPlay();
   const n = new Date(), d = new Date(cam.date);
   d.setFullYear(n.getFullYear(), n.getMonth(), n.getDate());
-  cam.date = d; syncTimeInputs(); updateSky(); draw();
+  cam.date = d; renderNow();
   note("Сегодняшняя дата", 1400);
 });
 document.getElementById("nowTime").addEventListener("click", ()=>{
   stopPlay();
   const n = new Date(), d = new Date(cam.date);
   d.setHours(n.getHours(), n.getMinutes(), n.getSeconds(), 0);
-  cam.date = d; syncTimeInputs(); updateSky(); draw();
+  cam.date = d; renderNow();
   note("Текущее время", 1400);
 });
 /* Нажатие на кнопку хода: та же сторона — пауза, соседняя — разворот.
@@ -471,7 +477,7 @@ bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tSun","sun"); bi
   сброс.addEventListener("click", ()=>{
     for (const k in OPT0) opt[k] = OPT0[k];
     state.playback.sampleStepSec = 0;                      // и посуточная выборка снимается
-    syncToggles(); updateSky(); draw();
+    syncToggles(); renderNow();
     note("Слои возвращены к умолчаниям", 2000);
   });
 }
@@ -507,7 +513,7 @@ function markEpoch(quiet){
   opt.cmp = true;
   document.getElementById("tCmp").setAttribute("aria-pressed","true");
   if (!quiet) note(`Отмечено: ${cmpDate.getFullYear()} год. Сравнение включено`, 2200);
-  updateSky(); draw();
+  renderNow();
 }
 document.getElementById("mark").addEventListener("click", ()=> markEpoch());
 
@@ -549,7 +555,7 @@ document.getElementById("mark").addEventListener("click", ()=> markEpoch());
     const el = opts.find(o => o.dataset.light === mode);
     if (el) now.textContent = el.textContent;
     pick.removeAttribute("open");
-    updateSky(); draw();
+    renderNow();
   }
   for (const o of opts) o.addEventListener("click", ()=> setLight(o.dataset.light));
   /* Состояние при загрузке ставим из кода, а не полагаемся на разметку:

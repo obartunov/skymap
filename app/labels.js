@@ -119,7 +119,7 @@ function resize(){
      экране больше, чем на узком */
   fovEl.max = String(fovWholeSky());
   if (!cam.dome && cam.fov > +fovEl.max) setFov(cam.fov);
-  draw();
+  renderNow();
 }
 
 /* заря: вложенные окружности (в оригинале 60 ступеней, здесь 96 — на
