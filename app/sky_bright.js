@@ -143,6 +143,14 @@ function drawHorizon(){
    дату, что и у Солнца с планетами, иначе линия разошлась бы с ними.
    Точки равноденствий отмечаем: в них эклиптика пересекает экватор, и
    именно от весенней ведётся счёт прямых восхождений. */
+/* Эклиптика строится в координатах ДАТЫ — она в них и определена
+   (широта ноль, наклон на jd). Рисуется поэтому через toCamNow:
+   прогон через toCam применял бы прецессию J2000→дата ВТОРОЙ раз.
+   Линию это почти прощало — плоскость эклиптики к прецессии
+   инвариантна, точки лишь скользили вдоль неё, — а вот метки
+   равноденствий уезжали на всю лишнюю прецессию: 0.36° к 2026 году.
+   Стенд h13 сторожит и линию на экране, и метку. */
+const ECLIPTIC_TRANSFORM = toCamNow;   // координаты ДАТЫ; стенд h13 держится за этот символ
 function drawEcliptic(){
   const jd = julianDay(cam.date);
   const eps = obliq((jd - 2451545)/36525);
@@ -154,18 +162,22 @@ function drawEcliptic(){
   };
   const poly = { ra: [], dec: [] };
   for (let l = 0; l <= 360; l += 2){ const t = точка(l); poly.ra.push(t.ra); poly.dec.push(t.dec); }
-  drawPolys([poly], "rgba(232,196,110,.55)", hair(0.9));
+  drawPolys([poly], "rgba(232,196,110,.55)", hair(0.9), ECLIPTIC_TRANSFORM);
   if (!opt.nam) return;
   const p = {x:0,y:0};
   for (const [l, имя] of [[0, "точка Овна"], [180, "точка Весов"]]){
-    const t = точка(l), v = toCam(t.ra, t.dec);
+    const t = точка(l), v = ECLIPTIC_TRANSFORM(t.ra, t.dec);
     if (v.alt < 0 || v.y <= view.cut) continue;
     project(v, p);
     ctx.fillStyle = "rgba(232,196,110,.8)";
     label(имя, p.x, p.y - px(5, 0.2), ctx.fillStyle, 3);
   }
 }
-function drawPolys(polys, style, width){
+/* Система координат полилиний — ОБЯЗАТЕЛЬНЫЙ параметр, без умолчания:
+   умолчание и позволило отправить координаты даты как J2000. Каталожные
+   данные (фигуры, границы) идут с toCam, построения на дату — с
+   toCamNow. */
+function drawPolys(polys, style, width, transform){
   ctx.strokeStyle = style;
   ctx.lineWidth = width;
   const p={x:0,y:0};
@@ -173,7 +185,7 @@ function drawPolys(polys, style, width){
     ctx.beginPath();
     let pen=false, px=0, py=0;
     for (let i=0;i<poly.ra.length;i++){
-      const v = toCam(poly.ra[i], poly.dec[i]);
+      const v = transform(poly.ra[i], poly.dec[i]);
       // рвём линию под горизонтом и за спиной
       if (v.alt < -0.02 || v.y <= view.cut){ pen=false; continue; }
       project(v,p);

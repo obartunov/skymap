@@ -116,13 +116,13 @@ function draw(){
   // тоже в комментарии, и добавить кнопку в панель.
   // if (opt.grid===1) drawGridHoriz();
   // else if (opt.grid===2) drawGrid();
-  if (opt.bnd)  drawPolys(BOUNDS, "rgba(90,150,110,.5)", hair(0.7));
+  if (opt.bnd)  drawPolys(BOUNDS, "rgba(90,150,110,.5)", hair(0.7), toCam);
   if (opt.ecl)  drawEcliptic();
   /* Линии фигур идут по каталожным местам без собственных движений: к
      1000 году они отстают от звёзд не больше чем на 2.5 угловой минуты,
      это меньше пикселя при обычном поле. На десятках тысяч лет разрыв
      станет виден, и тогда вершины придётся привязать к самим звёздам. */
-  if (opt.fig)  drawPolys(FIGPOLYS, "rgba(70,190,110,.72)", hair(1.0));
+  if (opt.fig)  drawPolys(FIGPOLYS, "rgba(70,190,110,.72)", hair(1.0), toCam);
   ctx.globalAlpha = 1;
   if (opt.dso) drawDSO();          // до звёзд: пятно — фон, звёзды поверх
   if (opt.cl) drawClusters();

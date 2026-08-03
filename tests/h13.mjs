@@ -25,7 +25,8 @@ let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window
 src+=`\nglobalThis.__p={limitingMag,updateSky,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView,
         observer,obsHelio,earthHelio,sunRect,moonPos,sunPos,sunSeen,moonSeen,julianDay,moonOffset,
         body,MOON_BODY,setBodyEarth,updateView,horizontal,cam,view,draw,opt,moonPhase,obliq,toCam,project,
-        EVENTS:window.EVENTS,findStation,eventDate,showEvent,fovWholeSky,bestHour,withDate,playRate:()=>playRate};`;
+        EVENTS:window.EVENTS,findStation,eventDate,showEvent,fovWholeSky,bestHour,withDate,playRate:()=>playRate,
+        toCamNow,eclDrawCam:(ra,dec)=>ECLIPTIC_TRANSFORM(ra,dec)};`;
 new Function(src)();
 const P=globalThis.__p;
 P.view.w=2000;P.view.h=1400;P.cam.dome=true;P.cam.az=0;P.cam.alt=30;
@@ -655,4 +656,62 @@ console.log('\nдуга дня:');
   if (низ > -30) throw new Error(`ночной минимум ${низ.toFixed(1)}° — Солнце не ушло под горизонт`);
   if (деньЧасов < 7 || деньЧасов > 9)
     throw new Error(`день ${деньЧасов.toFixed(1)} ч — в конце января в Москве около 8`);
+}
+
+/* НАРИСОВАННАЯ эклиптика: прежняя проверка пересчитывала точки сама и
+   сравнивала в RA/Dec — рисовальный путь она не трогала, и двойная
+   прецессия (координаты даты, прогнанные через J2000-преобразование
+   toCam) оставалась невидимой. Теперь Солнце и линия сравниваются НА
+   ЭКРАНЕ, теми же преобразованиями, какими рисует draw: Солнце через
+   toCamNow (координаты даты), линия — тем путём, каким её ведёт
+   drawEcliptic. К 2026 году лишняя прецессия — 22 угловых минуты, к
+   4000-му — градусы. */
+console.log('\nнарисованная эклиптика:');
+{
+  P.setBodyEarth(); P.observer.offset = null;
+  P.cam.lat = 55.83; P.cam.longiWest = -37.62; P.cam.dome = false;
+  P.view.w = 2000; P.view.h = 1400;
+  const D = 180/Math.PI;
+  for (const дата of ["2026-03-20T12:00:00Z", "4000-06-15T12:00:00Z"]){
+    P.cam.date = new Date(дата);
+    P.updateView();
+    const jd = P.julianDay(P.cam.date);
+    const S = P.sunSeen(jd);
+    /* наводим камеру на Солнце, чтобы обе точки были в кадре у центра */
+    const hs = P.horizontal(S.ra, S.dec, true);
+    P.cam.az = hs.az; P.cam.alt = Math.max(5, hs.alt); P.cam.fov = 60;
+    P.updateView();
+    const ps = {x:0,y:0}; P.project(P.toCamNow(S.ra, S.dec), ps);
+    /* линия — точками через градус, ЭКРАННЫМИ преобразованиями рисования */
+    const eps = P.obliq((jd - 2451545)/36525), se = Math.sin(eps), ce = Math.cos(eps);
+    let лучший = 1e9;
+    const p = {x:0,y:0};
+    for (let l = 0; l < 360; l += 0.25){
+      const rad = l/D, ra = ((Math.atan2(Math.sin(rad)*ce, Math.cos(rad))*D/15)%24+24)%24;
+      const dec = Math.asin(Math.sin(rad)*se)*D;
+      const v = P.eclDrawCam(ra, dec);        // преобразование, каким рисует drawEcliptic
+      if (v.y <= P.view.cut) continue;
+      P.project(v, p);
+      лучший = Math.min(лучший, Math.hypot(p.x-ps.x, p.y-ps.y));
+    }
+    /* перевод допуска в пиксели: 0.1° при поле 60° на 2000 px ≈ 3.3 px */
+    const пкс = 0.15 * 2000/60;
+    console.log(`  ${дата.slice(0,10)}: Солнце в ${лучший.toFixed(1)} px от нарисованной линии (допуск ${пкс.toFixed(0)})`);
+    if (лучший > пкс)
+      throw new Error(`${дата.slice(0,10)}: Солнце в ${лучший.toFixed(1)} px от нарисованной эклиптики — линия прецессирована дважды`);
+    /* Линия почти прощает лишнюю прецессию — плоскость эклиптики к ней
+       инвариантна, точки лишь скользят ВДОЛЬ (второй порядок — наклон
+       планетарной составляющей). Первопорядковая жертва — МЕТКИ
+       равноденствий: истинная точка Овна даты это (ra 0, dec 0) в
+       координатах даты, а рисуется она тем же преобразованием, что и
+       линия, и уезжает вдоль эклиптики на всю лишнюю прецессию: 0.36°
+       к 2026 году, градусы к 4000-му. */
+    const метка = {x:0,y:0}, истина = {x:0,y:0};
+    P.project(P.eclDrawCam(0, 0), метка);
+    P.project(P.toCamNow(0, 0), истина);
+    const сдвиг = Math.hypot(метка.x-истина.x, метка.y-истина.y);
+    console.log(`    метка равноденствия в ${сдвиг.toFixed(1)} px от истинной точки`);
+    if (сдвиг > пкс)
+      throw new Error(`${дата.slice(0,10)}: точка Овна нарисована в ${сдвиг.toFixed(1)} px от равноденствия даты — сдвинута лишней прецессией`);
+  }
 }
