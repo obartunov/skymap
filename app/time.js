@@ -420,7 +420,7 @@ const layersN = document.getElementById("layersN");
 /* Список задан явно, а не выведен из разметки: строй панели меняется
    чаще, чем состав слоёв, и счётчик, зависящий от вёрстки, однажды
    молча обнулился бы. */
-const LAYER_KEYS = ["stars","fig","bnd","ecl","trail","nam","lum","mw","cl","dso","met","bh","sn"];
+const LAYER_KEYS = ["stars","fig","bnd","ecl","trail","nam","sun","moon","pl","mw","cl","dso","met","bh","sn"];
 function syncLayersN(){
   const on = LAYER_KEYS.filter(k => opt[k]).length;
   layersN.textContent = `${on} из ${LAYER_KEYS.length}`;
@@ -444,7 +444,7 @@ function syncToggles(){
   syncLayersN();
 }
 bindToggle("tStars","stars"); bindToggle("tEcl","ecl"); bindToggle("tTrail","trail"); bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
-bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tLum","lum"); bindToggle("tMw","mw"); bindToggle("tCl","cl"); bindToggle("tDso","dso"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn");
+bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tSun","sun"); bindToggle("tMoon","moon"); bindToggle("tPl","pl"); bindToggle("tMw","mw"); bindToggle("tCl","cl"); bindToggle("tDso","dso"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn");
 
 /* Два быстрых действия над слоями — чтобы не лазать по списку.
    «Только светила» гасит всё, кроме Солнца, Луны и планет: с этого
@@ -457,7 +457,7 @@ bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tLum","lum"); bi
   const сброс  = document.getElementById("resetLayers");
   только.addEventListener("click", ()=>{
     for (const {key} of TOGGLES) opt[key] = false;
-    opt.lum = true; opt.nam = true;
+    opt.sun = true; opt.moon = true; opt.pl = true; opt.nam = true;
     syncToggles(); draw();
     note("Осталось только Солнце, Луна и планеты", 2500);
   });

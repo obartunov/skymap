@@ -720,7 +720,7 @@ check("рецепт ставит всё, что обещал", "и панель 
      слои и включает только названные: проверяем именно это, перебирая
      весь список, а не те, что вспомнил автор рецепта. */
   const оставлены = Object.keys(s.layers).filter(k => s.layers[k]);
-  for (const k of ["stars","fig","bnd","ecl","nam","lum","mw","cl","dso","met","bh","sn"])
+  for (const k of ["stars","fig","bnd","ecl","nam","sun","moon","pl","mw","cl","dso","met","bh","sn"])
     must(P.opt[k] === оставлены.includes(k),
          `слой ${k}: ${P.opt[k]}, а рецепт ${оставлены.includes(k) ? "включает" : "не называет"} его`);
   must(P.opt.met === false, "метеорные потоки остались — радианты размажет следом");
@@ -729,7 +729,7 @@ check("рецепт ставит всё, что обещал", "и панель 
   must(/сут/.test(els["runSpan"].textContent) || /сут/.test(els["spanNow"].textContent),
        `ход показывает «${els["runSpan"].textContent}», а идёт сутками`);
   /* и кнопки обязаны совпасть с делом */
-  for (const [id, key] of [["tStars","stars"], ["tTrail","trail"], ["tLum","lum"], ["tBh","bh"]])
+  for (const [id, key] of [["tStars","stars"], ["tTrail","trail"], ["tSun","sun"], ["tBh","bh"]])
     must(els[id].getAttribute("aria-pressed") === String(P.opt[key]),
          `кнопка ${id} показывает ${els[id].getAttribute("aria-pressed")}, а слой ${P.opt[key]}`);
   /* Выборка не должна залипать: показал аналемму — и обычный ход шёл
@@ -755,13 +755,13 @@ check("быстрые действия над слоями", "только св�
   // сперва натрогаем: включим то, что по умолчанию выключено
   P.opt.bh = true; P.opt.sn = true; P.opt.trail = true; P.syncT();
   fire("onlyLum","click");
-  must(P.opt.lum === true, "светила погашены");
+  must(P.opt.sun && P.opt.moon && P.opt.pl, "светила погашены");
   must(P.opt.nam === true, "подписи погашены — не понять, что перед тобой");
   for (const k of ["stars","fig","bnd","ecl","mw","cl","dso","met","bh","sn","trail"])
     must(P.opt[k] === false, `слой ${k} остался включённым`);
   /* нажатость на кнопках обязана совпасть с делом, иначе список врёт */
   must(els["tStars"].getAttribute("aria-pressed") === "false", "кнопка «Звёзды» врёт о состоянии");
-  must(els["tLum"].getAttribute("aria-pressed") === "true", "кнопка «Светила» врёт о состоянии");
+  must(els["tSun"].getAttribute("aria-pressed") === "true", "кнопка «Светила» врёт о состоянии");
   // и сброс возвращает ровно умолчания, а не то, что было минуту назад
   fire("resetLayers","click");
   must(P.opt.stars === true && P.opt.ecl === true && P.opt.leg === true,
@@ -795,7 +795,7 @@ check("только светила", "звёзды гасятся, движен�
   P.setBodyEarth(); P.observer.offset = null;
   P.cam.lat = 55.83; P.cam.longiWest = -37.62; P.cam.dome = true; P.cam.alt = 30; P.cam.az = 0;
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
-  P.opt.stars = true; P.opt.lum = true; P.opt.nam = true;
+  P.opt.stars = true; P.opt.sun = true; P.opt.moon = true; P.opt.pl = true; P.opt.nam = true;
   P.updateView(); P.updateSky();
   const сЗвёздами = frame();
   fire("tStars","click");
@@ -844,12 +844,15 @@ check("заря", "часть режима, а не своя кнопка", () =
 const layers = [
   ["tFig","fig","Фигуры"], ["tBnd","bnd","Границы"], ["tCol","col","Цвет"],
   ["tStars","stars","Звёзды"], ["tEcl","ecl","Эклиптика"], ["tNam","nam","Названия"],
-  ["tLum","lum","Светила"], ["tMw","mw","Млечный Путь"], ["tMet","met","Потоки"],
+  ["tSun","sun","Солнце"], ["tMoon","moon","Луна"], ["tPl","pl","Планеты"], ["tMw","mw","Млечный Путь"], ["tMet","met","Потоки"],
   ["tCl","cl","Скопления"], ["tDso","dso","Галактики"],
   ["tBh","bh","Чёрные дыры"], ["tSn","sn","Сверхновые"], ["tLeg","leg","Шкала"],
 ];
 /* потокам и сверхновым нужен момент, когда они точно в кадре */
-const layerWhen = { met: [2026,8,12,23, 200, 45], sn: [2026,7,29,23, 180, 40],
+/* Солнцу нужен день: ночью его в кадре нет, и переключатель «ничего не
+   меняет» — стенд ловил бы себя, а не карту. */
+const layerWhen = { sun: [2026,6,29,10, 180, 40],
+                    met: [2026,8,12,23, 200, 45], sn: [2026,7,29,23, 180, 40],
                     cl: [2026,0,15,21, 170, 45],   /* Плеяды и Гиады высоко */
                     dso: [2026,0,15,21, 150, 55] };  /* Туманность Андромеды высоко */
 for (const [id, key, name] of layers){
@@ -1170,7 +1173,7 @@ check("порядок разделов панели", "иерархия пане
      она появляется по кнопке и потому обязана быть последней. */
   const last = html.indexOf('<details class="drop" id="layers">');
   must(at("mag") > last && at("lbl") > last, "ползунки не ушли под список слоёв");
-  for (const id of ["tFig","tBnd","tNam","tLum","tMw","tCl","tMet","tBh","tSn"])
+  for (const id of ["tFig","tBnd","tNam","tSun","tMoon","tPl","tMw","tCl","tMet","tBh","tSn"])
     must(html.indexOf(`id="${id}"`) > last, `${id} не в разделе «что показывать»`);
   /* Подписи режимов заданы в разметке и кодом не переписываются: прежняя
      одна кнопка меняла подпись, та была разной ширины и перекладывала
@@ -1226,7 +1229,7 @@ check("умолчания слоёв", "что включено при загр�
      состоянии. Сверяем ВСЕ переключатели слоёв разом, а не три
      выбранных: список кнопок и умолчания живут в разных файлах и
      разъезжаются молча. */
-  const keyOf = { tStars:"stars", tEcl:"ecl", tTrail:"trail", tFig:"fig", tBnd:"bnd", tNam:"nam", tLum:"lum", tMw:"mw", tCl:"cl",
+  const keyOf = { tStars:"stars", tEcl:"ecl", tTrail:"trail", tFig:"fig", tBnd:"bnd", tNam:"nam", tSun:"sun", tMoon:"moon", tPl:"pl", tMw:"mw", tCl:"cl",
                   tDso:"dso", tMet:"met", tBh:"bh", tSn:"sn", tLeg:"leg", tCol:"col" };
   let n = 0;
   for (const [, id, want] of html.matchAll(/id="(t[A-Za-z]+)"\s+aria-pressed="(true|false)"/g)){
@@ -1554,7 +1557,7 @@ check("светила на быстром ходе", "мельтешение в�
   toReal(false);
   P.cam.dome = true; P.cam.alt = 30; P.cam.az = 0;
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
-  P.opt.lum = true;
+  P.opt.sun = true; P.opt.moon = true; P.opt.pl = true;
   const светила = () => { P.updateView(); P.updateSky(); texts = []; P.draw();
     return texts.filter(t => /^(Солнце|Луна|Венера|Марс|Юпитер|Сатурн|Меркурий)/.test(t)).length; };
   if (P.playing()) fire("play","click");

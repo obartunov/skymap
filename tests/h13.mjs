@@ -366,7 +366,7 @@ console.log('\nЗемля на лунном небе:');
   const RE = 6378.14, AU = 149597870.7, R = 180/Math.PI;
   P.observer.offset = P.moonOffset;
   Object.assign(P.body, P.MOON_BODY);
-  P.cam.lat = 0; P.cam.longiWest = 0; P.opt.lum = true; P.opt.nam = true;
+  P.cam.lat = 0; P.cam.longiWest = 0; P.opt.sun = true; P.opt.moon = true; P.opt.pl = true; P.opt.nam = true;
   const t0 = Date.UTC(2026,7,1,0,0);
   P.cam.date = new Date(t0); P.updateView(); P.updateSky();
   const jd = P.julianDay(P.cam.date);

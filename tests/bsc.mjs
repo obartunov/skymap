@@ -322,7 +322,7 @@ check("подпись не висит без объекта", () => {
      край холста совсем, а её имя всё равно прижималось к кромке: имя без
      планеты. Проверяем каждое нарисованное имя светила: рядом обязан
      быть его кружок. Метки сторон света — исключение, это компас. */
-  P.cam.dome = true; P.cam.zoom = 1; P.opt.lum = true; P.opt.nam = true;
+  P.cam.dome = true; P.cam.zoom = 1; P.opt.sun = true; P.opt.moon = true; P.opt.pl = true; P.opt.nam = true;
   const имена = new Set(["Меркурий","Венера","Марс","Юпитер","Сатурн","Уран","Нептун","Солнце","Луна"]);
   let проверено = 0, случай = 0;
   /* Первое положение подобрано так, что Уран уходит на две с половиной
@@ -635,7 +635,7 @@ check("карточка Земли с Луны", () => {
   Object.assign(P.body, P.MOON_BODY);
   P.cam.lat = 0; P.cam.longiWest = 0; P.cam.dome = false; P.cam.fov = 150;
   P.cam.date = new Date(Date.UTC(2026,7,1,0,0));
-  P.opt.lum = true;
+  P.opt.sun = true; P.opt.moon = true; P.opt.pl = true;
   let карточка = null;
   for (let alt = 40; alt <= 90 && !карточка; alt += 10)
   for (let az = -180; az < 180 && !карточка; az += 20){
@@ -674,7 +674,7 @@ check("карточка светил: Луна и Солнце", () => {
      зовётся moonPhase, а вызывалось phase. Стенд этого не ловил — он
      звал objectInfo для звёзд, скоплений, галактик, сверхновых и дыр, но
      до светил не доходил ни разу. Теперь доходит. */
-  P.opt.lum = true; P.cam.dome = false; P.cam.fov = 150;
+  P.opt.sun = true; P.opt.moon = true; P.opt.pl = true; P.cam.dome = false; P.cam.fov = 150;
   const найдено = [];
   /* Солнце ночью под горизонтом, поэтому берём и дневные часы: карточка
      должна открываться и у него, кто бы когда на него ни навёл. */

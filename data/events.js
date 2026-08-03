@@ -34,8 +34,7 @@ window.EVENTS = [
        перебило бы выбранный взгляд. */
     set:  { dome: false, fov: "sky", alt: 89, az: 180, aim: false,
             span: 31557600, mark: true,
-            layers: { stars: true, fig: true, nam: true, ecl: true, lum: true,
-                      bnd: false, mw: false, cl: false, dso: false } },
+            layers: { stars: true, fig: true, nam: true, ecl: true, pl: true, sun: true } },
     hint: "Весь круг неба, север внизу, шаг год. Отмечено начало: включи «Сравнить» — и за Марсом потянется след."
   },
   {
@@ -63,8 +62,9 @@ window.EVENTS = [
                подписи ради имени Солнца, но вместе с ним на пустом небе
                висели имена созвездий — их фигур уже нет, а подписи есть.
                Солнце в пустом небе и так ни с чем не спутать. */
-            layers: { stars: false, fig: false, nam: false, ecl: false, lum: true,
-                      bnd: false, mw: false, cl: false, dso: false, bh: false, sn: false } },
+            /* Только Солнце: Луна за год наследит поперёк всей восьмёрки,
+               планеты тоже лишние. Ради этого светила и разделены. */
+            layers: { sun: true } },
     hint: "Выключено всё, кроме светил; след включён. Пуск — и за год Солнце нарисует восьмёрку."
   },
 ];
