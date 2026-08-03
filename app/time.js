@@ -285,6 +285,9 @@ function spanLabel(sec){
    объекта. Полоса видна ровно пока время идёт. */
 const SPAN_MIN = 60, SPAN_MAX = 31557600*100000;   // от минуты до ста тысяч лет
 let setSpan = ()=>{};
+/* хозяин освещения; наружу тем же идиомом, что setSpan: им пользуется
+   и показ явлений — иначе селектор в панели врал бы после показа */
+let setLight = ()=>{};
 {
   const bar = document.getElementById("runbar");
   const b   = document.getElementById("pauseHere");
@@ -531,7 +534,7 @@ document.getElementById("mark").addEventListener("click", ()=> markEpoch());
      при этом обязаны быть видны, поэтому освещение он ставит ночное.
      Раньше это были два независимых органа, и красный экран можно было
      включить вместе с «как видно» — сочетание, в котором смотреть нечего. */
-  function setLight(mode){
+  setLight = function(mode){
     night   = (mode === "red");
     opt.day = (mode === "real");
     document.body.classList.toggle("night", night);

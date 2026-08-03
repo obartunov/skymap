@@ -124,7 +124,13 @@ function applyLayers(s){
     for (const k in s.layers) opt[k] = s.layers[k];
   }
   if (s.trail !== undefined) opt.trail = s.trail;
-  if (s.day   !== undefined) opt.day   = s.day;
+  /* Освещение — через его хозяина setLight: он ведёт и night, и opt.day,
+     и весь селектор в панели. Прежде показ писал opt.day напрямую, и
+     после аналеммы карта стояла в «всегда ночь», а селектор показывал
+     прежнее — тот же грех «панель врёт», что был у кнопок слоёв.
+     Красный режим показ НЕ снимает: сохранение ночного зрения дороже
+     рецепта, а opt.day в красном и так погашен. */
+  if (s.day !== undefined && !night) setLight(s.day ? "real" : "night");
   syncToggles();
   clearOnce = true;
   syncLayersN();
