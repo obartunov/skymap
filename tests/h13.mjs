@@ -25,7 +25,7 @@ let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window
 src+=`\nglobalThis.__p={limitingMag,updateSky,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView,
         observer,obsHelio,earthHelio,sunRect,moonPos,sunPos,sunSeen,moonSeen,julianDay,moonOffset,
         body,MOON_BODY,setBodyEarth,updateView,horizontal,cam,view,draw,opt,moonPhase,obliq,toCam,project,
-        EVENTS:window.EVENTS,findStation,eventDate,showEvent,fovWholeSky,playRate:()=>playRate};`;
+        EVENTS:window.EVENTS,findStation,eventDate,showEvent,fovWholeSky,bestHour,withDate,playRate:()=>playRate};`;
 new Function(src)();
 const P=globalThis.__p;
 P.view.w=2000;P.view.h=1400;P.cam.dome=true;P.cam.az=0;P.cam.alt=30;
@@ -591,4 +591,28 @@ console.log('\nаналемма:');
      градусов, а не десятки */
   if (поАзимуту < 3) throw new Error(`азимут гуляет всего на ${поАзимуту.toFixed(1)}° — петли нет вовсе`);
   console.log('  рисунок узкий по азимуту и широкий по высоте — это восьмёрка, а не круг');
+}
+
+/* bestHour — запрос, а не действие: он перебирает 96 моментов суток, но
+   карту трогать не вправе. Прежде он восстанавливал только cam.date, а
+   view оставался настроенным на последнюю пробу — 23:45 чужого дня, — и
+   до чьего-нибудь updateView горизонтальный счёт врал. Проверяем оба:
+   дата на месте И вид соответствует дате, а не пробе. */
+console.log('\nbestHour без побочных действий:');
+{
+  P.setBodyEarth(); P.observer.offset = null;
+  P.cam.lat = 55.83; P.cam.longiWest = -37.62;
+  P.cam.date = new Date(Date.UTC(2026, 7, 2, 21, 0));
+  P.updateView();
+  const дата = P.cam.date.getTime(), st = P.view.st;
+  const Mars = P.PLANETS.find(p => p[0] === "Марс");
+  const q = P.planetPos(Mars, P.julianDay(P.cam.date) - 2451543.5);
+  const час = P.bestHour(q.ra, q.dec, P.cam.date, true);
+  if (!час) throw new Error("час не найден");
+  if (P.cam.date.getTime() !== дата) throw new Error("bestHour сдвинул cam.date");
+  if (Math.abs(P.view.st - st) > 1e-9)
+    throw new Error(`view.st ушёл: ${P.view.st} вместо ${st} — вид остался от пробы`);
+  /* и на прежнем коде эта проверка обязана краснеть: вид от 23:45
+     отличается от вида 21:00 на часы звёздного времени */
+  console.log(`  дата и view.st восстановлены; выбранный час ${час.t.toISOString().slice(11,16)} UT, высота ${час.alt.toFixed(1)}°`);
 }

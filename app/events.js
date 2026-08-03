@@ -54,18 +54,29 @@ function eventDate(ev, from = cam.date){
 function bestHour(ra, dec, date, now, ночь = true){
   const d0 = new Date(date); d0.setUTCHours(0, 0, 0, 0);
   let лучший = null, лучшийЛюбой = null;
-  const было = cam.date;
   for (let m = 0; m < 24*60; m += 15){
-    cam.date = new Date(d0.getTime() + m*60000);
-    updateView();
-    const h = horizontal(ra, dec, now);
-    const S = sunSeen(julianDay(cam.date));
-    const sh = horizontal(S.ra, S.dec, true);
-    if (!лучшийЛюбой || h.alt > лучшийЛюбой.alt) лучшийЛюбой = { alt: h.alt, t: cam.date };
-    if ((!ночь || sh.alt < -6) && (!лучший || h.alt > лучший.alt)) лучший = { alt: h.alt, t: cam.date };
+    withDate(new Date(d0.getTime() + m*60000), (t)=>{
+      const h = horizontal(ra, dec, now);
+      const S = sunSeen(julianDay(t));
+      const sh = horizontal(S.ra, S.dec, true);
+      if (!лучшийЛюбой || h.alt > лучшийЛюбой.alt) лучшийЛюбой = { alt: h.alt, t };
+      if ((!ночь || sh.alt < -6) && (!лучший || h.alt > лучший.alt)) лучший = { alt: h.alt, t };
+    });
   }
-  cam.date = было;
   return лучший || лучшийЛюбой;
+}
+
+/* Посчитать что-то на заданный момент, не сдвигая карту. Горизонтальные
+   координаты считает единственный счёт — _horizComp через view, и вид
+   обязан быть настроен на нужную дату. Раньше bestHour крутил cam.date и
+   updateView() сам, а восстанавливал только дату: view оставался от
+   последней пробы, 23:45 чужого дня, и жил так до чьего-нибудь updateView.
+   Восстанавливаем оба — и дату, и вид. */
+function withDate(d, fn){
+  const было = cam.date;
+  cam.date = d; updateView();
+  try { return fn(d); }
+  finally { cam.date = было; updateView(); }
 }
 
 /* Показать явление: поставить время, режим, слои и навестись. */
