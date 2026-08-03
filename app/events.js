@@ -148,6 +148,10 @@ function applyGaze(s){
 function showEvent(ev){
   const срок = eventDate(ev);
   if (!срок){ note(`«${ev.name}»: срок не найден`, 3000); return null; }
+  /* Идущий ход останавливаем: показ ставит сцену, и двигать время под
+     руками установки нечего — пользователь увидит начальный кадр и сам
+     нажмёт Пуск, как и говорит подсказка рецепта. */
+  stopPlay();
   const s = ev.set;
   cam.date = срок.when;
   applyFrame(s);
