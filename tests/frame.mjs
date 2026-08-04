@@ -762,6 +762,11 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'мост подписей пережил C5b');
   must(!src.includes('drawEarthFromMoonLegacy'),
        'легаси-мост Земли пережил C3E');
+  /* регресс eeb847b: одноаргументный starRadius(q.mag) давал NaN-радиус
+     и молча гасил ВСЕ диски планет (arc с NaN — тихий no-op); сторож
+     держит двухаргументную форму до перевода планет на сцену */
+  must(src.includes('starRadius(q.mag, magLimit)*dprNow'),   // именно вызов drawPlanets: голая игла ловилась на starinfo
+       'drawPlanets снова зовёт одноаргументный starRadius — диски планет NaN');
   /* наблюдатель на Луне, карта: Земля в поле, диск в журнале */
   const былНабл = { ...P.state.observer };
   Object.assign(P.state.observer, P.createMoonObserver({ latitudeDeg: 0, longitudeEastDeg: 0 }));
