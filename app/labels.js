@@ -15,6 +15,7 @@ const _labels = [];
 const LUMINARY_MARK_STYLE = {
   "sun-mark": "rgba(255,216,94,.9)",  "sun-mark-dim": "rgba(255,216,94,.5)",
   "moon-mark": "rgba(230,232,238,.9)", "moon-mark-dim": "rgba(230,232,238,.5)",
+  "earth-mark": "rgba(160,196,240,.95)", "earth-mark-dim": "rgba(160,196,240,.5)",
 };
 function luminaryLabelAdapter(c, mark){
   const шрифт = labelFont(13);

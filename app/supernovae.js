@@ -193,7 +193,7 @@ function draw(){
     drawMoonLayer(ctx, frame.scene.luminaries.moon, state.display);
     renderLuminaryMarks(ctx, deriveLuminaryMarks(frame.scene.luminaries, state.display),
                         luminaryLabelAdapter);
-    drawEarthFromMoonLegacy(ctx, frame, state.display);
+    drawEarthLayer(ctx, frame.scene.luminaries.earth, state.display);
   }
   // Горизонт рисуется всегда: это единственная привязка к месту и
   // направлению. Выключатель был к тому же половинчатым — гасил линию
