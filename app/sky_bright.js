@@ -239,11 +239,13 @@ function starRadius(mag, magnitudeLimit){
 /* Слой звёзд на договоре шага 8: холст, кадр, display — и ничего
    больше. Предел видимости — frame.sky.mlim (первый слой-читатель
    sky-части кадра): звёзды гаснут зарёй и лунной засветкой из кадра, а
-   не из view. Каталог STARS и его собственные движения (starRA/starDec
-   поверх кэша updatePM) — статические данные, как FIGPOLYS у фигур. */
+   не из view. Каталог STARS — статические данные, как FIGPOLYS у
+   фигур; собственные движения берутся на эпоху КАДРА (frame.time),
+   чистыми starRAAt/starDecAt — глобальный кэш pmYears слою не виден. */
 function drawStarsLayer(c, frame, display){
   if (!display.layers.stars) return;
   const f = frame.flat, mag = display.magnitudeLimit;
+  const years = frame.time.yearsFromJ2000;
   c.save();
   // масштаб точки — от фактического K, а не от cam.fov: в режиме купола
   // K вписывается по холсту и с cam.fov не связан вовсе
@@ -258,7 +260,7 @@ function drawStarsLayer(c, frame, display){
     // гаснут не разом, а по мере приближения к текущему пределу
     const a = Math.min(1, Math.max(0, (frame.sky.mlim + 0.6 - m)/1.2));
     if (a <= 0.02) continue;
-    const v = frame.xf.j2000ToCamera(starRA(i), starDec(i));
+    const v = frame.xf.j2000ToCamera(starRAAt(i, years), starDecAt(i, years));
     if (v.alt < 0 || v.y <= frame.xf.cut) continue;
     frame.xf.project(v,p);
     if (p.x<-20||p.x>f.w+20||p.y<-20||p.y>f.h+20) continue;

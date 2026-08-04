@@ -32,8 +32,10 @@ global.atob = s => Buffer.from(s, 'base64').toString('binary');
 global.TextDecoder = (await import('util')).TextDecoder;
 global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
 
-let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '').replace('window.SKYDATA', 'globalThis.SKYDATA');
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer};`;
+let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
+  .replace('window.SKYDATA', 'globalThis.SKYDATA')
+  .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -206,6 +208,37 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(х5.n === 0, 'слой рисует при погашенных звёздах');
   console.log('  ok    слой звёзд: рисует кадр, заря кадра гасит, display гасит');
   P.updateView();
+}
+
+/* 9. Эпоха — из кадра, не из глобального pmYears. Кадры 2026 и 12026
+   годов рисуются в обратном порядке ПОСЛЕ сдвига глобального кэша на
+   третью эпоху: рисунок каждого кадра обязан остаться прежним. За 10
+   тысяч лет Арктур уходит на 6.3° — подмена эпохи меняет картинку. */
+{
+  const холст = () => { const с = { n:0, xy:0,
+    save(){}, restore(){}, beginPath(){}, fill(){},
+    arc(x,y){ с.n++; с.xy += x + y; }, globalAlpha:1, fillStyle:'' }; return с; };
+  const дисплей = { layers: { stars: true, col: true },
+                    magnitudeLimit: P.state.display.magnitudeLimit };
+  const кадр = г => { P.state.time.instant = new Date(Date.UTC(г, 7, 3, 18, 0));
+                      return P.deriveFrame(P.state, окно); };
+  must(P.BSC, 'BSCDATA не распаковался — стенд эпох был бы пуст');
+  const кА = кадр(2026), кБ = кадр(12026);
+  must(Math.abs(кБ.time.yearsFromJ2000 - кА.time.yearsFromJ2000 - 10000) < 1,
+       'yearsFromJ2000 кадра не сошлись с эпохами');
+  const эА = холст(); P.drawStarsLayer(эА, кА, дисплей);   // эталоны сразу
+  const эБ = холст(); P.drawStarsLayer(эБ, кБ, дисплей);
+  must(эА.xy !== эБ.xy, 'десять тысяч лет собственных движений не сдвинули звёзды');
+  /* сдвинуть глобальный кэш: третья эпоха через штатный updateSky */
+  P.state.time.instant = new Date(Date.UTC(7026, 0, 1));
+  P.updateView(); P.updateSky();
+  const х2 = холст(); P.drawStarsLayer(х2, кБ, дисплей);   // обратный порядок
+  const х1 = холст(); P.drawStarsLayer(х1, кА, дисплей);
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  P.updateView(); P.updateSky();                           // прибрать до must
+  must(х1.n === эА.n && х1.xy === эА.xy, 'кадр 2026 нарисован движениями чужой эпохи');
+  must(х2.n === эБ.n && х2.xy === эБ.xy, 'кадр 12026 нарисован движениями чужой эпохи');
+  console.log('  ok    эпоха: движения звёзд — из кадра, глобальный pmYears безучастен');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
