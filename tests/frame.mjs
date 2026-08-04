@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthFromMoonLegacy,createMoonObserver,createEarthObserver};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -745,6 +745,43 @@ console.log('  ok    отступы: NaN гибнет на границе comput
     'save|translate 100,200|rotate 0.700|alpha 1|path|arc 10.0|fill rgba(40,44,50,.9)|path|m 0.0,-10.0|close term 18.3,0.0|fill #f2f1e8|path|arc 10.0|stroke|restore',
     'снимок почти полной разошёлся');
   console.log('  ok    C3b: Луна рисуется от сцены — ореол перед диском, фазы конечны, снимки держат');
+}
+
+/* 16в. C3c: старый drawLuminaries разобран. Земля на лунном небе — на
+   явном legacy-мосте; smoke держит его от случайной потери. */
+{
+  /* мосты не потеряны из draw: ищем именно ФОРМУ ВЫЗОВА имя(ctx, —
+     голое имя обманывается строкой экспорта __p самого стенда */
+  for (const имя of ['drawEarthFromMoonLegacy','renderLegacyLuminaryTrails',
+                     'renderLegacyLuminaryLabels','drawSunLayer','drawMoonLayer'])
+    must(src.includes(имя + '(ctx'), `${имя}(ctx…): вызова в сборке нет — мост потерян`);
+  must(!src.includes('drawLuminaries'), 'старый drawLuminaries ещё жив в сборке');
+  /* наблюдатель на Луне, карта: Земля в поле, диск в журнале */
+  const былНабл = { ...P.state.observer };
+  Object.assign(P.state.observer, P.createMoonObserver({ latitudeDeg: 0, longitudeEastDeg: 0 }));
+  P.state.camera.mode = "map"; P.updateView();
+  const кл = P.deriveFrame(P.state, окно);
+  const ж = { оп:[], save(){}, restore(){}, translate(){}, rotate(){},
+    beginPath(){}, closePath(){}, moveTo(){}, lineTo(){},
+    arc(x,y,r){ ж.оп.push('arc '+r.toFixed(1)); },
+    fill(){ ж.оп.push('fill'); }, stroke(){},
+    set globalAlpha(v){}, get globalAlpha(){ return 1; },
+    set font(v){}, get font(){ return ''; }, textAlign:'', fillStyle:'', lineWidth:0 };
+  P.drawEarthFromMoonLegacy(ж, кл, P.state.display);
+  must(ж.оп.filter(o=>o==='fill').length >= 2,
+       'живость: с Луны Земля не нарисована (диск + освещённая часть)');
+  /* земной наблюдатель — мост молчит */
+  Object.assign(P.state.observer, былНабл);
+  P.state.camera.mode = "horizon"; P.updateView();
+  const кз = P.deriveFrame(P.state, окно);
+  const ж2 = { оп:[], save(){}, restore(){}, translate(){}, rotate(){},
+    beginPath(){}, closePath(){}, moveTo(){}, lineTo(){},
+    arc(){ ж2.оп.push('arc'); }, fill(){ ж2.оп.push('fill'); }, stroke(){},
+    set globalAlpha(v){}, get globalAlpha(){ return 1; },
+    set font(v){}, get font(){ return ''; }, textAlign:'', fillStyle:'', lineWidth:0 };
+  P.drawEarthFromMoonLegacy(ж2, кз, P.state.display);
+  must(ж2.оп.length === 0, 'на Земле legacy-мост что-то нарисовал');
+  console.log('  ok    C3c: мосты на месте, Земля с Луны жива, на Земле молчит');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');

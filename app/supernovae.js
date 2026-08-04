@@ -186,7 +186,11 @@ function draw(){
      для аналеммы: Луна за год наследит поперёк всей восьмёрки. */
   if (!fastPlay()){
     if (opt.pl) drawPlanets();
-    if (opt.sun || opt.moon) drawLuminaries();
+    drawSunLayer(ctx, frame.scene.luminaries.sun, state.display);
+    drawMoonLayer(ctx, frame.scene.luminaries.moon, state.display);
+    renderLegacyLuminaryTrails(ctx, frame, state.display);
+    renderLegacyLuminaryLabels(ctx, frame, state.display);
+    drawEarthFromMoonLegacy(ctx, frame, state.display);
   }
   // Горизонт рисуется всегда: это единственная привязка к месту и
   // направлению. Выключатель был к тому же половинчатым — гасил линию
