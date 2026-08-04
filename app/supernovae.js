@@ -129,10 +129,10 @@ function draw(){
   const вид = deriveTrailContextKey(state, frame);
   if (opt.trail && вид !== drawnView) trailWipe = true;
   drawnView = вид;
-  if (trailWipe){ trailWipe = false; trailClear(); trailEngine.clear("owner-wipe"); }
+  if (trailWipe){ trailWipe = false; trailEngine.clear("owner-wipe"); }
   /* владелец кадра кормит историю: точки текущего момента — в движок;
      append из слоёв и playback запрещён */
-  trailEngine.append(deriveLuminaryTrailSamples(frame, frame.scene.luminaries, state.display));
+  trailEngine.append(deriveSolarSystemTrailSamples(frame, frame.scene, state.display));
   /* Главный холст стирается ВСЕГДА — след живёт в своём буфере и
      подкладывается под кадр ниже. */
   ctx.fillStyle = `rgb(${lerp(0,84,lv)},${lerp(0,132,lv)},${lerp(0,197,lv)})`;
@@ -153,8 +153,7 @@ function draw(){
      свечением, каким оно есть в этот час. */
   drawGradientLayer(ctx, frame, state.display);
   /* след — под живыми объектами, поверх фона и зари */
-  if (opt.trail && trailCvs) ctx.drawImage(trailCvs, 0, 0);   // планеты и Земля-легаси
-  drawTrailLayer(ctx, trailEngine.snapshot(), state.display);  // светила — из истории
+  drawTrailLayer(ctx, trailEngine.snapshot(), state.display);  // вся история — из движка
   drawMilkyWayLayer(ctx, frame, state.display);
   ctx.globalAlpha = 1 - 0.72*view.level;
   // сетка убрана: горизонта и меток сторон света для ориентировки хватает.

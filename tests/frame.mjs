@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveLuminaryTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -820,17 +820,19 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.camera.azimuthNorthDeg = 160;
   const кд = P.deriveFrame(P.state, окно);
   must(кд.scene.luminaries.sun.trailEligible, 'живость: полдень без права на точку');
-  const тд = P.deriveLuminaryTrailSamples(кд, кд.scene.luminaries, дн);
-  must(тд.length === 1 && тд[0].entityId === "sun" && тд[0].colorRole === "sun-trail",
+  const тд = P.deriveSolarSystemTrailSamples(кд, кд.scene, дн);
+  const тдс = тд.filter(s => s.entityId === "sun");
+  must(тдс.length === 1 && тдс[0].colorRole === "sun-trail",
        'полдень: не ровно одна солнечная точка');
-  must(Number.isFinite(тд[0].screen.x) && тд[0].instantMs === кд.time.instant.getTime() &&
-       тд[0].id === "sun:" + тд[0].instantMs, 'точка без экрана, момента или ключа');
+  must(Number.isFinite(тдс[0].screen.x) && тдс[0].instantMs === кд.time.instant.getTime() &&
+       тдс[0].id === "sun:" + тдс[0].instantMs, 'точка без экрана, момента или ключа');
   /* полнолуние: лунная точка */
   P.state.time.instant = new Date(Date.UTC(2026, 7, 27, 20, 0));
   P.state.camera.azimuthNorthDeg = 202;
   const кл = P.deriveFrame(P.state, окно);
-  const тл = P.deriveLuminaryTrailSamples(кл, кл.scene.luminaries, дн);
-  must(тл.length === 1 && тл[0].entityId === "moon", 'полнолуние: не ровно одна лунная точка');
+  const тл = P.deriveSolarSystemTrailSamples(кл, кл.scene, дн);
+  must(тл.filter(s => s.entityId === "moon").length === 1,
+       'полнолуние: не ровно одна лунная точка');
   /* вечер: оба под горизонтом — точек нет, хотя оба в поле */
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   P.state.camera.azimuthNorthDeg = 330;
@@ -838,28 +840,27 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.camera.azimuthNorthDeg = 202;
   must(кв.scene.luminaries.sun.inProjection && кв.scene.luminaries.moon.inProjection,
        'живость: вечерний якорь без светил в поле');
-  must(P.deriveLuminaryTrailSamples(кв, кв.scene.luminaries, дн).length === 0,
+  must(P.deriveSolarSystemTrailSamples(кв, кв.scene, дн).length === 0,
        'под горизонтом родились точки следа');
   /* выключатели: след, слой Солнца, слой Луны */
-  must(P.deriveLuminaryTrailSamples(кд, кд.scene.luminaries,
-         { layers: { ...дн.layers, trail: false } }).length === 0,
+  must(P.deriveSolarSystemTrailSamples(кд, кд.scene, { layers: { ...дн.layers, trail: false } }).length === 0,
        'выключенный след дал точки');
-  must(P.deriveLuminaryTrailSamples(кд, кд.scene.luminaries,
-         { layers: { ...дн.layers, sun: false } }).length === 0,
+  must(!P.deriveSolarSystemTrailSamples(кд, кд.scene, { layers: { ...дн.layers, sun: false } })
+         .some(s => s.entityId === "sun"),
        'выключенный слой Солнца дал солнечную точку');
-  must(P.deriveLuminaryTrailSamples(кл, кл.scene.luminaries,
-         { layers: { ...дн.layers, moon: false } }).length === 0,
+  must(!P.deriveSolarSystemTrailSamples(кл, кл.scene, { layers: { ...дн.layers, moon: false } })
+         .some(s => s.entityId === "moon"),
        'выключенный слой Луны дал лунную точку');
   /* один вход дважды — побитно одно; вызов не меняет входы */
   const до = слепок({к: кд.scene.luminaries, д: дн});
-  must(слепок(P.deriveLuminaryTrailSamples(кд, кд.scene.luminaries, дн)) === слепок(тд),
+  must(слепок(P.deriveSolarSystemTrailSamples(кд, кд.scene, дн)) === слепок(тд),
        'два вызова одного входа разошлись');
   must(слепок({к: кд.scene.luminaries, д: дн}) === до, 'модель точки изменила вход');
   /* глобали безучастны: коверкаем время и view после кадра */
   const былоВремя = P.state.time.instant;
   P.state.time.instant = new Date(Date.UTC(1999, 0, 1));
   P.view.K = 55; P.view.moonUp = { alt: 90, k: 1, loss: 2 };
-  const тг = P.deriveLuminaryTrailSamples(кд, кд.scene.luminaries, дн);
+  const тг = P.deriveSolarSystemTrailSamples(кд, кд.scene, дн);
   P.state.time.instant = былоВремя; P.updateView(); P.updateSky();
   must(слепок(тг) === слепок(тд),
        'глобальное время или view просочились в точку следа');
@@ -906,7 +907,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'поворот взгляда не очистил экранную историю');
   /* модель сама не чистит: прямой вызов модели не трогает движок */
   const кк = P.deriveFrame(P.state, окно);
-  P.deriveLuminaryTrailSamples(кк, кк.scene.luminaries, P.state.display);
+  P.deriveSolarSystemTrailSamples(кк, кк.scene, P.state.display);
   must(P.trailEngine.snapshot().length === с2.length, 'модель точки очистила или пополнила историю');
   /* ключ обстановки: время НЕ входит, окно и наблюдатель входят */
   const к1 = P.deriveTrailContextKey(P.state, кк);
@@ -1045,7 +1046,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(инд.length === n1 + стороны.length, 'append не чисто добавляющий');
   /* nam=false: снимок следа и команды дисков не меняются */
   P.trailEngine.clear("стенд");
-  P.trailEngine.append(P.deriveLuminaryTrailSamples(к, к.scene.luminaries, дн));
+  P.trailEngine.append(P.deriveSolarSystemTrailSamples(к, к.scene, дн));
   const след0 = слепок(P.trailEngine.snapshot());
   const безНам = { layers: { ...дн.layers, nam: false } };
   must(P.deriveLuminaryMarks(к.scene.luminaries, безНам).length === 0 &&
@@ -1253,6 +1254,36 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.updateView(); P.updateSky();
   must(ж3.о.join('|') === ж1.о.join('|'), 'глобали просочились в renderer планет');
   console.log('  ok    P3: планеты рисуются от сцены — порядок, alpha, цвет по styleKey');
+}
+
+/* 23. P4: планеты — в общей истории следа; пиксельного буфера нет. */
+{
+  const дн = { layers: { ...P.state.display.layers, trail: true, pl: true, sun: true, moon: true } };
+  P.state.camera.mode = "map"; P.updateView();
+  const к = P.deriveFrame(P.state, окно);
+  const т = P.deriveSolarSystemTrailSamples(к, к.scene, дн);
+  const пл = т.filter(s => s.colorRole === "planet-trail");
+  must(пл.length >= 1 && пл.every(s => s.styleKey && s.dotPx >= 1),
+       'живость: на якоре нет планетной точки со styleKey');
+  must(пл.some(s => s.entityId === "venus"), 'Венера якоря не оставила точку');
+  /* под горизонтом и hidden точек не дают */
+  must(т.every(s => s.colorRole !== "planet-trail" ||
+         к.scene.planets.find(p => p.id === s.entityId).aboveHorizon),
+       'подгоризонтная планета дала точку');
+  must(!P.deriveSolarSystemTrailSamples(к, к.scene, { layers: { ...дн.layers, pl: false } })
+         .some(s => s.colorRole === "planet-trail"),
+       'pl=false дал планетные точки');
+  /* renderer красит планетную точку по styleKey */
+  const ж = { оп:[], save(){}, restore(){}, beginPath(){},
+    arc(){ ж.оп.push('arc'); }, fill(){ ж.оп.push('fill ' + ж.fillStyle); }, fillStyle:'' };
+  P.drawTrailLayer(ж, [пл[0]], дн);
+  must(ж.оп.length === 2 && ж.оп[1] !== 'fill #cfd3da' && !ж.оп[1].includes('undefined'),
+       'цвет планетной точки не по styleKey: ' + ж.оп[1]);
+  /* пиксельного буфера нет в сборке */
+  for (const имя of ['trailDot','trailCvs','trailClear'])
+    must(!src.includes(имя), `пиксельный след пережил P4: ${имя}`);
+  P.state.camera.mode = "horizon"; P.updateView();
+  console.log('  ok    P4: планеты в общей истории, пиксельный буфер снесён');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');

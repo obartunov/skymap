@@ -126,7 +126,7 @@ global.cancelAnimationFrame=()=>{};
 let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
           .replace('window.SKYDATA','globalThis.SKYDATA')
               .replace('window.BSCDATA','globalThis.BSCDATA');
-src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,magLimit:()=>magLimit,
+src += `\nglobalThis.__p={cam,view,opt,draw,updateView,updateSky,trailEngine,magLimit:()=>magLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>state.playback.running,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs,lst,starRA,starDec,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,body,setBodyEarth,observer,sunSeen,horizontal,julianDay,syncT:syncToggles,
@@ -739,11 +739,14 @@ check("рецепт ставит всё, что обещал", "и панель 
     must(P.opt[k] === оставлены.includes(k),
          `слой ${k}: ${P.opt[k]}, а рецепт ${оставлены.includes(k) ? "включает" : "не называет"} его`);
   must(P.opt.met === false, "метеорные потоки остались — радианты размажет следом");
-  /* И показ обязан очистить БУФЕР следа: иначе под новым рисунком
-     лежал бы старый. Главный холст теперь стирается каждый кадр сам. */
-  clears = 0;
+  /* И показ обязан очистить ИСТОРИЮ следа: иначе под новым рисунком
+     лежал бы старый. Пиксельного буфера больше нет — история живёт в
+     движке, спрашиваем его напрямую. */
+  P.trailEngine.append([{ id:"страж:1", entityId:"страж", instantMs:1,
+    screen:{x:1,y:1}, dotPx:1, colorRole:"sun-trail" }]);
   P.showEvent(ев);
-  must(clears > 0, "показ не очистил буфер следа — старый рисунок остался под новым");
+  must(!P.trailEngine.snapshot().some(t => t.entityId === "страж"),
+       "показ не очистил историю следа — старый рисунок остался под новым");
   /* И полоса хода обязана говорить правду: шаг задан выборкой, а
      показывала она прежний «1 ч». */
   must(/сут/.test(els["runSpan"].textContent) || /сут/.test(els["spanNow"].textContent),
@@ -915,11 +918,13 @@ check("tTrail", "след: тонкая линия в своём буфере", 
   const толстые = radii.filter(r => r > 5).length;
   must(тонкие >= 1, "точки следа в буфере нет — линия не появится");
   must(толстые >= 1, "полноразмерного диска не осталось — голова следа пропала");
-  /* поворот взгляда чистит буфер один раз; ход времени — никогда */
+  /* поворот взгляда чистит историю; ход времени — никогда, а повторный
+     кадр одного момента не удлиняет след (дедупликация владельца) */
   P.cam.altitudeDeg += 10;
-  clears = 0; P.draw();
-  must(clears > 0, "поворот взгляда не очистил буфер следа");
-  clears = 0; P.draw();
+  P.draw();
+  const после = P.trailEngine.snapshot().length;
+  must(после === 1, `поворот взгляда не очистил историю следа: ${после} точек`);
+  P.draw();
   must(clears === 0, "после поворота буфер чистится каждый кадр");
   P.cam.date = new Date(P.cam.date.getTime() + 3600000);
   clears = 0; P.draw();

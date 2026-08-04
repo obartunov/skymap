@@ -34,27 +34,9 @@ function createTrailEngine(){
 }
 const trailEngine = createTrailEngine();
 
-let trailCvs = null, trailTx = null;
-function trailReady(){
-  if (!trailCvs) trailCvs = document.createElement("canvas");
-  if (trailCvs.width !== cvs.width || trailCvs.height !== cvs.height){
-    trailCvs.width = cvs.width; trailCvs.height = cvs.height;   // и это очистка
-    trailTx = null;
-  }
-  if (!trailTx) trailTx = trailCvs.getContext("2d");
-  return trailTx;
-}
-function trailClear(){
-  const t = trailReady();
-  t.clearRect(0, 0, trailCvs.width, trailCvs.height);
-}
-/* Точка следа. Тонкость — суть: на непрерывном ходе точки сливаются в
-   линию волосяной толщины, на выборке (аналемма) ложатся бусинами. */
-function trailDot(x, y, color){
-  const t = trailReady();
-  t.fillStyle = night ? nightColor(color) : color;
-  t.beginPath(); t.arc(x, y, Math.max(1, hair(1.3)), 0, 7); t.fill();
-}
+/* Пиксельного буфера следа больше нет: последним его читателем были
+   планеты, с P4 вся солнечная система пишет смысловые точки в
+   trailEngine, а рисует их drawTrailLayer из снимка. */
 let nightLevel = 0.55;      // яркость ночного режима, 0.1 … 1.0
 
 /* Ночной режим: всё рисуется красным, чтобы не сбивать адаптацию глаза.
