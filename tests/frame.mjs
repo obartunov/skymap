@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthFromMoonLegacy,createMoonObserver,createEarthObserver};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthFromMoonLegacy,createMoonObserver,createEarthObserver,deriveLuminaryTrailSamples};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -782,6 +782,62 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.drawEarthFromMoonLegacy(ж2, кз, P.state.display);
   must(ж2.оп.length === 0, 'на Земле legacy-мост что-то нарисовал');
   console.log('  ok    C3c: мосты на месте, Земля с Луны жива, на Земле молчит');
+}
+
+/* 17а. C4a: модель точки следа — чистая функция, история не её дело.
+   Якоря: полдень (Солнце в небе), полнолуние (Луна в небе), вечер
+   (оба под горизонтом — точек нет). */
+{
+  const дн = { layers: { ...P.state.display.layers, trail: true, sun: true, moon: true } };
+  /* полдень: солнечная точка есть, лунной нет (Луна под горизонтом) */
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 9, 0));
+  P.state.camera.azimuthNorthDeg = 160;
+  const кд = P.deriveFrame(P.state, окно);
+  must(кд.scene.luminaries.sun.trailEligible, 'живость: полдень без права на точку');
+  const тд = P.deriveLuminaryTrailSamples(кд, кд.scene.luminaries, дн);
+  must(тд.length === 1 && тд[0].entityId === "sun" && тд[0].colorRole === "sun-trail",
+       'полдень: не ровно одна солнечная точка');
+  must(Number.isFinite(тд[0].screen.x) && тд[0].instantMs === кд.time.instant.getTime() &&
+       тд[0].id === "sun:" + тд[0].instantMs, 'точка без экрана, момента или ключа');
+  /* полнолуние: лунная точка */
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 27, 20, 0));
+  P.state.camera.azimuthNorthDeg = 202;
+  const кл = P.deriveFrame(P.state, окно);
+  const тл = P.deriveLuminaryTrailSamples(кл, кл.scene.luminaries, дн);
+  must(тл.length === 1 && тл[0].entityId === "moon", 'полнолуние: не ровно одна лунная точка');
+  /* вечер: оба под горизонтом — точек нет, хотя оба в поле */
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  P.state.camera.azimuthNorthDeg = 330;
+  const кв = P.deriveFrame(P.state, окно);
+  P.state.camera.azimuthNorthDeg = 202;
+  must(кв.scene.luminaries.sun.inProjection && кв.scene.luminaries.moon.inProjection,
+       'живость: вечерний якорь без светил в поле');
+  must(P.deriveLuminaryTrailSamples(кв, кв.scene.luminaries, дн).length === 0,
+       'под горизонтом родились точки следа');
+  /* выключатели: след, слой Солнца, слой Луны */
+  must(P.deriveLuminaryTrailSamples(кд, кд.scene.luminaries,
+         { layers: { ...дн.layers, trail: false } }).length === 0,
+       'выключенный след дал точки');
+  must(P.deriveLuminaryTrailSamples(кд, кд.scene.luminaries,
+         { layers: { ...дн.layers, sun: false } }).length === 0,
+       'выключенный слой Солнца дал солнечную точку');
+  must(P.deriveLuminaryTrailSamples(кл, кл.scene.luminaries,
+         { layers: { ...дн.layers, moon: false } }).length === 0,
+       'выключенный слой Луны дал лунную точку');
+  /* один вход дважды — побитно одно; вызов не меняет входы */
+  const до = слепок({к: кд.scene.luminaries, д: дн});
+  must(слепок(P.deriveLuminaryTrailSamples(кд, кд.scene.luminaries, дн)) === слепок(тд),
+       'два вызова одного входа разошлись');
+  must(слепок({к: кд.scene.luminaries, д: дн}) === до, 'модель точки изменила вход');
+  /* глобали безучастны: коверкаем время и view после кадра */
+  const былоВремя = P.state.time.instant;
+  P.state.time.instant = new Date(Date.UTC(1999, 0, 1));
+  P.view.K = 55; P.view.moonUp = { alt: 90, k: 1, loss: 2 };
+  const тг = P.deriveLuminaryTrailSamples(кд, кд.scene.luminaries, дн);
+  P.state.time.instant = былоВремя; P.updateView(); P.updateSky();
+  must(слепок(тг) === слепок(тд),
+       'глобальное время или view просочились в точку следа');
+  console.log('  ok    C4a: точка следа — чистая модель, ключ entity:instant');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
