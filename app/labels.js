@@ -16,11 +16,15 @@ const LUMINARY_MARK_STYLE = {
   "sun-mark": "rgba(255,216,94,.9)",  "sun-mark-dim": "rgba(255,216,94,.5)",
   "moon-mark": "rgba(230,232,238,.9)", "moon-mark-dim": "rgba(230,232,238,.5)",
   "earth-mark": "rgba(160,196,240,.95)", "earth-mark-dim": "rgba(160,196,240,.5)",
+  "planet-mark": "rgba(226,232,240,.85)", "planet-mark-dim": "rgba(226,232,240,.45)",
 };
 function luminaryLabelAdapter(c, mark){
-  const шрифт = labelFont(13);
+  /* шрифт и приоритет размещения — по роду метки: планеты подписаны
+     мельче и уступчивее, дословно легаси (12/2 против 13/1) */
+  const планета = mark.kind === "planet-label";
   label(mark.text, mark.anchor.x + mark.offsetPx.x, mark.anchor.y + mark.offsetPx.y,
-        LUMINARY_MARK_STYLE[mark.colorRole], 1, шрифт);
+        LUMINARY_MARK_STYLE[mark.colorRole], планета ? 2 : 1,
+        labelFont(планета ? 12 : 13));
 }
 
 function label(text, x, y, style, prio, font){

@@ -227,11 +227,14 @@ function pickObject(cx, cy){
     if (c[4] > view.mlim + 0.5) continue;
     test(j2000ToCamera(c[2], c[3]), {kind:"скопление", c}, clusterRadius(c[5]));
   }
-  const jd = julianDay(cam.date), dd = jd - 2451543.5;
-  for (const pl of PLANETS){
-    const q = planetPos(pl, dd);
-    if (q.mag > view.mlim) continue;
-    test(ofDateToCamera(q.ra, q.dec), {kind:"планета", pl, q}, starRadius(q.mag, magLimit)*dpr);
+  const jd = julianDay(cam.date);
+  /* планеты — из сцены кадра (P5b): указатель не пересчитывает
+     эфемериды и не решает границы заново */
+  for (const ц of derivePlanetObjectTargets(frame.scene.planets)){
+    const d = (ц.anchor.x-x)*(ц.anchor.x-x) + (ц.anchor.y-y)*(ц.anchor.y-y);
+    const lim2 = (lim + ц.hitRadiusPx)*(lim + ц.hitRadiusPx);
+    if (d < lim2 && d < bd){ bd = d; best = {kind:"планета", id: ц.id,
+      name: ц.name, mag: ц.magnitude}; bestExtra = ц.hitRadiusPx; }
   }
   /* сверхновые: рисуются, а карточки не было — тот же пропуск, что был
      у скоплений и галактик */
@@ -351,7 +354,7 @@ function objectInfo(o){
     return rows;
   }
   if (o.kind === "планета")
-    return [{head:o.pl[0], sub:"планета"}, {k:"величина", v:o.q.mag.toFixed(1)+"\u1D50"}];
+    return [{head:o.name, sub:"планета"}, {k:"величина", v:o.mag.toFixed(1)+"\u1D50"}];
   if (o.kind === "солнце") return [{head:"Солнце", sub:"светило"}];
   if (o.kind === "луна"){
     /* Функция зовётся moonPhase, а здесь стояло phase — карточка Луны

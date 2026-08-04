@@ -188,7 +188,8 @@ function draw(){
      для аналеммы: Луна за год наследит поперёк всей восьмёрки. */
   if (!fastPlay()){
     drawPlanetLayer(ctx, frame.scene.planets, state.display);
-    renderLegacyPlanetExtras(ctx, frame, state.display);
+    renderLuminaryMarks(ctx, derivePlanetMarks(frame.scene.planets, state.display),
+                        luminaryLabelAdapter);
     drawSunLayer(ctx, frame.scene.luminaries.sun, state.display);
     drawMoonLayer(ctx, frame.scene.luminaries.moon, state.display);
     renderLuminaryMarks(ctx, deriveLuminaryMarks(frame.scene.luminaries, state.display),

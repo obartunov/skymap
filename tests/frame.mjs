@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -1284,6 +1284,61 @@ console.log('  ok    отступы: NaN гибнет на границе comput
     must(!src.includes(имя), `пиксельный след пережил P4: ${имя}`);
   P.state.camera.mode = "horizon"; P.updateView();
   console.log('  ok    P4: планеты в общей истории, пиксельный буфер снесён');
+}
+
+/* 24. P5: метки планет — общая модель, цели указателя — из сцены.
+   Кликабельность дословно легаси: nam и pl на неё не влияют, под
+   горизонтом не ловится; полоса ±40..56 px за краем — принятая
+   граница, названная в решении. */
+{
+  P.state.camera.mode = "map"; P.updateView();
+  const к = P.deriveFrame(P.state, окно);
+  const дн = { layers: { ...P.state.display.layers, nam: true, pl: true } };
+  const метки = P.derivePlanetMarks(к.scene.planets, дн);
+  const в = метки.find(m => m.entityId === "venus");
+  must(в && в.text === "Венера" && в.kind === "planet-label" && в.action === null &&
+       в.anchor.x === к.scene.planets.find(p=>p.id==="venus").screen.x &&
+       'anchor' in в && !('screen' in в),
+       'метка Венеры не по единому договору');
+  must(метки.every(m => m.action === null), 'у меток планет появился action');
+  must(P.derivePlanetMarks(к.scene.planets, { layers: { ...дн.layers, nam: false } }).length === 0 &&
+       P.derivePlanetMarks(к.scene.planets, { layers: { ...дн.layers, pl: false } }).length === 0,
+       'nam/pl не гасят метки');
+  /* цели: только видимый диск над горизонтом; nam/pl безучастны по
+     построению — display в сигнатуру целей не входит */
+  const цели = P.derivePlanetObjectTargets(к.scene.planets);
+  must(цели.some(ц => ц.id === "venus") &&
+       цели.every(ц => {
+         const п = к.scene.planets.find(p => p.id === ц.id);
+         return п.glyph === "disc" && п.aboveHorizon &&
+                ц.anchor.x === п.screen.x && ц.hitRadiusPx === п.hitRadiusPx &&
+                typeof ц.name === "string" && Number.isFinite(ц.magnitude);
+       }),
+       'цели указателя не из сцены или не по легаси-границам');
+  /* легаси-кликабельность: выключенный слой планет НЕ гасит цели —
+     старая голова ловила невидимую планету, поведение прибито */
+  const былПл = P.state.display.layers.pl;
+  P.state.display.layers.pl = false;
+  const кбез = P.deriveFrame(P.state, окно);
+  /* цели спрашиваем, ПОКА слой выключен: чтение глобального opt.pl
+     изнутри было бы видно только здесь */
+  const целиБез = P.derivePlanetObjectTargets(кбез.scene.planets);
+  P.state.display.layers.pl = былПл;
+  must(целиБез.some(ц => ц.id === "venus"),
+       'pl=false погасил кликабельность — легаси её сохранял');
+  /* планета под горизонтом с диском есть в сцене — цели не имеет */
+  let низ = null;
+  for (const az of [200, 230, 260, 290, 320, 350, 20, 50]){
+    P.state.camera.azimuthNorthDeg = az;
+    const кп = P.deriveFrame(P.state, окно);
+    низ = кп.scene.planets.find(p => p.glyph === "disc" && !p.aboveHorizon);
+    if (низ){ must(!P.derivePlanetObjectTargets(кп.scene.planets).some(ц => ц.id === низ.id),
+                   'подгоризонтная планета получила цель'); break; }
+  }
+  P.state.camera.azimuthNorthDeg = 202;
+  must(!!низ, 'живость: не нашлось планеты под горизонтом для пробы целей');
+  P.state.camera.mode = "horizon"; P.updateView();
+  console.log('  ok    P5: метки и цели планет — из сцены, кликабельность по легаси');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
