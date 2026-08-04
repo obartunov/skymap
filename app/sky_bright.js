@@ -126,36 +126,63 @@ function drawHorizonLineLayer(c, frame, display){
   c.restore();
 }
 
-let hitSpots = [];      // куда можно нажать: заполняется при отрисовке
-function drawHorizon(){
-  hitSpots.length = 0;
-  // метки сторон света — реальные направления, а не подписи по краям картинки
-  const marks = [[0,"Ю"],[45,"ЮЗ"],[90,"З"],[135,"СЗ"],[180,"С"],[225,"СВ"],[270,"В"],[315,"ЮВ"]];
-  ctx.save();
-  ctx.font = labelFont(15);
-  ctx.textAlign="center"; ctx.textBaseline="middle";
-  const p={x:0,y:0};
-  for (const [azFromSouth,lab] of marks){
-    const A = azFromSouth*D2R;
-    // единичный вектор на горизонте в горизонтальной системе (x=восток-запад, y=юг, z=верх)
-    const g = {x:Math.sin(A), y:Math.cos(A), z:0};
-    const v = {
-      x: g.x*view.A11 + g.y*view.A12,
-      y: g.x*view.A21 + g.y*view.A22 + g.z*view.A23,
-      z: g.x*view.A31 + g.y*view.A32 + g.z*view.A33
-    };
+let hitSpots = [];      /* индекс попаданий: чистится ВЛАДЕЛЬЦЕМ в начале
+                           кадра (draw), слои его не обнуляют */
+
+/* ── Стороны света: модель меток (шаг B2 по @yoda) ──────────────────
+   Вычисление положения отделено от рисования, действие — от проверки
+   попаданий; метки и нажатия питаются ОДНИМ массивом. Азимут наружу —
+   компасный, от севера: таблица держит azN, а вектор в горизонтальной
+   системе (x=восток-запад, y=юг) строится по углу от юга azN+180.
+   Прежний код хранил в hitSpots угол от юга и писал его в компасный
+   cam.azimuthNorthDeg — нажатие на «С» поворачивало на юг; модель с
+   декларативным действием этот перевёртыш закрывает, стенд держит
+   семантику: наведение по action ставит метку в центр экрана. */
+function deriveHorizonMarks(frame, display){
+  if (!display.layers.nam) return [];
+  const f = frame.flat, out = [], p = {x:0,y:0};
+  const ИМЕНА = [[0,"С"],[45,"СВ"],[90,"В"],[135,"ЮВ"],[180,"Ю"],[225,"ЮЗ"],[270,"З"],[315,"СЗ"]];
+  for (const [azN, text] of ИМЕНА){
+    const A = (azN + 180)*D2R;
+    const g = {x:Math.sin(A), y:Math.cos(A)};              // z=0: горизонт
+    const v = { x: g.x*f.A11 + g.y*f.A12,
+                y: g.x*f.A21 + g.y*f.A22,
+                z: g.x*f.A31 + g.y*f.A32 };
     if (v.y <= -0.985) continue;
-    project(v,p);
+    frame.xf.project(v,p);
     // отсев щедрый: метки у самого края менеджер подписей сдвинет внутрь,
     // а потерять сторону света хуже, чем показать её на пару градусов не там
-    if (p.x < -0.08*view.w || p.x > 1.08*view.w ||
-        p.y < -0.08*view.h || p.y > 1.08*view.h) continue;
-    ctx.fillStyle = (lab.length===1) ? "rgba(200,212,220,.92)" : "rgba(200,212,220,.42)";
-    label(lab, p.x, p.y+px(4.5, 0.2), ctx.fillStyle, 0);
-    // нажатие по метке разворачивает камеру в эту сторону
-    hitSpots.push({x:p.x, y:p.y, r:px(22,0.2), az:azFromSouth, lab});
+    if (p.x < -0.08*f.w || p.x > 1.08*f.w ||
+        p.y < -0.08*f.h || p.y > 1.08*f.h) continue;
+    out.push({ id: "horizon-" + azN, text, azimuthNorthDeg: azN,
+               screen: { x: p.x, y: p.y },
+               priority: text.length === 1 ? 100 : 50,
+               action: { type: "SET_CAMERA_AZIMUTH", azimuthNorthDeg: azN } });
   }
-  ctx.restore();
+  return out;
+}
+
+/* Renderer меток — адаптер к нынешнему движку подписей (label/labelFont
+   — его хозяйство, шаг 9); модель он не меняет. */
+function renderHorizonMarks(c, frame, marks, метка){
+  if (!marks.length) return;
+  c.save();
+  c.font = labelFont(15);
+  c.textAlign="center"; c.textBaseline="middle";
+  for (const m of marks){
+    const стиль = m.priority >= 100 ? "rgba(200,212,220,.92)" : "rgba(200,212,220,.42)";
+    c.fillStyle = стиль;
+    метка(m.text, m.screen.x, m.screen.y + frame.xf.px(4.5, 0.2), стиль, 0);
+  }
+  c.restore();
+}
+
+/* Индекс попаданий строится из той же модели: только добавляет, чистит
+   владелец кадра. */
+function appendHitTargets(hitIndex, marks, frame){
+  for (const m of marks)
+    hitIndex.push({ x: m.screen.x, y: m.screen.y, r: frame.xf.px(22, 0.2),
+                    az: m.action.azimuthNorthDeg, lab: m.text });
 }
 
 /* Эклиптика — путь Солнца по небу, то есть плоскость земной орбиты,

@@ -110,6 +110,9 @@ function drawBoundariesLayer(c, frame, display){
 function draw(){
   updateView();
   updateSky();
+  /* Индекс попаданий чистится здесь, владельцем кадра, один раз — а не
+     внутри слоёв: слои только добавляют цели. */
+  hitSpots.length = 0;
   const lv = Math.pow(view.level, 1.5);
   /* След — отдельный накопительный слой (см. render.js): светила кладут
      в буфер тонкую точку, буфер подкладывается под кадр ниже, а сам
@@ -191,7 +194,9 @@ function draw(){
   // всё равно.
   drawGroundLayer(ctx, frame, state.display);
   drawHorizonLineLayer(ctx, frame, state.display);
-  drawHorizon();
+  const стороны = deriveHorizonMarks(frame, state.display);
+  renderHorizonMarks(ctx, frame, стороны, label);
+  appendHitTargets(hitSpots, стороны, frame);
   ctx.globalAlpha = 1 - 0.72*view.level;
   if (opt.nam) drawFigureNames();
   ctx.globalAlpha = 1;

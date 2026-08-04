@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -373,6 +373,81 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(л3.линия === л1.линия,
        'глобальный view просочился в линию горизонта');
   console.log('  ok    земля и горизонт: один альмукантарат, кадр движет, глобали безучастны');
+  P.updateView();
+}
+
+/* 13. Стороны света: модель меток. Один массив питает и подписи, и
+   нажатия; азимут — компасный, и наведение по action обязано ставить
+   метку в центр экрана (прежний код хранил угол от юга и нажатие на
+   «С» поворачивало на юг). */
+{
+  const дисплей = P.state.display;   // nam включён по умолчанию
+  /* окно с нижним отступом: без него строка горизонта лежит на самом
+     краю (cy=h) и буквы под ней всегда за экраном — в приложении их
+     поднимает полоса управления */
+  const окно13 = { w: 2000, h: 1400, topInset: 0, botInset: 160 };
+  const к = P.deriveFrame(P.state, окно13);
+  const метки = P.deriveHorizonMarks(к, дисплей);
+  must(метки.length >= 4, `живость: ${метки.length} меток — горизонт пуст`);
+  /* 3: направления — компасные, шагом 45 */
+  must(метки.every(m => m.azimuthNorthDeg % 45 === 0 &&
+                        m.azimuthNorthDeg >= 0 && m.azimuthNorthDeg < 360),
+       'азимуты меток не 0..315 от севера');
+  /* семантика: навестись по action — метка в центре экрана, спереди */
+  for (const m of метки.filter(m => ["С","Ю","В","З"].includes(m.text))){
+    P.state.camera.azimuthNorthDeg = m.action.azimuthNorthDeg;
+    const кц = P.deriveFrame(P.state, окно13);
+    const мц = P.deriveHorizonMarks(кц, дисплей).find(x => x.id === m.id);
+    must(мц && Math.abs(мц.screen.x - кц.flat.cx) < 1,
+         `наведение по action не ставит ${m.text} в центр`);
+  }
+  P.state.camera.azimuthNorthDeg = 202;
+  /* 4: детерминизм; 2: другой кадр — другие экраны */
+  must(слепок(P.deriveHorizonMarks(к, дисплей)) === слепок(метки),
+       'два вывода одного кадра дали разные метки');
+  P.state.camera.azimuthNorthDeg = 222;
+  const кб = P.deriveFrame(P.state, окно13);
+  P.state.camera.azimuthNorthDeg = 202;
+  const мб = P.deriveHorizonMarks(кб, дисплей);
+  must(слепок(мб) !== слепок(метки), 'кадр другого вида дал те же метки');
+  /* 1: глобали безучастны: коверкаем матрицу view и суём мусор в hitSpots */
+  const было = { A11: P.view.A11, A21: P.view.A21, A22: P.view.A22 };
+  P.view.A11 = 0.1; P.view.A21 = 0.9; P.view.A22 = 0.2;
+  P.hitSpots.push({мусор:true});
+  const мг = P.deriveHorizonMarks(к, дисплей);
+  Object.assign(P.view, было); P.hitSpots.length = 0;
+  must(слепок(мг) === слепок(метки), 'глобальный view или hitSpots просочились в модель');
+  /* 5: отрисовка не меняет модель (метчик-пустышка, холст-заглушка) */
+  const до = слепок(метки);
+  P.renderHorizonMarks({ save(){}, restore(){}, font:'', textAlign:'',
+                         textBaseline:'', fillStyle:'' }, к, метки, ()=>{});
+  must(слепок(метки) === до, 'renderer изменил модель меток');
+  /* 6: индекс попаданий — владелец чистит, повторный полный кадр не
+     дублирует; живость — после draw индекс непуст */
+  P.view.botInset = 160;
+  P.draw(); const n1 = P.hitSpots.length;
+  P.draw(); const n2 = P.hitSpots.length;
+  P.view.botInset = 0;
+  must(n1 > 0, 'живость: после draw индекс попаданий пуст');
+  must(n1 === n2, `повторный кадр раздул индекс: ${n1} → ${n2}`);
+  must(P.hitSpots.every(h => typeof h.az === "number" && h.r > 0),
+       'цель попадания без азимута или радиуса');
+  /* слой только добавляет: чужие цели в индексе он не трогает —
+     чистить индекс вправе один владелец кадра */
+  const страж = { x:-1, y:-1, r:1, az:0, lab:"страж" };
+  const чужой = [страж];
+  P.appendHitTargets(чужой, метки, к);
+  must(чужой[0] === страж && чужой.length === 1 + метки.length,
+       'appendHitTargets тронул чужие цели — чистка ушла из рук владельца');
+  /* 7: без подписей — меток нет, а геометрия горизонта та же */
+  const м0 = P.deriveHorizonMarks(к, { layers: { nam: false } });
+  must(м0.length === 0, 'выключенные подписи не убрали метки');
+  const л = { жизнь:0, save(){}, restore(){}, beginPath(){},
+              stroke(){ л.жизнь++; }, moveTo(){}, lineTo(){}, arc(){},
+              strokeStyle:'', lineWidth:0 };
+  P.drawHorizonLineLayer(л, к, { layers: { nam: false } });
+  must(л.жизнь > 0, 'линия горизонта пропала вместе с подписями');
+  console.log('  ok    стороны света: одна модель для меток и нажатий, компасные азимуты');
   P.updateView();
 }
 
