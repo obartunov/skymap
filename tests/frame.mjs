@@ -398,7 +398,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
     P.state.camera.azimuthNorthDeg = m.action.azimuthNorthDeg;
     const кц = P.deriveFrame(P.state, окно13);
     const мц = P.deriveHorizonMarks(кц, дисплей).find(x => x.id === m.id);
-    must(мц && Math.abs(мц.screen.x - кц.flat.cx) < 1,
+    must(мц && Math.abs(мц.anchor.x - кц.flat.cx) < 1,
          `наведение по action не ставит ${m.text} в центр`);
   }
   P.state.camera.azimuthNorthDeg = 202;
@@ -430,13 +430,13 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.view.botInset = 0;
   must(n1 > 0, 'живость: после draw индекс попаданий пуст');
   must(n1 === n2, `повторный кадр раздул индекс: ${n1} → ${n2}`);
-  must(P.hitSpots.every(h => typeof h.az === "number" && h.r > 0),
-       'цель попадания без азимута или радиуса');
+  must(P.hitSpots.every(h => h.action && typeof h.action.azimuthNorthDeg === "number" && h.r > 0),
+       'цель попадания без действия или радиуса');
   /* слой только добавляет: чужие цели в индексе он не трогает —
      чистить индекс вправе один владелец кадра */
   const страж = { x:-1, y:-1, r:1, az:0, lab:"страж" };
   const чужой = [страж];
-  P.appendHitTargets(чужой, метки, к);
+  P.appendHitTargets(чужой, метки);
   must(чужой[0] === страж && чужой.length === 1 + метки.length,
        'appendHitTargets тронул чужие цели — чистка ушла из рук владельца');
   /* 7: без подписей — меток нет, а геометрия горизонта та же */
@@ -933,7 +933,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 9, 0));
   P.state.camera.azimuthNorthDeg = 160;
   const кд = P.deriveFrame(P.state, окно);
-  const мд = P.deriveLuminaryMarks(кд, кд.scene.luminaries, дн);
+  const мд = P.deriveLuminaryMarks(кд.scene.luminaries, дн);
   const сд = мд.find(m => m.entityId === "sun");
   must(сд && сд.text === "Солнце" && Number.isFinite(сд.anchor.x),
        `полдень: подпись «${сд && сд.text}» вместо замороженной «Солнце»`);
@@ -942,7 +942,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.camera.azimuthNorthDeg = 330;
   const кв = P.deriveFrame(P.state, окно);
   P.state.camera.azimuthNorthDeg = 202;
-  const мв = P.deriveLuminaryMarks(кв, кв.scene.luminaries, дн);
+  const мв = P.deriveLuminaryMarks(кв.scene.luminaries, дн);
   must(мв.length === 2, 'вечер: не две метки');
   must(мв.find(m => m.entityId === "sun").text === "Солнце -14°" &&
        мв.find(m => m.entityId === "moon").text === "Луна -6°",
@@ -952,22 +952,22 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.camera.azimuthNorthDeg = 202;
   const кл = P.deriveFrame(P.state, окно);
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
-  const мл = P.deriveLuminaryMarks(кл, кл.scene.luminaries, дн);
+  const мл = P.deriveLuminaryMarks(кл.scene.luminaries, дн);
   must(мл.find(m => m.entityId === "moon").text === "Луна 100%",
        'полнолуние: процент фазы уплыл от легаси');
   /* за cut — метки нет */
   P.state.camera.azimuthNorthDeg = 150;
   const кс = P.deriveFrame(P.state, окно);
   P.state.camera.azimuthNorthDeg = 202;
-  must(!P.deriveLuminaryMarks(кс, кс.scene.luminaries, дн).some(m => m.entityId === "sun"),
+  must(!P.deriveLuminaryMarks(кс.scene.luminaries, дн).some(m => m.entityId === "sun"),
        'hidden за cut дал метку');
   /* выключатели: nam гасит всё, sun/moon — только своё */
-  must(P.deriveLuminaryMarks(кв, кв.scene.luminaries,
+  must(P.deriveLuminaryMarks(кв.scene.luminaries,
         { layers: { ...дн.layers, nam: false } }).length === 0, 'nam=false не пуст');
-  must(P.deriveLuminaryMarks(кв, кв.scene.luminaries,
+  must(P.deriveLuminaryMarks(кв.scene.luminaries,
         { layers: { ...дн.layers, sun: false } }).map(m=>m.entityId).join() === "moon",
        'sun=false убрал не только Солнце');
-  must(P.deriveLuminaryMarks(кв, кв.scene.luminaries,
+  must(P.deriveLuminaryMarks(кв.scene.luminaries,
         { layers: { ...дн.layers, moon: false } }).map(m=>m.entityId).join() === "sun",
        'moon=false убрал не только Луну');
   /* якорь = точка сцены; отступ прежний; action везде null; побитно;
@@ -979,17 +979,17 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        мв.find(m=>m.entityId==="sun").offsetPx.y === -л.sun.glyphRadiusPx*2.1,
        'якорь или отступ не из сцены');
   const до = слепок(л);
-  must(слепок(P.deriveLuminaryMarks(кв, кв.scene.luminaries, дн)) === слепок(мв),
+  must(слепок(P.deriveLuminaryMarks(кв.scene.luminaries, дн)) === слепок(мв),
        'два вызова разошлись');
   must(слепок(л) === до, 'модель меток изменила сцену');
   /* ключевая: сдвиг ТОЛЬКО scene.moon.screen двигает якорь ровно с ним */
   const сдвиг = { ...л, moon: { ...л.moon, screen: { x: л.moon.screen.x + 17, y: л.moon.screen.y - 3 } } };
-  const мс = P.deriveLuminaryMarks(кв, сдвиг, дн).find(m => m.entityId === "moon");
+  const мс = P.deriveLuminaryMarks(сдвиг, дн).find(m => m.entityId === "moon");
   must(мс.anchor.x === л.moon.screen.x + 17 && мс.anchor.y === л.moon.screen.y - 3,
        'якорь не следует за сценой — внутри повторная проекция');
   /* глобали безучастны после сцены */
   P.view.K = 55; P.view.sunAlt = 77; P.view.moonUp = { alt: 1, k: 0.1, loss: 0 };
-  const мг = P.deriveLuminaryMarks(кв, кв.scene.luminaries, дн);
+  const мг = P.deriveLuminaryMarks(кв.scene.luminaries, дн);
   P.updateView(); P.updateSky();
   must(слепок(мг) === слепок(мв), 'глобальный view просочился в метки');
   console.log('  ok    C5a: метки светил — легаси-тексты заморожены, якорь из сцены, action:null');
@@ -1002,7 +1002,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.camera.azimuthNorthDeg = 330;
   const к = P.deriveFrame(P.state, окно);
   P.state.camera.azimuthNorthDeg = 202;
-  const метки = P.deriveLuminaryMarks(к, к.scene.luminaries, дн);
+  const метки = P.deriveLuminaryMarks(к.scene.luminaries, дн);
   must(метки.length === 2, 'живость: интеграционный кадр без двух меток');
   /* renderer: каждому — ровно один вызов, порядок входной, без мутаций */
   const звонки = [];
@@ -1015,18 +1015,18 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* action:null — целей нет; стороны света с action — есть; повтор не дублирует */
   const инд = [{ x:-1, y:-1, r:1, az:0, lab:"страж" }];
   const стороны = P.deriveHorizonMarks2(к, дн);
-  P.appendHitTargets(инд, [...стороны, ...метки], к);
+  P.appendHitTargets(инд, [...стороны, ...метки]);
   const n1 = инд.length;
   must(n1 === 1 + стороны.length && инд.every(h => h.lab !== "Солнце -14°"),
        'action:null породил цель или стороны потерялись');
-  P.appendHitTargets(инд, [...стороны, ...метки], к);
+  P.appendHitTargets(инд, [...стороны, ...метки]);
   must(инд.length === n1 + стороны.length, 'append не чисто добавляющий');
   /* nam=false: снимок следа и команды дисков не меняются */
   P.trailEngine.clear("стенд");
   P.trailEngine.append(P.deriveLuminaryTrailSamples(к, к.scene.luminaries, дн));
   const след0 = слепок(P.trailEngine.snapshot());
   const безНам = { layers: { ...дн.layers, nam: false } };
-  must(P.deriveLuminaryMarks(к, к.scene.luminaries, безНам).length === 0 &&
+  must(P.deriveLuminaryMarks(к.scene.luminaries, безНам).length === 0 &&
        слепок(P.trailEngine.snapshot()) === след0,
        'nam=false тронул след');
   const ж = () => { const о=[]; return { о, save(){о.push('s')}, restore(){о.push('r')},
@@ -1039,7 +1039,20 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* адаптер живой: кладёт в движок подписей прежний вид вызова */
   P.luminaryLabelAdapter({}, метки[0]);
   P.trailEngine.clear("стенд");
-  console.log('  ok    C5b: renderer тупой, action:null без целей, nam не трогает след и диски');
+  /* M0: единая форма метки — anchor у всех, screen ни у кого; цель из
+     anchor: сдвиг якоря двигает цель ровно с ним */
+  for (const m of [...стороны, ...метки]){
+    must('anchor' in m && !('screen' in m) && 'id' in m && 'text' in m &&
+         'priority' in m && 'action' in m,
+         `метка ${m.id} не по единому договору M0`);
+  }
+  const сдвинутая = { ...стороны[0], anchor: { x: стороны[0].anchor.x + 11,
+                                              y: стороны[0].anchor.y - 7 } };
+  const и2 = []; P.appendHitTargets(и2, [сдвинутая]);
+  must(и2.length === 1 && и2[0].x === сдвинутая.anchor.x && и2[0].y === сдвинутая.anchor.y &&
+       и2[0].action === сдвинутая.action && и2[0].r > 0,
+       'цель не следует за anchor или потеряла действие');
+  console.log('  ok    C5b+M0: renderer тупой, action:null без целей, форма меток едина');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');

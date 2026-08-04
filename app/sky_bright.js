@@ -173,7 +173,8 @@ function deriveHorizonMarks(frame, display){
     if (p.x < -0.08*f.w || p.x > 1.08*f.w ||
         p.y < -0.08*f.h || p.y > 1.08*f.h) continue;
     out.push({ id: "horizon-" + azN, text, azimuthNorthDeg: azN,
-               screen: { x: p.x, y: p.y },
+               anchor: { x: p.x, y: p.y },                 // M0: единое поле якоря
+               hitRadiusPx: frame.xf.px(22, 0.2),          // радиус цели — свойство метки
                priority: text.length === 1 ? 100 : 50,
                action: { type: "SET_CAMERA_AZIMUTH", azimuthNorthDeg: azN } });
   }
@@ -190,20 +191,22 @@ function renderHorizonMarks(c, frame, marks, метка){
   for (const m of marks){
     const стиль = m.priority >= 100 ? "rgba(200,212,220,.92)" : "rgba(200,212,220,.42)";
     c.fillStyle = стиль;
-    метка(m.text, m.screen.x, m.screen.y + frame.xf.px(4.5, 0.2), стиль, 0);
+    метка(m.text, m.anchor.x, m.anchor.y + frame.xf.px(4.5, 0.2), стиль, 0);
   }
   c.restore();
 }
 
 /* Индекс попаданий строится из той же модели: только добавляет, чистит
    владелец кадра. */
-function appendHitTargets(hitIndex, marks, frame){
+/* M0: единый договор — цель строится из anchor любой метки; кадр
+   больше не нужен, радиус цели несёт сама метка. */
+function appendHitTargets(hitIndex, marks){
   for (const m of marks){
     /* action:null — метка без действия: цели не создаём, иначе пустая
        область перехватывала бы тап и путала ближайший hit */
     if (!m.action) continue;
-    hitIndex.push({ x: m.screen.x, y: m.screen.y, r: frame.xf.px(22, 0.2),
-                    az: m.action.azimuthNorthDeg, lab: m.text });
+    hitIndex.push({ id: m.id, x: m.anchor.x, y: m.anchor.y,
+                    r: m.hitRadiusPx, text: m.text, action: m.action });
   }
 }
 

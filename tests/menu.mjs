@@ -591,18 +591,18 @@ try {
   P.cam.dome = true; P.cam.altitudeDeg = 20; P.cam.azimuthNorthDeg = 180; P.updateView(); P.draw();
   const spots = P.hitSpots();
   must(spots.length >= 3, `нажимаемых меток всего ${spots.length}`);
-  const target = spots.find(h=>h.lab==="З") || spots[0];
+  const target = spots.find(h=>h.text==="З") || spots[0];
   const dpr = P.view.w/1000;
   const down = {pointerId:1, clientX:target.x/dpr, clientY:target.y/dpr,
                 preventDefault(){}, stopPropagation(){}};
   (listeners["sky"]||{}).pointerdown?.(down);
   (listeners["sky"]||{}).pointerup?.(down);
   flushTimers();   // одинарный тап срабатывает после задержки различения
-  const fromNorth = ((P.cam.azimuthNorthDeg+180)%360+360)%360;
-  const wantNorth = ((target.az+180)%360+360)%360;
-  must(Math.abs(fromNorth-wantNorth) < 1e-6,
-       `нажатие на «${target.lab}» дало азимут ${fromNorth}, ожидалось ${wantNorth}`);
-  console.log(`  ok    нажатие по метке «${target.lab}» разворачивает камеру`);
+  const got = ((P.cam.azimuthNorthDeg)%360+360)%360;
+  const want = ((target.action.azimuthNorthDeg)%360+360)%360;
+  must(Math.abs(got-want) < 1e-6,
+       `нажатие на «${target.text}» дало азимут ${got}, ожидалось ${want}`);
+  console.log(`  ok    нажатие по метке «${target.text}» разворачивает камеру`);
 } catch(e){ console.log(`  ПРОВАЛ нажатие по метке: ${e.message}`); fails++; }
 
 /* тап в точку неба, где нет нажимаемых меток */

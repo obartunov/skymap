@@ -102,10 +102,13 @@ function singleTap(cx, cy){
   const x = (cx - r.left)*dpr, y = (cy - r.top)*dpr;
   for (const h of hitSpots){
     if (Math.hypot(x-h.x, y-h.y) <= h.r){
-      cam.azimuthNorthDeg = norm360(h.az);
-      if (cam.dome) cam.altitudeDeg = clamp(cam.altitudeDeg, 0, 90);
-      renderNow();
-      note(`Поворот на ${h.lab}`, 1600);
+      /* цель несёт декларативное действие; камера меняется командой */
+      if (h.action.type === "SET_CAMERA_AZIMUTH"){
+        cam.azimuthNorthDeg = norm360(h.action.azimuthNorthDeg);
+        if (cam.dome) cam.altitudeDeg = clamp(cam.altitudeDeg, 0, 90);
+        renderNow();
+        note(`Поворот на ${h.text}`, 1600);
+      }
       return;
     }
   }
