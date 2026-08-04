@@ -149,7 +149,7 @@ function draw(){
   drawGradientLayer(ctx, frame, state.display);
   /* след — под живыми объектами, поверх фона и зари */
   if (opt.trail && trailCvs) ctx.drawImage(trailCvs, 0, 0);
-  if (opt.mw)   drawMilkyWay();
+  drawMilkyWayLayer(ctx, frame, state.display);
   ctx.globalAlpha = 1 - 0.72*view.level;
   // сетка убрана: горизонта и меток сторон света для ориентировки хватает.
   // Вернуть — раскомментировать здесь, тела drawGrid/drawGridHoriz ниже

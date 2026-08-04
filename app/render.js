@@ -104,6 +104,14 @@ Object.defineProperty(state.display, "magnitudeLimit", {
   get: () => magLimit,
   set: v => { magLimit = v; },
 });
+/* Яркость красного режима — ломоть display: слоям она приходит
+   display.redBrightness, а не глобалью nightLevel. Хранение прежнее,
+   хозяин-ползунок в time.js пишет её по-старому. */
+Object.defineProperty(state.display, "redBrightness", {
+  enumerable: true,
+  get: () => nightLevel,
+  set: v => { nightLevel = Math.max(0.05, Math.min(1, v)); },
+});
 Object.defineProperty(state.display, "labelScale", {
   enumerable: true,
   get: () => labelScale,

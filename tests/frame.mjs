@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -278,6 +278,44 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const хд = холст(); P.drawGradientLayer(хд, кп, { layers: { day: false } });
   must(хд.n === 0, 'слой зари рисует при погашенном дне');
   console.log('  ok    слой зари: кадр и профиль качества, display гасит');
+  P.updateView();
+}
+
+/* 11. Слой Млечного Пути: заря из кадра, грубость из профиля, красный
+   режим и его яркость — из display, не из глобалей night/nightLevel. */
+{
+  const холст = () => { const с = { n:0, alphas:new Set(), спрайты:new Set(),
+    save(){}, restore(){}, globalCompositeOperation:'',
+    set globalAlpha(v){ с.alphas.add(+v.toFixed(4)); }, get globalAlpha(){ return 1; },
+    drawImage(img){ с.n++; с.спрайты.add(img); } }; return с; };
+  const ночь = P.deriveFrame(P.state, окно);                        // день выключен
+  const наХоду = P.deriveFrame(P.state, окно, { quality: "interactive" });
+  const дисплей = { layers: { mw: true }, lighting: "catalog", redBrightness: 0.55 };
+  const хп = холст(); P.drawMilkyWayLayer(хп, ночь, дисплей);
+  must(хп.n > 200, `Млечный Путь: ${хп.n} пятен — подозрительно мало`);
+  const хи = холст(); P.drawMilkyWayLayer(хи, наХоду, дисплей);
+  must(хи.n > 0 && хи.n < хп.n*0.7,
+       `interactive не прорядил ячейки: ${хи.n} против ${хп.n}`);
+  /* красный режим — по display: свой спрайт и приглушённые альфы,
+     хотя глобальный night в упряжи выключен */
+  const хр = холст(); P.drawMilkyWayLayer(хр, ночь,
+    { layers: { mw: true }, lighting: "red", redBrightness: 0.5 });
+  must([...хр.спрайты][0] !== [...хп.спрайты][0], 'красный режим не сменил спрайт');
+  const максР = Math.max(...хр.alphas), максП = Math.max(...хп.alphas);
+  must(Math.abs(максР - максП*0.5) < 1e-3,
+       `красная яркость не из display: max альфа ${максР} против ${максП}·0.5`);
+  /* глобали безучастны: старый путь читал view.level/K/cut/w/h,
+     nightLevel и moving() */
+  const было = { level: P.view.level, K: P.view.K };
+  P.view.level = 0.99; P.view.K = 55; P.state.playback.running = true;
+  const хг = холст(); P.drawMilkyWayLayer(хг, ночь, дисплей);
+  P.state.playback.running = false;
+  Object.assign(P.view, было);
+  must(хг.n === хп.n && [...хг.alphas].join() === [...хп.alphas].join(),
+       'глобальный view или moving() просочились в Млечный Путь');
+  const хд = холст(); P.drawMilkyWayLayer(хд, ночь, { layers: { mw: false } });
+  must(хд.n === 0, 'слой рисует при погашенном mw');
+  console.log('  ok    Млечный Путь: кадр, профиль и display; красный режим из display');
   P.updateView();
 }
 
