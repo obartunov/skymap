@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthFromMoonLegacy,createMoonObserver,createEarthObserver,deriveLuminaryTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthFromMoonLegacy,createMoonObserver,createEarthObserver,deriveLuminaryTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -922,6 +922,76 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.drawTrailLayer(ж2, снимок, { layers: { ...слои, trail: false } });
   must(ж2.оп.length === 0, 'выключенный след что-то нарисовал');
   console.log('  ok    C4c: след рисуется из снимка по ролям, движок нетронут');
+}
+
+/* 18а. C5a: модель меток светил — тексты заморожены дословно легаси,
+   положение только из сцены, action:null. */
+{
+  const дн = { layers: { ...P.state.display.layers, nam: true, sun: true, moon: true } };
+  /* полдень: Солнце над горизонтом — короткая подпись */
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 9, 0));
+  P.state.camera.azimuthNorthDeg = 160;
+  const кд = P.deriveFrame(P.state, окно);
+  const мд = P.deriveLuminaryMarks(кд, кд.scene.luminaries, дн);
+  const сд = мд.find(m => m.entityId === "sun");
+  must(сд && сд.text === "Солнце" && Number.isFinite(сд.anchor.x),
+       `полдень: подпись «${сд && сд.text}» вместо замороженной «Солнце»`);
+  /* вечер: оба перед cut под горизонтом — высоты, дословно легаси */
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  P.state.camera.azimuthNorthDeg = 330;
+  const кв = P.deriveFrame(P.state, окно);
+  P.state.camera.azimuthNorthDeg = 202;
+  const мв = P.deriveLuminaryMarks(кв, кв.scene.luminaries, дн);
+  must(мв.length === 2, 'вечер: не две метки');
+  must(мв.find(m => m.entityId === "sun").text === "Солнце -14°" &&
+       мв.find(m => m.entityId === "moon").text === "Луна -6°",
+       `вечер: «${мв.map(m=>m.text).join('», «')}» — формат уплыл от легаси`);
+  /* полнолуние: процент фазы */
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 27, 20, 0));
+  P.state.camera.azimuthNorthDeg = 202;
+  const кл = P.deriveFrame(P.state, окно);
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  const мл = P.deriveLuminaryMarks(кл, кл.scene.luminaries, дн);
+  must(мл.find(m => m.entityId === "moon").text === "Луна 100%",
+       'полнолуние: процент фазы уплыл от легаси');
+  /* за cut — метки нет */
+  P.state.camera.azimuthNorthDeg = 150;
+  const кс = P.deriveFrame(P.state, окно);
+  P.state.camera.azimuthNorthDeg = 202;
+  must(!P.deriveLuminaryMarks(кс, кс.scene.luminaries, дн).some(m => m.entityId === "sun"),
+       'hidden за cut дал метку');
+  /* выключатели: nam гасит всё, sun/moon — только своё */
+  must(P.deriveLuminaryMarks(кв, кв.scene.luminaries,
+        { layers: { ...дн.layers, nam: false } }).length === 0, 'nam=false не пуст');
+  must(P.deriveLuminaryMarks(кв, кв.scene.luminaries,
+        { layers: { ...дн.layers, sun: false } }).map(m=>m.entityId).join() === "moon",
+       'sun=false убрал не только Солнце');
+  must(P.deriveLuminaryMarks(кв, кв.scene.luminaries,
+        { layers: { ...дн.layers, moon: false } }).map(m=>m.entityId).join() === "sun",
+       'moon=false убрал не только Луну');
+  /* якорь = точка сцены; отступ прежний; action везде null; побитно;
+     входы не тронуты */
+  const л = кв.scene.luminaries;
+  must(мв.every(m => m.action === null), 'у светил появился action');
+  must(мв.find(m=>m.entityId==="sun").anchor.x === л.sun.screen.x &&
+       мв.find(m=>m.entityId==="moon").anchor.y === л.moon.screen.y &&
+       мв.find(m=>m.entityId==="sun").offsetPx.y === -л.sun.glyphRadiusPx*2.1,
+       'якорь или отступ не из сцены');
+  const до = слепок(л);
+  must(слепок(P.deriveLuminaryMarks(кв, кв.scene.luminaries, дн)) === слепок(мв),
+       'два вызова разошлись');
+  must(слепок(л) === до, 'модель меток изменила сцену');
+  /* ключевая: сдвиг ТОЛЬКО scene.moon.screen двигает якорь ровно с ним */
+  const сдвиг = { ...л, moon: { ...л.moon, screen: { x: л.moon.screen.x + 17, y: л.moon.screen.y - 3 } } };
+  const мс = P.deriveLuminaryMarks(кв, сдвиг, дн).find(m => m.entityId === "moon");
+  must(мс.anchor.x === л.moon.screen.x + 17 && мс.anchor.y === л.moon.screen.y - 3,
+       'якорь не следует за сценой — внутри повторная проекция');
+  /* глобали безучастны после сцены */
+  P.view.K = 55; P.view.sunAlt = 77; P.view.moonUp = { alt: 1, k: 0.1, loss: 0 };
+  const мг = P.deriveLuminaryMarks(кв, кв.scene.luminaries, дн);
+  P.updateView(); P.updateSky();
+  must(слепок(мг) === слепок(мв), 'глобальный view просочился в метки');
+  console.log('  ok    C5a: метки светил — легаси-тексты заморожены, якорь из сцены, action:null');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
