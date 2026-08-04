@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveLuminaryTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveLuminaryTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -1116,6 +1116,42 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   Object.assign(P.state.observer, былНабл); P.state.camera.mode = "horizon";
   P.updateView(); P.updateSky();
   console.log('  ok    E1: Земля с Луны — в кадре: высота, радиус, противофаза, обратный порядок дат');
+}
+
+/* 20. P1: физика планет в кадре. Контрольные числа — легаси-эталон,
+   снятый с починенной головы на якоре КГО 03.08.2026 18UT. */
+{
+  const к = P.deriveFrame(P.state, окно);
+  const пл = к.sky.planets;
+  must(пл.length === 7 && new Set(пл.map(p=>p.id)).size === 7,
+       'не семь планет или ID не уникальны');
+  must(пл.map(p=>p.id).join() === "mercury,venus,mars,jupiter,saturn,uranus,neptune",
+       'ID или порядок каталога уплыли');
+  must(пл.every(p => [p.ra,p.dec,p.mag].every(Number.isFinite) && typeof p.name === "string"),
+       'нечисловая физика или без имени');
+  /* контрольные значения легаси */
+  const в = пл.find(p=>p.id==="venus"), с = пл.find(p=>p.id==="saturn");
+  must(Math.abs(в.ra - 11.8032) < 1e-3 && Math.abs(в.dec - 0.9950) < 1e-3 &&
+       Math.abs(в.mag - (-4.18)) < 0.01, `Венера уплыла: ${в.ra} ${в.dec} ${в.mag}`);
+  must(Math.abs(с.ra - 0.9656) < 1e-3 && Math.abs(с.mag - 0.63) < 0.01,
+       'Сатурн уплыл от легаси-эталона');
+  must(Math.abs(пл.find(p=>p.id==="neptune").mag - 7.84) < 0.01, 'Нептун уплыл');
+  /* обратный порядок дат побитно независим; порча глобалей после кадра */
+  const эт = слепок(пл);
+  P.state.time.instant = new Date(Date.UTC(2026, 11, 25, 18, 0));
+  const кз = P.deriveFrame(P.state, окно);
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  must(Math.abs(кз.sky.planets.find(p=>p.id==="venus").ra - в.ra) > 0.01,
+       'живость: декабрьская Венера не сдвинулась');
+  P.view.mlim = -9; P.view.K = 55;
+  const к2 = P.deriveFrame(P.state, окно);
+  P.updateView(); P.updateSky();
+  must(слепок(к2.sky.planets) === эт, 'после декабря или порчи view август не побитен');
+  /* каталог не мутируется */
+  const кат = слепок(P.PLANETS.map(p=>p.slice(0,3)));
+  P.deriveFrame(P.state, окно);
+  must(слепок(P.PLANETS.map(p=>p.slice(0,3))) === кат, 'PLANETS мутирован');
+  console.log('  ok    P1: семь планет в кадре, эталонные числа, обратные даты побитны');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');

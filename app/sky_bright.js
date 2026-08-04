@@ -61,13 +61,14 @@ function computeSkyState(instant, observer, dayOn, magnitudeLimit, xf, obsFrame)
              k: фаза.k, chi: фаза.chi,
              angRadiusDeg: Math.atan(RE_KM/(seen.dist*AU_KM))/D2R };
   })() : null;
+  const planets = derivePlanetSky(instant);   // P1: семь тел, физика даты
   /* Без воздуха рассеивать свет нечему: небо чёрное при любом Солнце,
      звёзды видны днём, зари не бывает. Поэтому на теле без атмосферы
      режим «как видно на небе» совпадает со «всегда ночь» — и это не
      упрощение, а то, что там и увидишь. */
   if (!dayOn || !observer.air)
     return { sunAlt, level: 0, mlim: magnitudeLimit, glow: 1,
-             sun, moon, earthFromMoon, moonUp: { alt:-90, k:0, loss:0 } };
+             sun, moon, earthFromMoon, planets, moonUp: { alt:-90, k:0, loss:0 } };
   const level = sunAlt>=0 ? 1 : Math.max(0, 1 + sunAlt/18);
   let mlim = Math.min(magnitudeLimit, limitingMag(sunAlt));
   // заря сильнее всего не в полдень, а на закате: днём фон и так светлый
@@ -75,7 +76,7 @@ function computeSkyState(instant, observer, dayOn, magnitudeLimit, xf, obsFrame)
   moon.loss = _moonLoss(mAlt, ph.k, sunAlt);
   const moonUp = { alt: mAlt, k: ph.k, loss: moon.loss };
   mlim = Math.min(mlim, magnitudeLimit - moon.loss);
-  return { sunAlt, level, mlim, glow, sun, moon, earthFromMoon, moonUp };
+  return { sunAlt, level, mlim, glow, sun, moon, earthFromMoon, planets, moonUp };
 }
 /* Адаптер прежнего имени: собственные движения (каталожный кэш по дате,
    не кадр) — и переписывание frame.sky в view для непереведённых
