@@ -25,21 +25,42 @@ function computeSkyState(instant, observer, dayOn, magnitudeLimit, xf, obsFrame)
   const S = sunPos(jd);
   const v = xf.ofDateToCamera(S.ra, S.dec);
   const sunAlt = Math.asin(Math.max(-1,Math.min(1,v.alt)))/D2R;
+  /* ── Данные светил (C1): renderer не должен знать, откуда они
+     взялись. Считаются ВСЕГДА — диски рисуются и при выключенном
+     дневном небе; Луна — топоцентрическая, по вектору наблюдателя
+     кадра; фаза — от геоцентра, как и прежде (для фазы параллакс
+     ничтожен). chi — позиционный угол яркого лимба от небесного
+     севера; его экранный поворот — дело проекции, то есть C2/C3. */
+  const Ss = sunSeen(jd);
+  const альт = (ra, dec) => {
+    const w = xf.ofDateToCamera(ra, dec);
+    return Math.asin(Math.max(-1,Math.min(1,w.alt)))/D2R;
+  };
+  const sAlt = альт(Ss.ra, Ss.dec);
+  const sun = { ra: Ss.ra, dec: Ss.dec, alt: sAlt, up: sAlt >= 0,
+                angRadiusDeg: 0.26667/Ss.R };
+  const Mg = moonSeen(jd);
+  const M  = _moonTopo(Mg, observerVec(observer.latitudeDeg, obsFrame.cth, obsFrame.sth));
+  const ph = moonPhase(Ss, Mg);
+  const mAlt = альт(M.ra, M.dec);
+  const moon = { ra: M.ra, dec: M.dec, alt: mAlt, up: mAlt >= 0,
+                 k: ph.k, chi: ph.chi,
+                 angRadiusDeg: Math.atan(1737.4/M.dist)/D2R, loss: 0 };
   /* Без воздуха рассеивать свет нечему: небо чёрное при любом Солнце,
      звёзды видны днём, зари не бывает. Поэтому на теле без атмосферы
      режим «как видно на небе» совпадает со «всегда ночь» — и это не
      упрощение, а то, что там и увидишь. */
   if (!dayOn || !observer.air)
     return { sunAlt, level: 0, mlim: magnitudeLimit, glow: 1,
-             moonUp: { alt:-90, k:0, loss:0 } };
+             sun, moon, moonUp: { alt:-90, k:0, loss:0 } };
   const level = sunAlt>=0 ? 1 : Math.max(0, 1 + sunAlt/18);
   let mlim = Math.min(magnitudeLimit, limitingMag(sunAlt));
   // заря сильнее всего не в полдень, а на закате: днём фон и так светлый
   const glow = sunAlt>=0 ? 1 - 0.65*Math.min(sunAlt,6)/6 : Math.max(0, 1 + sunAlt/18);
-  const moonUp = _moonGlow(jd, sunAlt, xf,
-                           observerVec(observer.latitudeDeg, obsFrame.cth, obsFrame.sth));
-  mlim = Math.min(mlim, magnitudeLimit - moonUp.loss);
-  return { sunAlt, level, mlim, glow, moonUp };
+  moon.loss = _moonLoss(mAlt, ph.k, sunAlt);
+  const moonUp = { alt: mAlt, k: ph.k, loss: moon.loss };
+  mlim = Math.min(mlim, magnitudeLimit - moon.loss);
+  return { sunAlt, level, mlim, glow, sun, moon, moonUp };
 }
 /* Адаптер прежнего имени: собственные движения (каталожный кэш по дате,
    не кадр) — и переписывание frame.sky в view для непереведённых
@@ -65,20 +86,17 @@ function updateSky(){
    атмосферы и углового расстояния до каждой звезды; для карты это
    излишне, а вот исчезновение слабых звёзд в полнолуние — то, что видно
    глазом. */
-function _moonGlow(jd, sunAlt, xf, obsVec){
-  const S = sunSeen(jd), Mg = moonSeen(jd), M = _moonTopo(Mg, obsVec);
-  const v = xf.ofDateToCamera(M.ra, M.dec);
-  const mAlt = Math.asin(Math.max(-1,Math.min(1,v.alt)))/D2R;
-  const k = moonPhase(S, Mg).k;                 // освещённая доля, 0..1
-  if (mAlt <= 0 || sunAlt > -6) return {alt:mAlt, k, loss:0};
+/* Потеря предела от Луны — из уже посчитанных кадром высоты, фазы и
+   Солнца; эфемериды здесь не пересчитываются (C1: один расчёт на кадр). */
+function _moonLoss(mAlt, k, sunAlt){
+  if (mAlt <= 0 || sunAlt > -6) return 0;
   /* высотный множитель: у горизонта свет ослаблен и рассеивается в
      стороне, к зениту действует в полную силу */
   const byAlt = Math.min(1, Math.sin(mAlt*D2R)/Math.sin(40*D2R));
   /* по фазе — не линейно: у полной Луны блеск резко выше, чем у
      половины (оппозиционный эффект), потому берём степень.
      Потерю в предел величин вписывает computeSkyState. */
-  const loss = 2.0 * Math.pow(k, 2.2) * byAlt;
-  return {alt:mAlt, k, loss};
+  return 2.0 * Math.pow(k, 2.2) * byAlt;
 }
 const lerp = (a,b,t)=>Math.round(a+(b-a)*t);
 /* Слой зари на договоре шага 8: яркость и уровень — из frame.sky,

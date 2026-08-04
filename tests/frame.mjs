@@ -451,5 +451,66 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.updateView();
 }
 
+/* 14. C1: данные светил в кадре. Живые всегда (диски рисуются и без
+   дневного неба), Луна — топоцентрическая. Эталон pyephem на КГО
+   03.08.2026 18:00 UT: Солнце alt −14.322°, R 0.2627°; Луна alt
+   −5.726°, k 0.748, R 0.2603°. */
+{
+  const к = P.deriveFrame(P.state, окно);      // день выключен — умолчание
+  const с = к.sky.sun, л = к.sky.moon;
+  must(с && л && [с.ra,с.dec,с.alt,с.angRadiusDeg,л.ra,л.dec,л.alt,л.k,л.chi,л.angRadiusDeg]
+         .every(Number.isFinite),
+       'живость: светила в кадре пусты или нечисловые');
+  must(Math.abs(с.alt - (-14.322)) < 0.05, `Солнце кадра ${с.alt.toFixed(3)}°`);
+  must(Math.abs(с.angRadiusDeg - 0.2627) < 0.003,
+       `радиус Солнца ${с.angRadiusDeg.toFixed(4)}° против pyephem 0.2627°`);
+  must(Math.abs(л.alt - (-5.726)) < 0.3, `Луна кадра ${л.alt.toFixed(3)}° против −5.726°`);
+  must(Math.abs(л.k - 0.748) < 0.02, `фаза кадра ${л.k.toFixed(3)}`);
+  must(Math.abs(л.angRadiusDeg - 0.2603) < 0.003,
+       `радиус Луны ${л.angRadiusDeg.toFixed(4)}° против pyephem 0.2603°`);
+  must(с.up === (с.alt >= 0) && л.up === (л.alt >= 0), 'up расходится с высотой');
+  must(л.loss === 0 && к.sky.moonUp.loss === 0, 'под горизонтом потеря не ноль');
+  /* при включённом дне: потеря и moonUp — зеркало данных Луны кадра */
+  P.state.display.layers.day = true;
+  const кд = P.deriveFrame(P.state, окно);
+  P.state.display.layers.day = false;
+  must(кд.sky.moonUp.alt === кд.sky.moon.alt && кд.sky.moonUp.k === кд.sky.moon.k &&
+       кд.sky.moonUp.loss === кд.sky.moon.loss,
+       'moonUp разошёлся с данными Луны кадра');
+  /* живость ненулевой потери: полнолунная ночь 27.08.2026 20UT
+     (pyephem: Луна alt 32.82°, фаза 99.9%, Солнце −34.07°) —
+     Луна в небе обязана съедать предел */
+  P.state.display.layers.day = true;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 27, 20, 0));
+  const кл = P.deriveFrame(P.state, окно);
+  P.state.display.layers.day = false;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  must(Math.abs(кл.sky.moon.alt - 32.82) < 0.3 && кл.sky.moon.k > 0.97,
+       `полнолуние не сошлось: alt ${кл.sky.moon.alt.toFixed(2)}, k ${кл.sky.moon.k.toFixed(3)}`);
+  must(кл.sky.moon.loss > 1,
+       `полная Луна в небе, а потеря ${кл.sky.moon.loss.toFixed(3)} — путь потери мёртв`);
+  must(Math.abs(кл.sky.mlim - (P.state.display.magnitudeLimit - кл.sky.moon.loss)) < 1e-12,
+       'потеря Луны не вписана в предел кадра');
+  /* глобали безучастны ПОСЛЕ построения: коверкаем view.moonUp и
+     звёздное время view — пере-деривация даёт побитно то же */
+  const эт = слепок({с, л});
+  P.view.moonUp = { alt: 33, k: 0.1, loss: 9 }; P.view.cth = 0.5; P.view.sth = 0.5;
+  const к2 = P.deriveFrame(P.state, окно);
+  P.updateView();
+  must(слепок({с: к2.sky.sun, л: к2.sky.moon}) === эт,
+       'глобальные moonUp или view просочились в данные светил');
+  /* два кадра разных дат, удержанные в обратном порядке, согласованы */
+  P.state.time.instant = new Date(Date.UTC(2026, 11, 25, 18, 0));
+  const кз = P.deriveFrame(P.state, окно);
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  must(Math.abs(кз.sky.moon.k - л.k) > 0.05,
+       'живость: декабрьская Луна не отличилась фазой — даты не вошли');
+  const к3 = P.deriveFrame(P.state, окно);
+  must(слепок({с: к3.sky.sun, л: к3.sky.moon}) === эт,
+       'кадр августа после кадра декабря изменился');
+  console.log('  ok    C1: светила в кадре, топоцентрика и фаза по pyephem, глобали безучастны');
+  P.updateView();
+}
+
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
 process.exit(fails ? 1 : 0);
