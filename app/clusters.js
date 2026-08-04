@@ -64,56 +64,55 @@ function deriveClusterScene(catalog, frame){
   return out;
 }
 
-function drawClusters(){
-  ctx.save();
-  const p = {x:0, y:0};
-  const dpr = dprNow();
-  for (const c of CLUSTERS){
-    const m = c[4];
-    if (m > view.mlim + 0.5) continue;          // светлое небо гасит слабые
-    const v = j2000ToCamera(c[2], c[3]);
-    if (v.alt < 0 || v.y <= view.cut) continue;
-    project(v, p);
-    const r = clusterRadius(c[5]);
-    if (p.x < -r-10 || p.x > view.w+r+10 || p.y < -r-10 || p.y > view.h+r+10) continue;
-    const a = Math.min(0.9, Math.max(0.12, (view.mlim + 0.6 - m)/3));
-    const glob = c[6] === "GCl";
-    ctx.globalAlpha = a;
-    if (glob){
-      /* шаровое: сгущение к центру */
-      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+/* Renderer скоплений (K2): исполняет сцену — три глифа, все числа и
+   решения из неё. jitter — чистый детерминированный помощник
+   renderer'а: рыхлость россыпи — это манера рисования, не состояние.
+   Ни каталога, ни пределов, ни проекций внутри. */
+function drawClusterLayer(c, clusterScene, display){
+  if (!display.layers.cl) return;
+  const живые = clusterScene.filter(к => к.glyph !== "hidden");
+  if (!живые.length) return;
+  c.save();
+  for (const к of живые){
+    const p = к.screen, r = к.radiusPx;
+    c.globalAlpha = к.alpha;
+    if (к.glyph === "globular"){
+      const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
       g.addColorStop(0, "rgba(240,244,230,.95)");
       g.addColorStop(0.45, "rgba(220,230,205,.35)");
       g.addColorStop(1, "rgba(200,215,190,0)");
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill();
-    } else {
-      if (c[6] === "Cl+N"){
-        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r*1.4);
-        g.addColorStop(0, "rgba(150,205,215,.22)");
-        g.addColorStop(1, "rgba(150,205,215,0)");
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(p.x, p.y, r*1.4, 0, 7); ctx.fill();
-      }
-      /* рассеянное: рыхлая горстка точек, числом по яркости */
-      const n = Math.max(5, Math.min(22, Math.round(26 - 2.4*m)));
-      const dot = Math.max(0.7, 1.15*dpr*0.6);
-      ctx.fillStyle = "rgba(236,242,228,.85)";
-      const seed = c[2]*13 + c[3];
-      for (let k=0;k<n;k++){
-        const t = jitter(seed, k)*6.2832;
-        const q = Math.sqrt(jitter(seed, k+100))*r;
-        ctx.beginPath();
-        ctx.arc(p.x + Math.cos(t)*q, p.y + Math.sin(t)*q, dot, 0, 7);
-        ctx.fill();
-      }
+      c.fillStyle = g;
+      c.beginPath(); c.arc(p.x, p.y, r, 0, 7); c.fill();
+      continue;
     }
-    /* подпись — только у названных и достаточно крупных на холсте;
-       раскладчик сам отбросит те, что налезают на чужие */
-    if (opt.nam && c[0] && r > 6*dpr){
-      ctx.font = labelFont(11);
-      label(c[0], p.x, p.y - r - 3*dpr, "rgba(200,214,196,.9)", 4);
+    if (к.glyph === "cluster-nebula"){
+      const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, r*1.4);
+      g.addColorStop(0, "rgba(150,205,215,.22)");
+      g.addColorStop(1, "rgba(150,205,215,0)");
+      c.fillStyle = g;
+      c.beginPath(); c.arc(p.x, p.y, r*1.4, 0, 7); c.fill();
+    }
+    c.fillStyle = "rgba(236,242,228,.85)";
+    for (let k = 0; k < к.pointCount; k++){
+      const t = jitter(к.jitterSeed, k)*6.2832;
+      const q = Math.sqrt(jitter(к.jitterSeed, k+100))*r;
+      c.beginPath();
+      c.arc(p.x + Math.cos(t)*q, p.y + Math.sin(t)*q, к.dotPx, 0, 7);
+      c.fill();
     }
   }
-  ctx.restore();
+  c.restore();
+}
+/* Мост до K3: подписи скоплений от сцены; умирает вместе с появлением
+   deriveClusterMarks. */
+function renderLegacyClusterLabels(c, frame, display){
+  if (!display.layers.cl || !display.layers.nam) return;
+  c.save();
+  c.font = labelFont(11);
+  for (const к of frame.scene.clusters){
+    if (к.glyph === "hidden" || !к.labelEligible) continue;
+    label(к.name, к.screen.x, к.screen.y + к.labelOffsetPx.y,
+          "rgba(200,214,196,.9)", 4);
+  }
+  c.restore();
 }

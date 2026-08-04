@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -1474,6 +1474,57 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(слепок(к2.scene.clusters) === слепок(сц), 'глобальный view просочился в сцену скоплений');
   P.state.camera.mode = "horizon"; P.updateView();
   console.log('  ok    K1: сцена скоплений — три глифа, легаси-границы, каталог неприкосновенен');
+}
+
+/* 27. K2: renderer скоплений — журнал от синтетической сцены на
+   строгом холсте: три глифа различимы командами, джиттер детерминен. */
+{
+  const дн = { layers: { ...P.state.display.layers, cl: true } };
+  const ж = () => { const о=[]; return { о, save(){о.push('save')}, restore(){о.push('restore')},
+    beginPath(){}, arc(x,y,r){о.push('arc '+[x.toFixed(1),y.toFixed(1),r.toFixed(1)].join())},
+    fill(){о.push('fill')},
+    createRadialGradient(x0,y0,r0,x1,y1,r1){ о.push('grad '+r1.toFixed(1)); return { addColorStop(с,ц){ о.push('stop '+с+' '+ц); } }; },
+    set fillStyle(v){ if (typeof v === 'string') о.push('style '+v); }, get fillStyle(){ return ''; },
+    set globalAlpha(v){ о.push('alpha '+v.toFixed(2)); }, get globalAlpha(){ return 1; } }; };
+  const мод = (глиф, доп) => ({ id:"cluster:X", glyph: глиф, hiddenReason: null,
+    screen:{x:100,y:200}, radiusPx:30, alpha:0.5, pointCount:0, dotPx:1.2,
+    jitterSeed: 42.7, labelEligible:false, labelOffsetPx:{x:0,y:-33}, hitRadiusPx:30, ...доп });
+  /* шаровое: один градиент с тремя ступенями, одна дуга радиуса r */
+  const ж1 = ж(); P.drawClusterLayer(строго(ж1), [мод("globular")], дн);
+  must(ж1.о.filter(o=>o.startsWith('grad')).length === 1 && ж1.о.includes('grad 30.0') &&
+       ж1.о.filter(o=>o.startsWith('stop')).length === 3 &&
+       ж1.о.includes('arc 100.0,200.0,30.0') && ж1.о.includes('alpha 0.50'),
+       'шаровое не по легаси: ' + ж1.о.slice(0,6).join('|'));
+  /* россыпь: без градиента, точек ровно pointCount, все внутри r */
+  const ж2 = ж(); P.drawClusterLayer(строго(ж2), [мод("open", { pointCount: 9 })], дн);
+  const дуги2 = ж2.о.filter(o=>o.startsWith('arc'));
+  must(!ж2.о.some(o=>o.startsWith('grad')) && дуги2.length === 9 &&
+       дуги2.every(o => { const [x,y,r] = o.slice(4).split(',').map(Number);
+         return Math.hypot(x-100, y-200) <= 30 + 1e-6 && r === 1.2; }),
+       'россыпь не по легаси: ' + дуги2.length + ' точек');
+  /* смесь: голубой градиент r*1.4 ПЕРЕД точками */
+  const ж3 = ж(); P.drawClusterLayer(строго(ж3), [мод("cluster-nebula", { pointCount: 6 })], дн);
+  must(ж3.о.includes('grad 42.0') &&
+       ж3.о.indexOf('grad 42.0') < ж3.о.findIndex(o=>o.startsWith('style rgba(236')),
+       'туманная подложка не перед точками');
+  /* джиттер детерминен: два вызова — побитный журнал */
+  const ж4 = ж(); P.drawClusterLayer(строго(ж4), [мод("open", { pointCount: 9 })], дн);
+  must(ж4.о.join('|') === ж2.о.join('|'), 'джиттер недетерминен');
+  /* hidden, пустая сцена, cl=false — ни одной команды; сцена не тронута */
+  const ж5 = ж();
+  P.drawClusterLayer(строго(ж5), [мод("globular", { glyph: "hidden", screen: null })], дн);
+  P.drawClusterLayer(строго(ж5), [], дн);
+  P.drawClusterLayer(строго(ж5), [мод("globular")], { layers: { ...дн.layers, cl: false } });
+  must(ж5.о.length === 0, 'hidden/пусто/cl=false что-то нарисовали');
+  const сц = [мод("open", { pointCount: 7 })], до = слепок(сц);
+  P.drawClusterLayer(строго(ж()), сц, дн);
+  must(слепок(сц) === до, 'renderer изменил сцену');
+  /* глобали безучастны */
+  P.view.mlim = -99; P.view.K = 55;
+  const ж6 = ж(); P.drawClusterLayer(строго(ж6), [мод("open", { pointCount: 9 })], дн);
+  P.updateView(); P.updateSky();
+  must(ж6.о.join('|') === ж2.о.join('|'), 'глобали просочились в renderer скоплений');
+  console.log('  ok    K2: скопления рисуются от сцены — три глифа, джиттер детерминен');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
