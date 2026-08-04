@@ -33,7 +33,7 @@ global.TextDecoder = (await import('util')).TextDecoder;
 global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
 
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '').replace('window.SKYDATA', 'globalThis.SKYDATA');
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -161,6 +161,51 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(слепок(P.view.moonUp) === слепок(кд.sky.moonUp), 'view.moonUp не из кадра');
   console.log('  ok    sky: глобали безучастны, адаптер честен');
   P.state.display.layers.day = дн0; P.updateView();
+}
+
+/* 8. Слой звёзд: первый читатель frame.sky. Рисует кадр, не глобали;
+   заря из кадра гасит звёзды. Место и момент — из блока 7 (КГО). */
+{
+  const холст = () => { const с = { n:0, alphas:new Set(),
+    save(){}, restore(){}, beginPath(){}, fill(){},
+    arc(x,y,r){ с.n++; с.xy = (с.xy||0) + x + y; }, set globalAlpha(v){ с.alphas.add(v); },
+    get globalAlpha(){ return 1; }, fillStyle:'' }; return с; };
+  const дисплей = { layers: { stars: true, col: true },
+                    magnitudeLimit: P.state.display.magnitudeLimit };
+  P.state.display.layers.day = false;
+  const кн = P.deriveFrame(P.state, окно);
+  const х1 = холст(); P.drawStarsLayer(х1, кн, дисплей);
+  /* 434 при пределе 5.0: полнеба видно, часть срезана cut и экраном */
+  must(х1.n > 300, `ночью нарисовано ${х1.n} звёзд — подозрительно мало`);
+  /* другой кадр — другой рисунок */
+  P.state.camera.azimuthNorthDeg = 222;
+  const кб = P.deriveFrame(P.state, окно);
+  P.state.camera.azimuthNorthDeg = 202;
+  const х2 = холст(); P.drawStarsLayer(х2, кб, дисплей);
+  must(х2.n !== х1.n || х2.xy !== х1.xy, 'кадр другого вида дал тот же рисунок');
+  /* глобали безучастны: старый drawStars читал view.mlim, view.K и
+     view.w/h — курочим именно их */
+  const было = { mlim: P.view.mlim, K: P.view.K, w: P.view.w, h: P.view.h };
+  P.view.mlim = -99; P.view.K = 7; P.view.w = 64; P.view.h = 48;
+  const х3 = холст(); P.drawStarsLayer(х3, кн, дисплей);
+  Object.assign(P.view, было);   // прибрать ДО must: упавший must не должен ронять соседей
+  must(х3.n === х1.n && х3.xy === х1.xy, 'глобальный view просочился в слой звёзд');
+  /* заря из кадра: конец гражданских сумерек (Солнце −5.6°) в кадре гасят слабые звёзды,
+     хотя глобальный view о них не знает */
+  P.state.display.layers.day = true;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 17, 0));
+  const кс = P.deriveFrame(P.state, окно);
+  P.state.display.layers.day = false;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  must(кс.sky.mlim < 3, `в сумерках предел ${кс.sky.mlim.toFixed(2)} — заря не сработала`);
+  const х4 = холст(); P.drawStarsLayer(х4, кс, дисплей);
+  must(х4.n > 0 && х4.n < х1.n/3,
+       `заря кадра не гасит звёзды: ${х4.n} против ${х1.n} ночью`);
+  /* гаснет по display */
+  const х5 = холст(); P.drawStarsLayer(х5, кн, { layers:{ stars:false }, magnitudeLimit: 5 });
+  must(х5.n === 0, 'слой рисует при погашенных звёздах');
+  console.log('  ok    слой звёзд: рисует кадр, заря кадра гасит, display гасит');
+  P.updateView();
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');

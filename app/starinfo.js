@@ -213,7 +213,7 @@ function pickObject(cx, cy){
   for (let i=0;i<STARS.n;i++){
     const m = STARS.mag[i];
     if (m > magLimit) continue;
-    test(j2000ToCamera(starRA(i), starDec(i)), {kind:"звезда", i}, starRadius(m)*dpr);
+    test(j2000ToCamera(starRA(i), starDec(i)), {kind:"звезда", i}, starRadius(m, magLimit)*dpr);
   }
   /* галактика ловится по всему пятну: у Туманности Андромеды это три
      градуса, точкой в неё не попасть */
@@ -231,7 +231,7 @@ function pickObject(cx, cy){
   for (const pl of PLANETS){
     const q = planetPos(pl, dd);
     if (q.mag > view.mlim) continue;
-    test(ofDateToCamera(q.ra, q.dec), {kind:"планета", pl, q}, starRadius(q.mag)*dpr);
+    test(ofDateToCamera(q.ra, q.dec), {kind:"планета", pl, q}, starRadius(q.mag, magLimit)*dpr);
   }
   /* сверхновые: рисуются, а карточки не было — тот же пропуск, что был
      у скоплений и галактик */

@@ -228,38 +228,48 @@ function drawPolys(polys, style, width, transform){
   drawPolysWith(ctx, _globalXf, polys, style, width, transform);
 }
 
-/* размер звезды — comp_radius() из stmagf.h:211-217 (там это диаметр) */
-function starRadius(mag){
-  const d = 1 + Math.floor(2.0*(0.5 + Math.floor(magLimit) - mag));
+/* размер звезды — comp_radius() из stmagf.h:211-217 (там это диаметр).
+   Ручной предел — параметром: он задаёт шкалу размеров, и его чтение из
+   глобали привязывало бы функцию к панели. */
+function starRadius(mag, magnitudeLimit){
+  const d = 1 + Math.floor(2.0*(0.5 + Math.floor(magnitudeLimit) - mag));
   return Math.max(0.6, d/2);
 }
 
-function drawStars(){
-  ctx.save();
+/* Слой звёзд на договоре шага 8: холст, кадр, display — и ничего
+   больше. Предел видимости — frame.sky.mlim (первый слой-читатель
+   sky-части кадра): звёзды гаснут зарёй и лунной засветкой из кадра, а
+   не из view. Каталог STARS и его собственные движения (starRA/starDec
+   поверх кэша updatePM) — статические данные, как FIGPOLYS у фигур. */
+function drawStarsLayer(c, frame, display){
+  if (!display.layers.stars) return;
+  const f = frame.flat, mag = display.magnitudeLimit;
+  c.save();
   // масштаб точки — от фактического K, а не от cam.fov: в режиме купола
   // K вписывается по холсту и с cam.fov не связан вовсе
-  const K180 = Math.max(view.w, view.h)/2;     // K при поле 180 градусов
-  const zoom  = Math.max(1, view.K/K180);
-  const scale = dprNow()*0.60 * Math.pow(zoom, 0.35);
+  const K180 = Math.max(f.w, f.h)/2;           // K при поле 180 градусов
+  const zoom  = Math.max(1, f.K/K180);
+  const dpr   = f.w / Math.max(1, f.cssW || f.w);
+  const scale = dpr*0.60 * Math.pow(zoom, 0.35);
   const p={x:0,y:0};
   for (let i=0;i<STARS.n;i++){
     const m = STARS.mag[i];
-    if (m > magLimit) continue;
+    if (m > mag) continue;
     // гаснут не разом, а по мере приближения к текущему пределу
-    const a = Math.min(1, Math.max(0, (view.mlim + 0.6 - m)/1.2));
+    const a = Math.min(1, Math.max(0, (frame.sky.mlim + 0.6 - m)/1.2));
     if (a <= 0.02) continue;
-    const v = j2000ToCamera(starRA(i), starDec(i));
-    if (v.alt < 0 || v.y <= view.cut) continue;
-    project(v,p);
-    if (p.x<-20||p.x>view.w+20||p.y<-20||p.y>view.h+20) continue;
-    const r = starRadius(m)*scale;
-    ctx.globalAlpha = a;
-    ctx.fillStyle = opt.col ? SPECTR[Math.min(6, STARS.spec[i])] : "#ffffff";
-    ctx.beginPath();
-    ctx.arc(p.x,p.y,r,0,7);
-    ctx.fill();
+    const v = frame.xf.j2000ToCamera(starRA(i), starDec(i));
+    if (v.alt < 0 || v.y <= frame.xf.cut) continue;
+    frame.xf.project(v,p);
+    if (p.x<-20||p.x>f.w+20||p.y<-20||p.y>f.h+20) continue;
+    const r = starRadius(m, mag)*scale;
+    c.globalAlpha = a;
+    c.fillStyle = display.layers.col ? SPECTR[Math.min(6, STARS.spec[i])] : "#ffffff";
+    c.beginPath();
+    c.arc(p.x,p.y,r,0,7);
+    c.fill();
   }
-  ctx.restore();
+  c.restore();
 }
 
 /* ── названия созвездий. Позиция — центроид видимых вершин фигуры,

@@ -59,7 +59,7 @@ function drawLegend(){
   for (let i=0;i<=nm;i++){
     const x=xm-(nm-i)*u;
     ctx.fillStyle="#fff";
-    ctx.beginPath(); ctx.arc(x,y0,Math.max(0.7,starRadius(i)*view.w/1280*0.9),0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x,y0,Math.max(0.7,starRadius(i, magLimit)*view.w/1280*0.9),0,7); ctx.fill();
     ctx.fillStyle="rgba(200,212,220,.65)";
     ctx.fillText(String(i),x,y0+u*0.78);
   }
@@ -170,7 +170,7 @@ function draw(){
   /* Звёзды — тоже слой, который можно погасить. Без них видно чистое
      движение светил: как Солнце, Луна и планеты идут по эклиптике, не
      заслонённые фоном. Ради этого выключатель и заведён. */
-  if (opt.stars) drawStars();
+  drawStarsLayer(ctx, frame, state.display);
   if (opt.cmp) drawCompare();      // где эти звёзды стояли в отмеченный момент
   /* Светила на быстром ходе не рисуем. Держать разом звёзды, Солнце и
      Луну нельзя: их периоды несоизмеримы, и шага, при котором стоят все
