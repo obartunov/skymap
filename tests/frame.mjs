@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -653,6 +653,98 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(ж4.оп.join('|') === ж1.оп.join('|'), 'глобали просочились в renderer Солнца');
   console.log('  ok    C3a: Солнце рисуется от сцены — диск, кольцо, hidden, чистые функции');
   P.updateView();
+}
+
+/* 16б. C3b: renderer Луны — журнал от сцены, порядок команд прибит.
+   Якоря: полнолуние с ореолом (день + «как видно»), Луна под
+   горизонтом; синтетические сцены — фазы и NaN-сторожа. */
+{
+  const журнал = () => { const ж = { оп:[], баланс:0, гр:0,
+    save(){ ж.оп.push('save'); ж.баланс++; },
+    restore(){ ж.оп.push('restore'); ж.баланс--; },
+    translate(x,y){ ж.оп.push('translate '+[x,y].map(v=>v.toFixed(1)).join()); },
+    rotate(a){ ж.оп.push('rotate '+a.toFixed(4)); },
+    beginPath(){}, closePath(){}, moveTo(){}, lineTo(x,y){ ж.нан ||= !Number.isFinite(x+y); },
+    arc(x,y,r){ ж.оп.push('arc '+[x,y,r].map(v=>v.toFixed(1)).join()); ж.нан ||= !Number.isFinite(x+y+r); },
+    fill(){ ж.оп.push('fill'); }, stroke(){ ж.оп.push('stroke'); },
+    createRadialGradient(){ ж.гр++; ж.оп.push('gradient'); return { addColorStop(){} }; },
+    set globalAlpha(v){ ж.оп.push('alpha '+v); }, get globalAlpha(){ return 1; },
+    fillStyle:'', strokeStyle:'', lineWidth:0 }; return ж; };
+  /* полнолунная ночь, «как видно»: ореол перед диском */
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 27, 20, 0));
+  P.state.camera.azimuthNorthDeg = 202;
+  P.state.display.layers.day = true;
+  const кл = P.deriveFrame(P.state, окно);
+  P.state.display.layers.day = false;
+  P.state.camera.azimuthNorthDeg = 330;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  const сл = P.deriveLuminaryScene(кл, { lighting: "realistic",
+                                         layers: P.state.display.layers }).moon;
+  must(сл.glyph === "disc" && сл.halo.visible && сл.glyphRadiusPx > 0 &&
+       Number.isFinite(сл.screen.x), 'живость: полнолунный якорь без ореольного диска');
+  const ж1 = журнал(); P.drawMoonLayer(ж1, сл, P.state.display);
+  must(ж1.баланс === 0 && !ж1.нан, 'save/restore разбалансированы или NaN в геометрии');
+  must(ж1.гр === 1 && ж1.оп.indexOf('gradient') < ж1.оп.indexOf('rotate '+сл.limbAngleScreenRad.toFixed(4)),
+       'ореол не один или не перед диском');
+  must(ж1.оп.includes('alpha 1') && ж1.оп.includes('rotate '+сл.limbAngleScreenRad.toFixed(4)),
+       'alpha или поворот не из сцены');
+  const дугаОреола = 'arc 0.0,0.0,'+сл.halo.radiusPx.toFixed(1);
+  must(ж1.оп.includes(дугаОреола), 'радиус ореола не дословно из сцены');
+  /* Луна под горизонтом: alpha 0.42, ореола нет */
+  const кп = P.deriveFrame(P.state, окно);
+  const сп = кп.scene.luminaries.moon;
+  must(сп.glyph === "disc" && !сп.aboveHorizon, 'живость: якорь Луны под горизонтом мёртв');
+  const ж2 = журнал(); P.drawMoonLayer(ж2, сп, P.state.display);
+  must(ж2.гр === 0 && ж2.оп.includes('alpha 0.42'),
+       'под горизонтом: ореол нарисован или alpha не 0.42');
+  /* синтетика: фазы 0, 0.5, 1 конечны; hidden и слой — пусто;
+     renderer не мутирует сцену */
+  for (const k of [0, 0.5, 1]){
+    const ж = журнал();
+    P.drawMoonLayer(ж, { glyph:"disc", screen:{x:100,y:100}, alpha:1,
+      glyphRadiusPx:10, hairPx:2, phaseFraction:k, limbAngleScreenRad:0.3,
+      halo:{visible:false} }, P.state.display);
+    must(!ж.нан && ж.баланс === 0, `фаза ${k} дала NaN или дисбаланс`);
+  }
+  const ж3 = журнал();
+  P.drawMoonLayer(ж3, { glyph:"hidden" }, P.state.display);
+  P.drawMoonLayer(ж3, сл, { layers: { moon: false } });
+  must(ж3.оп.length === 0, 'hidden или выключенный слой что-то нарисовали');
+  const до = слепок(сл);
+  must(слепок(сл) === до, 'renderer изменил сцену');
+  /* глобали безучастны: коверкаем view.moonUp и state после сцены */
+  P.view.moonUp = { alt: 1, k: 0.1, loss: 0 }; P.state.display.layers.day = true;
+  const ж4 = журнал(); P.drawMoonLayer(ж4, сл, { layers: { moon: true } });
+  P.state.display.layers.day = false; P.updateView(); P.updateSky();
+  must(ж4.оп.join('|') === ж1.оп.join('|'), 'глобали просочились в renderer Луны');
+  /* снимки трёх фаз: нормализованный журнал одного слоя (порядок
+     операций, цвет пепла, сводка терминатора Σ lineTo), без ореола и
+     без зависимости от сглаживания браузера */
+  const снимок = (k) => {
+    const о=[]; let sx=0, sy=0;
+    const c={ save(){о.push('save')}, restore(){о.push('restore')},
+      translate(x,y){о.push('translate '+x+','+y)}, rotate(a){о.push('rotate '+a.toFixed(3))},
+      beginPath(){о.push('path')}, closePath(){о.push('close term '+sx.toFixed(1)+','+sy.toFixed(1))},
+      moveTo(x,y){sx=x;sy=y;о.push('m '+x.toFixed(1)+','+y.toFixed(1))},
+      lineTo(x,y){sx+=x;sy+=y;}, arc(x,y,r){о.push('arc '+r.toFixed(1))},
+      fill(){о.push('fill '+c.fillStyle)}, stroke(){о.push('stroke')},
+      createRadialGradient(){о.push('grad');return{addColorStop(){}}},
+      set globalAlpha(v){о.push('alpha '+v)}, get globalAlpha(){return 1},
+      fillStyle:'', strokeStyle:'', lineWidth:0 };
+    P.drawMoonLayer(c, {glyph:'disc',screen:{x:100,y:200},alpha:1,glyphRadiusPx:10,hairPx:2,
+      phaseFraction:k,limbAngleScreenRad:0.7,halo:{visible:false}}, P.state.display);
+    return о.join('|');
+  };
+  must(снимок(0.06) ===
+    'save|translate 100,200|rotate 0.700|alpha 1|path|arc 10.0|fill rgba(66,80,108,.9)|path|m 0.0,-10.0|close term 574.3,0.0|fill #f2f1e8|path|arc 10.0|stroke|restore',
+    'снимок серпа разошёлся');
+  must(снимок(0.5) ===
+    'save|translate 100,200|rotate 0.700|alpha 1|path|arc 10.0|fill rgba(40,44,50,.9)|path|m 0.0,-10.0|close term 305.5,0.0|fill #f2f1e8|path|arc 10.0|stroke|restore',
+    'снимок четверти разошёлся');
+  must(снимок(0.97) ===
+    'save|translate 100,200|rotate 0.700|alpha 1|path|arc 10.0|fill rgba(40,44,50,.9)|path|m 0.0,-10.0|close term 18.3,0.0|fill #f2f1e8|path|arc 10.0|stroke|restore',
+    'снимок почти полной разошёлся');
+  console.log('  ok    C3b: Луна рисуется от сцены — ореол перед диском, фазы конечны, снимки держат');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
