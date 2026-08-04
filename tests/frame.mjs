@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -600,6 +600,59 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'выключенные слои изменили физику sky');
   console.log('  ok    C2: сцена светил — глифы, ореол по договору, лимб по экрану');
   P.state.camera.azimuthNorthDeg = 202; P.updateView();
+}
+
+/* 16а. C3a: renderer Солнца — журнал команд от сцены. Отдельные якоря
+   для каждой ветви (один универсальный кадр оставил бы ветви мёртвыми):
+   диск — полдень; кольцо — вечер за горизонтом. */
+{
+  const журнал = () => { const ж = { оп:[], баланс:0,
+    save(){ ж.оп.push('save'); ж.баланс++; },
+    restore(){ ж.оп.push('restore'); ж.баланс--; },
+    beginPath(){}, arc(x,y,r){ ж.оп.push('arc '+[x,y,r].map(v=>v.toFixed(1)).join()); },
+    fill(){ ж.оп.push('fill'); }, stroke(){ ж.оп.push('stroke'); },
+    set globalAlpha(v){ ж.оп.push('alpha '+v); }, get globalAlpha(){ return 1; },
+    fillStyle:'', strokeStyle:'', lineWidth:0 }; return ж; };
+  /* чистые функции: серп/четверть/полная */
+  must(P.terminatorOffset(10, 0) === -10 && P.terminatorOffset(10, 0.5) === 0 &&
+       P.terminatorOffset(10, 1) === 10, 'терминатор не по договору');
+  must(P.earthshineIntensity(0) === 1 && P.earthshineIntensity(1) === 0 &&
+       P.earthshineIntensity(0.5) === 0, 'пепел не по договору');
+  /* полдень: диск */
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 9, 0));
+  P.state.camera.azimuthNorthDeg = 160;
+  const кд = P.deriveFrame(P.state, окно);
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  P.state.camera.azimuthNorthDeg = 330;
+  const сд = кд.scene.luminaries.sun;
+  must(сд.glyph === "disc", 'живость: полуденный якорь без диска Солнца');
+  const ж1 = журнал(); P.drawSunLayer(ж1, сд, P.state.display);
+  must(ж1.оп.filter(o=>o==='fill').length === 1 &&
+       ж1.оп.filter(o=>o==='stroke').length === 1 && ж1.баланс === 0,
+       'диск: не один fill + один stroke или save/restore разбалансированы');
+  must(ж1.оп.includes('alpha 1'), 'диск не взял alpha сцены');
+  /* вечер: кольцо из блока 15-го якоря */
+  const кв = P.deriveFrame(P.state, окно);
+  const св = кв.scene.luminaries.sun;
+  must(св.glyph === "below-horizon-ring", 'живость: вечерний якорь без кольца');
+  const ж2 = журнал(); P.drawSunLayer(ж2, св, P.state.display);
+  must(!ж2.оп.includes('fill') && ж2.оп.filter(o=>o==='stroke').length === 1,
+       'кольцо: есть fill или не один stroke');
+  must(ж2.оп.includes('alpha 0.42'), 'кольцо не взяло alpha сцены');
+  /* hidden и погашенный слой — ни одной команды */
+  const ж3 = журнал();
+  P.drawSunLayer(ж3, { glyph:"hidden" }, P.state.display);
+  P.drawSunLayer(ж3, сд, { layers: { sun: false } });
+  must(ж3.оп.length === 0, 'hidden или выключенный слой что-то нарисовали');
+  /* сцена в руках — глобали безучастны: коверкаем view и state после
+     построения сцены, журнал побитно тот же */
+  const было = { K: P.view.K, w: P.view.w }; P.view.K = 55; P.view.w = 64;
+  P.state.display.layers.day = true;
+  const ж4 = журнал(); P.drawSunLayer(ж4, сд, { layers: { sun: true } });
+  P.state.display.layers.day = false; Object.assign(P.view, было);
+  must(ж4.оп.join('|') === ж1.оп.join('|'), 'глобали просочились в renderer Солнца');
+  console.log('  ok    C3a: Солнце рисуется от сцены — диск, кольцо, hidden, чистые функции');
+  P.updateView();
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
