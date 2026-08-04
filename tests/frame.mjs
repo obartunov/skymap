@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -510,6 +510,96 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'кадр августа после кадра декабря изменился');
   console.log('  ok    C1: светила в кадре, топоцентрика и фаза по pyephem, глобали безучастны');
   P.updateView();
+}
+
+/* 15. C2: сцена светил — screen-space решения отдельно от физики sky.
+   Якорь: КГО 03.08.2026 18UT, азимут 330 — Солнце кольцом-призраком
+   (−14.3°, перед cut), Луна тусклым диском (−5.7°); полнолуние
+   27.08 20UT — ореол в режиме «как видно». */
+{
+  P.state.camera.azimuthNorthDeg = 330;
+  const к = P.deriveFrame(P.state, окно);
+  const сц = к.scene.luminaries;
+  must(сц.sun.inProjection && сц.moon.inProjection,
+       'живость: светила не в поле якорной камеры');
+  must(сц.sun.glyph === "below-horizon-ring" && сц.sun.alpha === 0.42,
+       'Солнце под горизонтом перед cut обязано быть кольцом, не hidden');
+  must(сц.moon.glyph === "disc" && сц.moon.alpha === 0.42,
+       'Луна под горизонтом гасится до 0.42, а не прячется');
+  must(Number.isFinite(сц.moon.limbAngleScreenRad), 'угол лимба не число');
+  /* экраны сцены — проекция ИМЕННО frame.sky (Луна топоцентрическая):
+     геоцентрическая подмена сдвинула бы точку на десятки пикселей */
+  const тл = {x:0,y:0}, тс = {x:0,y:0};
+  к.xf.project(к.xf.ofDateToCamera(к.sky.moon.ra, к.sky.moon.dec), тл);
+  к.xf.project(к.xf.ofDateToCamera(к.sky.sun.ra,  к.sky.sun.dec),  тс);
+  must(Math.hypot(сц.moon.screen.x - тл.x, сц.moon.screen.y - тл.y) < 1e-9 &&
+       Math.hypot(сц.sun.screen.x  - тс.x, сц.sun.screen.y  - тс.y) < 1e-9,
+       'экран сцены не из frame.sky');
+  must(сц.moon.phaseFraction === к.sky.moon.k && сц.sun.glyphRadiusPx === к.xf.px(9, 0.3),
+       'фаза или условный радиус разошлись с договором');
+  /* за cut — hidden: камера смотрит в противоположную сторону */
+  P.state.camera.azimuthNorthDeg = 150;
+  const кс = P.deriveFrame(P.state, окно);
+  P.state.camera.azimuthNorthDeg = 330;
+  must(кс.scene.luminaries.sun.glyph === "hidden" &&
+       кс.scene.luminaries.sun.screen === null,
+       'Солнце за cut не спряталось');
+  /* одна физика — разные экраны: два кадра разных камер */
+  must(слепок(кс.sky.sun) === слепок(к.sky.sun) &&
+       слепок(кс.sky.moon) === слепок(к.sky.moon),
+       'смена камеры тронула физику sky');
+  /* ореол: полнолуние, режим «как видно» display-параметром — и только
+     им. День в state включён: в замороженной ветви потеря честно 0, а
+     «как видно» без дневного неба — бессвязная смесь, её не бывает.
+     Камера 202 — Луна в поле. */
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 27, 20, 0));
+  P.state.camera.azimuthNorthDeg = 202;
+  P.state.display.layers.day = true;
+  const кл = P.deriveFrame(P.state, окно);
+  P.state.display.layers.day = false;
+  P.state.camera.azimuthNorthDeg = 330;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  must(кл.sky.moon.loss > 1 && кл.scene.luminaries.moon.aboveHorizon,
+       'живость: полнолунный якорь без Луны в небе');
+  must(кл.scene.luminaries.moon.halo.visible === false,
+       'ореол горит вне режима «как видно»');
+  const сцр = P.deriveLuminaryScene(кл, { lighting: "realistic" });
+  must(сцр.moon.halo.visible &&
+       сцр.moon.halo.alpha === Math.min(0.20, 0.10*кл.sky.moon.loss) &&
+       сцр.moon.halo.radiusPx === сцр.moon.glyphRadiusPx*(6 + 10*кл.sky.moon.loss),
+       'ореол «как видно» не зажёгся или не по договору');
+  /* лимб: chi=0 — экранный север, chi=π/2 — экранный восток; k не влияет */
+  const Л = к.sky.moon, d = 0.02;
+  const т = {x:0,y:0}, тн = {x:0,y:0}, тв = {x:0,y:0};
+  к.xf.project(к.xf.ofDateToCamera(Л.ra, Л.dec), т);
+  к.xf.project(к.xf.ofDateToCamera(Л.ra, Л.dec + d), тн);
+  к.xf.project(к.xf.ofDateToCamera(Л.ra + d/15/Math.cos(Л.dec*P.D2R), Л.dec), тв);
+  const север = Math.atan2(тн.y - т.y, тн.x - т.x);
+  const восток = Math.atan2(тв.y - т.y, тв.x - т.x);
+  const у0 = P.limbAngleOnScreen(к, { ra: Л.ra, dec: Л.dec, chi: 0 });
+  const у90 = P.limbAngleOnScreen(к, { ra: Л.ra, dec: Л.dec, chi: Math.PI/2 });
+  const разн = (a,b) => Math.abs(Math.atan2(Math.sin(a-b), Math.cos(a-b)));
+  must(разн(у0, север) < 1e-9, 'chi=0 не смотрит в экранный север');
+  must(разн(у90, восток) < 1e-9, 'chi=π/2 не смотрит в экранный восток');
+  must(P.limbAngleOnScreen(к, { ra: Л.ra, dec: Л.dec, chi: Л.chi }) ===
+       сц.moon.limbAngleScreenRad, 'угол сцены не из limbAngleOnScreen');
+  /* глобали безучастны ПОСЛЕ построения: view и state трогаем — пере-
+     деривация побитна; выключенные слои не трогают физику */
+  const эт = слепок(сц);
+  P.view.cut = 9; P.view.K = 55; P.view.moonUp = { alt: 1, k: 1, loss: 2 };
+  const к2 = P.deriveFrame(P.state, окно);
+  P.updateView();
+  must(слепок(к2.scene.luminaries) === эт,
+       'глобальный view просочился в сцену светил');
+  const слои = P.state.display.layers, былС = слои.sun, былМ = слои.moon;
+  слои.sun = false; слои.moon = false;
+  const к3 = P.deriveFrame(P.state, окно);
+  слои.sun = былС; слои.moon = былМ;
+  must(слепок(к3.sky.sun) === слепок(к.sky.sun) &&
+       слепок(к3.sky.moon) === слепок(к.sky.moon),
+       'выключенные слои изменили физику sky');
+  console.log('  ok    C2: сцена светил — глифы, ореол по договору, лимб по экрану');
+  P.state.camera.azimuthNorthDeg = 202; P.updateView();
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
