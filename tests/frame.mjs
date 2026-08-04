@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthFromMoonLegacy,createMoonObserver,createEarthObserver,deriveLuminaryTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthFromMoonLegacy,createMoonObserver,createEarthObserver,deriveLuminaryTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -752,13 +752,14 @@ console.log('  ok    отступы: NaN гибнет на границе comput
 {
   /* мосты не потеряны из draw: ищем именно ФОРМУ ВЫЗОВА имя(ctx, —
      голое имя обманывается строкой экспорта __p самого стенда */
-  for (const имя of ['drawEarthFromMoonLegacy',
-                     'renderLegacyLuminaryLabels','drawSunLayer','drawMoonLayer',
-                     'drawTrailLayer'])
+  for (const имя of ['drawEarthFromMoonLegacy','drawSunLayer','drawMoonLayer',
+                     'drawTrailLayer','renderLuminaryMarks'])
     must(src.includes(имя + '(ctx'), `${имя}(ctx…): вызова в сборке нет — мост потерян`);
   must(!src.includes('drawLuminaries'), 'старый drawLuminaries ещё жив в сборке');
   must(!src.includes('renderLegacyLuminaryTrails'),
        'мост следов пережил C4c');
+  must(!src.includes('renderLegacyLuminaryLabels'),
+       'мост подписей пережил C5b');
   /* наблюдатель на Луне, карта: Земля в поле, диск в журнале */
   const былНабл = { ...P.state.observer };
   Object.assign(P.state.observer, P.createMoonObserver({ latitudeDeg: 0, longitudeEastDeg: 0 }));
@@ -992,6 +993,53 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.updateView(); P.updateSky();
   must(слепок(мг) === слепок(мв), 'глобальный view просочился в метки');
   console.log('  ok    C5a: метки светил — легаси-тексты заморожены, якорь из сцены, action:null');
+}
+
+/* 18б. C5b: renderer меток — тупой исполнитель; action:null не рождает
+   целей; интеграция границы четырёх движков на одном кадре. */
+{
+  const дн = { layers: { ...P.state.display.layers, nam: true, sun: true, moon: true, trail: true } };
+  P.state.camera.azimuthNorthDeg = 330;
+  const к = P.deriveFrame(P.state, окно);
+  P.state.camera.azimuthNorthDeg = 202;
+  const метки = P.deriveLuminaryMarks(к, к.scene.luminaries, дн);
+  must(метки.length === 2, 'живость: интеграционный кадр без двух меток');
+  /* renderer: каждому — ровно один вызов, порядок входной, без мутаций */
+  const звонки = [];
+  const до = слепок(метки);
+  P.renderLuminaryMarks({}, метки, (c, m) => звонки.push(m.id));
+  must(звонки.join() === метки.map(m=>m.id).join(), 'адаптер зван не по одному разу или не по порядку');
+  must(слепок(метки) === до, 'renderer изменил метки');
+  const пусто = []; P.renderLuminaryMarks({}, [], () => пусто.push(1));
+  must(пусто.length === 0, 'пустой список дозвонился до адаптера');
+  /* action:null — целей нет; стороны света с action — есть; повтор не дублирует */
+  const инд = [{ x:-1, y:-1, r:1, az:0, lab:"страж" }];
+  const стороны = P.deriveHorizonMarks2(к, дн);
+  P.appendHitTargets(инд, [...стороны, ...метки], к);
+  const n1 = инд.length;
+  must(n1 === 1 + стороны.length && инд.every(h => h.lab !== "Солнце -14°"),
+       'action:null породил цель или стороны потерялись');
+  P.appendHitTargets(инд, [...стороны, ...метки], к);
+  must(инд.length === n1 + стороны.length, 'append не чисто добавляющий');
+  /* nam=false: снимок следа и команды дисков не меняются */
+  P.trailEngine.clear("стенд");
+  P.trailEngine.append(P.deriveLuminaryTrailSamples(к, к.scene.luminaries, дн));
+  const след0 = слепок(P.trailEngine.snapshot());
+  const безНам = { layers: { ...дн.layers, nam: false } };
+  must(P.deriveLuminaryMarks(к, к.scene.luminaries, безНам).length === 0 &&
+       слепок(P.trailEngine.snapshot()) === след0,
+       'nam=false тронул след');
+  const ж = () => { const о=[]; return { о, save(){о.push('s')}, restore(){о.push('r')},
+    beginPath(){}, arc(x,y,r){о.push('a'+r.toFixed(1))}, fill(){о.push('f')}, stroke(){о.push('k')},
+    set globalAlpha(v){о.push('α'+v)}, get globalAlpha(){return 1}, fillStyle:'', strokeStyle:'', lineWidth:0 }; };
+  const ж1 = ж(), ж2 = ж();
+  P.drawSunLayer(ж1, к.scene.luminaries.sun, дн);
+  P.drawSunLayer(ж2, к.scene.luminaries.sun, безНам);
+  must(ж1.о.join() === ж2.о.join(), 'nam=false изменил команды диска');
+  /* адаптер живой: кладёт в движок подписей прежний вид вызова */
+  P.luminaryLabelAdapter({}, метки[0]);
+  P.trailEngine.clear("стенд");
+  console.log('  ok    C5b: renderer тупой, action:null без целей, nam не трогает след и диски');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');

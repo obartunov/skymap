@@ -198,9 +198,13 @@ function renderHorizonMarks(c, frame, marks, метка){
 /* Индекс попаданий строится из той же модели: только добавляет, чистит
    владелец кадра. */
 function appendHitTargets(hitIndex, marks, frame){
-  for (const m of marks)
+  for (const m of marks){
+    /* action:null — метка без действия: цели не создаём, иначе пустая
+       область перехватывала бы тап и путала ближайший hit */
+    if (!m.action) continue;
     hitIndex.push({ x: m.screen.x, y: m.screen.y, r: frame.xf.px(22, 0.2),
                     az: m.action.azimuthNorthDeg, lab: m.text });
+  }
 }
 
 /* Эклиптика — путь Солнца по небу, то есть плоскость земной орбиты,

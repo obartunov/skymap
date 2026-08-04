@@ -10,6 +10,18 @@
    5 сверхновые и чёрные дыры.
    ══════════════════════════════════════════════════════════════════ */
 const _labels = [];
+/* Адаптер меток светил к нынешнему движку подписей: прежние цвета по
+   ролям, прежний шрифт 13; сам движок — шаг 9. */
+const LUMINARY_MARK_STYLE = {
+  "sun-mark": "rgba(255,216,94,.9)",  "sun-mark-dim": "rgba(255,216,94,.5)",
+  "moon-mark": "rgba(230,232,238,.9)", "moon-mark-dim": "rgba(230,232,238,.5)",
+};
+function luminaryLabelAdapter(c, mark){
+  const шрифт = labelFont(13);
+  label(mark.text, mark.anchor.x + mark.offsetPx.x, mark.anchor.y + mark.offsetPx.y,
+        LUMINARY_MARK_STYLE[mark.colorRole], 1, шрифт);
+}
+
 function label(text, x, y, style, prio, font){
   _labels.push({text, x, y, style, prio, font: font || ctx.font});
 }

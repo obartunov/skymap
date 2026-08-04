@@ -191,7 +191,8 @@ function draw(){
     if (opt.pl) drawPlanets();
     drawSunLayer(ctx, frame.scene.luminaries.sun, state.display);
     drawMoonLayer(ctx, frame.scene.luminaries.moon, state.display);
-    renderLegacyLuminaryLabels(ctx, frame, state.display);
+    renderLuminaryMarks(ctx, deriveLuminaryMarks(frame, frame.scene.luminaries, state.display),
+                        luminaryLabelAdapter);
     drawEarthFromMoonLegacy(ctx, frame, state.display);
   }
   // Горизонт рисуется всегда: это единственная привязка к месту и
@@ -202,7 +203,10 @@ function draw(){
   drawHorizonLineLayer(ctx, frame, state.display);
   const стороны = deriveHorizonMarks(frame, state.display);
   renderHorizonMarks(ctx, frame, стороны, label);
-  appendHitTargets(hitSpots, стороны, frame);
+  /* общий индекс попаданий: метки светил тоже проходят здесь и
+     отсеиваются охраной action:null — целей у них нет */
+  appendHitTargets(hitSpots,
+    [...стороны, ...deriveLuminaryMarks(frame, frame.scene.luminaries, state.display)], frame);
   ctx.globalAlpha = 1 - 0.72*view.level;
   if (opt.nam) drawFigureNames();
   ctx.globalAlpha = 1;
