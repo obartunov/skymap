@@ -20,6 +20,50 @@ function jitter(seed, k){
   return x - Math.floor(x);
 }
 
+/* ── Сцена скоплений (K1): каталог CLUSTERS — неизменяемый J2000, в
+   кадр НЕ копируется; сцена рождается из каталога и кадра. Границы
+   дословно легаси и в легаси-порядке: предел mlim+0.5 → горизонт →
+   cut → экран ±(r+10). Три глифа по типу каталога; jitterSeed — тот же
+   ra*13+dec; labelEligible — имя есть и пятно крупнее 6*dpr (это
+   условия старого renderer, nam-ворота — дело меток). hitRadiusPx —
+   всё пятно: в Плеяды попадают по россыпи, не по центру. */
+function deriveClusterScene(catalog, frame){
+  const f = frame.flat, out = [];
+  const dpr = f.w / Math.max(1, f.cssW || f.w);
+  const p = {x:0,y:0};
+  for (const c of catalog){
+    const [имя, обозн, ra, dec, m, размер, тип] = c;
+    const id = "cluster:" + обозн;
+    const общее = { id, entityId: id, name: имя, designation: обозн,
+                    magnitude: m, catalogType: тип };
+    const спрятано = (why) => out.push({ ...общее, glyph: "hidden",
+      hiddenReason: why, screen: null, radiusPx: 0, alpha: 0,
+      pointCount: 0, dotPx: 0, jitterSeed: 0,
+      labelEligible: false, labelOffsetPx: null, hitRadiusPx: 0 });
+    if (m > frame.sky.mlim + 0.5){ спрятано("too-dim"); continue; }
+    const v = frame.xf.j2000ToCamera(ra, dec);
+    if (v.alt < 0){ спрятано("below-horizon"); continue; }
+    if (v.y <= frame.xf.cut){ спрятано("behind-camera"); continue; }
+    frame.xf.project(v, p);
+    const r = Math.max(2.2, frame.xf.approxAngularSizePx(размер/60));
+    if (p.x < -r-10 || p.x > f.w+r+10 || p.y < -r-10 || p.y > f.h+r+10){
+      спрятано("outside-viewport"); continue;
+    }
+    out.push({ ...общее,
+      glyph: тип === "GCl" ? "globular" : тип === "Cl+N" ? "cluster-nebula" : "open",
+      hiddenReason: null, screen: {x: p.x, y: p.y}, radiusPx: r,
+      alpha: Math.min(0.9, Math.max(0.12, (frame.sky.mlim + 0.6 - m)/3)),
+      pointCount: тип === "GCl" ? 0
+                 : Math.max(5, Math.min(22, Math.round(26 - 2.4*m))),
+      dotPx: Math.max(0.7, 1.15*dpr*0.6),
+      jitterSeed: ra*13 + dec,
+      labelEligible: !!имя && r > 6*dpr,
+      labelOffsetPx: { x: 0, y: -r - 3*dpr },
+      hitRadiusPx: r });
+  }
+  return out;
+}
+
 function drawClusters(){
   ctx.save();
   const p = {x:0, y:0};

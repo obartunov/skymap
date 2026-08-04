@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -1406,6 +1406,74 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(упал, 'строгий холст проглотил NaN-радиус — сетка T0 мертва');
   P.state.camera.mode = "horizon"; P.updateView();
   console.log('  ok    T0: строгий холст жив, диски планет с конечными радиусами');
+}
+
+/* 26. K1: сцена скоплений из неизменяемого каталога и кадра. Якорь
+   18UT: небо тёмное (mlim 5), Плеяды/Гиады под горизонтом вечером —
+   ищем живые ветви перебором камер и утренним якорем. */
+{
+  P.state.camera.mode = "map"; P.updateView();
+  const к = P.deriveFrame(P.state, окно);
+  const сц = к.scene.clusters, по = new Map(сц.map(c=>[c.designation,c]));
+  must(сц.length === P.CLUSTERS.length &&
+       new Set(сц.map(c=>c.id)).size === сц.length &&
+       сц.every(c => c.id === "cluster:"+c.designation),
+       'сцена потеряла скопления или ID не уникальны');
+  must(сц.every(c => c.glyph === "hidden" ||
+       [c.screen.x,c.screen.y,c.radiusPx,c.alpha,c.dotPx,c.jitterSeed].every(Number.isFinite)),
+       'нечисловые поля живого скопления');
+  /* три глифа по типам: ищем живой каждого типа среди утро/вечер/камеры */
+  const найтиГлиф = (глиф) => {
+    for (const [м, час, az] of [[7,21,180],[7,3,202],[7,3,20],[7,4,1],[0,15,180],[7,4,2]])
+      for (const азим of [az, (az+120)%360, (az+240)%360])
+        for (const выс of [20, 50, 80]){
+          P.state.time.instant = new Date(Date.UTC(2026, м, час === 1 || час === 2 ? 4 : 3, час, 0));
+          P.state.camera.azimuthNorthDeg = азим;
+          P.state.camera.altitudeDeg = выс;
+          const кк = P.deriveFrame(P.state, окно);
+          const х = кк.scene.clusters.find(c => c.glyph === глиф);
+          if (х){ P.state.camera.altitudeDeg = 20; return х; }
+        }
+    return null;
+  };
+  const шар = найтиГлиф("globular"), россыпь = найтиГлиф("open"), смесь = найтиГлиф("cluster-nebula");
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  P.state.camera.azimuthNorthDeg = 202; P.state.camera.altitudeDeg = 20;
+  must(шар && россыпь && смесь, `живость: не все глифы найдены — ${!!шар},${!!россыпь},${!!смесь}`);
+  must(шар.pointCount === 0 && россыпь.pointCount >= 5 && смесь.pointCount >= 5,
+       'число точек не по типу');
+  /* формулы дословно легаси */
+  must(россыпь.radiusPx >= 2.2 &&
+       россыпь.pointCount === Math.max(5, Math.min(22, Math.round(26 - 2.4*россыпь.magnitude))),
+       'радиус или число точек уплыли');
+  /* причины укрытия живы: too-dim и below-horizon */
+  must(сц.some(c => c.hiddenReason === "too-dim") || к.sky.mlim > 7,
+       'нет ни одного too-dim при тёмном небе');
+  must(сц.some(c => c.hiddenReason === "below-horizon"),
+       'нет ни одного скопления под горизонтом — вся сфера в небе?');
+  /* каталог не мутируется; побитность; две камеры — один каталог */
+  const кат = слепок(P.CLUSTERS.slice(0, 5));
+  must(слепок(P.deriveClusterScene(P.CLUSTERS, к)) === слепок(сц),
+       'повторный вызов дал другую сцену');
+  must(слепок(P.CLUSTERS.slice(0, 5)) === кат, 'CLUSTERS мутирован');
+  P.state.camera.azimuthNorthDeg = 250;
+  const кб = P.deriveFrame(P.state, окно);
+  P.state.camera.azimuthNorthDeg = 202;
+  const жив = сц.find(c => c.glyph !== "hidden" &&
+                кб.scene.clusters.find(x => x.id === c.id && x.glyph !== "hidden"));
+  if (жив){
+    const б = кб.scene.clusters.find(x => x.id === жив.id);
+    must(б.magnitude === жив.magnitude && б.catalogType === жив.catalogType &&
+         (б.screen.x !== жив.screen.x || б.screen.y !== жив.screen.y),
+         'две камеры: каталожные поля разошлись или экран не сдвинулся');
+  }
+  /* глобали безучастны после кадра */
+  P.view.mlim = -99; P.view.K = 55; P.view.cut = 9;
+  const к2 = P.deriveFrame(P.state, окно);
+  P.updateView(); P.updateSky();
+  must(слепок(к2.scene.clusters) === слепок(сц), 'глобальный view просочился в сцену скоплений');
+  P.state.camera.mode = "horizon"; P.updateView();
+  console.log('  ok    K1: сцена скоплений — три глифа, легаси-границы, каталог неприкосновенен');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
