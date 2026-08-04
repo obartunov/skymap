@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveLuminaryTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveLuminaryTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -1152,6 +1152,71 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.deriveFrame(P.state, окно);
   must(слепок(P.PLANETS.map(p=>p.slice(0,3))) === кат, 'PLANETS мутирован');
   console.log('  ok    P1: семь планет в кадре, эталонные числа, обратные даты побитны');
+}
+
+/* 21. P2: сцена планет — границы в легаси-порядке, hiddenReason
+   называет сработавшую. Якорь 18UT: Венера — диск над горизонтом,
+   четыре — за экранным запасом, Уран и Нептун — too-dim. */
+{
+  P.state.camera.mode = "map"; P.updateView();
+  const к = P.deriveFrame(P.state, окно);
+  const сц = к.scene.planets, по = Object.fromEntries(сц.map(p=>[p.id,p]));
+  must(сц.length === 7 && сц.map(p=>p.id).join() === к.sky.planets.map(p=>p.id).join(),
+       'сцена потеряла планеты или порядок');
+  must(по.venus.glyph === "disc" && по.venus.aboveHorizon && по.venus.alpha === 1,
+       'живость: Венера якоря не диск');
+  must(по.uranus.hiddenReason === "too-dim" && по.neptune.hiddenReason === "too-dim",
+       'слабые не отсечены пределом');
+  /* на стендовой камере (map, az202, alt20): Марс за cut, трое — за
+     экранным запасом; обе границы живы и различимы причиной */
+  must(по.mars.hiddenReason === "behind-camera" &&
+       ["mercury","jupiter","saturn"].every(id => по[id].hiddenReason === "outside-viewport"),
+       'границы cut/экран не различились: ' + сц.map(p=>p.id+':'+p.hiddenReason).join());
+  /* радиус и добавка цели — легаси-формулы от display.magnitudeLimit */
+  const dpr = к.flat.w / Math.max(1, к.flat.cssW || к.flat.w);
+  must(по.venus.glyphRadiusPx ===
+         Math.max(1.2, P.starRadius(по.venus.magnitude, P.state.display.magnitudeLimit)*dpr*0.69) &&
+       по.venus.hitRadiusPx === P.starRadius(по.venus.magnitude, P.state.display.magnitudeLimit)*dpr,
+       'радиус или добавка цели уплыли от легаси-формул');
+  must(по.venus.labelOffsetPx.y === -(по.venus.glyphRadiusPx + к.xf.px(4.5, 0.2)),
+       'отступ подписи уплыл от легаси');
+  /* планета в поле под горизонтом: перебор азимутов до живого случая */
+  let подГор = null;
+  for (const az of [200, 230, 260, 290, 320, 350, 20, 50]){
+    P.state.camera.azimuthNorthDeg = az;
+    const кп = P.deriveFrame(P.state, окно);
+    подГор = кп.scene.planets.find(p => p.glyph === "disc" && !p.aboveHorizon);
+    if (подГор) break;
+  }
+  P.state.camera.azimuthNorthDeg = 202;
+  must(подГор && подГор.alpha === 0.4,
+       'живость: не нашлось планеты в поле под горизонтом с alpha 0.4');
+  /* светлый кадр 16UT: Венера проходит, все прочие too-dim */
+  P.state.display.layers.day = true;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 16, 0));
+  const кс = P.deriveFrame(P.state, окно);
+  P.state.display.layers.day = false;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  must(кс.sky.mlim < 0, 'живость: светлый кадр не светлый');
+  must(кс.scene.planets.find(p=>p.id==="venus").hiddenReason !== "too-dim" &&
+       кс.scene.planets.filter(p=>p.hiddenReason === "too-dim").length === 6,
+       'дневной предел: Венера или прочие не по эталону');
+  /* физика нетронута сценой и display-пределом */
+  const былПредел = P.state.display.magnitudeLimit;
+  P.state.display.magnitudeLimit = 3;
+  const к3 = P.deriveFrame(P.state, окно);
+  P.state.display.magnitudeLimit = былПредел;
+  must(слепок(к3.sky.planets) === слепок(к.sky.planets),
+       'display.magnitudeLimit тронул физику');
+  must(к3.scene.planets.find(p=>p.id==="venus").glyphRadiusPx !== по.venus.glyphRadiusPx,
+       'предел не дошёл до радиуса');
+  /* глобали безучастны: коверкаем view.mlim после кадра */
+  P.view.mlim = -99;
+  const к4 = P.deriveFrame(P.state, окно);
+  P.updateView(); P.updateSky();
+  must(слепок(к4.scene.planets) === слепок(сц), 'view.mlim просочился в сцену');
+  P.state.camera.mode = "horizon"; P.updateView();
+  console.log('  ok    P2: сцена планет — предел/cut/экран в легаси-порядке, формулы прибиты');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
