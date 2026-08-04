@@ -1055,5 +1055,45 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   console.log('  ok    C5b+M0: renderer тупой, action:null без целей, форма меток едина');
 }
 
+/* 19. E1: Земля на чужом небе — физика в кадре. Лунный наблюдатель
+   (0,0 — подземная точка Земли): Земля высоко и почти неподвижна. */
+{
+  const былНабл = { ...P.state.observer };
+  must(P.deriveFrame(P.state, окно).sky.earthFromMoon === null,
+       'на Земле earthFromMoon не null');
+  Object.assign(P.state.observer, P.createMoonObserver({ latitudeDeg: 0, longitudeEastDeg: 0 }));
+  P.state.camera.mode = "map"; P.updateView();
+  const кл = P.deriveFrame(P.state, окно);
+  const з = кл.sky.earthFromMoon;
+  must(з && [з.ra, з.dec, з.alt, з.k, з.chi, з.angRadiusDeg].every(Number.isFinite),
+       'живость: Земля с Луны пуста или нечислова');
+  must(з.up && з.alt > 45,
+       `подземная точка: Земля обязана стоять высоко, а alt ${з && з.alt}`);
+  /* угловой радиус ~0.95°: RE/расстояние до Луны, вчетверо шире Луны у нас */
+  must(Math.abs(з.angRadiusDeg - 0.95) < 0.05,
+       `радиус Земли с Луны ${з.angRadiusDeg.toFixed(3)}° — вне полосы 0.95±0.05`);
+  /* фазы Земли и Луны противоположны: k_Земли ≈ 1 − k_Луны(с Земли) —
+     Луна кадра здесь «Луна с Луны», потому берём эталон блока 14: 0.748 */
+  must(Math.abs(з.k - (1 - 0.748)) < 0.03,
+       `фаза Земли ${з.k.toFixed(3)} не противоположна лунной 0.748`);
+  /* два кадра разных дат в обратном порядке; глобали безучастны */
+  const эт = слепок(з);
+  P.state.time.instant = new Date(Date.UTC(2026, 11, 25, 18, 0));
+  const кз = P.deriveFrame(P.state, окно);
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  must(Math.abs(кз.sky.earthFromMoon.k - з.k) > 0.05,
+       'живость: декабрьская Земля не отличилась фазой');
+  Object.assign(P.state.observer, былНабл); P.state.camera.mode = "horizon"; P.updateView();
+  must(слепок(P.deriveFrame(P.state, окно).sky.earthFromMoon) === 'null',
+       'подмена глобального наблюдателя не вернула null');
+  Object.assign(P.state.observer, P.createMoonObserver({ latitudeDeg: 0, longitudeEastDeg: 0 }));
+  P.state.camera.mode = "map"; P.updateView();
+  must(слепок(P.deriveFrame(P.state, окно).sky.earthFromMoon) === эт,
+       'августовская Земля после декабрьской не побитна');
+  Object.assign(P.state.observer, былНабл); P.state.camera.mode = "horizon";
+  P.updateView(); P.updateSky();
+  console.log('  ok    E1: Земля с Луны — в кадре: высота, радиус, противофаза, обратный порядок дат');
+}
+
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
 process.exit(fails ? 1 : 0);

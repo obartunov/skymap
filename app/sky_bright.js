@@ -46,13 +46,28 @@ function computeSkyState(instant, observer, dayOn, magnitudeLimit, xf, obsFrame)
   const moon = { ra: M.ra, dec: M.dec, alt: mAlt, up: mAlt >= 0,
                  k: ph.k, chi: ph.chi,
                  angRadiusDeg: Math.atan(1737.4/M.dist)/D2R, loss: 0 };
+  /* ── Земля на чужом небе (E1): физика — в кадре, renderer ничего не
+     считает. Ворота дословно легаси: любой не-земной наблюдатель
+     (body.at !== "earth"), не только Луна. Наблюдатель — этого кадра,
+     через _obsHelio с явным параметром. Фаза Земли обратна лунной:
+     тот же moonPhase с переставленными ролями. */
+  const earthFromMoon = observer.body !== "earth" ? (() => {
+    const d = jd - 2451543.5;
+    const O = _obsHelio(d, observer), E = earthHelio(d);
+    const seen = fromRect({x: E.x - O.x, y: E.y - O.y, z: E.z - O.z}, jd);
+    const фаза = moonPhase(Ss, {ra: seen.ra, dec: seen.dec, dist: seen.dist*AU_KM});
+    const alt = альт(seen.ra, seen.dec);
+    return { ra: seen.ra, dec: seen.dec, alt, up: alt >= 0,
+             k: фаза.k, chi: фаза.chi,
+             angRadiusDeg: Math.atan(RE_KM/(seen.dist*AU_KM))/D2R };
+  })() : null;
   /* Без воздуха рассеивать свет нечему: небо чёрное при любом Солнце,
      звёзды видны днём, зари не бывает. Поэтому на теле без атмосферы
      режим «как видно на небе» совпадает со «всегда ночь» — и это не
      упрощение, а то, что там и увидишь. */
   if (!dayOn || !observer.air)
     return { sunAlt, level: 0, mlim: magnitudeLimit, glow: 1,
-             sun, moon, moonUp: { alt:-90, k:0, loss:0 } };
+             sun, moon, earthFromMoon, moonUp: { alt:-90, k:0, loss:0 } };
   const level = sunAlt>=0 ? 1 : Math.max(0, 1 + sunAlt/18);
   let mlim = Math.min(magnitudeLimit, limitingMag(sunAlt));
   // заря сильнее всего не в полдень, а на закате: днём фон и так светлый
@@ -60,7 +75,7 @@ function computeSkyState(instant, observer, dayOn, magnitudeLimit, xf, obsFrame)
   moon.loss = _moonLoss(mAlt, ph.k, sunAlt);
   const moonUp = { alt: mAlt, k: ph.k, loss: moon.loss };
   mlim = Math.min(mlim, magnitudeLimit - moon.loss);
-  return { sunAlt, level, mlim, glow, sun, moon, moonUp };
+  return { sunAlt, level, mlim, glow, sun, moon, earthFromMoon, moonUp };
 }
 /* Адаптер прежнего имени: собственные движения (каталожный кэш по дате,
    не кадр) — и переписывание frame.sky в view для непереведённых
