@@ -107,21 +107,28 @@ function drawGradientLayer(c, frame, display){
 }
 
 /* земля: не пейзаж, а просто «ниже сюда не видно». Чёрное небо и чёрная
-   земля неразличимы, поэтому у земли свой тон. */
-function drawGround(){
-  const lv=Math.pow(view.level,1.2);
-  fillRegion(0, `rgb(${lerp(10,58,lv)},${lerp(12,62,lv)},${lerp(14,66,lv)})`, true);
+   земля неразличимы, поэтому у земли свой тон. Слой на договоре шага 8:
+   яркость — из frame.sky.level, заливка — frame.xf.fillRegion. Гашения
+   по display нет сознательно: горизонт — единственная привязка к месту,
+   рисуется всегда (см. draw()). */
+function drawGroundLayer(c, frame, display){
+  const lv=Math.pow(frame.sky.level,1.2);
+  frame.xf.fillRegion(c, 0, `rgb(${lerp(10,58,lv)},${lerp(12,62,lv)},${lerp(14,66,lv)})`, true);
+}
+
+/* линия горизонта: тот же альмукантарат 0°, что у края земли, — оба из
+   одного среза кадра, расходиться им не из чего */
+function drawHorizonLineLayer(c, frame, display){
+  c.save();
+  c.strokeStyle = "rgba(200,212,220,.55)";
+  c.lineWidth = frame.xf.hair(0.9);
+  frame.xf.strokeAlmucantar(c, 0);
+  c.restore();
 }
 
 let hitSpots = [];      // куда можно нажать: заполняется при отрисовке
 function drawHorizon(){
   hitSpots.length = 0;
-  ctx.save();
-  ctx.strokeStyle = "rgba(200,212,220,.55)";
-  ctx.lineWidth = hair(0.9);
-  strokeAlmucantar(0);
-  ctx.restore();
-
   // метки сторон света — реальные направления, а не подписи по краям картинки
   const marks = [[0,"Ю"],[45,"ЮЗ"],[90,"З"],[135,"СЗ"],[180,"С"],[225,"СВ"],[270,"В"],[315,"ЮВ"]];
   ctx.save();

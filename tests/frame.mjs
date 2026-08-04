@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -316,6 +316,63 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const хд = холст(); P.drawMilkyWayLayer(хд, ночь, { layers: { mw: false } });
   must(хд.n === 0, 'слой рисует при погашенном mw');
   console.log('  ok    Млечный Путь: кадр, профиль и display; красный режим из display');
+  P.updateView();
+}
+
+/* 12. Земля и линия горизонта. Правило живости: каждая проба сперва
+   доказывает, что путь исполнен и вход непуст, — иначе зелёный стенд
+   значил бы лишь «ничего не нарисовано». */
+{
+  /* горизонт с этих камер — вырожденная ветвь альмукантарата (прямая):
+     земля кладётся fillRect-ом, линия — moveTo/lineTo; кромкой земли
+     считаем оба края прямоугольника, линией — её y */
+  const холст = () => { const с = { жизнь:0, кромки:[], линия:null, стили:'',
+    save(){}, restore(){}, beginPath(){}, stroke(){ с.жизнь++; },
+    fill(){ с.жизнь++; }, rect(){},
+    fillRect(x,y,w,h){ с.жизнь++; с.кромки.push(y.toFixed(2), (y+h).toFixed(2)); },
+    moveTo(x,y){ с.линия = y.toFixed(2); }, lineTo(){},
+    arc(x,y,r){ с.кромки.push(y.toFixed(2)); с.линия = y.toFixed(2); с.дуга=[x,y,r].map(v=>v.toFixed(2)).join(); },
+    set fillStyle(v){ с.стили += v; }, get fillStyle(){ return ''; },
+    strokeStyle:'', lineWidth:0 }; return с; };
+  const к = P.deriveFrame(P.state, окно);
+  const дисплей = P.state.display;
+  const з1 = холст(); P.drawGroundLayer(з1, к, дисплей);
+  must(з1.жизнь > 0 && з1.кромки.length > 0 && з1.стили.length > 0,
+       'земля ничего не нарисовала — стенд был бы пуст');
+  const л1 = холст(); P.drawHorizonLineLayer(л1, к, дисплей);
+  must(л1.жизнь > 0, 'линия горизонта ничего не нарисовала — стенд был бы пуст');
+  /* 6: земля и линия — один и тот же альмукантарат 0°: y линии лежит
+     на кромке земли (в дуговой ветви совпали бы сами дуги) */
+  must(л1.линия !== null && з1.кромки.includes(л1.линия),
+       `край земли разошёлся с линией горизонта: ${з1.кромки} против ${л1.линия}`);
+  /* 2: другой frame.sky.level меняет землю (день, заря блока 10) */
+  P.state.display.layers.day = true;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 17, 0));
+  const кс = P.deriveFrame(P.state, окно);
+  P.state.display.layers.day = false;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  must(кс.sky.level > 0.5, 'заря не поднялась — проба уровня была бы пуста');
+  const з2 = холст(); P.drawGroundLayer(з2, кс, дисплей);
+  must(з2.стили !== з1.стили, 'уровень зари кадра не дошёл до цвета земли');
+  /* 5: другая камера в кадре двигает горизонт */
+  P.state.camera.altitudeDeg = 47;
+  const кв = P.deriveFrame(P.state, окно);
+  P.state.camera.altitudeDeg = 20;
+  const л2 = холст(); P.drawHorizonLineLayer(л2, кв, дисплей);
+  must(л2.жизнь > 0 && л2.линия !== л1.линия,
+       'кадр другой камеры не сдвинул горизонт');
+  /* 1,3,4: глобали безучастны — коверкаем view.level и матрицу view,
+     через которые шли старые fillRegion/strokeAlmucantar */
+  const было = { level: P.view.level, A23: P.view.A23, A33: P.view.A33, K: P.view.K };
+  P.view.level = 0.97; P.view.A23 = 0.31; P.view.A33 = 0.62; P.view.K = 41;
+  const з3 = холст(); P.drawGroundLayer(з3, к, дисплей);
+  const л3 = холст(); P.drawHorizonLineLayer(л3, к, дисплей);
+  Object.assign(P.view, было);
+  must(з3.стили === з1.стили && з3.кромки.join() === з1.кромки.join(),
+       'глобальный view просочился в землю');
+  must(л3.линия === л1.линия,
+       'глобальный view просочился в линию горизонта');
+  console.log('  ok    земля и горизонт: один альмукантарат, кадр движет, глобали безучастны');
   P.updateView();
 }
 
