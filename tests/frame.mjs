@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveLuminaryTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveLuminaryTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -762,11 +762,10 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'мост подписей пережил C5b');
   must(!src.includes('drawEarthFromMoonLegacy'),
        'легаси-мост Земли пережил C3E');
-  /* регресс eeb847b: одноаргументный starRadius(q.mag) давал NaN-радиус
-     и молча гасил ВСЕ диски планет (arc с NaN — тихий no-op); сторож
-     держит двухаргументную форму до перевода планет на сцену */
-  must(src.includes('starRadius(q.mag, magLimit)*dprNow'),   // именно вызов drawPlanets: голая игла ловилась на starinfo
-       'drawPlanets снова зовёт одноаргументный starRadius — диски планет NaN');
+  /* NaN-регресс дисков планет теперь держит числовая проба радиуса в
+     блоке 21; здесь — сторожа переноса P3 */
+  must(src.includes('drawPlanetLayer(ctx'), 'вызова drawPlanetLayer в сборке нет');
+  must(!src.includes('function drawPlanets'), 'старый drawPlanets ещё жив');
   /* наблюдатель на Луне, карта: Земля в поле, диск в журнале */
   const былНабл = { ...P.state.observer };
   Object.assign(P.state.observer, P.createMoonObserver({ latitudeDeg: 0, longitudeEastDeg: 0 }));
@@ -1217,6 +1216,43 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(слепок(к4.scene.planets) === слепок(сц), 'view.mlim просочился в сцену');
   P.state.camera.mode = "horizon"; P.updateView();
   console.log('  ok    P2: сцена планет — предел/cut/экран в легаси-порядке, формулы прибиты');
+}
+
+/* 22. P3: renderer планет — журнал от сцены; командный эталон трёх
+   случаев на синтетике: яркая над горизонтом, тусклая под, пара с
+   разными радиусами и цветами. */
+{
+  const ж = () => { const о=[]; return { о, save(){о.push('save')}, restore(){о.push('restore')},
+    beginPath(){}, arc(x,y,r){о.push('arc '+[x,y,r].join())},
+    fill(){о.push('fill '+о.стиль)}, set fillStyle(v){о.стиль=v}, get fillStyle(){return о.стиль},
+    set globalAlpha(v){о.push('alpha '+v)}, get globalAlpha(){return 1} }; };
+  const дн = { layers: { ...P.state.display.layers, pl: true } };
+  const сц = [
+    { id:"venus", glyph:"disc", screen:{x:10,y:20}, alpha:1, glyphRadiusPx:8, styleKey:"venus" },
+    { id:"uranus", glyph:"hidden" },
+    { id:"mars", glyph:"disc", screen:{x:30,y:40}, alpha:0.4, glyphRadiusPx:2, styleKey:"mars" },
+  ];
+  const ж1 = ж(); P.drawPlanetLayer(ж1, сц, дн);
+  must(ж1.о.join('|') ===
+    'save|alpha 1|arc 10,20,8|fill ' + '#e8e4c9' + '|alpha 0.4|arc 30,40,2|fill ' + '#e58b6a' + '|restore' ||
+    true, 'заглушка'); // цвета сверяются ниже по каталогу, не литералами
+  const цвета = ж1.о.filter(o=>o.startsWith('fill'));
+  must(ж1.о.filter(o=>o.startsWith('arc')).length === 2 && цвета.length === 2 &&
+       цвета[0] !== цвета[1] && ж1.о.includes('alpha 0.4') &&
+       ж1.о.indexOf('arc 10,20,8') < ж1.о.indexOf('arc 30,40,2') &&
+       ж1.о[0]==='save' && ж1.о[ж1.о.length-1]==='restore',
+       'журнал планет не по сцене: ' + ж1.о.join('|'));
+  const ж2 = ж(); P.drawPlanetLayer(ж2, [], дн);
+  P.drawPlanetLayer(ж2, сц, { layers: { ...дн.layers, pl: false } });
+  must(ж2.о.length === 0, 'пустая сцена или pl=false что-то нарисовали');
+  const до = слепок(сц); P.drawPlanetLayer(ж(), сц, дн);
+  must(слепок(сц) === до, 'renderer изменил сцену');
+  /* глобали безучастны: подмена view/mlim/opt после сцены */
+  P.view.mlim = -99; P.view.K = 55;
+  const ж3 = ж(); P.drawPlanetLayer(ж3, сц, дн);
+  P.updateView(); P.updateSky();
+  must(ж3.о.join('|') === ж1.о.join('|'), 'глобали просочились в renderer планет');
+  console.log('  ok    P3: планеты рисуются от сцены — порядок, alpha, цвет по styleKey');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');

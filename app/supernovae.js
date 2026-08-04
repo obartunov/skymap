@@ -188,7 +188,8 @@ function draw(){
      выключателем нельзя было оставить одно Солнце — а именно это нужно
      для аналеммы: Луна за год наследит поперёк всей восьмёрки. */
   if (!fastPlay()){
-    if (opt.pl) drawPlanets();
+    drawPlanetLayer(ctx, frame.scene.planets, state.display);
+    renderLegacyPlanetExtras(ctx, frame, state.display);
     drawSunLayer(ctx, frame.scene.luminaries.sun, state.display);
     drawMoonLayer(ctx, frame.scene.luminaries.moon, state.display);
     renderLuminaryMarks(ctx, deriveLuminaryMarks(frame.scene.luminaries, state.display),
