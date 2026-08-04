@@ -126,11 +126,13 @@ function draw(){
      файлам, и новую забудут — а кадр не обманешь. Подпись вида — всё,
      от чего зависит место рисунка на экране; ВРЕМЯ в неё не входит
      нарочно: ход времени и есть то, что след записывает. */
-  const вид = `${cam.altitudeDeg}|${cam.azimuthNorthDeg}|${cam.zoom}|${cam.fov}|${cam.dome}|`
-            + `${cam.lat}|${cam.longitudeEastDeg}|${body.at}`;
+  const вид = deriveTrailContextKey(state, frame);
   if (opt.trail && вид !== drawnView) trailWipe = true;
   drawnView = вид;
-  if (trailWipe){ trailWipe = false; trailClear(); }
+  if (trailWipe){ trailWipe = false; trailClear(); trailEngine.clear("owner-wipe"); }
+  /* владелец кадра кормит историю: точки текущего момента — в движок;
+     append из слоёв и playback запрещён */
+  trailEngine.append(deriveLuminaryTrailSamples(frame, frame.scene.luminaries, state.display));
   /* Главный холст стирается ВСЕГДА — след живёт в своём буфере и
      подкладывается под кадр ниже. */
   ctx.fillStyle = `rgb(${lerp(0,84,lv)},${lerp(0,132,lv)},${lerp(0,197,lv)})`;

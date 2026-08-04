@@ -18,6 +18,22 @@ let drawnView = "";        // подпись вида последнего ка�
    ставят в него ТОНКУЮ точку, буфер подкладывается под кадр, а сам
    кадр стирается и живёт как обычно. За телом тянется тонкая линия,
    диск один и живой, и служебной графике больше ничего не запрещено. */
+/* ── Владелец истории следа (C4b): единственное хранилище смысловых
+   точек. Дедупликация — по ключу entity:instantMs: повторная отрисовка
+   одного физического момента не удлиняет след; след описывает
+   астрономическое движение, а не число перерисовок холста. Внутреннее
+   хранилище наружу не отдаётся — snapshot копирует. Пиксельный буфер
+   ниже остаётся планетам и Земле-легаси до их перевода. */
+function createTrailEngine(){
+  const samplesById = new Map();
+  return {
+    append(samples){ for (const s of samples) samplesById.set(s.id, s); },
+    clear(){ samplesById.clear(); },
+    snapshot(){ return Array.from(samplesById.values()); },
+  };
+}
+const trailEngine = createTrailEngine();
+
 let trailCvs = null, trailTx = null;
 function trailReady(){
   if (!trailCvs) trailCvs = document.createElement("canvas");

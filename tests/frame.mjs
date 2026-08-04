@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthFromMoonLegacy,createMoonObserver,createEarthObserver,deriveLuminaryTrailSamples};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthFromMoonLegacy,createMoonObserver,createEarthObserver,deriveLuminaryTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -838,6 +838,60 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(слепок(тг) === слепок(тд),
        'глобальное время или view просочились в точку следа');
   console.log('  ok    C4a: точка следа — чистая модель, ключ entity:instant');
+}
+
+/* 17б. C4b: владелец истории — дедупликация, снимок-копия, ключ
+   обстановки; сквозные: 10 отрисовок одного кадра = 1 точка,
+   10 моментов = 10 точек, поворот взгляда чистит. */
+{
+  /* движок отдельно: дедуп, два момента, sun+moon в один момент */
+  const дв = P.createTrailEngine();
+  const т = (id, x) => ({ id, entityId: id.split(':')[0],
+    instantMs: +id.split(':')[1], screen: {x, y: 1}, dotPx: 1, colorRole: 'sun-trail' });
+  дв.append([т('sun:1000', 5)]); дв.append([т('sun:1000', 5)]);
+  must(дв.snapshot().length === 1, 'один момент дважды — две точки');
+  дв.append([т('sun:2000', 6), т('moon:1000', 7)]);
+  must(дв.snapshot().length === 3, 'два момента и две сущности не ужились');
+  const сн = дв.snapshot(); сн.length = 0; сн.push('мусор');
+  must(дв.snapshot().length === 3 && дв.snapshot()[0] !== 'мусор',
+       'snapshot отдал внутреннее хранилище');
+  дв.clear();
+  must(дв.snapshot().length === 0, 'clear не очистил');
+  /* сквозные — через настоящий draw и владельца кадра */
+  const слои = P.state.display.layers, былСлед = слои.trail;
+  слои.trail = true;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 9, 0));
+  P.state.camera.azimuthNorthDeg = 160;
+  P.trailEngine.clear("стенд");
+  for (let i = 0; i < 10; i++) P.draw();
+  const с1 = P.trailEngine.snapshot();
+  must(с1.filter(s => s.entityId === "sun").length === 1,
+       `десять отрисовок одного кадра дали ${с1.length} точек — след меряет перерисовки`);
+  for (let i = 0; i < 10; i++){
+    P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 9, 0, i*60));
+    P.draw();
+  }
+  must(P.trailEngine.snapshot().filter(s => s.entityId === "sun").length === 10,
+       'десять моментов не дали десять точек');
+  /* поворот взгляда чистит по нынешнему правилу (ключ обстановки) */
+  P.state.camera.azimuthNorthDeg = 161; P.draw();
+  const с2 = P.trailEngine.snapshot();
+  must(с2.filter(s => s.entityId === "sun").length === 1,
+       'поворот взгляда не очистил экранную историю');
+  /* модель сама не чистит: прямой вызов модели не трогает движок */
+  const кк = P.deriveFrame(P.state, окно);
+  P.deriveLuminaryTrailSamples(кк, кк.scene.luminaries, P.state.display);
+  must(P.trailEngine.snapshot().length === с2.length, 'модель точки очистила или пополнила историю');
+  /* ключ обстановки: время НЕ входит, окно и наблюдатель входят */
+  const к1 = P.deriveTrailContextKey(P.state, кк);
+  P.state.time.instant = new Date(Date.UTC(2027, 0, 1));
+  must(P.deriveTrailContextKey(P.state, кк) === к1, 'время попало в ключ обстановки');
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  must(P.deriveTrailContextKey(P.state, P.deriveFrame(P.state, { w: 640, h: 480, topInset: 0, botInset: 0 })) !== к1,
+       'окно не вошло в ключ обстановки');
+  слои.trail = былСлед; P.trailEngine.clear("стенд");
+  P.state.camera.azimuthNorthDeg = 202; P.updateView(); P.updateSky();
+  console.log('  ok    C4b: владелец истории — дедуп, копия-снимок, ключ обстановки, сквозные');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
