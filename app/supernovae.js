@@ -153,7 +153,8 @@ function draw(){
      свечением, каким оно есть в этот час. */
   drawGradientLayer(ctx, frame, state.display);
   /* след — под живыми объектами, поверх фона и зари */
-  if (opt.trail && trailCvs) ctx.drawImage(trailCvs, 0, 0);
+  if (opt.trail && trailCvs) ctx.drawImage(trailCvs, 0, 0);   // планеты и Земля-легаси
+  drawTrailLayer(ctx, trailEngine.snapshot(), state.display);  // светила — из истории
   drawMilkyWayLayer(ctx, frame, state.display);
   ctx.globalAlpha = 1 - 0.72*view.level;
   // сетка убрана: горизонта и меток сторон света для ориентировки хватает.
@@ -190,7 +191,6 @@ function draw(){
     if (opt.pl) drawPlanets();
     drawSunLayer(ctx, frame.scene.luminaries.sun, state.display);
     drawMoonLayer(ctx, frame.scene.luminaries.moon, state.display);
-    renderLegacyLuminaryTrails(ctx, frame, state.display);
     renderLegacyLuminaryLabels(ctx, frame, state.display);
     drawEarthFromMoonLegacy(ctx, frame, state.display);
   }

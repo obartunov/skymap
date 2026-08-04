@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthFromMoonLegacy,createMoonObserver,createEarthObserver,deriveLuminaryTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthFromMoonLegacy,createMoonObserver,createEarthObserver,deriveLuminaryTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -752,10 +752,13 @@ console.log('  ok    отступы: NaN гибнет на границе comput
 {
   /* мосты не потеряны из draw: ищем именно ФОРМУ ВЫЗОВА имя(ctx, —
      голое имя обманывается строкой экспорта __p самого стенда */
-  for (const имя of ['drawEarthFromMoonLegacy','renderLegacyLuminaryTrails',
-                     'renderLegacyLuminaryLabels','drawSunLayer','drawMoonLayer'])
+  for (const имя of ['drawEarthFromMoonLegacy',
+                     'renderLegacyLuminaryLabels','drawSunLayer','drawMoonLayer',
+                     'drawTrailLayer'])
     must(src.includes(имя + '(ctx'), `${имя}(ctx…): вызова в сборке нет — мост потерян`);
   must(!src.includes('drawLuminaries'), 'старый drawLuminaries ещё жив в сборке');
+  must(!src.includes('renderLegacyLuminaryTrails'),
+       'мост следов пережил C4c');
   /* наблюдатель на Луне, карта: Земля в поле, диск в журнале */
   const былНабл = { ...P.state.observer };
   Object.assign(P.state.observer, P.createMoonObserver({ latitudeDeg: 0, longitudeEastDeg: 0 }));
@@ -892,6 +895,33 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   слои.trail = былСлед; P.trailEngine.clear("стенд");
   P.state.camera.azimuthNorthDeg = 202; P.updateView(); P.updateSky();
   console.log('  ok    C4b: владелец истории — дедуп, копия-снимок, ключ обстановки, сквозные');
+}
+
+/* 17в. C4c: renderer следа — тупой исполнитель снимка. */
+{
+  const слои = { ...P.state.display.layers, trail: true };
+  const снимок = [
+    { id:'sun:1', entityId:'sun', instantMs:1, screen:{x:10,y:20}, dotPx:2, colorRole:'sun-trail' },
+    { id:'moon:1', entityId:'moon', instantMs:1, screen:{x:30,y:40}, dotPx:2, colorRole:'moon-trail' },
+  ];
+  const ж = { оп:[], save(){}, restore(){}, beginPath(){},
+    arc(x,y,r){ ж.оп.push('arc '+[x,y,r].join()); }, fill(){ ж.оп.push('fill '+ж.fillStyle); },
+    fillStyle:'' };
+  P.drawTrailLayer(ж, снимок, { layers: слои });
+  must(ж.оп.filter(o=>o.startsWith('fill')).length === 2 &&
+       ж.оп.includes('arc 10,20,2') && ж.оп.some(o=>o.includes('#ffd85e')) &&
+       ж.оп.some(o=>o.includes('#cfd3da')),
+       'снимок нарисован не по ролям и точкам');
+  must(слепок(снимок).length && P.trailEngine.snapshot().length === 0,
+       'renderer добавил в движок');
+  const до = слепок(снимок);
+  must(слепок(снимок) === до, 'renderer изменил снимок');
+  /* выключенный след — ни одной команды; движок нетронут */
+  const ж2 = { оп:[], save(){}, restore(){}, beginPath(){}, arc(){ ж2.оп.push('arc'); },
+    fill(){ ж2.оп.push('fill'); }, fillStyle:'' };
+  P.drawTrailLayer(ж2, снимок, { layers: { ...слои, trail: false } });
+  must(ж2.оп.length === 0, 'выключенный след что-то нарисовал');
+  console.log('  ok    C4c: след рисуется из снимка по ролям, движок нетронут');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
