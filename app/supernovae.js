@@ -146,7 +146,7 @@ function draw(){
      синеву у горизонта — рассвет, которого не бывает. Теперь режим один
      и решает всё: звёздная карта — без свечения, «как видно» — со
      свечением, каким оно есть в этот час. */
-  if (opt.day) drawGradient();
+  drawGradientLayer(ctx, frame, state.display);
   /* след — под живыми объектами, поверх фона и зари */
   if (opt.trail && trailCvs) ctx.drawImage(trailCvs, 0, 0);
   if (opt.mw)   drawMilkyWay();

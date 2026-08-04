@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -239,6 +239,46 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(х1.n === эА.n && х1.xy === эА.xy, 'кадр 2026 нарисован движениями чужой эпохи');
   must(х2.n === эБ.n && х2.xy === эБ.xy, 'кадр 12026 нарисован движениями чужой эпохи');
   console.log('  ok    эпоха: движения звёзд — из кадра, глобальный pmYears безучастен');
+}
+
+/* 10. Слой зари: яркость из кадра, грубость из frame.render.quality.
+   Сумерки — тот же момент 17:00 UT, что в блоке 8. */
+{
+  const холст = () => { const с = { n:0, стили:'',
+    beginPath(){}, fill(){ с.n++; }, fillRect(){ с.n++; }, rect(){},
+    arc(){}, set fillStyle(v){ с.стили += v; }, get fillStyle(){ return ''; } };
+    return с; };
+  P.state.display.layers.day = true;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 17, 0));
+  const кп = P.deriveFrame(P.state, окно);                          // full по умолчанию
+  const ки = P.deriveFrame(P.state, окно, { quality: "interactive" });
+  P.state.display.layers.day = false;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  const дисплей = { layers: { day: true } };
+  const хп = холст(); P.drawGradientLayer(хп, кп, дисплей);
+  must(хп.n >= 90, `полная заря: ${хп.n} заливок вместо ~96`);
+  const хи = холст(); P.drawGradientLayer(хи, ки, дисплей);
+  must(хи.n > 0 && хи.n <= хп.n/3.5,
+       `interactive не огрубил зарю: ${хи.n} против ${хп.n}`);
+  /* глобали безучастны: старый путь читал view.glow/level и геометрию
+     view, а грубость брал из moving() — курочим всё разом */
+  const было = { glow: P.view.glow, level: P.view.level, A23: P.view.A23,
+                 A33: P.view.A33, K: P.view.K, ход: P.state.playback.running };
+  P.view.glow = 0; P.view.level = 0.9; P.view.A23 = 0.4; P.view.A33 = 0.6;
+  P.view.K = 55; P.state.playback.running = true;   // старый moving() дал бы грубо
+  const хг = холст(); P.drawGradientLayer(хг, кп, дисплей);
+  P.state.playback.running = было.ход;
+  Object.assign(P.view, { glow: было.glow, level: было.level, A23: было.A23,
+                          A33: было.A33, K: было.K });
+  must(хг.n === хп.n && хг.стили === хп.стили,
+       'глобальный view или moving() просочились в слой зари');
+  /* гаснет по display; кадр без дня (кн) в паре с day:true не
+     проверяем — в живом потоке display и есть state.display, такой
+     смеси не бывает */
+  const хд = холст(); P.drawGradientLayer(хд, кп, { layers: { day: false } });
+  must(хд.n === 0, 'слой зари рисует при погашенном дне');
+  console.log('  ok    слой зари: кадр и профиль качества, display гасит');
+  P.updateView();
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
