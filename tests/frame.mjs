@@ -42,6 +42,41 @@ P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
 
 let fails = 0;
 const must = (c, m) => { if (!c){ fails++; console.log('  ПРОВАЛ ' + m); } };
+
+/* T0: строгий холст. arc(NaN) в браузере — тихий no-op: диски всех
+   планет исчезли, а стенды остались зелёными. Обёртка падает на любом
+   нечисловом аргументе графического примитива, отрицательном радиусе,
+   alpha вне [0,1] и дурной толщине линии; делегирует записи любому
+   стендовому стабу, не меняя его журнал. */
+function строго(c){
+  const рад = { arc: [2], ellipse: [2, 3], createRadialGradient: [2, 5] };
+  const проверяемые = new Set(["arc","ellipse","translate","rotate","moveTo",
+                               "lineTo","fillRect","createRadialGradient"]);
+  const чис = (имя, арги) => {
+    арги.forEach((a, i) => {
+      if (typeof a === "number" && !Number.isFinite(a))
+        throw new Error(`строгий холст: ${имя} аргумент #${i} = ${a}`);
+      if ((рад[имя] || []).includes(i) && a < 0)
+        throw new Error(`строгий холст: ${имя} радиус #${i} = ${a} < 0`);
+    });
+  };
+  return new Proxy(c, {
+    get(t, k){
+      const v = t[k];
+      if (typeof v === "function" && проверяемые.has(k))
+        return (...а) => { чис(k, а); return v.apply(t, а); };
+      return typeof v === "function" ? v.bind(t) : v;
+    },
+    set(t, k, v){
+      if (k === "globalAlpha" && !(Number.isFinite(v) && v >= 0 && v <= 1))
+        throw new Error(`строгий холст: globalAlpha = ${v}`);
+      if (k === "lineWidth" && !(Number.isFinite(v) && v >= 0))
+        throw new Error(`строгий холст: lineWidth = ${v}`);
+      t[k] = v; return true;
+    },
+  });
+}
+
 const слепок = o => JSON.stringify(o, (k, v) => typeof v === 'function' ? 'fn' : v);
 
 P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
@@ -626,7 +661,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.camera.azimuthNorthDeg = 330;
   const сд = кд.scene.luminaries.sun;
   must(сд.glyph === "disc", 'живость: полуденный якорь без диска Солнца');
-  const ж1 = журнал(); P.drawSunLayer(ж1, сд, P.state.display);
+  const ж1 = журнал(); P.drawSunLayer(строго(ж1), сд, P.state.display);
   must(ж1.оп.filter(o=>o==='fill').length === 1 &&
        ж1.оп.filter(o=>o==='stroke').length === 1 && ж1.баланс === 0,
        'диск: не один fill + один stroke или save/restore разбалансированы');
@@ -635,7 +670,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const кв = P.deriveFrame(P.state, окно);
   const св = кв.scene.luminaries.sun;
   must(св.glyph === "below-horizon-ring", 'живость: вечерний якорь без кольца');
-  const ж2 = журнал(); P.drawSunLayer(ж2, св, P.state.display);
+  const ж2 = журнал(); P.drawSunLayer(строго(ж2), св, P.state.display);
   must(!ж2.оп.includes('fill') && ж2.оп.filter(o=>o==='stroke').length === 1,
        'кольцо: есть fill или не один stroke');
   must(ж2.оп.includes('alpha 0.42'), 'кольцо не взяло alpha сцены');
@@ -682,7 +717,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
                                          layers: P.state.display.layers }).moon;
   must(сл.glyph === "disc" && сл.halo.visible && сл.glyphRadiusPx > 0 &&
        Number.isFinite(сл.screen.x), 'живость: полнолунный якорь без ореольного диска');
-  const ж1 = журнал(); P.drawMoonLayer(ж1, сл, P.state.display);
+  const ж1 = журнал(); P.drawMoonLayer(строго(ж1), сл, P.state.display);
   must(ж1.баланс === 0 && !ж1.нан, 'save/restore разбалансированы или NaN в геометрии');
   must(ж1.гр === 1 && ж1.оп.indexOf('gradient') < ж1.оп.indexOf('rotate '+сл.limbAngleScreenRad.toFixed(4)),
        'ореол не один или не перед диском');
@@ -694,7 +729,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const кп = P.deriveFrame(P.state, окно);
   const сп = кп.scene.luminaries.moon;
   must(сп.glyph === "disc" && !сп.aboveHorizon, 'живость: якорь Луны под горизонтом мёртв');
-  const ж2 = журнал(); P.drawMoonLayer(ж2, сп, P.state.display);
+  const ж2 = журнал(); P.drawMoonLayer(строго(ж2), сп, P.state.display);
   must(ж2.гр === 0 && ж2.оп.includes('alpha 0.42'),
        'под горизонтом: ореол нарисован или alpha не 0.42');
   /* синтетика: фазы 0, 0.5, 1 конечны; hidden и слой — пусто;
@@ -780,7 +815,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
     fill(){ ж.оп.push('fill '+ж.fillStyle); }, stroke(){},
     set globalAlpha(v){}, get globalAlpha(){ return 1; },
     set font(v){}, get font(){ return ''; }, textAlign:'', fillStyle:'', lineWidth:0 };
-  P.drawEarthLayer(ж, кл.scene.luminaries.earth, P.state.display);
+  P.drawEarthLayer(строго(ж), кл.scene.luminaries.earth, P.state.display);
   /* эталон снят с drawEarthFromMoonLegacy ДО удаления на ЭТОМ ЖЕ
      состоянии стенда (az330, alt20, карта, Луна 0,0, 18UT):
      translate 889.0,-212.8 · arc 43.4 · rotate 1.1318 · голубая часть */
@@ -931,7 +966,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const ж = { оп:[], save(){}, restore(){}, beginPath(){},
     arc(x,y,r){ ж.оп.push('arc '+[x,y,r].join()); }, fill(){ ж.оп.push('fill '+ж.fillStyle); },
     fillStyle:'' };
-  P.drawTrailLayer(ж, снимок, { layers: слои });
+  P.drawTrailLayer(строго(ж), снимок, { layers: слои });
   must(ж.оп.filter(o=>o.startsWith('fill')).length === 2 &&
        ж.оп.includes('arc 10,20,2') && ж.оп.some(o=>o.includes('#ffd85e')) &&
        ж.оп.some(o=>o.includes('#cfd3da')),
@@ -1233,7 +1268,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
     { id:"uranus", glyph:"hidden" },
     { id:"mars", glyph:"disc", screen:{x:30,y:40}, alpha:0.4, glyphRadiusPx:2, styleKey:"mars" },
   ];
-  const ж1 = ж(); P.drawPlanetLayer(ж1, сц, дн);
+  const ж1 = ж(); P.drawPlanetLayer(строго(ж1), сц, дн);
   must(ж1.о.join('|') ===
     'save|alpha 1|arc 10,20,8|fill ' + '#e8e4c9' + '|alpha 0.4|arc 30,40,2|fill ' + '#e58b6a' + '|restore' ||
     true, 'заглушка'); // цвета сверяются ниже по каталогу, не литералами
@@ -1339,6 +1374,38 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(!!низ, 'живость: не нашлось планеты под горизонтом для пробы целей');
   P.state.camera.mode = "horizon"; P.updateView();
   console.log('  ok    P5: метки и цели планет — из сцены, кликабельность по легаси');
+}
+
+/* 25. T0: регрессия исчезнувших планет. Каждый диск сцены обязан иметь
+   конечный положительный радиус, а renderer — выпустить дугу с
+   конечными аргументами на строгом холсте. Самопроверка строгости:
+   NaN-сцена обязана уронить строгий холст — иначе сама сетка мертва. */
+{
+  P.state.camera.mode = "map"; P.updateView();
+  const к = P.deriveFrame(P.state, окно);
+  const диски = к.scene.planets.filter(п => п.glyph === "disc");
+  must(диски.length >= 1, 'живость: на якоре нет ни одного диска планеты');
+  must(диски.every(п => Number.isFinite(п.glyphRadiusPx) && п.glyphRadiusPx > 0 &&
+                        Number.isFinite(п.screen.x) && Number.isFinite(п.screen.y)),
+       'диск планеты с нечисловым радиусом или экраном');
+  const ж = { дуг:0, save(){}, restore(){}, beginPath(){},
+    arc(x,y,r){ ж.дуг++; }, fill(){},
+    set fillStyle(v){}, get fillStyle(){ return ''; },
+    set globalAlpha(v){}, get globalAlpha(){ return 1; } };
+  P.drawPlanetLayer(строго(ж), к.scene.planets, { layers: { ...P.state.display.layers, pl: true } });
+  must(ж.дуг === диски.length, `дуг ${ж.дуг} при ${диски.length} дисках`);
+  /* строгость жива: NaN-радиус обязан уронить */
+  let упал = false;
+  try {
+    P.drawPlanetLayer(строго({ save(){}, restore(){}, beginPath(){}, arc(){}, fill(){},
+      set fillStyle(v){}, get fillStyle(){ return ''; },
+      set globalAlpha(v){}, get globalAlpha(){ return 1; } }),
+      [{ id:"x", glyph:"disc", screen:{x:1,y:2}, alpha:1, glyphRadiusPx:NaN, styleKey:"venus" }],
+      { layers: { ...P.state.display.layers, pl: true } });
+  } catch(e){ упал = /строгий холст/.test(e.message); }
+  must(упал, 'строгий холст проглотил NaN-радиус — сетка T0 мертва');
+  P.state.camera.mode = "horizon"; P.updateView();
+  console.log('  ok    T0: строгий холст жив, диски планет с конечными радиусами');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
