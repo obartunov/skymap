@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,setLabelViewport,label,flushLabels,insetsFor,labelBoxes:()=>labelHitBoxes,labelViewport:()=>labelViewport,resize,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,setLabelViewport,label,flushLabels,insetsFor,labelBoxes:()=>labelHitBoxes,labelViewport:()=>labelViewport,resize,setInputViewport,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -2579,6 +2579,60 @@ function doРесайзаId(п){ return п ? п.id : -1; }
   must(!/обс\s*=\s*state\.observer/.test(src) && !/обс\s*\|\|\s*state\.observer/.test(src),
        'дефолт наблюдателя из state воскрес');
   console.log('  ok    V5d2: ядро требует наблюдателя, счёт не зависит от текущего состояния');
+}
+
+/* 47. V5c2, шаг 1: воронка размеров. Пока жива обратная заливка,
+   старый ход (запись размеров во view) и новый (setInputViewport)
+   обязаны давать ПОБИТНО один кадр — старый view служит независимым
+   свидетелем нового пути. Сторож сборки: в приложении размеры view
+   пишет ТОЛЬКО воронка — второй писатель воскресил бы россыпь
+   источников, которую V1b уже хоронил. */
+{
+  /* старый ход: размеры пишутся во view напрямую */
+  P.view.cssW = 1000; P.view.cssH = 700;
+  P.view.w = 2000; P.view.h = 1400;
+  P.view.topInset = 24; P.view.botInset = 96;
+  P.updateView();
+  const старый = слепок({ flat: P.кадр().flat, viewport: P.кадр().viewport });
+  /* сбить, затем новый ход: те же размеры единственным входом */
+  P.view.w = 64; P.view.h = 48; P.view.cssW = 32; P.view.cssH = 24;
+  P.view.topInset = 0; P.view.botInset = 0;
+  const iv = P.setInputViewport({ cssW: 1000, cssH: 700, dpr: 2,
+                                  topInset: 24, botInset: 96 });
+  must(iv && iv.w === 2000 && iv.h === 1400 && iv.topInset === 24 && iv.botInset === 96,
+       `воронка пересчитала размеры неверно: ${JSON.stringify(iv)}`);
+  P.updateView();
+  const новый = слепок({ flat: P.кадр().flat, viewport: P.кадр().viewport });
+  must(P.кадр().flat.w === 2000, 'живость: кадр пуст либо не построен');
+  must(старый === новый, 'старый и новый ход дали разные кадры');
+  /* зеркало: группа input во view равна кадру поле в поле */
+  for (const f of ['w','h','cssW','cssH','topInset','botInset'])
+    must(P.view[f] === P.кадр().flat[f],
+         `зеркало input: view.${f}=${P.view[f]} против кадра ${P.кадр().flat[f]}`);
+  /* NaN гибнет на входе воронки, view не тронут */
+  P.setInputViewport({ cssW: NaN, cssH: 700, dpr: 2 });
+  must(P.view.w === 2000 && P.view.h === 1400, 'NaN-окно отравило view');
+  /* без явных отступов воронка берёт insetsFor — как resize */
+  const авто = P.setInputViewport({ cssW: 1000, cssH: 700, dpr: 2 });
+  const ждать = P.insetsFor(700, 2);
+  must(авто.topInset === ждать.top && авто.botInset === ждать.bot,
+       `отступы воронки разошлись с insetsFor: ${авто.topInset}/${авто.botInset}`);
+  /* сторож сборки: писатель размеров view в приложении один — воронка.
+     Записи вида view.w = / view.topInset = вне setInputViewport нет. */
+  const тело = src.slice(src.indexOf('function setInputViewport'),
+                         src.indexOf('function updateView'));
+  for (const f of ['w','h','cssW','cssH','topInset','botInset']){
+    const все = (src.match(new RegExp(`view\\.${f}\\s*=[^=]`, 'g')) || []).length;
+    const вВоронке = (тело.match(new RegExp(`view\\.${f}\\s*=[^=]`, 'g')) || []).length;
+    must(вВоронке >= 1, `живость сторожа: запись view.${f} в воронке не найдена`);
+    must(все === вВоронке,
+         `view.${f} пишут ${все} мест(а), в воронке ${вВоронке} — писатель не один`);
+  }
+  /* вернуть канонический стендовый вид */
+  P.view.cssW = 0; P.view.cssH = 0;
+  P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
+  P.updateView();
+  console.log('  ok    V5c2: воронка размеров; ходы побитно равны, писатель один');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');

@@ -158,17 +158,14 @@ function resize(){
      presented, прямое присваивание попало бы во временную мёртвую
      зону. */
   forgetPresentation();
-  inputViewport = { cssW: vp.w, cssH: vp.h, dpr,
-                    w: Math.round(vp.w*dpr), h: Math.round(vp.h*dpr) };
-  view.cssW = vp.w; view.cssH = vp.h;
-  view.w = Math.round(vp.w*dpr);
-  view.h = Math.round(vp.h*dpr);
-  cvs.width = view.w; cvs.height = view.h;
-  const ins = insetsFor(vp.h, dpr); view.topInset = ins.top; view.botInset = ins.bot;
+  /* V5c2: размеры уходят в кадр через единственный вход; во view их
+     пишет переходное зеркало внутри setInputViewport, не resize. */
+  inputViewport = setInputViewport({ cssW: vp.w, cssH: vp.h, dpr });
+  cvs.width = inputViewport.w; cvs.height = inputViewport.h;
   /* Низкий холст: вёрстка сжимается по тому же числу, что и карта.
      Раньше это решал медиазапрос CSS — другой источник, который мог
      разойтись с размером холста именно там, где это опаснее всего. */
-  document.body.classList.toggle("short", view.cssH < 340);
+  document.body.classList.toggle("short", inputViewport.cssH < 340);
   view.cx = view.w/2; view.cy = view.h/2;
   /* верхний упор ползунка поля зависит от пропорций холста: на его конце
      горизонт обязан влезать целиком, а нужный для этого угол на широком
