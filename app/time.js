@@ -205,9 +205,9 @@ function step(ts){
        раз. Крупный квант — целое число оборотов, ближайшее к году: для
        Земли это те же 366 звёздных суток, для Луны тринадцать её
        оборотов. */
-    const bodyDay  = body.rotationPeriodMs || SID_DAY;
+    const bodyDay  = state.observer.rotationPeriodMs || SID_DAY;
     const bodyYear = Math.max(1, Math.round(YEAR_Q/bodyDay))*bodyDay;
-    const мигалоБы = opt.day && body.air && perFrameDays > 15;
+    const мигалоБы = opt.day && state.observer.air && perFrameDays > 15;
     const q = (perFrameDays*86400000 > bodyYear || мигалоБы) ? bodyYear : bodyDay;
     accumulatedMs += dt*playRate*state.playback.direction;
     const n = Math.trunc(accumulatedMs/q);

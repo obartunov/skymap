@@ -6,7 +6,7 @@ syncAim();
 /* на телефоне — сразу своё небо */
 if (matchMedia("(pointer:coarse)").matches) useHere(true);
 fovEl.value = fovShown().toFixed(0); fovOut.textContent = `${fovShown().toFixed(0)}°`;
-magOut.innerHTML=`${magLimit.toFixed(1)}<sup>m</sup>`;
+magOut.innerHTML=`${state.display.magnitudeLimit.toFixed(1)}<sup>m</sup>`;
 /* Поворот экрана: одного resize мало — 100dvh и safe-area обновляются
    с задержкой, поэтому пересчитываем ещё и после orientationchange, и по
    visualViewport, если он есть. */

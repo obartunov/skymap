@@ -80,7 +80,7 @@ const opt = {fig:true,bnd:false,col:true,grad:true,hor:true,
    Снимок нужен именно здесь — сложи его позже, и он запомнит уже
    натроганное. */
 const OPT0 = Object.assign({}, opt);
-let magLimit = 5.0;
+let magnitudeLimitStore = 5.0;   // хозяин пользовательского предела
 /* Ломоть display заполняется здесь — у нынешних хозяев величин.
    layers — тот же объект opt, по ссылке; lighting — enum
    "catalog" | "realistic" | "red" поверх пары night/opt.day: хранение
@@ -97,10 +97,13 @@ Object.defineProperty(state.display, "lighting", {
   get: () => lightingStore,
   set: v => setLight(v === "red" ? "red" : v === "realistic" ? "real" : "night"),
 });
+/* Пользовательский предел живёт ЗДЕСЬ, в state.display, и ни в какой
+   глобали (V5d): прежний alias magLimit делал две сущности одной
+   ячейкой, и подмена одной была неотличима от подмены другой. */
 Object.defineProperty(state.display, "magnitudeLimit", {
   enumerable: true,
-  get: () => magLimit,
-  set: v => { magLimit = v; },
+  get: () => magnitudeLimitStore,
+  set: v => { magnitudeLimitStore = v; },
 });
 /* Яркость красного режима — ломоть display: слоям она приходит
    display.redBrightness, а не глобалью nightLevel. Хранение прежнее,

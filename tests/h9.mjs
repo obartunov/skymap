@@ -17,7 +17,7 @@ global.atob=s=>Buffer.from(s,'base64').toString('binary');
 global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={sunPos,moonPos,moonPhase,_brightLimbAngle,j2000ToCamera,ofDateToCamera,project,julianDay,updateView,cam,view};`;
+src+=`\nglobalThis.__p={state,sunPos,moonPos,moonPhase,_brightLimbAngle,j2000ToCamera,ofDateToCamera,project,julianDay,updateView,cam,view};`;
 new Function(src)();
 const P=globalThis.__p;
 const jd=(y,m,d,ut=0)=>{if(m<=2){y--;m+=12;}const a=Math.floor(y/100),b=2-a+Math.floor(a/4);

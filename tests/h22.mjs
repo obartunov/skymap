@@ -49,7 +49,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={draw,cam,view,isNight:()=>night,nc:nightColor};`;
+src+=`\nglobalThis.__p={state,draw,cam,view,isNight:()=>night,nc:nightColor};`;
 new Function(src)();
 const P=globalThis.__p;
 P.view.w=1600;P.view.h=1000;P.cam.azimuthNorthDeg=31;P.cam.altitudeDeg=25;

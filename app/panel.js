@@ -14,8 +14,8 @@ lblEl.addEventListener("input", ()=>{
 });
 
 magEl.addEventListener("input", ()=>{
-  magLimit = parseFloat(magEl.value);
-  magOut.innerHTML = `${magLimit.toFixed(1)}<sup>m</sup>`;
+  state.display.magnitudeLimit = parseFloat(magEl.value);
+  magOut.innerHTML = `${state.display.magnitudeLimit.toFixed(1)}<sup>m</sup>`;
   renderNow();
 });
 

@@ -39,10 +39,6 @@ function constellationAt(raH, decDeg){
    созвездий в прошлом был бы сегодняшним, что и есть подделка.
    pmRA у BSC — это мю_альфа·cos(дельта), поэтому по прямому восхождению
    делим на cos(дельта). */
-let pmYears = 0;                       // лет от J2000 до показываемой даты
-function updatePM(){
-  pmYears = (julianDay(cam.date) - 2451545.0)/365.25;
-}
 /* Место звезды на произвольную эпоху — им рисуется слой сравнения.
    Прецессию берём ТЕКУЩУЮ, а не эпохи сравнения: прецессия поворачивает
    всё небо разом, и от такого сравнения рябило бы целиком, а показать
@@ -56,16 +52,12 @@ function starRAAt(i, years){
 function starDecAt(i, years){
   return BSC ? STARS.dec[i] + BSC.pmd[i]*years/3600 : STARS.dec[i];
 }
-function starRA(i){
-  if (!BSC || !pmYears) return STARS.ra[i];
-  const c = Math.cos(STARS.dec[i]*D2R);
-  if (Math.abs(c) < 1e-4) return STARS.ra[i];
-  return STARS.ra[i] + BSC.pmr[i]*pmYears/c/54000;   // 3600*15
-}
-function starDec(i){
-  if (!BSC || !pmYears) return STARS.dec[i];
-  return STARS.dec[i] + BSC.pmd[i]*pmYears/3600;
-}
+/* Собственные движения считаются ЧИСТО, от эпохи кадра: starRAAt и
+   starDecAt получают yearsFromJ2000 явным аргументом. Прежние starRA и
+   starDec жили на глобальном кэше pmYears, который приходилось
+   обновлять отдельным шагом перед рисованием, — этого шага больше нет
+   (V5b). Кэша не завожу: расчёт — одно умножение и сложение на
+   звезду, а девять тысяч записей на эпоху стоили бы дороже. */
 
 
 let cmpDate = null;                    // отмеченный момент сравнения

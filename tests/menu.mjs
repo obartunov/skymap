@@ -126,10 +126,10 @@ global.cancelAnimationFrame=()=>{};
 let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
           .replace('window.SKYDATA','globalThis.SKYDATA')
               .replace('window.BSCDATA','globalThis.BSCDATA');
-src += `\nglobalThis.__p={sky:()=>frame.sky,cam,view,opt,draw,updateView,trailEngine,magLimit:()=>magLimit,
+src += `\nglobalThis.__p={state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,view,opt,draw,updateView,trailEngine,magLimit:()=>state.display.magnitudeLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>state.playback.running,playRate:()=>playRate,
-        searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,starRA,starDec,BSC,STARS,
-        NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,body,setBodyEarth,observer,sunSeen,horizontal,julianDay,syncT:syncToggles,
+        searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,BSC,STARS,
+        NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,syncT:syncToggles,
         EVENTS:window.EVENTS,showEvent,placeMatch,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state};`;
@@ -898,7 +898,7 @@ check("tTrail", "след: тонкая линия в своём буфере", 
      обычно. Прежнее устройство «холст не стирается» рисовало след
      полноразмерными дисками — вместо тонкой линии выходила колбаса. */
   checked.add("tTrail");
-  P.setBodyEarth(); P.observer.offset = null;
+  P.setBodyEarth(); P.state.observer.offset = null;
   P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62; P.cam.dome = false;
   P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180; P.cam.date = new Date(Date.UTC(2026, 6, 29, 10, 0));
   for (const k of ["fig","bnd","ecl","nam","moon","pl","mw","cl","dso","met","bh","sn","trail"]) P.opt[k] = false;
@@ -947,7 +947,7 @@ check("следСветила", "точка следа — только над �
   /* Кольцо под горизонтом — живая графика, она стирается каждый кадр и
      при следе никому не мешает. А вот точка в БУФЕР под горизонтом не
      ставится: дуга дня обязана начинаться восходом и кончаться заходом. */
-  P.setBodyEarth(); P.observer.offset = null;
+  P.setBodyEarth(); P.state.observer.offset = null;
   P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62; P.cam.dome = true; P.cam.altitudeDeg = 0; P.cam.azimuthNorthDeg = 0;
   P.cam.date = new Date(Date.UTC(2026, 6, 29, 22, 30));   // Солнце под горизонтом, на севере
   for (const k of ["stars","fig","bnd","ecl","nam","moon","pl","mw","cl","dso","met","bh","sn"]) P.opt[k] = false;
@@ -979,7 +979,7 @@ check("только светила", "звёзды гасятся, движен�
   /* Ради этого выключатель и заведён: погасив звёзды, видно чистое
      движение Солнца, Луны и планет по эклиптике — фон их больше не
      заслоняет. Проверяем, что гаснут именно звёзды, а светила остаются. */
-  P.setBodyEarth(); P.observer.offset = null;
+  P.setBodyEarth(); P.state.observer.offset = null;
   P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62; P.cam.dome = true; P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180;
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   P.opt.stars = true; P.opt.sun = true; P.opt.moon = true; P.opt.pl = true; P.opt.nam = true;
@@ -1167,16 +1167,16 @@ check("места на Луне", "«Луна, Тихо» находится н�
          `«${запрос}» дало широту ${P.cam.lat.toFixed(2)}, а у Тихо −43.31`);
     must(Math.abs(P.cam.longitudeEastDeg - (-11.36)) < 0.01,
          `«${запрос}» дало долготу ${P.cam.longitudeEastDeg.toFixed(2)}`);
-    must(P.body.at === "moon", `«${запрос}»: тело осталось ${P.body.at}`);
-    must(P.body.air === false, "на Луне включена атмосфера");
-    must(P.observer.offset, "наблюдатель не переставлен на Луну");
+    must(P.state.observer.body === "moon", `«${запрос}»: тело осталось ${P.state.observer.body}`);
+    must(P.state.observer.air === false, "на Луне включена атмосфера");
+    must(P.state.observer.offset, "наблюдатель не переставлен на Луну");
     // и небо там чёрное при любом Солнце
     P.opt.day = true; P.updateView();
     must(P.sky().level === 0, `на Луне светлый фон ${P.sky().level}`);
     // вернуться на Землю тем же полем
     els["city"].value = "москва"; fire("city","input");
     (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
-    must(P.body.at === "earth" && !P.observer.offset, "возврат на Землю не сработал");
+    must(P.state.observer.body === "earth" && !P.state.observer.offset, "возврат на Землю не сработал");
   }
   /* Покрытие не должно превращать поиск в решето: бессмысленный набор
      обязан не находить ничего, а осмысленный — своё место. */
@@ -1532,8 +1532,8 @@ check("что меняется на каждой скорости", "догов�
   const iA = byhr.get(5340), iB = byhr.get(4905);
   const gap = () => {
     const d2r = Math.PI/180;
-    const ra1 = P.starRA(iA)*15*d2r, de1 = P.starDec(iA)*d2r;
-    const ra2 = P.starRA(iB)*15*d2r, de2 = P.starDec(iB)*d2r;
+    const ra1 = P.starRAAt(iA, P.years())*15*d2r, de1 = P.starDecAt(iA, P.years())*d2r;
+    const ra2 = P.starRAAt(iB, P.years())*15*d2r, de2 = P.starDecAt(iB, P.years())*d2r;
     const c = Math.sin(de1)*Math.sin(de2) + Math.cos(de1)*Math.cos(de2)*Math.cos(ra1-ra2);
     return Math.acos(Math.max(-1, Math.min(1, c)))/d2r;
   };
@@ -1708,11 +1708,11 @@ check("быстрый ход на Луне", "шаг оборотами свое
     let f = frames.pop(); f(0);
     P.updateView();
     const t0 = P.cam.date.getTime();
-    const a = P.j2000ToCamera(P.starRA(i), P.starDec(i));
+    const a = P.j2000ToCamera(P.starRAAt(i, P.years()), P.starDecAt(i, P.years()));
     const было = {x:a.x, y:a.y, z:a.z};
     f = frames.pop(); f(16.7);
     P.updateView();
-    const b = P.j2000ToCamera(P.starRA(i), P.starDec(i));
+    const b = P.j2000ToCamera(P.starRAAt(i, P.years()), P.starDecAt(i, P.years()));
     fire("play","click");
     const c = было.x*b.x + было.y*b.y + было.z*b.z;
     const у = Math.acos(Math.max(-1,Math.min(1,c)))*180/Math.PI;
@@ -1726,13 +1726,13 @@ check("быстрый ход на Луне", "шаг оборотами свое
   const наМесто = (q) => { els["city"].value = q; fire("city","input");
     (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}}); };
   наМесто("луна, кеплер");
-  must(P.body.at === "moon", "не перебрались на Луну");
-  must(P.body.rotationPeriodMs > 20*86400000, `период вращения Луны не задан: ${P.body.rotationPeriodMs}`);
+  must(P.state.observer.body === "moon", "не перебрались на Луну");
+  must(P.state.observer.rotationPeriodMs > 20*86400000, `период вращения Луны не задан: ${P.state.observer.rotationPeriodMs}`);
   const наЛуне = поворотЗаКадр();
   must(наЛуне < 2, `на Луне звезда уходит на ${наЛуне.toFixed(1)}° за кадр — мельтешение`);
   // возврат на Землю обязан вернуть и период вращения
   наМесто("москва");
-  must(P.body.rotationPeriodMs === null, "после возврата остался чужой период вращения");
+  must(P.state.observer.rotationPeriodMs === null, "после возврата остался чужой период вращения");
   const снова = поворотЗаКадр();
   must(снова < 2, `после возврата звезда уходит на ${снова.toFixed(1)}° за кадр`);
   setSpan(3600);

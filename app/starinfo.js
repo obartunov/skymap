@@ -139,7 +139,9 @@ function starInfo(i){
      и стоит в обозначении. Народное имя идёт второй строкой той же
      ячейки: отдельной строкой оно спорило бы с собственным именем
      объекта, у которого пометка та же. */
-  out.push(constelRow(starRA(i), starDec(i)));
+  /* координаты на эпоху кадра: скрытого шага «обновить движения» нет */
+  const лет = frame.time.yearsFromJ2000;
+  out.push(constelRow(starRAAt(i, лет), starDecAt(i, лет)));
   const own = NAMED_BY_STAR.get(i);
   const fh = own && FOLK_STAR.get(own[0]);
   if (fh) out.push({k: fh.trad, v: folkLabel(fh)});
@@ -169,7 +171,7 @@ function starInfo(i){
   }
   const lore = LORE_BY_STAR.get(i);
   if (lore) out.push({note: lore.note, src: lore.src, year: lore.year, url: lore.url});
-  const code = constellationAt(starRA(i), starDec(i));
+  const code = constellationAt(starRAAt(i, лет), starDecAt(i, лет));
   const ki = BSC ? BSC.cns.indexOf(code) : -1;
   const fn = fh || (ki >= 0 && FOLK_CNS.get(BSC.cnsRu[ki]));
   if (fn) out.push({note: fn.note, src: fn.src, year: fn.year, url: fn.url});

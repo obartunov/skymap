@@ -35,7 +35,7 @@ global.TextDecoder = (await import('util')).TextDecoder;
 global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
 
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '').replace('window.SKYDATA', 'globalThis.SKYDATA');
-src += `\nglobalThis.__p={cam,view,body,observer,MOON_BODY,setBodyEarth,moonOffset,updateView,
+src += `\nglobalThis.__p={state,cam,view,MOON_BODY,setBodyEarth,moonOffset,updateView,
         julianDay,sunSeen,moonSeen,horizontal,project,j2000ToCamera,ofDateToCamera,
         SEARCH_INDEX,resolve,toCamStar:(e)=>{const c=resolve(e);return c.now?ofDateToCamera(c.ra,c.dec):j2000ToCamera(c.ra,c.dec);}};`;
 new Function(src)();
@@ -57,7 +57,7 @@ function точка(имя){
   return p;
 }
 function сцена(титул, установка, эталоны){
-  P.setBodyEarth(); P.observer.offset = null;
+  P.setBodyEarth(); P.state.observer.offset = null;
   установка();
   P.updateView();
   console.log(`\n${титул}:`);
@@ -120,7 +120,7 @@ function сцена(титул, установка, эталоны){
 
 /* 6. Луна как место: Море Спокойствия, Земля в небе. */
 сцена('Море Спокойствия, 03.08.2026', () => {
-  Object.assign(P.body, P.MOON_BODY); P.observer.offset = P.moonOffset;
+  Object.assign(P.state.observer, P.MOON_BODY); P.state.observer.offset = P.moonOffset;
   P.cam.lat = 0.674; P.cam.longitudeEastDeg = 23.473;
   P.cam.date = new Date(Date.UTC(2026, 7, 3, 18, 0, 0));
   P.cam.dome = true; P.cam.azimuthNorthDeg = 270; P.cam.altitudeDeg = 40; P.cam.zoom = 1;
@@ -139,7 +139,7 @@ function сцена(титул, установка, эталоны){
    врала на две сотни пикселей, исправленная совпала до десятой.
    Разошлось — сломана матрица, чинить её, а не эталон. */
 {
-  P.setBodyEarth(); P.observer.offset = null;
+  P.setBodyEarth(); P.state.observer.offset = null;
   P.cam.lat = 55.8333; P.cam.longitudeEastDeg = 37.6167;
   P.cam.date = new Date(Date.UTC(2026, 7, 3, 18, 0, 0));
   P.cam.dome = true; P.cam.azimuthNorthDeg = 180; P.cam.altitudeDeg = 25; P.cam.zoom = 1;

@@ -117,12 +117,12 @@ function drawLegend(){
     ctx.fillText(SPECLAB[i],x,y0+u*0.78);
   }
   // звёздные величины — левее
-  const nm=Math.floor(magLimit);
+  const nm=Math.floor(state.display.magnitudeLimit);   // легенда — по ПОЛЬЗОВАТЕЛЬСКОМУ пределу
   const xm=x0-7*u-u*0.6;
   for (let i=0;i<=nm;i++){
     const x=xm-(nm-i)*u;
     ctx.fillStyle="#fff";
-    ctx.beginPath(); ctx.arc(x,y0,Math.max(0.7,starRadius(i, magLimit)*view.w/1280*0.9),0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x,y0,Math.max(0.7,starRadius(i, state.display.magnitudeLimit)*view.w/1280*0.9),0,7); ctx.fill();
     ctx.fillStyle="rgba(200,212,220,.65)";
     ctx.fillText(String(i),x,y0+u*0.78);
   }

@@ -42,10 +42,10 @@ globalThis.__sne=()=>SNE;
 globalThis.__snfmt=formatSupernovaMark;
 globalThis.__dso={DSO};
 globalThis.__fig=()=>deriveFigureObjectTargets(deriveFrame(state,{w:view.w,h:view.h,topInset:0,botInset:0}).scene.figures, state.display, имя => { ctx.font = labelFont(13); return ctx.measureText(имя).width; });
-globalThis.__p={starRA,starDec,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
+globalThis.__p={_obsHelio,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
         updateView,draw,project,j2000ToCamera,NAMED_BY_STAR,magLimit:()=>magLimit,
         HOLES,horizontal,PLANETS,planetPos,julianDay,
-        moonSeen,sunSeen,moonTopo,moonPhase,moonPos,body,MOON_BODY,setBodyEarth,observer,moonOffset,obsHelio,earthHelio,
+        moonSeen,sunSeen,moonTopo,moonPhase,moonPos,MOON_BODY,setBodyEarth,moonOffset,earthHelio,
         state,createEarthObserver,createMoonObserver};`;
 new Function(src)();
 const P=globalThis.__p, C=globalThis.__card;
@@ -122,7 +122,7 @@ check("собственные движения", () => {
   const at = (i, year) => {
     P.cam.date = new Date(Date.UTC(year,0,1));
     P.updateView();
-    return {ra: P.starRA(i), dec: P.starDec(i)};
+    return {ra: P.starRAAt(i, P.years()), dec: P.starDecAt(i, P.years())};
   };
   const sep = (a,b) => Math.hypot((b.ra-a.ra)*15*Math.cos(a.dec*Math.PI/180),
                                   b.dec-a.dec)*3600;
@@ -146,7 +146,7 @@ check("Ковш за тысячу лет почти не меняется", () =
   const DIP = [4301,4295,4554,4660,4905,5054,5191];
   const pos = year => {
     P.cam.date = new Date(Date.UTC(year,0,1)); P.updateView();
-    return DIP.map(hr => { const i = byhr.get(hr); return [P.starRA(i), P.starDec(i)]; });
+    return DIP.map(hr => { const i = byhr.get(hr); return [P.starRAAt(i, P.years()), P.starDecAt(i, P.years())]; });
   };
   const sep = (a,b) => Math.hypot((b[0]-a[0])*15*Math.cos(a[1]*Math.PI/180), b[1]-a[1])*60;
   const now = pos(2026), then = pos(1000);
@@ -632,8 +632,8 @@ check("карточка Земли с Луны", () => {
      тот же пропуск, что был у скоплений, галактик, сверхновых и дыр.
      Рисовалась, но указателем не ловилась. */
   const было = { lat: P.cam.lat, lon: P.cam.longitudeEastDeg, date: P.cam.date, dome: P.cam.dome };
-  P.observer.offset = P.moonOffset;
-  Object.assign(P.body, P.MOON_BODY);
+  P.state.observer.offset = P.moonOffset;
+  Object.assign(P.state.observer, P.createMoonObserver({ latitudeDeg: P.state.observer.latitudeDeg, longitudeEastDeg: P.state.observer.longitudeEastDeg }));
   P.cam.lat = 0; P.cam.longitudeEastDeg = 0; P.cam.dome = false; P.cam.fov = 150;
   P.cam.date = new Date(Date.UTC(2026,7,1,0,0));
   P.opt.sun = true; P.opt.moon = true; P.opt.pl = true;
@@ -643,7 +643,7 @@ check("карточка Земли с Луны", () => {
     P.cam.azimuthNorthDeg = az; P.cam.altitudeDeg = alt;
     P.updateView(); P.draw();
     const jd = P.julianDay(P.cam.date);
-    const O = P.obsHelio(jd-2451543.5), E = P.earthHelio(jd-2451543.5);
+    const O = P._obsHelio(jd-2451543.5), E = P.earthHelio(jd-2451543.5);
     const n = Math.hypot(Math.hypot(E.x-O.x, E.y-O.y), E.z-O.z);
     const M = P.moonPos(jd);
     const v = P.j2000ToCamera((M.ra+12)%24, -M.dec);          // Земля — напротив Луны
@@ -666,7 +666,7 @@ check("карточка Земли с Луны", () => {
   // на Земле карточки Земли нет вовсе
 
   P.setBodyEarth();
-  P.observer.offset = null;
+  P.state.observer.offset = null;
   P.cam.lat = было.lat; P.cam.longitudeEastDeg = было.lon; P.cam.date = было.date; P.cam.dome = было.dome;
   P.updateView(); P.draw();
   return `Земля ловится и подписана: ${размер.v} поперёк`;
@@ -687,8 +687,8 @@ check("Земля → Луна → Земля", () => {
   if (ключиЛуны !== ключиСост)
     throw new Error(`конструктор неполон: [${ключиЛуны}] против [${ключиСост}] — забытое поле переживёт смену тела`);
   Object.assign(P.state.observer, луна);
-  if (P.body.at !== "moon" || P.body.air !== false || !P.body.spin)
-    throw new Error("адаптер body не видит лунного наблюдателя");
+  if (P.state.observer.body !== "moon" || P.state.observer.air !== false || !P.state.observer.spin)
+    throw new Error("state.observer не видит лунного наблюдателя");
   Object.assign(P.state.observer, P.createEarthObserver({ latitudeDeg: 55.8333, longitudeEastDeg: 37.6167 }));
   if (снимок() !== до)
     throw new Error(`наблюдатель не восстановился:\n${до}\n${снимок()}`);
