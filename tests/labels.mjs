@@ -48,7 +48,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},боксы:()=>labelHitBoxes,очередь:()=>_labels,flushLabels,setLabelViewport,normalizeMark,enqueueMarks,deriveHorizonMarks,deriveLuminaryMarks,derivePlanetMarks,deriveClusterMarks,deriveDsoMarks,deriveHoleMarks,deriveSupernovaMarks,deriveFigureMarks};`;
+src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},боксы:()=>labelHitBoxes,очередь:()=>_labels,flushLabels,setLabelViewport,normalizeMark,enqueueMarks,layoutLabels,deriveHorizonMarks,deriveLuminaryMarks,derivePlanetMarks,deriveClusterMarks,deriveDsoMarks,deriveHoleMarks,deriveSupernovaMarks,deriveFigureMarks};`;
 /* Журнал холста заводится ДО сборки. Приложение оборачивает холст в
    Proxy, который кэширует связанные методы при первом обращении
    (render.js): подмена после загрузки уже не видна — первый кадр
@@ -262,6 +262,120 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
        'эклиптика или потоки не идут через марки');
   must(!/таблица кеглей|РОД\[/.test(безКомм), 'таблица кеглей вернулась внутрь движка');
   console.log('  ok    вход движка: только марки, публичного label() нет');
+}
+
+/* 8. L2a: чистая раскладка на синтетических ветвях. Каждая ветвь
+   старого тела проверяется отдельно, чтобы провал показывал ветку. */
+{
+  const политика = { padPx: 2, collisionGapPx: 0, fallbackHeightPx: 12,
+                     ascentFactor: 0.85, descentFactor: 0.35,
+                     clampMaxPriority: 2, hitPadPx: 4, hitHalfHeight: 0.8 };
+  const окно = { width: 400, height: 300 };
+  /* измеритель: ширина по числу букв, высота из шрифта — как у холста */
+  const мера = (text, font) => ({ width: text.length*10, height: parseFloat(font) });
+  const М = (id, x, y, о = {}) => ({ id, kind: 'проба', text: о.text || 'aaa',
+    anchor: { x, y }, offsetPx: о.offsetPx || { x: 0, y: 0 },
+    font: о.font || '20px ui-sans-serif,system-ui,sans-serif',
+    priority: о.priority === undefined ? 4 : о.priority,
+    colorRole: 'figure-mark', entityId: о.entityId || null, action: null,
+    sourceOrder: о.sourceOrder === undefined ? 0 : о.sourceOrder });
+  const разложить = (марки, окно2) =>
+    P.layoutLabels(марки, окно2 || окно, политика, мера);
+
+  /* две метки врозь — обе легли */
+  {
+    const р = разложить([М('a', 100, 100, {sourceOrder:0}), М('b', 300, 200, {sourceOrder:1})]);
+    must(р.placed.length === 2 && р.rejected.length === 0,
+         `врозь: размещено ${р.placed.length}, отброшено ${р.rejected.length}`);
+  }
+  /* две метки в одной точке — вторая отбракована по столкновению */
+  {
+    const р = разложить([М('a', 200, 150, {sourceOrder:0}), М('b', 200, 150, {sourceOrder:1})]);
+    must(р.placed.length === 1 && р.rejected.length === 1 &&
+         р.rejected[0].reason === 'collision' && р.rejected[0].mark.id === 'b',
+         `столкновение: ${JSON.stringify(р.rejected.map(о=>[о.mark.id,о.reason]))}`);
+  }
+  /* равный приоритет — решает sourceOrder, а не порядок в массиве */
+  {
+    const р = разложить([М('поздняя', 200, 150, {sourceOrder:7}),
+                         М('ранняя',  200, 150, {sourceOrder:1})]);
+    must(р.placed[0].id === 'ранняя' && р.rejected[0].mark.id === 'поздняя',
+         `tie-break: лёг ${р.placed[0].id}`);
+  }
+  /* левый и правый зажим. Важная тонкость легаси: отсев «вне кадра»
+     идёт ДО зажима, поэтому зажим спасает только тех, кто едва не влез,
+     и метки нулевого приоритета (компас), для которых отсева нет. */
+  {
+    const л = разложить([М('л', -1, 150, {priority:0})]);
+    must(л.placed.length === 1 && л.placed[0].position.x === 3*10/2 + 2,
+         `левый зажим: ${JSON.stringify(л.placed.map(p=>p.position))} / ${JSON.stringify(л.rejected.map(r=>r.reason))}`);
+    const пр = разложить([М('п', 401, 150, {priority:0})]);
+    must(пр.placed.length === 1 && пр.placed[0].position.x === 400 - 15 - 2,
+         `правый зажим: ${JSON.stringify(пр.placed.map(p=>p.position))} / ${JSON.stringify(пр.rejected.map(r=>r.reason))}`);
+    /* далёкая метка приоритета 1 до зажима не доживает — это легаси */
+    const д1 = разложить([М('д1', -50, 150, {priority:1})]);
+    must(д1.rejected[0].reason === 'outside-viewport',
+         `далёкая метка приоритета 1: ${JSON.stringify(д1.rejected.map(r=>r.reason))}`);
+  }
+  /* верхний зажим — тот же дефект, что и нижний: рамка вылезает на pad */
+  {
+    const в = разложить([М('в', 200, -1, {priority:0})]);
+    must(в.placed.length === 0 && в.rejected[0].reason === 'clamped-outside',
+         `верхний зажим: ${JSON.stringify(в.rejected.map(r=>r.reason))}`);
+  }
+  /* P1 живой: нижний зажим ставит центр в height − descent, рамка
+     добавляет pad и вылезает — метка теряется. Возврат правильного
+     −pad покраснит этот сторож. */
+  {
+    const н = разложить([М('н', 200, 301, {priority:0})]);
+    must(н.placed.length === 0 && н.rejected.length === 1 &&
+         н.rejected[0].reason === 'clamped-outside',
+         `P1 у нижней кромки исчез: ${JSON.stringify(н.rejected.map(r=>r.reason))}`);
+  }
+  /* offsetPx участвует в положении */
+  {
+    const б = разложить([М('б', 200, 150)]);
+    const со = разложить([М('со', 200, 150, {offsetPx:{x:0,y:-30}})]);
+    must(со.placed[0].position.y === б.placed[0].position.y - 30,
+         'offsetPx не сдвинул подпись');
+  }
+  /* метка вовсе за кадром — outside-viewport, зажим её не спасает */
+  {
+    const д = разложить([М('д', 5000, 5000, {priority:4})]);
+    must(д.placed.length === 0 && д.rejected[0].reason === 'outside-viewport',
+         `далёкая метка: ${JSON.stringify(д.rejected.map(r=>r.reason))}`);
+  }
+  /* чистота: вход не сортируется на месте, марки и окно не меняются */
+  {
+    const вход = [М('в1', 300, 200, {sourceOrder:5}), М('в2', 100, 100, {sourceOrder:0})];
+    const порядокДо = вход.map(m => m.id).join();
+    const снимок = JSON.stringify(вход), окноДо = JSON.stringify(окно);
+    const р1 = разложить(вход), р2 = разложить(вход);
+    must(вход.map(m => m.id).join() === порядокДо, 'вход отсортирован на месте');
+    must(JSON.stringify(вход) === снимок, 'раскладка изменила марки');
+    must(JSON.stringify(окно) === окноДо, 'раскладка изменила окно');
+    must(JSON.stringify(р1) === JSON.stringify(р2), 'два прогона дали разное');
+  }
+  /* измеритель зовут строго с текстом и шрифтом марки */
+  {
+    const звонки = [];
+    const мера2 = (text, font) => { звонки.push([text, font]); return мера(text, font); };
+    const м1 = М('м', 100, 100, {text:'абвг', font:'17px ui-sans-serif,system-ui,sans-serif'});
+    P.layoutLabels([м1], окно, политика, мера2);
+    must(звонки.length === 1 && звонки[0][0] === 'абвг' && звонки[0][1] === м1.font,
+         `измеритель зван как ${JSON.stringify(звонки)}`);
+  }
+  /* hitBox шире рамки по горизонтали и симметричен по вертикали —
+     прежняя область попадания, отличная от рамки столкновений */
+  {
+    const р = разложить([М('h', 200, 150, {entityId:'figure:X'})]);
+    const p = р.placed[0];
+    must(p.hitBox.x1 - p.hitBox.x0 === p.metrics.width + 8 &&
+         p.hitBox.y1 - p.hitBox.y0 === p.metrics.height*1.6 &&
+         p.box.y1 - p.box.y0 !== p.hitBox.y1 - p.hitBox.y0,
+         'hitBox совпал с рамкой раскладки — их объединили молча');
+  }
+  console.log('  ok    L2a: чистая раскладка — ветви, tie-break, чистота, измеритель');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nподписи: эталон снят');

@@ -66,6 +66,79 @@ function enqueueMarks(marks){
     _labels.push(normalizeMark({ ...mark, sourceOrder: _labels.length }));
 }
 
+/* ── L2a: чистая раскладка ────────────────────────────────────────────
+   layoutLabels(marks, viewport, policy, measure) → { placed, rejected }.
+   Ни холста, ни DOM, ни накопителя, ни общего вида: всё, что нужно,
+   приходит аргументами. Входной массив не сортируется на месте и марки
+   не меняются.
+
+   Алгоритм ДОСЛОВНО прежний, включая ошибочный вертикальный зажим (P1):
+   зажим ставит центр в height − h*0.35, а рамка добавляет ещё pad, и
+   всякая прижатая к нижней кромке подпись обязательно отбрасывается.
+   Это часть эталона совместимости; правка — отдельным коммитом L5.
+
+   Порядок: по возрастанию приоритета, при равенстве — по sourceOrder.
+   Раньше равенство разрешала стабильность встроенного sort(), то есть
+   порядок вызова слоёв; теперь ключ назван явно.
+
+   box — рамка раскладки (по ней идут отбраковка и столкновения).
+   hitBox — прежняя область попадания указателя: она шире по горизонтали
+   на постоянные 4 пикселя и симметрична по вертикали, тогда как рамка
+   несимметрична. Это РАЗНЫЕ прямоугольники, и на этапе совместимости
+   они такими и остаются: объединение — изменение поведения, не перенос. */
+function layoutLabels(marks, viewport, policy, measure){
+  const pad = policy.padPx, gap = policy.collisionGapPx;
+  const порядок = marks.slice()
+    .sort((a, b) => (a.priority - b.priority) || (a.sourceOrder - b.sourceOrder));
+  const placed = [], rejected = [];
+  for (const L of порядок){
+    const м = measure(L.text, L.font);
+    const w = м.width, h = м.height || policy.fallbackHeightPx;
+    const ascent = h*policy.ascentFactor, descent = h*policy.descentFactor;
+    const Lx = L.anchor.x + L.offsetPx.x, Ly = L.anchor.y + L.offsetPx.y;
+    /* Метки сторон света (нулевой приоритет) — исключение: они и должны
+       держаться у кромки, когда горизонт ушёл вниз. Это компас, а не
+       подпись объекта. Остальные подписи у края лучше не показывать
+       вовсе, чем показать половину слова. */
+    if (L.priority > 0 &&
+        (Lx < -pad || Lx > viewport.width + pad ||
+         Ly < -pad || Ly > viewport.height + pad)){
+      rejected.push({ mark: L, reason: "outside-viewport" });
+      continue;
+    }
+    let cx = Lx, cy = Ly;
+    /* Светила и планеты у края не выбрасываем, а сдвигаем внутрь:
+       потерять Сатурн ради правила об обрезке — плохая мена. */
+    if (L.priority <= policy.clampMaxPriority){
+      cx = Math.min(Math.max(cx, w/2 + pad), viewport.width - w/2 - pad);
+      cy = Math.min(Math.max(cy, ascent),    viewport.height - descent);
+    }
+    /* pad и по вертикали: без него рамки касались с зазором меньше
+       пикселя, и подписи вплотную проходили отбраковку */
+    const box = { x0: cx - w/2 - pad, x1: cx + w/2 + pad,
+                  y0: cy - ascent - pad, y1: cy + descent + pad };
+    if (box.x0 < 0 || box.x1 > viewport.width ||
+        box.y0 < 0 || box.y1 > viewport.height){
+      rejected.push({ mark: L, reason: "clamped-outside" });
+      continue;
+    }
+    let столкнулась = false;
+    for (const q of placed){
+      if (box.x0 < q.box.x1 + gap && box.x1 + gap > q.box.x0 &&
+          box.y0 < q.box.y1 + gap && box.y1 + gap > q.box.y0){ столкнулась = true; break; }
+    }
+    if (столкнулась){
+      rejected.push({ mark: L, reason: "collision" });
+      continue;
+    }
+    placed.push({ ...L, position: { x: cx, y: cy },
+                  metrics: { width: w, height: h, ascent, descent }, box,
+                  hitBox: { x0: cx - w/2 - policy.hitPadPx, x1: cx + w/2 + policy.hitPadPx,
+                            y0: cy - h*policy.hitHalfHeight, y1: cy + h*policy.hitHalfHeight } });
+  }
+  return { placed, rejected };
+}
+
 /* Зоны РАЗМЕЩЁННЫХ подписей объектов: заполняются раскладкой, потому
    что клик обязан попадать туда, где надпись оказалась на самом деле —
    с учётом сдвигов и отбраковки, а не в расчётное место. */
