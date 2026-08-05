@@ -39,6 +39,7 @@ let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
         .replace('window.SKYDATA','globalThis.SKYDATA').replace('window.BSCDATA','globalThis.BSCDATA');
 src+=`\nglobalThis.__cl={CLUSTERS,deriveClusterScene,deriveFrame,state};
 globalThis.__sne=()=>SNE;
+globalThis.__snfmt=formatSupernovaMark;
 globalThis.__dso={DSO};
 globalThis.__fig=()=>figSpots;
 globalThis.__p={starRA,starDec,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
@@ -792,7 +793,7 @@ check("карточка сверхновой", () => {
   const sne = globalThis.__sne();
   const s = sne.find(x => x[0] === "SN 1054");
   must(s, "SN 1054 нет в данных");
-  const rows = P.objectInfo({kind:"сверхновая", sn: s});
+  const rows = P.objectInfo({kind:"сверхновая", entityId: "sn:" + s[1]});
   must(rows[0].head === "SN 1054", `заголовок «${rows[0].head}»`);
   must(/1054/.test(rows[0].sub), `подпись «${rows[0].sub}»`);
   const get = k => (rows.find(r => r.k === k) || {}).v;
@@ -819,10 +820,16 @@ check("карточка сверхновой", () => {
     }
     if (hit) break;
   }
-  must(hit && hit.sn[0] === "SN 1054",
+  must(hit && hit.entityId === "sn:SN 1054",
        `по значку SN 1054 указатель ничего не поймал`);
-  /* подпись на карте — с именем, а не голым годом */
-  must(/label\(seen \? `\$\{S\[0\]\}/.test(html), "подпись всё ещё без «SN»");
+  /* подпись на карте — с именем, а не голым годом: теперь её строит
+     formatSupernovaMark, спрашиваем её напрямую */
+  must(globalThis.__snfmt({ name: "SN 1604", peakMagnitude: -2.5,
+        hasRecordedOutburst: true }) === "SN 1604 · -2.5ᵐ",
+       "подпись наблюдавшейся вспышки уплыла от легаси");
+  must(globalThis.__snfmt({ name: "SN 1181", peakMagnitude: 99,
+        hasRecordedOutburst: false }) === "SN 1181",
+       "у ненаблюдавшейся вспышки в подписи появилась величина");
   P.cam.dome = true; P.cam.altitudeDeg = 0;
   P.cam.date = new Date(Date.UTC(2026,0,15,21,0));
   return `${rows[0].head}: ${get("созвездие")}, ${get("в максимуме")}`;

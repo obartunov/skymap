@@ -246,10 +246,13 @@ function pickObject(cx, cy){
   }
   /* сверхновые: рисуются, а карточки не было — тот же пропуск, что был
      у скоплений и галактик */
-  if (opt.sn) for (const S of SNE)
-    /* значок сверхновой — лучистая звёздочка радиусом R; ловим по ней
-       целиком, иначе попасть можно было только в самый центр */
-    test(j2000ToCamera(S[2], S[3]), {kind:"сверхновая", sn:S}, px(16,0.14));
+  /* сверхновые — из сцены кадра (SN4): указатель не проецирует каталог */
+  for (const ц of deriveSupernovaObjectTargets(frame.scene.supernovae, state.display)){
+    const d2 = (ц.anchor.x-x)*(ц.anchor.x-x) + (ц.anchor.y-y)*(ц.anchor.y-y);
+    const lim2 = (lim + ц.hitRadiusPx)*(lim + ц.hitRadiusPx);
+    if (d2 < lim2 && d2 < bd){ bd = d2; best = {kind:"сверхновая", entityId: ц.entityId};
+      bestExtra = ц.hitRadiusPx; }
+  }
   const s = sunSeen(jd), mo = moonTopo(moonSeen(jd));
   /* чёрные дыры: рисуются, а карточки не было — тот же пропуск, что был
      у скоплений, галактик и сверхновых. Ловим по нарисованному кольцу */
@@ -333,7 +336,9 @@ function objectInfo(o){
     return rows;
   }
   if (o.kind === "сверхновая"){
-    const S = o.sn;
+    /* карточка разрешает entityId через каталог */
+    const S = SNE.find(з => "sn:" + з[1] === o.entityId);
+    if (!S) return [{head: o.entityId, sub: "сверхновая"}];
     const rows = [{head: S[0], sub: "сверхновая, вспышка " + S[4] + " года"}];
     rows.push(constelRow(S[2], S[3]));
     /* блеск в максимуме: минус — ярче Венеры, такие видели днём */

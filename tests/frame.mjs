@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -789,7 +789,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
      голое имя обманывается строкой экспорта __p самого стенда */
   for (const имя of ['drawEarthLayer','drawSunLayer','drawMoonLayer',
                      'drawTrailLayer','renderLuminaryMarks','drawClusterLayer',
-                     'drawDsoLayer','drawHoleLayer'])
+                     'drawDsoLayer','drawHoleLayer','drawSupernovaLayer'])
     must(src.includes(имя + '(ctx'), `${имя}(ctx…): вызова в сборке нет — мост потерян`);
   must(!src.includes('drawLuminaries'), 'старый drawLuminaries ещё жив в сборке');
   must(!src.includes('renderLegacyLuminaryTrails'),
@@ -803,6 +803,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(!src.includes('function drawDSO(') && !src.includes('renderLegacyDsoLabels') &&
        !src.includes('function dsoAxes'), 'легаси DSO пережило D-серию');
   must(!src.includes('function drawHoles'), 'старый drawHoles пережил S-серию');
+  must(!src.includes('function drawSNe'), 'старый drawSNe пережил SN-серию');
   /* NaN-регресс дисков планет теперь держит числовая проба радиуса в
      блоке 21; здесь — сторожа переноса P3 */
   must(src.includes('drawPlanetLayer(ctx'), 'вызова drawPlanetLayer в сборке нет');
@@ -1924,6 +1925,96 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'дыры: ветвь below-horizon мертва');
   P.state.camera.azimuthNorthDeg = 202; P.state.camera.mode = "horizon"; P.updateView();
   console.log('  ok    S5: порядок границ размещения прибит в K, D и S');
+}
+
+/* 35. SN1–SN4: сверхновые. Предела по величине нет; hasRecordedOutburst
+   — статическое свойство записи, определяющее alpha и подпись. */
+{
+  P.state.camera.mode = "map";
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 21, 0));
+  P.state.camera.azimuthNorthDeg = 180; P.updateView();
+  const к = P.deriveFrame(P.state, окно);
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  const дн = { layers: { ...P.state.display.layers, sn: true, nam: true } };
+  const сц = к.scene.supernovae, живые = сц.filter(S => S.glyph !== "hidden");
+  must(сц.length === P.SNE.length && new Set(сц.map(S=>S.id)).size === сц.length,
+       'сцена сверхновых потеряла записи или ID не уникальны');
+  must(живые.length >= 1, 'живость: якорь без видимых сверхновых');
+  must(живые.every(S => [S.screen.x,S.screen.y,S.radiusPx,S.alpha,S.rayWidthPx]
+         .every(Number.isFinite) && S.radiusPx > 0 && S.alpha > 0 && S.alpha <= 1),
+       'нечисловая геометрия или alpha сверхновой');
+  /* предела величины нет ни при каком небе */
+  P.state.display.layers.day = true;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 10, 0));
+  const кд = P.deriveFrame(P.state, окно);
+  P.state.display.layers.day = false;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  must(кд.sky.mlim < 0 && !кд.scene.supernovae.some(S => S.hiddenReason === "too-dim"),
+       'у сверхновых появился предел по величине');
+  /* две ветви наблюдательности: разные alpha и разная подпись */
+  const видели = сц.find(S => S.hasRecordedOutburst);
+  const неВидели = сц.find(S => !S.hasRecordedOutburst);
+  must(видели && неВидели, 'живость: в каталоге нет обеих ветвей вспышки');
+  must(P.SNE.find(S => "sn:"+S[1] === неВидели.id)[5] >= 90,
+       'ненаблюдавшаяся распознана не по каталожному признаку');
+  const цВидели = сц.find(S => S.hasRecordedOutburst && S.glyph !== "hidden");
+  if (цВидели) must(цВидели.alpha === 0.95, 'alpha наблюдавшейся не 0.95');
+  must(P.formatSupernovaMark({ name:"SN 1006", peakMagnitude:-7.5, hasRecordedOutburst:true })
+         === "SN 1006 · -7.5ᵐ" &&
+       P.formatSupernovaMark({ name:"SN 1006", peakMagnitude:1.5, hasRecordedOutburst:true })
+         === "SN 1006 · +1.5ᵐ" &&
+       P.formatSupernovaMark({ name:"SN X", peakMagnitude:99, hasRecordedOutburst:false })
+         === "SN X",
+       'подпись сверхновой уплыла от легаси');
+  /* renderer: четыре луча на каждую живую, конечные координаты */
+  const ж = { штрихов:0, точек:[], save(){}, restore(){}, beginPath(){},
+    moveTo(x,y){ ж.точек.push(x.toFixed(2)); }, lineTo(){},
+    stroke(){ ж.штрихов++; },
+    set strokeStyle(v){}, get strokeStyle(){ return ''; },
+    set lineWidth(v){ ж.тол = v; }, get lineWidth(){ return 1; },
+    set globalAlpha(v){ ж.альфа = v; }, get globalAlpha(){ return 1; } };
+  P.drawSupernovaLayer(строго(ж), сц, дн);
+  must(ж.альфа === живые[живые.length-1].alpha,
+       'renderer взял alpha не из сцены');
+  must(ж.штрихов === живые.length*4 && ж.тол === живые[0].rayWidthPx,
+       `лучей ${ж.штрихов} при ${живые.length} видимых или толщина не из сцены`);
+  const ж2 = { о:0, save(){}, restore(){}, beginPath(){}, moveTo(){ ж2.о++; },
+    lineTo(){}, stroke(){ ж2.о++; }, set strokeStyle(v){}, get strokeStyle(){ return ''; },
+    set lineWidth(v){}, get lineWidth(){ return 1; },
+    set globalAlpha(v){}, get globalAlpha(){ return 1; } };
+  P.drawSupernovaLayer(строго(ж2), [], дн);
+  P.drawSupernovaLayer(строго(ж2), сц, { layers: { ...дн.layers, sn: false } });
+  must(ж2.о === 0, 'пустая сцена или sn=false что-то нарисовали');
+  /* метки и цели: sn гасит обе, nam — только подписи */
+  const метки = P.deriveSupernovaMarks(сц, дн);
+  must(метки.length === живые.length &&
+       метки.every(m => m.kind === "supernova-label" && m.action === null),
+       'метки сверхновых не по договору');
+  must(P.deriveSupernovaMarks(сц, { layers: { ...дн.layers, nam: false } }).length === 0 &&
+       P.deriveSupernovaMarks(сц, { layers: { ...дн.layers, sn: false } }).length === 0,
+       'nam/sn не гасят метки');
+  const цели = P.deriveSupernovaObjectTargets(сц, дн);
+  must(цели.length === живые.length &&
+       цели.every(ц => ц.hitRadiusPx === сц.find(S=>S.id===ц.id).hitRadiusPx &&
+                       ц.hitRadiusPx > сц.find(S=>S.id===ц.id).radiusPx),
+       'цели сверхновых не по сцене или не по всей звёздочке');
+  must(P.deriveSupernovaObjectTargets(сц, { layers: { ...дн.layers, sn: false } }).length === 0,
+       'sn=false не погасил цели');
+  must(слепок(P.deriveSupernovaObjectTargets(сц, { layers: { ...дн.layers, nam: false } }))
+         === слепок(цели), 'nam тронул цели сверхновых');
+  /* каталог неприкосновенен, глобали безучастны */
+  const кат = слепок(P.SNE.map(S => S.slice(0, 4)));
+  /* контрольный кадр — на ТОМ ЖЕ состоянии, что эталонный (21UT):
+     иначе разойдётся проекция, а не архитектура */
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 21, 0));
+  P.view.mlim = -99; P.view.K = 55;
+  const кг = P.deriveFrame(P.state, окно);
+  P.updateView(); P.updateSky();
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  must(слепок(кг.scene.supernovae) === слепок(сц), 'view просочился в сцену сверхновых');
+  must(слепок(P.SNE.map(S => S.slice(0, 4))) === кат, 'SNE мутирован');
+  P.state.camera.azimuthNorthDeg = 202; P.state.camera.mode = "horizon"; P.updateView();
+  console.log('  ok    SN1–SN4: сверхновые — без предела, две ветви вспышки, цели по звёздочке');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
