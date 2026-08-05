@@ -378,5 +378,33 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
   console.log('  ok    L2a: чистая раскладка — ветви, tie-break, чистота, измеритель');
 }
 
+/* 9. L2b: обёртка стала тонкой — решения только внутри раскладки. */
+{
+  const src3 = (blocks[0] + blocks[1]);
+  const безКомм = src3.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  const тело = безКомм.slice(безКомм.indexOf('function flushLabels'),
+                             безКомм.indexOf('function insetsFor'));
+  must(тело.length > 100, 'живость: тело flushLabels не найдено');
+  must(/layoutLabels\(/.test(тело), 'обёртка не зовёт раскладку');
+  for (const [что, образец] of [['сортирует', /\.sort\(/], ['измеряет', /measureText\(/],
+                                ['зажимает', /Math\.min\(Math\.max/], ['считает рамки', /x0\s*[=:]/],
+                                ['проверяет столкновения', /clash|столкн/]])
+    must(!образец.test(тело), `обёртка всё ещё ${что}`);
+  /* раскладка не трогает ни холст, ни накопитель, ни общий вид */
+  const телоL = безКомм.slice(безКомм.indexOf('function layoutLabels'),
+                              безКомм.indexOf('let labelHitBoxes'));
+  must(телоL.length > 500, 'живость: тело раскладки не найдено');
+  for (const имя of ['ctx', '_labels', 'labelHitBoxes', 'labelViewport', 'document',
+                     'presented', 'frame', 'state'])
+    must(!new RegExp(`\\b${имя}\\b`).test(телоL), `раскладка читает ${имя}`);
+  /* публикуемые зоны — из того же layout, что нарисован */
+  P.labelDebug(true); P.draw();
+  const ст = P.labelDebug(true);
+  const боксы = P.боксы();
+  must(боксы.length > 0 && боксы.every(б => ст.placed.includes(б.text)),
+       'опубликована зона подписи, которой нет среди размещённых');
+  console.log('  ok    L2b: обёртка только зовёт раскладку, рисует и публикует зоны');
+}
+
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nподписи: эталон снят');
 if (fails) process.exit(1);

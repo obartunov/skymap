@@ -150,62 +150,59 @@ let _labelStats = null, _labelDebug = false;
 let labelViewport = { width: 0, height: 0 };
 function setLabelViewport(viewport){ labelViewport = viewport; }
 
+/* Измеритель поверх холста: единственное место, где раскладке нужен
+   Canvas. Высота берётся из шрифта — как и прежде; ascent/descent
+   считает сама раскладка своими множителями, чтобы геометрия рамки не
+   расползлась по двум местам. */
+function createCanvasLabelMeasure(c){
+  return (text, font) => {
+    c.font = font;
+    return { width: c.measureText(text).width, height: parseFloat(font) };
+  };
+}
+/* Обстановка раскладки: только те числа, что читает алгоритм. Таблицы
+   кеглей, приоритетов и цветов сюда не возвращаются — с L1 они
+   принадлежат производителям. */
+function currentLabelPolicy(){
+  return { padPx: px(2, 0), collisionGapPx: 0, fallbackHeightPx: px(12),
+           ascentFactor: 0.85, descentFactor: 0.35, clampMaxPriority: 2,
+           hitPadPx: 4, hitHalfHeight: 0.8 };
+}
+/* Рисование размещённых подписей. Ничего не решает: порядок, места и
+   рамки уже посчитаны раскладкой. В L3 станет публичным drawLabels. */
+function drawLegacyPlacedLabels(c, placed){
+  c.save();
+  c.textAlign = "center";
+  for (const п of placed){
+    c.font = п.font;
+    c.lineWidth = px(1.3*labelScale, 0);
+    c.strokeStyle = "rgba(0,0,0,.72)";
+    c.lineJoin = "round";
+    c.strokeText(п.text, п.position.x, п.position.y);
+    c.fillStyle = LUMINARY_MARK_STYLE[п.colorRole];
+    c.fillText(п.text, п.position.x, п.position.y);
+  }
+  c.restore();
+}
+
+/* L2b: тонкая обёртка. Сама она не сортирует, не измеряет, не зажимает,
+   не считает рамок и не решает, кто лёг: всё это в layoutLabels. */
 function flushLabels(){
   if (_labelDebug) _labelStats = {cand: _labels.map(l=>[l.text,l.priority]), placed: []};
   labelHitBoxes = [];
   if (!_labels.length) return;
-  _labels.sort((a,b)=> a.priority - b.priority);
-  const placed = [];
-  const pad = px(2, 0);
-  ctx.save();
-  ctx.textAlign = "center";
-  for (const L of _labels){
-    ctx.font = L.font;
-    const w = ctx.measureText(L.text).width;
-    const h = parseFloat(L.font) || px(12);
-    const Lx = L.anchor.x + L.offsetPx.x, Ly = L.anchor.y + L.offsetPx.y;
-    // Светила и планеты у края не выбрасываем, а сдвигаем внутрь: потерять
-    // Сатурн ради правила об обрезке — плохая мена. Остальные подписи
-    // у края лучше не показывать вовсе, чем показать половину слова.
-    /* Подпись без своего объекта не рисуем. Светила и планеты у края
-       сдвигаются внутрь кадра (см. ниже) — но это правило для тех, кто
-       ЕДВА не помещается. Когда мы стали показывать дальше 90° от
-       направления взгляда, планета могла оказаться за краем холста вовсе,
-       а её имя всё равно прижималось к кромке и висело само по себе.
-       Метки сторон света (нулевой приоритет) — исключение: они и должны
-       держаться у кромки, когда горизонт ушёл вниз. Это компас, а не
-       подпись объекта. */
-    if (L.priority > 0 &&
-        (Lx < -pad || Lx > labelViewport.width + pad ||
-         Ly < -pad || Ly > labelViewport.height + pad)) continue;
-    let cx = Lx, cy = Ly;
-    if (L.priority <= 2){
-      cx = Math.min(Math.max(cx, w/2 + pad), labelViewport.width - w/2 - pad);
-      cy = Math.min(Math.max(cy, h*0.85),    labelViewport.height - h*0.35);
-    }
-    /* pad и по вертикали: без него рамки касались с зазором меньше
-       пикселя, и подписи вплотную проходили отбраковку */
-    const x0 = cx - w/2 - pad, x1 = cx + w/2 + pad;
-    const y0 = cy - h*0.85 - pad, y1 = cy + h*0.35 + pad;
-    if (x0 < 0 || x1 > labelViewport.width || y0 < 0 || y1 > labelViewport.height) continue;
-    let clash = false;
-    for (const q of placed){
-      if (x0 < q[2] && x1 > q[0] && y0 < q[3] && y1 > q[1]){ clash = true; break; }
-    }
-    if (clash) continue;
-    placed.push([x0,y0,x1,y1]);
-    if (L.entityId) labelHitBoxes.push({ entityId: L.entityId, text: L.text,
-                                         x: cx, y: cy, w, h });
-    if (_labelDebug) _labelStats.placed.push(L.text);
-    ctx.lineWidth = px(1.3*labelScale, 0);
-    ctx.strokeStyle = "rgba(0,0,0,.72)";
-    ctx.lineJoin = "round";
-    ctx.strokeText(L.text, cx, cy);
-    ctx.fillStyle = LUMINARY_MARK_STYLE[L.colorRole];
-    ctx.fillText(L.text, cx, cy);
-  }
-  ctx.restore();
+  const layout = layoutLabels(_labels.slice(), labelViewport, currentLabelPolicy(),
+                              createCanvasLabelMeasure(ctx));
+  drawLegacyPlacedLabels(ctx, layout.placed);
+  /* публикуется прежняя форма зоны: указатель считает по ней сам
+     (starinfo.js). Переход на layout.hitBox — отдельное изменение
+     поведения, не этот перенос. */
+  labelHitBoxes = layout.placed.filter(п => п.entityId).map(п => ({
+    entityId: п.entityId, text: п.text, x: п.position.x, y: п.position.y,
+    w: п.metrics.width, h: п.metrics.height }));
+  if (_labelDebug) _labelStats.placed = layout.placed.map(п => п.text);
   _labels.length = 0;
+  return layout;
 }
 
 /* Запас под шапку сверху и под полосу азимута со шкалой снизу.
