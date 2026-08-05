@@ -180,32 +180,25 @@ function deriveHorizonMarks(frame, display){
     // а потерять сторону света хуже, чем показать её на пару градусов не там
     if (p.x < -0.08*f.w || p.x > 1.08*f.w ||
         p.y < -0.08*f.h || p.y > 1.08*f.h) continue;
-    out.push({ id: "horizon-" + azN, text, azimuthNorthDeg: azN,
+    out.push({ id: "horizon-" + azN, kind: "horizon-label", text, azimuthNorthDeg: azN,
                anchor: { x: p.x, y: p.y },                 // M0: единое поле якоря
+               /* L1a: сдвиг подписи под точку — свойство марки, прежде его
+                  добавлял renderer при вызове движка */
+               offsetPx: { x: 0, y: frame.xf.px(4.5, 0.2) },
                hitRadiusPx: frame.xf.px(22, 0.2),          // радиус цели — свойство метки
-               priority: text.length === 1 ? 100 : 50,
+               font: labelFont(15),
+               /* L1a: главные стороны ярче — это РОЛЬ, а не число в
+                  priority; priority теперь значит только ключ раскладки */
+               colorRole: text.length === 1 ? "horizon-mark" : "horizon-mark-dim",
+               priority: 0,
                action: { type: "SET_CAMERA_AZIMUTH", azimuthNorthDeg: azN } });
   }
   return out;
 }
 
-/* Renderer меток — адаптер к нынешнему движку подписей (label/labelFont
-   — его хозяйство, шаг 9); модель он не меняет. */
-function renderHorizonMarks(c, frame, marks, метка){
-  if (!marks.length) return;
-  c.save();
-  c.font = labelFont(15);
-  c.textAlign="center"; c.textBaseline="middle";
-  for (const m of marks){
-    const стиль = m.priority >= 100 ? "rgba(200,212,220,.92)" : "rgba(200,212,220,.42)";
-    c.fillStyle = стиль;
-    /* L0: тот же кегль 15, что renderer ставил холсту строкой выше —
-       теперь он едет аргументом, а не через состояние холста */
-    метка(m.text, m.anchor.x, m.anchor.y + frame.xf.px(4.5, 0.2), стиль, 0,
-          labelFont(15));
-  }
-  c.restore();
-}
+/* L1a: отдельного renderer'а меток сторон света больше нет — марка
+   несёт всё, что ему требовалось (шрифт, роль, сдвиг), и уходит в
+   движок общим входом enqueueMarks. */
 
 /* Индекс попаданий строится из той же модели: только добавляет, чистит
    владелец кадра. */
@@ -409,7 +402,10 @@ function deriveFigureMarks(figureScene, display){
     if (ф.glyph === "hidden") continue;
     marks.push({ id: "mark:" + ф.id, entityId: ф.entityId, kind: "figure-label",
                  text: ф.name, anchor: { ...ф.screen }, offsetPx: { x: 0, y: 0 },
-                 colorRole: "figure-mark", priority: ф.priority, action: null });
+                 colorRole: "figure-mark", font: labelFont(13),
+                 /* приоритет фигуры считает производитель — он зависит от
+                    углового размера созвездия на экране */
+                 priority: ф.priority, action: null });
   }
   return marks;
 }

@@ -10,42 +10,89 @@
    5 сверхновые и чёрные дыры.
    ══════════════════════════════════════════════════════════════════ */
 const _labels = [];
-/* Адаптер меток светил к нынешнему движку подписей: прежние цвета по
-   ролям, прежний шрифт 13; сам движок — шаг 9. */
+/* Палитра ролей: производитель называет РОЛЬ, движок знает цвет. Роль —
+   часть договора марки, цвет — хозяйство рисования (drawLabels, L3). */
 const LUMINARY_MARK_STYLE = {
   "sun-mark": "rgba(255,216,94,.9)",  "sun-mark-dim": "rgba(255,216,94,.5)",
   "moon-mark": "rgba(230,232,238,.9)", "moon-mark-dim": "rgba(230,232,238,.5)",
   "earth-mark": "rgba(160,196,240,.95)", "earth-mark-dim": "rgba(160,196,240,.5)",
   "planet-mark": "rgba(226,232,240,.85)", "planet-mark-dim": "rgba(226,232,240,.45)",
   "cluster-mark": "rgba(200,214,196,.9)", "dso-mark": "rgba(206,210,232,.9)",
-  "hole-mark": "rgba(198,180,255,.85)", "supernova-mark": "rgba(255,205,150,.9)", "figure-mark": "rgba(232,214,120,.85)",
+  "hole-mark": "rgba(198,180,255,.85)", "supernova-mark": "rgba(255,205,150,.9)",
+  "figure-mark": "rgba(232,214,120,.85)",
+  /* L1a: стороны света раньше красились по числу в priority (>=100 —
+     ярче): теперь яркость названа ролью, а priority значит ровно одно —
+     ключ раскладки. */
+  "horizon-mark": "rgba(200,212,220,.92)", "horizon-mark-dim": "rgba(200,212,220,.42)",
+  "ecliptic-mark": "rgba(232,196,110,.8)", "shower-mark": "rgba(150,230,255,.92)",
 };
-function luminaryLabelAdapter(c, mark){
-  /* entityId едет с меткой: по нему клик по надписи находит объект */
-  /* шрифт и приоритет размещения — по роду метки: планеты подписаны
-     мельче и уступчивее, дословно легаси (12/2 против 13/1) */
-  const РОД = { "planet-label": [12, 2], "cluster-label": [11, 4], "dso-label": [11, 4], "hole-label": [12, 5], "supernova-label": [12, 5], "figure-label": [13, null] };
-  const [кегль, прио] = РОД[mark.kind] || [13, 1];
-  /* null в таблице значит «приоритет несёт сама метка» — у фигур он
-     зависит от размера созвездия на экране */
-  label(mark.text, mark.anchor.x + mark.offsetPx.x, mark.anchor.y + mark.offsetPx.y,
-        LUMINARY_MARK_STYLE[mark.colorRole], прио === null ? mark.priority : прио,
-        labelFont(кегль), mark.entityId);
+
+/* L1a: ЕДИНАЯ форма метки на входе движка. Раньше каждый производитель
+   отдавал своё: у одних screen, у других anchor; шрифт назначался
+   таблицей внутри движка, приоритет — тоже, и поле priority у самой
+   марки значило то яркость, то угловой размер, то ничего. Нормализатор
+   принимает только полную форму и падает на неполной: молча
+   разложенная метка без шрифта или с NaN-приоритетом — это тихий сдвиг
+   картинки, а не мелочь. */
+function normalizeMark(mark){
+  const плохо = (что) => { throw new Error(`метка ${mark && mark.id}: ${что}`); };
+  if (!mark || typeof mark.id !== "string" || !mark.id) плохо("нет id");
+  if (typeof mark.text !== "string") плохо("текст не строка");
+  if (!mark.anchor || !Number.isFinite(mark.anchor.x) || !Number.isFinite(mark.anchor.y))
+    плохо("якорь не число");
+  if (!mark.offsetPx || !Number.isFinite(mark.offsetPx.x) || !Number.isFinite(mark.offsetPx.y))
+    плохо("сдвиг не число");
+  if (typeof mark.font !== "string" || !mark.font) плохо("нет шрифта");
+  if (!Number.isFinite(mark.priority)) плохо("приоритет не число");
+  if (typeof mark.colorRole !== "string" || !LUMINARY_MARK_STYLE[mark.colorRole])
+    плохо(`неизвестная роль «${mark.colorRole}»`);
+  if (!Number.isInteger(mark.sourceOrder) || mark.sourceOrder < 0) плохо("дурной sourceOrder");
+  return { id: mark.id, kind: mark.kind, text: mark.text,
+           anchor: { x: mark.anchor.x, y: mark.anchor.y },
+           offsetPx: { x: mark.offsetPx.x, y: mark.offsetPx.y },
+           font: mark.font, priority: mark.priority, colorRole: mark.colorRole,
+           /* entityId остаётся частью марки: по нему клик по надписи
+              находит объект (см. labelHitBoxes ниже) */
+           entityId: mark.entityId || null,
+           action: mark.action || null, sourceOrder: mark.sourceOrder };
 }
 
-/* L0: шрифт — ОБЯЗАТЕЛЬНЫЙ аргумент. Прежде отсутствующий шрифт
-   подставлялся из ctx.font, то есть из состояния холста, оставшегося
-   от ПРЕДЫДУЩЕГО кадра: подпись эклиптики выходила то 20px, то 30px в
-   одном и том же кадре — смотря какой кадр рисовали до него. Пока это
-   так, «прежнего изображения» не существует и эталон совместимости
-   построить не на чем.
-   Проверка — временный сторож разработки: все производители шрифт
-   передают, и молчаливый возврат к наследованию должен падать, а не
-   рисоваться дефолтом холста. */
+/* Временный вход движка (L1): нормализует, назначает порядок появления
+   и кладёт в прежний накопитель. Не измеряет, не сортирует, не рисует.
+   В L4 тот же порядок будет назначать сборщик одной презентации, а
+   накопитель исчезнет. */
+function enqueueMarks(marks){
+  for (const mark of marks)
+    _labels.push(normalizeMark({ ...mark, sourceOrder: _labels.length }));
+}
+
+/* Остаток L1a, умирает в L1b: два производителя (эклиптика и метеорные
+   потоки) ещё зовут движок по-старому, цветом вместо роли. Мост
+   собирает из их аргументов нормальную марку; роль ищется обратным
+   индексом палитры, чтобы форма на входе движка уже была одна. */
+const _РОЛЬ_ПО_ЦВЕТУ = Object.fromEntries(
+  Object.entries(LUMINARY_MARK_STYLE).map(([роль, цвет]) => [цвет, роль]));
+/* цвет приходит уже пройденным через ночной пересчёт холста, поэтому в
+   палитре его может не быть: заводим временную роль на лету. В L1b оба
+   производителя назовут роль сами, и мост исчезнет вместе с этим. */
+function _рольПоЦвету(цвет){
+  /* холст стенда может вернуть пустой fillStyle — тогда цвет подписи
+     назовём прямо, чтобы форма марки осталась полной */
+  if (!цвет) цвет = "rgba(232,196,110,.8)";
+  if (_РОЛЬ_ПО_ЦВЕТУ[цвет]) return _РОЛЬ_ПО_ЦВЕТУ[цвет];
+  const роль = "legacy-color:" + цвет;
+  LUMINARY_MARK_STYLE[роль] = цвет; _РОЛЬ_ПО_ЦВЕТУ[цвет] = роль;
+  return роль;
+}
+let _мостСчёт = 0;
 function label(text, x, y, style, prio, font, entityId){
   if (!font) throw new Error(`label: шрифт обязателен («${text}»)`);
-  _labels.push({text, x, y, style, prio, font, entityId});
+  enqueueMarks([{ id: "legacy-" + (_мостСчёт++) + ":" + text, kind: "legacy-label",
+                  text, anchor: { x, y }, offsetPx: { x: 0, y: 0 },
+                  font, priority: prio, colorRole: _рольПоЦвету(style),
+                  entityId: entityId || null, action: null }]);
 }
+
 /* Зоны РАЗМЕЩЁННЫХ подписей объектов: заполняются раскладкой, потому
    что клик обязан попадать туда, где надпись оказалась на самом деле —
    с учётом сдвигов и отбраковки, а не в расчётное место. */
@@ -58,10 +105,11 @@ let labelViewport = { width: 0, height: 0 };
 function setLabelViewport(viewport){ labelViewport = viewport; }
 
 function flushLabels(){
-  if (_labelDebug) _labelStats = {cand: _labels.map(l=>[l.text,l.prio]), placed: []};
+  _мостСчёт = 0;
+  if (_labelDebug) _labelStats = {cand: _labels.map(l=>[l.text,l.priority]), placed: []};
   labelHitBoxes = [];
   if (!_labels.length) return;
-  _labels.sort((a,b)=> a.prio - b.prio);
+  _labels.sort((a,b)=> a.priority - b.priority);
   const placed = [];
   const pad = px(2, 0);
   ctx.save();
@@ -70,6 +118,7 @@ function flushLabels(){
     ctx.font = L.font;
     const w = ctx.measureText(L.text).width;
     const h = parseFloat(L.font) || px(12);
+    const Lx = L.anchor.x + L.offsetPx.x, Ly = L.anchor.y + L.offsetPx.y;
     // Светила и планеты у края не выбрасываем, а сдвигаем внутрь: потерять
     // Сатурн ради правила об обрезке — плохая мена. Остальные подписи
     // у края лучше не показывать вовсе, чем показать половину слова.
@@ -81,11 +130,11 @@ function flushLabels(){
        Метки сторон света (нулевой приоритет) — исключение: они и должны
        держаться у кромки, когда горизонт ушёл вниз. Это компас, а не
        подпись объекта. */
-    if (L.prio > 0 &&
-        (L.x < -pad || L.x > labelViewport.width + pad ||
-         L.y < -pad || L.y > labelViewport.height + pad)) continue;
-    let cx = L.x, cy = L.y;
-    if (L.prio <= 2){
+    if (L.priority > 0 &&
+        (Lx < -pad || Lx > labelViewport.width + pad ||
+         Ly < -pad || Ly > labelViewport.height + pad)) continue;
+    let cx = Lx, cy = Ly;
+    if (L.priority <= 2){
       cx = Math.min(Math.max(cx, w/2 + pad), labelViewport.width - w/2 - pad);
       cy = Math.min(Math.max(cy, h*0.85),    labelViewport.height - h*0.35);
     }
@@ -107,7 +156,7 @@ function flushLabels(){
     ctx.strokeStyle = "rgba(0,0,0,.72)";
     ctx.lineJoin = "round";
     ctx.strokeText(L.text, cx, cy);
-    ctx.fillStyle = L.style;
+    ctx.fillStyle = LUMINARY_MARK_STYLE[L.colorRole];
     ctx.fillText(L.text, cx, cy);
   }
   ctx.restore();

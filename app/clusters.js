@@ -110,7 +110,8 @@ function deriveClusterMarks(clusterScene, display){
     marks.push({ id: "mark:" + к.id, entityId: к.entityId, kind: "cluster-label",
                  text: к.name, anchor: { ...к.screen },
                  offsetPx: { ...к.labelOffsetPx },
-                 colorRole: "cluster-mark", priority: 4, action: null });
+                 colorRole: "cluster-mark", font: labelFont(11),
+                 priority: 4, action: null });
   }
   return marks;
 }

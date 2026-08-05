@@ -68,7 +68,8 @@ function deriveHoleMarks(holeScene, display){
     marks.push({ id: "mark:" + H.id, entityId: H.entityId, kind: "hole-label",
                  text: H.name, anchor: { ...H.screen },
                  offsetPx: { ...H.labelOffsetPx },
-                 colorRole: "hole-mark", priority: 5, action: null });
+                 colorRole: "hole-mark", font: labelFont(12),
+                 priority: 5, action: null });
   }
   return marks;
 }

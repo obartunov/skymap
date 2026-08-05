@@ -37,7 +37,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,cam,rebuildFrame,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,setLabelViewport,label,flushLabels,insetsFor,labelBoxes:()=>labelHitBoxes,labelViewport:()=>labelViewport,resize,setInputViewport,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
+src += `\nglobalThis.__p={state,cam,rebuildFrame,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,enqueueMarks,normalizeMark,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,setLabelViewport,label,enqueueMarks2:enqueueMarks,flushLabels,insetsFor,labelBoxes:()=>labelHitBoxes,labelViewport:()=>labelViewport,resize,setInputViewport,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
 new Function(src)();
 const P = globalThis.__p;
 
@@ -446,11 +446,10 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* 1: глобали безучастны: коверкаем матрицу view */
   const мг = P.deriveHorizonMarks(к, дисплей);
   must(слепок(мг) === слепок(метки), 'глобальный view просочился в модель');
-  /* 5: отрисовка не меняет модель (метчик-пустышка, холст-заглушка) */
+  /* 5 (L1a): вход движка не меняет модель — марки уходят копиями */
   const до = слепок(метки);
-  P.renderHorizonMarks({ save(){}, restore(){}, font:'', textAlign:'',
-                         textBaseline:'', fillStyle:'' }, к, метки, ()=>{});
-  must(слепок(метки) === до, 'renderer изменил модель меток');
+  P.enqueueMarks(метки);
+  must(слепок(метки) === до, 'вход движка изменил модель меток');
   /* 6: индекс попаданий — владелец чистит, повторный полный кадр не
      дублирует; живость — после draw индекс непуст */
   вид(2000, 1400, 1, { top: 0, bot: 160 });
@@ -785,10 +784,17 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* мосты не потеряны из draw: ищем именно ФОРМУ ВЫЗОВА имя(ctx, —
      голое имя обманывается строкой экспорта __p самого стенда */
   for (const имя of ['drawEarthLayer','drawSunLayer','drawMoonLayer',
-                     'drawTrailLayer','renderLuminaryMarks','drawClusterLayer',
+                     'drawTrailLayer','drawClusterLayer',
                      'drawDsoLayer','drawHoleLayer','drawSupernovaLayer'])
     must(src.includes(имя + '(ctx'), `${имя}(ctx…): вызова в сборке нет — мост потерян`);
   must(!src.includes('drawLuminaries'), 'старый drawLuminaries ещё жив в сборке');
+  /* L1a: марки уходят в движок общим входом, а не своими renderer'ами */
+  must(src.includes('enqueueMarks(deriveLuminaryMarks') &&
+       src.includes('enqueueMarks(deriveHorizonMarks'),
+       'марки светил или сторон света не идут через общий вход');
+  must(!src.includes('function renderLuminaryMarks') &&
+       !src.includes('function renderHorizonMarks'),
+       'renderer меток пережил L1a');
   must(!src.includes('renderLegacyLuminaryTrails'),
        'мост следов пережил C4c');
   must(!src.includes('renderLegacyLuminaryLabels'),
@@ -1068,14 +1074,11 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.camera.azimuthNorthDeg = 202;
   const метки = P.deriveLuminaryMarks(к.scene.luminaries, дн);
   must(метки.length === 2, 'живость: интеграционный кадр без двух меток');
-  /* renderer: каждому — ровно один вызов, порядок входной, без мутаций */
-  const звонки = [];
+  /* L1a: вход движка берёт марки в порядке подачи и не трогает модель */
   const до = слепок(метки);
-  P.renderLuminaryMarks({}, метки, (c, m) => звонки.push(m.id));
-  must(звонки.join() === метки.map(m=>m.id).join(), 'адаптер зван не по одному разу или не по порядку');
-  must(слепок(метки) === до, 'renderer изменил метки');
-  const пусто = []; P.renderLuminaryMarks({}, [], () => пусто.push(1));
-  must(пусто.length === 0, 'пустой список дозвонился до адаптера');
+  P.enqueueMarks(метки);
+  must(слепок(метки) === до, 'вход движка изменил метки');
+  P.enqueueMarks([]);   // пустой список безвреден
   /* action:null — целей нет; стороны света с action — есть; повтор не дублирует */
   const инд = [{ x:-1, y:-1, r:1, az:0, lab:"страж" }];
   const стороны = P.deriveHorizonMarks2(к, дн);
@@ -1100,15 +1103,20 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.drawSunLayer(ж1, к.scene.luminaries.sun, дн);
   P.drawSunLayer(ж2, к.scene.luminaries.sun, безНам);
   must(ж1.о.join() === ж2.о.join(), 'nam=false изменил команды диска');
-  /* адаптер живой: кладёт в движок подписей прежний вид вызова */
-  P.luminaryLabelAdapter({}, метки[0]);
+  /* нормализатор живой: полная марка проходит и возвращает свою форму */
+  const н = P.normalizeMark({ ...метки[0], sourceOrder: 0 });
+  must(н.font === метки[0].font && н.priority === метки[0].priority &&
+       н.colorRole === метки[0].colorRole && н.sourceOrder === 0,
+       'нормализатор потерял поля марки');
   P.trailEngine.clear("стенд");
   /* M0: единая форма метки — anchor у всех, screen ни у кого; цель из
      anchor: сдвиг якоря двигает цель ровно с ним */
   for (const m of [...стороны, ...метки]){
     must('anchor' in m && !('screen' in m) && 'id' in m && 'text' in m &&
-         'priority' in m && 'action' in m,
-         `метка ${m.id} не по единому договору M0`);
+         'priority' in m && 'action' in m &&
+         /* L1a: договор дополнен — шрифт и роль приходят от производителя */
+         typeof m.font === 'string' && m.font && typeof m.colorRole === 'string',
+         `метка ${m.id} не по единому договору`);
   }
   const сдвинутая = { ...стороны[0], anchor: { x: стороны[0].anchor.x + 11,
                                               y: стороны[0].anchor.y - 7 } };

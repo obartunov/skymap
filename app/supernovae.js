@@ -80,7 +80,8 @@ function deriveSupernovaMarks(supernovaScene, display){
     marks.push({ id: "mark:" + S.id, entityId: S.entityId, kind: "supernova-label",
                  text: formatSupernovaMark(S), anchor: { ...S.screen },
                  offsetPx: { ...S.labelOffsetPx },
-                 colorRole: "supernova-mark", priority: 5, action: null });
+                 colorRole: "supernova-mark", font: labelFont(12),
+                 priority: 5, action: null });
   }
   return marks;
 }
@@ -292,11 +293,9 @@ function renderCanvas(frame, display){
   drawFiguresLayer(ctx, frame, display);
   ctx.globalAlpha = 1;
   drawDsoLayer(ctx, frame.scene.dso, display);
-  renderLuminaryMarks(ctx, deriveDsoMarks(frame.scene.dso, display),
-                      luminaryLabelAdapter);          // до звёзд: пятно — фон, звёзды поверх
+  enqueueMarks(deriveDsoMarks(frame.scene.dso, display));          // до звёзд: пятно — фон, звёзды поверх
   drawClusterLayer(ctx, frame.scene.clusters, display);
-  renderLuminaryMarks(ctx, deriveClusterMarks(frame.scene.clusters, display),
-                      luminaryLabelAdapter);
+  enqueueMarks(deriveClusterMarks(frame.scene.clusters, display));
   /* Звёзды — тоже слой, который можно погасить. Без них видно чистое
      движение светил: как Солнце, Луна и планеты идут по эклиптике, не
      заслонённые фоном. Ради этого выключатель и заведён. */
@@ -313,12 +312,10 @@ function renderCanvas(frame, display){
      для аналеммы: Луна за год наследит поперёк всей восьмёрки. */
   if (!fastPlay()){
     drawPlanetLayer(ctx, frame.scene.planets, display);
-    renderLuminaryMarks(ctx, derivePlanetMarks(frame.scene.planets, display),
-                        luminaryLabelAdapter);
+    enqueueMarks(derivePlanetMarks(frame.scene.planets, display));
     drawSunLayer(ctx, frame.scene.luminaries.sun, display);
     drawMoonLayer(ctx, frame.scene.luminaries.moon, display);
-    renderLuminaryMarks(ctx, deriveLuminaryMarks(frame.scene.luminaries, display),
-                        luminaryLabelAdapter);
+    enqueueMarks(deriveLuminaryMarks(frame.scene.luminaries, display));
     drawEarthLayer(ctx, frame.scene.luminaries.earth, display);
   }
   // Горизонт рисуется всегда: это единственная привязка к месту и
@@ -329,21 +326,18 @@ function renderCanvas(frame, display){
   drawHorizonLineLayer(ctx, frame, display);
   /* цели сторон света строит владелец презентации (V4a); здесь только
      рисование */
-  renderHorizonMarks(ctx, frame, deriveHorizonMarks(frame, display), label);
+  enqueueMarks(deriveHorizonMarks(frame, display));
   ctx.globalAlpha = 1 - 0.72*frame.sky.level;
-  renderLuminaryMarks(ctx, deriveFigureMarks(frame.scene.figures, display),
-                      luminaryLabelAdapter);
+  enqueueMarks(deriveFigureMarks(frame.scene.figures, display));
   ctx.globalAlpha = 1;
   /* Обод купола не рисуем: это была граница «90° от взгляда», а не край
      неба. Пока горизонт был прибит, обод стоял полукругом внизу и читался
      как рамка карты; теперь картина панорамируется, и такая рамка стала
      бы просто чертой поперёк неба. */
   drawSupernovaLayer(ctx, frame.scene.supernovae, display);
-  renderLuminaryMarks(ctx, deriveSupernovaMarks(frame.scene.supernovae, display),
-                      luminaryLabelAdapter);
+  enqueueMarks(deriveSupernovaMarks(frame.scene.supernovae, display));
   drawHoleLayer(ctx, frame.scene.holes, display);
-  renderLuminaryMarks(ctx, deriveHoleMarks(frame.scene.holes, display),
-                      luminaryLabelAdapter);
+  enqueueMarks(deriveHoleMarks(frame.scene.holes, display));
   if (opt.met) drawShowers(frame);
   drawTarget(frame);
   // на низком холсте шкала занимает непропорционально много места

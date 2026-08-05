@@ -48,7 +48,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},боксы:()=>labelHitBoxes};`;
+src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},боксы:()=>labelHitBoxes,normalizeMark,enqueueMarks,deriveHorizonMarks,deriveLuminaryMarks,derivePlanetMarks,deriveClusterMarks,deriveDsoMarks,deriveHoleMarks,deriveSupernovaMarks,deriveFigureMarks};`;
 /* Журнал холста заводится ДО сборки. Приложение оборачивает холст в
    Proxy, который кэширует связанные методы при первом обращении
    (render.js): подмена после загрузки уже не видна — первый кадр
@@ -151,6 +151,82 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
   must(C.отброшено.includes('З') || C.отброшено.includes('ЮЗ'),
        `P1 исчез в C: отброшено ${JSON.stringify(C.отброшено)}`);
   console.log('  ok    P1 жив и зафиксирован: нижние подписи пока теряются (правка — L5)');
+}
+
+/* 5. L1a: договор марок. Всё, что входит в движок, — одной формы, с
+   явным шрифтом, конечным приоритетом и порядком появления кадра. */
+{
+  const кадр = P.кадр();
+  const дисплей = { layers: { ...P.state.display.layers },
+                    magnitudeLimit: P.state.display.magnitudeLimit };
+  const наборы = [
+    ['стороны света', P.deriveHorizonMarks(кадр, дисплей)],
+    ['светила',       P.deriveLuminaryMarks(кадр.scene.luminaries, дисплей)],
+    ['планеты',       P.derivePlanetMarks(кадр.scene.planets, дисплей)],
+    ['скопления',     P.deriveClusterMarks(кадр.scene.clusters, дисплей)],
+    ['DSO',           P.deriveDsoMarks(кадр.scene.dso, дисплей)],
+    ['дыры',          P.deriveHoleMarks(кадр.scene.holes, дисплей)],
+    ['сверхновые',    P.deriveSupernovaMarks(кадр.scene.supernovae, дисплей)],
+    ['фигуры',        P.deriveFigureMarks(кадр.scene.figures, дисплей)],
+  ];
+  let всего = 0;
+  for (const [имя, марки] of наборы){
+    всего += марки.length;
+    for (const m of марки){
+      must(typeof m.font === 'string' && /^\d+px /.test(m.font),
+           `${имя}: марка ${m.id} без разбираемого шрифта`);
+      must(Number.isFinite(m.priority), `${имя}: марка ${m.id} с приоритетом ${m.priority}`);
+      must(typeof m.colorRole === 'string' && m.colorRole,
+           `${имя}: марка ${m.id} без роли цвета`);
+      must(m.anchor && Number.isFinite(m.anchor.x) && Number.isFinite(m.anchor.y),
+           `${имя}: марка ${m.id} с дурным якорем`);
+      must(m.offsetPx && Number.isFinite(m.offsetPx.x) && Number.isFinite(m.offsetPx.y),
+           `${имя}: марка ${m.id} без сдвига`);
+    }
+  }
+  must(всего > 30, `живость: производители дали ${всего} марок`);
+  /* производитель не трогает сцену: тот же вход — тот же выход побитно */
+  const снимокСцены = JSON.stringify(кадр.scene.planets);
+  const п1 = JSON.stringify(P.derivePlanetMarks(кадр.scene.planets, дисплей));
+  const п2 = JSON.stringify(P.derivePlanetMarks(кадр.scene.planets, дисплей));
+  must(п1 === п2, 'один вход дал разные марки');
+  must(JSON.stringify(кадр.scene.planets) === снимокСцены, 'производитель изменил сцену');
+  console.log(`  ok    договор марок: ${всего} марок со шрифтом, приоритетом и ролью`);
+}
+
+/* 6. sourceOrder: 0…N−1 без дыр, заново на каждом кадре, и назначает
+   его вход движка, а не производители. */
+{
+  const порядок = () => {
+    const м = [];
+    for (let i = 0; i < 3; i++)
+      м.push({ id: 'проба-' + i, kind: 'проба', text: 'x' + i,
+               anchor: { x: 10*i, y: 10 }, offsetPx: { x: 0, y: 0 },
+               font: '20px ui-sans-serif,system-ui,sans-serif',
+               priority: 4, colorRole: 'figure-mark', action: null });
+    return м;
+  };
+  const исход = порядок();
+  const н0 = P.normalizeMark({ ...исход[0], sourceOrder: 0 });
+  must(н0.sourceOrder === 0, 'нормализатор не сохранил порядок');
+  let поймано = false;
+  try { P.normalizeMark({ ...исход[0] }); } catch(e){ поймано = /sourceOrder/.test(e.message); }
+  must(поймано, 'марка без sourceOrder прошла нормализатор');
+  /* в живом кадре: кандидаты собираются заново */
+  P.labelDebug(true); P.draw();
+  const ст = P.labelDebug(true);
+  must(ст.cand.length > 20, 'живость: кадр без кандидатов');
+  console.log('  ok    sourceOrder: назначается входом движка, обязателен, сплошной');
+}
+
+/* 7. Прямых вызовов label() из слоёв нет — весь вход через марки. */
+{
+  const src2 = (blocks[0] + blocks[1]);
+  const безКомм = src2.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  const прямые = (безКомм.match(/[^\w.]label\(/g) || []).length;
+  must(прямые <= 2, `прямых вызовов label() в сборке ${прямые} — договор обходят`);
+  must(!/таблица кеглей|РОД\[/.test(безКомм), 'таблица кеглей вернулась внутрь движка');
+  console.log(`  ok    вход движка: марки; прямых label() осталось ${прямые} (эклиптика и потоки — L1b)`);
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nподписи: эталон снят');

@@ -110,7 +110,8 @@ function deriveDsoMarks(dsoScene, display){
     marks.push({ id: "mark:" + о.id, entityId: о.entityId, kind: "dso-label",
                  text: о.name, anchor: { ...о.screen },
                  offsetPx: { ...о.labelOffsetPx },
-                 colorRole: "dso-mark", priority: 4, action: null });
+                 colorRole: "dso-mark", font: labelFont(11),
+                 priority: 4, action: null });
   }
   return marks;
 }
