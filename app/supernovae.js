@@ -302,7 +302,6 @@ function renderCanvas(frame, display){
      заслонённые фоном. Ради этого выключатель и заведён. */
   drawStarsLayer(ctx, frame, display);
   drawCompareLayer(ctx, frame.scene.compare, display);  // где стояли в отмеченный момент
-  view.cmpShown = frame.scene.compare.segments.length;         // счётчик для панели
   /* Светила на быстром ходе не рисуем. Держать разом звёзды, Солнце и
      Луну нельзя: их периоды несоизмеримы, и шага, при котором стоят все
      трое, попросту не существует. Мы держим звёзды — ради них на веках и

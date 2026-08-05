@@ -32,7 +32,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,state,precMatrix,j2000ToCamera,ofDateToCamera,horizontal,moonPos,moonTopo,sunPos,julianDay,activeShowers,solarLon,
+src+=`\nglobalThis.__p={setInputViewport,кадр:()=>frame,state,precMatrix,j2000ToCamera,ofDateToCamera,horizontal,moonPos,moonTopo,sunPos,julianDay,activeShowers,solarLon,
                         NAMED_STARS,cam,view,updateView,draw,searchMatch,resolve};`;
 new Function(src)();
 const P=globalThis.__p;
@@ -95,7 +95,7 @@ let ds=[];
 for (let hh=0; hh<24*31; hh++){
   P.cam.date=new Date(Date.UTC(2026,6,1,hh)); P.updateView();
   const jd=P.julianDay(P.cam.date);
-  const g=P.moonPos(jd), t=P.moonTopo(g);
+  const g=P.moonPos(jd), t=P.moonTopo(g, P.кадр().observerFrame);
   const A=P.ofDateToCamera(g.ra,g.dec), a={...A};
   const B=P.ofDateToCamera(t.ra,t.dec), b={...B};
   ds.push(sepDeg(a,b)*60);

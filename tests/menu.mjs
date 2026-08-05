@@ -127,7 +127,7 @@ global.cancelAnimationFrame=()=>{};
 let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
           .replace('window.SKYDATA','globalThis.SKYDATA')
               .replace('window.BSCDATA','globalThis.BSCDATA');
-src += `\nglobalThis.__p={setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,view,opt,draw,updateView,trailEngine,magLimit:()=>state.display.magnitudeLimit,
+src += `\nglobalThis.__p={кадр:()=>frame,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,view,opt,draw,updateView,trailEngine,magLimit:()=>state.display.magnitudeLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>state.playback.running,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,syncT:syncToggles,
@@ -1498,10 +1498,14 @@ check("tCmp", "слой сравнения", () => {
   P.updateView();
   ops = 0; P.draw(); const without = ops;
   P.opt.cmp = true; ops = 0; P.draw(); const withCmp = ops;
+  /* счётчик следа берём у ТОГО кадра, где след и рисовался: раньше его
+     держало поле зеркала, пережившее выключение сравнения */
+  const следN = P.кадр().scene.compare.segments.length;
   must(withCmp > without, `за десять тысяч лет след не появился (${withCmp} против ${without})`);
+  must(следN > 0, 'сегментов следа нет, а вызовы отрисовки выросли');
   P.opt.cmp = false;
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.updateView();
-  return `след из ${P.view.cmpShown} звёзд; со своим же моментом ничего не рисует`;
+  return `след из ${следN} звёзд; со своим же моментом ничего не рисует`;
 });
 check("авто-отметка", "начало хода — точка сравнения", () => {
   /* пуск хода запоминает свой момент как точку сравнения — но только

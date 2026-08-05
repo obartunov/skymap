@@ -43,7 +43,7 @@ globalThis.__sne=()=>SNE;
 globalThis.__snfmt=formatSupernovaMark;
 globalThis.__dso={DSO};
 globalThis.__fig=()=>deriveFigureObjectTargets(deriveFrame(state,{w:inputVp.w,h:inputVp.h,topInset:0,botInset:0}).scene.figures, state.display, имя => { ctx.font = labelFont(13); return ctx.measureText(имя).width; });
-globalThis.__p={setInputViewport,_obsHelio,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
+globalThis.__p={setInputViewport,кадр:()=>frame,_obsHelio,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
         updateView,draw,project,j2000ToCamera,NAMED_BY_STAR,magLimit:()=>magLimit,
         HOLES,horizontal,PLANETS,planetPos,julianDay,
         moonSeen,sunSeen,moonTopo,moonPhase,moonPos,MOON_BODY,setBodyEarth,moonOffset,earthHelio,
@@ -711,7 +711,7 @@ check("карточка светил: Луна и Солнце", () => {
       P.cam.azimuthNorthDeg = az; P.cam.altitudeDeg = 30;
       P.updateView(); P.draw();
       const dpr = ВИД.dpr;
-      for (const [что, поз] of [["луна", P.moonTopo(P.moonSeen(P.julianDay(P.cam.date), P.state.observer))],
+      for (const [что, поз] of [["луна", P.moonTopo(P.moonSeen(P.julianDay(P.cam.date), P.state.observer), P.кадр().observerFrame)],
                                 ["солнце", P.sunSeen(P.julianDay(P.cam.date), P.state.observer)]]){
         if (найдено.includes(что)) continue;
         const v = P.j2000ToCamera(поз.ra, поз.dec);
@@ -733,7 +733,7 @@ check("карточка светил: Луна и Солнце", () => {
   P.cam.date = new Date(Date.UTC(2026, 6, 16, 21, 0));   // серп после новолуния
   P.draw();                       // карточка читает небо ПОКАЗАННОГО кадра
   const jd = P.julianDay(P.cam.date);
-  const M = P.moonTopo(P.moonSeen(jd, P.state.observer));
+  const M = P.moonTopo(P.moonSeen(jd, P.state.observer), P.кадр().observerFrame);
   const k = P.moonPhase(P.sunSeen(jd, P.state.observer), P.moonSeen(jd, P.state.observer)).k;
   must(k < 0.30, `выбранная дата даёт фазу ${(k*100).toFixed(0)}% — серп не тонкий`);
   const rows = P.objectInfo({kind:"луна", q:M, jd});
@@ -747,7 +747,7 @@ check("карточка светил: Луна и Солнце", () => {
   P.draw();
   const jd2 = P.julianDay(P.cam.date);
   const k2 = P.moonPhase(P.sunSeen(jd2, P.state.observer), P.moonSeen(jd2, P.state.observer)).k;
-  const rows2 = P.objectInfo({kind:"луна", q:P.moonTopo(P.moonSeen(jd2, P.state.observer)), jd:jd2});
+  const rows2 = P.objectInfo({kind:"луна", q:P.moonTopo(P.moonSeen(jd2, P.state.observer), P.кадр().observerFrame), jd:jd2});
   must(k2 > 0.5 && !rows2.find(r => r.note && /пепельн/i.test(r.note)),
        `при фазе ${(k2*100).toFixed(0)}% карточка всё равно говорит о пепельном свете`);
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.cam.dome = true; P.cam.altitudeDeg = 0; P.cam.azimuthNorthDeg = 180;

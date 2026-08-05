@@ -27,7 +27,7 @@ function horizontal(raH, decDeg, now){
    обязан быть тем же: иначе с Луны карта показывала бы одно, а поиск и
    показания — другое. У Земли матрицы нет, и строка ничего не стоит. */
 function _horizComp(xe, ye, ze, f){
-  const R = view.bodyR;
+  const R = f.bodyR;
   if (R){
     const x = R[0]*xe + R[1]*ye + R[2]*ze;
     const y = R[3]*xe + R[4]*ye + R[5]*ze;
@@ -42,14 +42,14 @@ function _ofDateToHorizontal(raH, decDeg, f){
   const a=raH*15*D2R, d=decDeg*D2R, cd=Math.cos(d);
   return _horizComp(cd*Math.cos(a), cd*Math.sin(a), Math.sin(d), f);
 }
-function ofDateToHorizontal(raH, decDeg){ return _ofDateToHorizontal(raH, decDeg, view); }
+function ofDateToHorizontal(raH, decDeg){ return _ofDateToHorizontal(raH, decDeg, frame.flat); }
 function _j2000ToHorizontal(raH, decDeg, f){
   const a=raH*15*D2R, d=decDeg*D2R, cd=Math.cos(d);
   const x0=cd*Math.cos(a), y0=cd*Math.sin(a), z0=Math.sin(d), P=f.prec;
   return _horizComp(P[0]*x0+P[1]*y0+P[2]*z0, P[3]*x0+P[4]*y0+P[5]*z0,
                     P[6]*x0+P[7]*y0+P[8]*z0, f);
 }
-function j2000ToHorizontal(raH, decDeg){ return _j2000ToHorizontal(raH, decDeg, view); }
+function j2000ToHorizontal(raH, decDeg){ return _j2000ToHorizontal(raH, decDeg, frame.flat); }
 /* положение записи каталога на текущий момент */
 /* Возвращает координаты и систему, в которой они даны: движущиеся тела
    считаются на дату, каталоги хранятся в J2000. */
@@ -60,7 +60,8 @@ function resolve(e){
   }
   if (e.kind==="светило"){
     const jd=julianDay(cam.date);
-    const q = e.i===0 ? sunSeen(jd, state.observer) : moonTopo(moonSeen(jd, state.observer));
+    const q = e.i===0 ? sunSeen(jd, state.observer)
+                      : moonTopo(moonSeen(jd, state.observer), frame.observerFrame);
     return {ra:q.ra, dec:q.dec, now:true};
   }
   if (e.kind==="поток"){
