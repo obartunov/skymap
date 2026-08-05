@@ -8,11 +8,6 @@
    Точки рассеянного раскладываются по устойчивому псевдослучайному
    ряду от координат, чтобы картинка не дрожала между кадрами. */
 
-function clusterRadius(sizeMin){
-  /* угловой размер в радиус на холсте: view.K — радиус поля 90 градусов
-     в куполе, значит один градус даёт K/90 при малых углах */
-  return Math.max(2.2, (sizeMin/60) * (view.K/90) );
-}
 
 /* устойчивый разброс точек: тот же ряд при тех же координатах */
 function jitter(seed, k){
@@ -103,16 +98,33 @@ function drawClusterLayer(c, clusterScene, display){
   }
   c.restore();
 }
-/* Мост до K3: подписи скоплений от сцены; умирает вместе с появлением
-   deriveClusterMarks. */
-function renderLegacyClusterLabels(c, frame, display){
-  if (!display.layers.cl || !display.layers.nam) return;
-  c.save();
-  c.font = labelFont(11);
-  for (const к of frame.scene.clusters){
+/* Метки скоплений (K3): единый договор — anchor, action:null (карточку
+   открывает объектный указатель; канала нажатий у подписей не было).
+   Право на подпись решено сценой (labelEligible), здесь только ворота
+   слоёв. */
+function deriveClusterMarks(clusterScene, display){
+  const marks = [];
+  if (!display.layers.cl || !display.layers.nam) return marks;
+  for (const к of clusterScene){
     if (к.glyph === "hidden" || !к.labelEligible) continue;
-    label(к.name, к.screen.x, к.screen.y + к.labelOffsetPx.y,
-          "rgba(200,214,196,.9)", 4);
+    marks.push({ id: "mark:" + к.id, entityId: к.entityId, kind: "cluster-label",
+                 text: к.name, anchor: { ...к.screen },
+                 offsetPx: { ...к.labelOffsetPx },
+                 colorRole: "cluster-mark", priority: 4, action: null });
   }
-  c.restore();
+  return marks;
+}
+
+/* Объектные цели скоплений (K3): дословно легаси — ворота слоя cl
+   (в отличие от планет, старый указатель скопления БЕЗ слоя не ловил),
+   nam безучастен, попадание по всему пятну (hitRadiusPx = radiusPx). */
+function deriveClusterObjectTargets(clusterScene, display){
+  const out = [];
+  if (!display.layers.cl) return out;
+  for (const к of clusterScene){
+    if (к.glyph === "hidden") continue;
+    out.push({ id: к.id, kind: "cluster", entityId: к.entityId,
+               anchor: { ...к.screen }, hitRadiusPx: к.hitRadiusPx });
+  }
+  return out;
 }

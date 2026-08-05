@@ -172,7 +172,8 @@ function draw(){
   ctx.globalAlpha = 1;
   if (opt.dso) drawDSO();          // до звёзд: пятно — фон, звёзды поверх
   drawClusterLayer(ctx, frame.scene.clusters, state.display);
-  renderLegacyClusterLabels(ctx, frame, state.display);
+  renderLuminaryMarks(ctx, deriveClusterMarks(frame.scene.clusters, state.display),
+                      luminaryLabelAdapter);
   /* Звёзды — тоже слой, который можно погасить. Без них видно чистое
      движение светил: как Солнце, Луна и планеты идут по эклиптике, не
      заслонённые фоном. Ради этого выключатель и заведён. */

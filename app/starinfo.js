@@ -223,9 +223,13 @@ function pickObject(cx, cy){
   }
   /* скопление ловится по всему пятну: у Плеяд это градусы, и захват
      размером со звезду означал бы, что мимо них нельзя не промахнуться */
-  if (opt.cl) for (const c of CLUSTERS){
-    if (c[4] > view.mlim + 0.5) continue;
-    test(j2000ToCamera(c[2], c[3]), {kind:"скопление", c}, clusterRadius(c[5]));
+  /* скопления — из сцены кадра (K3): указатель не пересчитывает
+     границы; ворота слоя cl — дословно легаси */
+  for (const ц of deriveClusterObjectTargets(frame.scene.clusters, state.display)){
+    const d = (ц.anchor.x-x)*(ц.anchor.x-x) + (ц.anchor.y-y)*(ц.anchor.y-y);
+    const lim2 = (lim + ц.hitRadiusPx)*(lim + ц.hitRadiusPx);
+    if (d < lim2 && d < bd){ bd = d; best = {kind:"скопление", entityId: ц.entityId};
+      bestExtra = ц.hitRadiusPx; }
   }
   const jd = julianDay(cam.date);
   /* планеты — из сцены кадра (P5b): указатель не пересчитывает
@@ -278,7 +282,11 @@ function pickObject(cx, cy){
 function objectInfo(o){
   if (o.kind === "звезда") return starInfo(o.i);
   if (o.kind === "скопление"){
-    const c = o.c, K = {OCl:"рассеянное скопление", GCl:"шаровое скопление",
+    /* карточка разрешает entityId через каталог: сырой массив в цели
+       не ездит */
+    const c = CLUSTERS.find(к => "cluster:" + к[1] === o.entityId);
+    if (!c) return [{head: o.entityId, sub: "скопление"}];
+    const K = {OCl:"рассеянное скопление", GCl:"шаровое скопление",
                         "Cl+N":"скопление с туманностью"};
     const rows = [{head: c[0] || c[1], sub: c[0] ? c[1] : K[c[6]]}];
     if (c[0]) rows.push({k:"тип", v:K[c[6]]});

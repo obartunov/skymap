@@ -37,7 +37,7 @@ function flush(){ const fs_=[...timers.values()]; timers.clear(); fs_.forEach(f=
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
         .replace('window.SKYDATA','globalThis.SKYDATA').replace('window.BSCDATA','globalThis.BSCDATA');
-src+=`\nglobalThis.__cl={CLUSTERS,clusterRadius};
+src+=`\nglobalThis.__cl={CLUSTERS,deriveClusterScene,deriveFrame,state};
 globalThis.__sne=()=>SNE;
 globalThis.__dso={DSO,dsoAxes};
 globalThis.__fig=()=>figSpots;
@@ -621,7 +621,7 @@ check("калмыцкие имена", () => {
   must(alc && alc.v === "Украденная звезда", `Алькор: ${alc && alc.v}`);
   /* скопление */
   const C = globalThis.__cl.CLUSTERS;
-  const pl = P.objectInfo({kind:"скопление", c: C.find(x => x[1] === "M45")});
+  const pl = P.objectInfo({kind:"скопление", entityId: "cluster:M45"});
   const pf = pl.find(r => r.k === "калмыцкая");
   must(pf && pf.v.includes("Мичид"), `Плеяды: ${pf && pf.v}`);
   return `${f.v}; Полярная — ${pol.v}`;
@@ -914,21 +914,28 @@ check("Плеяды рисуются пятном по своему размер
      обязан быть заметно больше звёздного кружка */
   P.cam.date = new Date(Date.UTC(2026,0,15,21,0));
   P.cam.azimuthNorthDeg = 350; P.cam.altitudeDeg = 45; P.updateView(); P.updateSky();
-  const r = globalThis.__cl.clusterRadius(pl[5]);
+  /* формула радиуса — та же, что в deriveClusterScene (clusterRadius
+     больше нет): чистый масштаб кадра, без зависимости от видимости —
+     как и мерил старый тест */
+  const кадр = globalThis.__cl.deriveFrame(globalThis.__cl.state,
+    { w: P.view.w, h: P.view.h, topInset: 0, botInset: 0 });
+  const рад = (обозн) => { const c = C.find(к => к[1] === обозн);
+    return Math.max(2.2, кадр.xf.approxAngularSizePx(c[5]/60)); };
+  const r = рад("M45");
   must(r > 8, `радиус Плеяд на холсте ${r.toFixed(1)} — как у звезды`);
-  const rm13 = globalThis.__cl.clusterRadius(C.find(c=>c[1]==="M13")[5]);
+  const rm13 = рад("M13");
   must(r > rm13*3, `Плеяды (${r.toFixed(1)}) не крупнее M13 (${rm13.toFixed(1)}) втрое`);
   return `Плеяды ${r.toFixed(0)} px, M13 ${rm13.toFixed(0)} px`;
 });
 check("карточка скопления", () => {
   const C = globalThis.__cl.CLUSTERS;
-  const rows = P.objectInfo({kind:"скопление", c: C.find(c=>c[1]==="M13")});
+  const rows = P.objectInfo({kind:"скопление", entityId: "cluster:M13"});
   const get = k => (rows.find(r=>r.k===k)||{}).v;
   must(rows[0].head === "Скопление Геркулеса", `заголовок «${rows[0].head}»`);
   must(get("тип") === "шаровое скопление", `тип «${get("тип")}»`);
   must(get("величина"), "нет величины");
   must(get("размер"), "нет размера");
-  const anon = P.objectInfo({kind:"скопление", c: C.find(c=>!c[0] && c[6]==="OCl")});
+  const anon = P.objectInfo({kind:"скопление", entityId: "cluster:" + C.find(c=>!c[0] && c[6]==="OCl")[1]});
   must(/^(NGC|IC|M|Mel|C)\d/.test(anon[0].head), `у безымянного заголовок «${anon[0].head}»`);
   return `M13: ${get("тип")}, ${get("величина")}, ${get("размер")}`;
 });

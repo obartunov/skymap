@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -788,7 +788,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* мосты не потеряны из draw: ищем именно ФОРМУ ВЫЗОВА имя(ctx, —
      голое имя обманывается строкой экспорта __p самого стенда */
   for (const имя of ['drawEarthLayer','drawSunLayer','drawMoonLayer',
-                     'drawTrailLayer','renderLuminaryMarks'])
+                     'drawTrailLayer','renderLuminaryMarks','drawClusterLayer'])
     must(src.includes(имя + '(ctx'), `${имя}(ctx…): вызова в сборке нет — мост потерян`);
   must(!src.includes('drawLuminaries'), 'старый drawLuminaries ещё жив в сборке');
   must(!src.includes('renderLegacyLuminaryTrails'),
@@ -797,6 +797,8 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'мост подписей пережил C5b');
   must(!src.includes('drawEarthFromMoonLegacy'),
        'легаси-мост Земли пережил C3E');
+  must(!src.includes('function drawClusters') && !src.includes('renderLegacyClusterLabels'),
+       'старый drawClusters или мост подписей пережили K-серию');
   /* NaN-регресс дисков планет теперь держит числовая проба радиуса в
      блоке 21; здесь — сторожа переноса P3 */
   must(src.includes('drawPlanetLayer(ctx'), 'вызова drawPlanetLayer в сборке нет');
@@ -1525,6 +1527,68 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.updateView(); P.updateSky();
   must(ж6.о.join('|') === ж2.о.join('|'), 'глобали просочились в renderer скоплений');
   console.log('  ok    K2: скопления рисуются от сцены — три глифа, джиттер детерминен');
+}
+
+/* 28. K3: метки и цели скоплений; карточка разрешает entityId через
+   каталог. Кликабельность дословно легаси: ворота слоя cl ЕСТЬ
+   (в отличие от планет), nam безучастен, попадание по всему пятну. */
+{
+  /* живой якорь: нужен крупный ИМЕНОВАННЫЙ (labelEligible) — перебор
+     до непустых меток: Плеяды зимним вечером, М22 летом */
+  P.state.camera.mode = "map";
+  const дн = { layers: { ...P.state.display.layers, cl: true, nam: true } };
+  let к = null, метки = [];
+  for (const [м, д, час, az] of [[0,15,21,180],[0,15,18,150],[7,3,21,180],[0,15,21,120]]){
+    P.state.time.instant = new Date(Date.UTC(2026, м, д, час, 0));
+    P.state.camera.azimuthNorthDeg = az; P.updateView();
+    к = P.deriveFrame(P.state, окно);
+    метки = P.deriveClusterMarks(к.scene.clusters, дн);
+    if (метки.length) break;
+  }
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  const живые = к.scene.clusters.filter(c => c.glyph !== "hidden");
+  must(живые.length >= 1, 'живость: якорь без живых скоплений');
+  must(метки.length >= 1 && метки.every(m =>
+         m.kind === "cluster-label" && m.action === null && 'anchor' in m &&
+         !('screen' in m) && m.priority === 4 &&
+         к.scene.clusters.find(c => c.entityId === m.entityId).labelEligible),
+       'метки скоплений не по договору');
+  must(P.deriveClusterMarks(к.scene.clusters, { layers: { ...дн.layers, nam: false } }).length === 0 &&
+       P.deriveClusterMarks(к.scene.clusters, { layers: { ...дн.layers, cl: false } }).length === 0,
+       'nam/cl не гасят метки');
+  /* цели: cl гейтит (легаси!), nam безучастен, радиус — пятно */
+  const цели = P.deriveClusterObjectTargets(к.scene.clusters, дн);
+  must(цели.length === живые.length &&
+       цели.every(ц => { const c = к.scene.clusters.find(x => x.entityId === ц.entityId);
+         return ц.hitRadiusPx === c.radiusPx && ц.anchor.x === c.screen.x; }),
+       'цели не по сцене или не по пятну');
+  must(P.deriveClusterObjectTargets(к.scene.clusters,
+         { layers: { ...дн.layers, cl: false } }).length === 0,
+       'cl=false не погасил цели — у скоплений легаси их гасил');
+  must(слепок(P.deriveClusterObjectTargets(к.scene.clusters,
+         { layers: { ...дн.layers, nam: false } })) === слепок(цели),
+       'nam тронул цели');
+  /* сквозной серии: выключенный слой не трогает каталог и сцену */
+  P.state.display.layers.cl = false;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 21, 0));
+  P.state.camera.azimuthNorthDeg = 180; P.updateView();
+  const кбс = P.deriveFrame(P.state, окно);
+  P.state.display.layers.cl = true;
+  P.state.camera.azimuthNorthDeg = 202;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  P.state.camera.azimuthNorthDeg = 180;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 21, 0));
+  const кс2 = P.deriveFrame(P.state, окно);
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  P.state.camera.azimuthNorthDeg = 202;
+  must(слепок(кбс.scene.clusters) === слепок(кс2.scene.clusters),
+       'выключенный слой изменил сцену скоплений');
+  /* карточка: entityId → каталог, прежние строки */
+  const карт = P.objectInfo({ kind: "скопление", entityId: "cluster:M45" });
+  must(карт[0].head === "Плеяды" && карт.some(r => r.k === "величина"),
+       'карточка М45 не разрешилась через каталог: ' + JSON.stringify(карт[0]));
+  P.state.camera.mode = "horizon"; P.state.camera.azimuthNorthDeg = 202; P.updateView();
+  console.log('  ok    K3: метки и цели скоплений — легаси-ворота, карточка через каталог');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
