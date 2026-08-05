@@ -134,6 +134,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,setInputViewport,state,starRAAt,sta
         EVENTS:window.EVENTS,showEvent,placeMatch,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state};`;
+globalThis.__зеркалоКанарейка = true;   // стенды: чтение/запись несуществующего поля зеркала — ошибка
 new Function(src)();
 const P = globalThis.__p;
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });

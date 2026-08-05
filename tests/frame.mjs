@@ -38,6 +38,7 @@ let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
 src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,setLabelViewport,label,flushLabels,insetsFor,labelBoxes:()=>labelHitBoxes,labelViewport:()=>labelViewport,resize,setInputViewport,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
+globalThis.__зеркалоКанарейка = true;   // стенды: чтение/запись несуществующего поля зеркала — ошибка
 new Function(src)();
 const P = globalThis.__p;
 
@@ -226,11 +227,10 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.camera.azimuthNorthDeg = 202;
   const х2 = холст(); P.drawStarsLayer(х2, кб, дисплей);
   must(х2.n !== х1.n || х2.xy !== х1.xy, 'кадр другого вида дал тот же рисунок');
-  /* глобали безучастны: старый drawStars читал view.mlim, view.K и
-     размеры. Размеров во view уже нет (V5c4), курочим оставшееся —
-     подложить размер полем, которого нет, значит проверить и это. */
-  const было = { mlim: P.view.mlim, K: P.view.K };
-  P.view.mlim = -99; P.view.K = 7;
+  /* глобали безучастны: старый drawStars читал предел, K и размеры.
+     И предела, и размеров в зеркале уже нет — курочим то, что осталось. */
+  const было = { K: P.view.K };
+  P.view.K = 7;
   const х3 = холст(); P.drawStarsLayer(х3, кн, дисплей);
   Object.assign(P.view, было);   // прибрать ДО must: упавший must не должен ронять соседей
   must(х3.n === х1.n && х3.xy === х1.xy, 'глобальный view просочился в слой звёзд');
@@ -302,16 +302,16 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const хи = холст(); P.drawGradientLayer(хи, ки, дисплей);
   must(хи.n > 0 && хи.n <= хп.n/3.5,
        `interactive не огрубил зарю: ${хи.n} против ${хп.n}`);
-  /* глобали безучастны: старый путь читал view.glow/level и геометрию
-     view, а грубость брал из moving() — курочим всё разом */
-  const было = { glow: P.view.glow, level: P.view.level, A23: P.view.A23,
-                 A33: P.view.A33, K: P.view.K, ход: P.state.playback.running };
-  P.view.glow = 0; P.view.level = 0.9; P.view.A23 = 0.4; P.view.A33 = 0.6;
+  /* глобали безучастны: старый путь читал засветку и геометрию зеркала,
+     а грубость брал из moving(). Полей засветки в зеркале давно нет —
+     курочим то, что осталось, и ход времени. */
+  const было = { A23: P.view.A23, A33: P.view.A33, K: P.view.K,
+                 ход: P.state.playback.running };
+  P.view.A23 = 0.4; P.view.A33 = 0.6;
   P.view.K = 55; P.state.playback.running = true;   // старый moving() дал бы грубо
   const хг = холст(); P.drawGradientLayer(хг, кп, дисплей);
   P.state.playback.running = было.ход;
-  Object.assign(P.view, { glow: было.glow, level: было.level, A23: было.A23,
-                          A33: было.A33, K: было.K });
+  Object.assign(P.view, { A23: было.A23, A33: было.A33, K: было.K });
   must(хг.n === хп.n && хг.стили === хп.стили,
        'глобальный view или moving() просочились в слой зари');
   /* гаснет по display; кадр без дня (кн) в паре с day:true не
@@ -346,10 +346,10 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const максР = Math.max(...хр.alphas), максП = Math.max(...хп.alphas);
   must(Math.abs(максР - максП*0.5) < 1e-3,
        `красная яркость не из display: max альфа ${максР} против ${максП}·0.5`);
-  /* глобали безучастны: старый путь читал view.level/K/cut/w/h,
+  /* глобали безучастны: старый путь читал зеркало и размеры,
      nightLevel и moving() */
-  const было = { level: P.view.level, K: P.view.K };
-  P.view.level = 0.99; P.view.K = 55; P.state.playback.running = true;
+  const было = { K: P.view.K };
+  P.view.K = 55; P.state.playback.running = true;
   const хг = холст(); P.drawMilkyWayLayer(хг, ночь, дисплей);
   P.state.playback.running = false;
   Object.assign(P.view, было);
@@ -403,10 +403,10 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const л2 = холст(); P.drawHorizonLineLayer(л2, кв, дисплей);
   must(л2.жизнь > 0 && л2.линия !== л1.линия,
        'кадр другой камеры не сдвинул горизонт');
-  /* 1,3,4: глобали безучастны — коверкаем view.level и матрицу view,
+  /* 1,3,4: глобали безучастны — коверкаем матрицу зеркала,
      через которые шли старые fillRegion/strokeAlmucantar */
-  const было = { level: P.view.level, A23: P.view.A23, A33: P.view.A33, K: P.view.K };
-  P.view.level = 0.97; P.view.A23 = 0.31; P.view.A33 = 0.62; P.view.K = 41;
+  const было = { A23: P.view.A23, A33: P.view.A33, K: P.view.K };
+  P.view.A23 = 0.31; P.view.A33 = 0.62; P.view.K = 41;
   const з3 = холст(); P.drawGroundLayer(з3, к, дисплей);
   const л3 = холст(); P.drawHorizonLineLayer(л3, к, дисплей);
   Object.assign(P.view, было);
@@ -537,10 +537,10 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        `полная Луна в небе, а потеря ${кл.sky.moon.loss.toFixed(3)} — путь потери мёртв`);
   must(Math.abs(кл.sky.mlim - (P.state.display.magnitudeLimit - кл.sky.moon.loss)) < 1e-12,
        'потеря Луны не вписана в предел кадра');
-  /* глобали безучастны ПОСЛЕ построения: коверкаем view.moonUp и
+  /* глобали безучастны ПОСЛЕ построения: коверкаем зеркало и
      звёздное время view — пере-деривация даёт побитно то же */
   const эт = слепок({с, л});
-  P.view.moonUp = { alt: 33, k: 0.1, loss: 9 }; P.view.cth = 0.5; P.view.sth = 0.5;
+  P.view.cth = 0.5; P.view.sth = 0.5;
   const к2 = P.deriveFrame(P.state, окно);
   P.updateView();
   must(слепок({с: к2.sky.sun, л: к2.sky.moon}) === эт,
@@ -632,7 +632,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* глобали безучастны ПОСЛЕ построения: view и state трогаем — пере-
      деривация побитна; выключенные слои не трогают физику */
   const эт = слепок(сц);
-  P.view.cut = 9; P.view.K = 55; P.view.moonUp = { alt: 1, k: 1, loss: 2 };
+  P.view.cut = 9; P.view.K = 55;
   const к2 = P.deriveFrame(P.state, окно);
   P.updateView();
   must(слепок(к2.scene.luminaries) === эт,
@@ -758,8 +758,8 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(ж3.оп.length === 0, 'hidden или выключенный слой что-то нарисовали');
   const до = слепок(сл);
   must(слепок(сл) === до, 'renderer изменил сцену');
-  /* глобали безучастны: коверкаем view.moonUp и state после сцены */
-  P.view.moonUp = { alt: 1, k: 0.1, loss: 0 }; P.state.display.layers.day = true;
+  /* глобали безучастны: коверкаем state после сцены */
+  P.state.display.layers.day = true;
   const ж4 = журнал(); P.drawMoonLayer(ж4, сл, { layers: { moon: true } });
   P.state.display.layers.day = false; P.updateView();
   must(ж4.оп.join('|') === ж1.оп.join('|'), 'глобали просочились в renderer Луны');
@@ -916,7 +916,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* глобали безучастны: коверкаем время и view после кадра */
   const былоВремя = P.state.time.instant;
   P.state.time.instant = new Date(Date.UTC(1999, 0, 1));
-  P.view.K = 55; P.view.moonUp = { alt: 90, k: 1, loss: 2 };
+  P.view.K = 55;
   const тг = P.deriveSolarSystemTrailSamples(кд, кд.scene, дн);
   P.state.time.instant = былоВремя; P.updateView();
   must(слепок(тг) === слепок(тд),
@@ -1068,7 +1068,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(мс.anchor.x === л.moon.screen.x + 17 && мс.anchor.y === л.moon.screen.y - 3,
        'якорь не следует за сценой — внутри повторная проекция');
   /* глобали безучастны после сцены */
-  P.view.K = 55; P.view.sunAlt = 77; P.view.moonUp = { alt: 1, k: 0.1, loss: 0 };
+  P.view.K = 55;
   const мг = P.deriveLuminaryMarks(кв.scene.luminaries, дн);
   P.updateView();
   must(слепок(мг) === слепок(мв), 'глобальный view просочился в метки');
@@ -1200,7 +1200,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   must(Math.abs(кз.sky.planets.find(p=>p.id==="venus").ra - в.ra) > 0.01,
        'живость: декабрьская Венера не сдвинулась');
-  P.view.mlim = -9; P.view.K = 55;
+  P.view.K = 55;
   const к2 = P.deriveFrame(P.state, окно);
   P.updateView();
   must(слепок(к2.sky.planets) === эт, 'после декабря или порчи view август не побитен');
@@ -1267,11 +1267,14 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'display.magnitudeLimit тронул физику');
   must(к3.scene.planets.find(p=>p.id==="venus").glyphRadiusPx !== по.venus.glyphRadiusPx,
        'предел не дошёл до радиуса');
-  /* глобали безучастны: коверкаем view.mlim после кадра */
-  P.view.mlim = -99;
+  /* глобали безучастны: коверкаем зеркало после кадра. Курочим то,
+     что в зеркале ЕСТЬ: mlim из него убрали ещё в C-серии, и порча
+     несуществующего поля давно ничего не проверяла — это показала
+     канарейка. */
+  P.view.K = 7; P.view.cut = 9;
   const к4 = P.deriveFrame(P.state, окно);
   P.updateView();
-  must(слепок(к4.scene.planets) === слепок(сц), 'view.mlim просочился в сцену');
+  must(слепок(к4.scene.planets) === слепок(сц), 'зеркало просочилось в сцену');
   P.state.camera.mode = "horizon"; P.updateView();
   console.log('  ok    P2: сцена планет — предел/cut/экран в легаси-порядке, формулы прибиты');
 }
@@ -1306,7 +1309,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const до = слепок(сц); P.drawPlanetLayer(ж(), сц, дн);
   must(слепок(сц) === до, 'renderer изменил сцену');
   /* глобали безучастны: подмена view/mlim/opt после сцены */
-  P.view.mlim = -99; P.view.K = 55;
+  P.view.K = 55;
   const ж3 = ж(); P.drawPlanetLayer(ж3, сц, дн);
   P.updateView();
   must(ж3.о.join('|') === ж1.о.join('|'), 'глобали просочились в renderer планет');
@@ -1490,7 +1493,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
          'две камеры: каталожные поля разошлись или экран не сдвинулся');
   }
   /* глобали безучастны после кадра */
-  P.view.mlim = -99; P.view.K = 55; P.view.cut = 9;
+  P.view.K = 55; P.view.cut = 9;
   const к2 = P.deriveFrame(P.state, окно);
   P.updateView();
   must(слепок(к2.scene.clusters) === слепок(сц), 'глобальный view просочился в сцену скоплений');
@@ -1542,7 +1545,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.drawClusterLayer(строго(ж()), сц, дн);
   must(слепок(сц) === до, 'renderer изменил сцену');
   /* глобали безучастны */
-  P.view.mlim = -99; P.view.K = 55;
+  P.view.K = 55;
   const ж6 = ж(); P.drawClusterLayer(строго(ж6), [мод("open", { pointCount: 9 })], дн);
   P.updateView();
   must(ж6.о.join('|') === ж2.о.join('|'), 'глобали просочились в renderer скоплений');
@@ -1668,7 +1671,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'живость: 2100 год не сдвинул угол — прецессия мертва?');
   /* каталог не мутируется; глобали безучастны */
   const кат = слепок(P.DSO.slice(0, 4));
-  P.view.mlim = -99; P.view.K = 55;
+  P.view.K = 55;
   const кг = P.deriveFrame(P.state, окно);
   P.updateView();
   must(слепок(кг.scene.dso.find(x=>x.designation==="M31")) === слепок(м31) &&
@@ -1718,7 +1721,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.drawDsoLayer(строго(ж()), сц, дн);
   must(слепок(сц) === до, 'renderer изменил сцену');
   /* глобали безучастны */
-  P.view.mlim = -99; P.view.K = 55;
+  P.view.K = 55;
   const ж5 = ж(); P.drawDsoLayer(строго(ж5), [мод("galaxy")], дн);
   P.updateView();
   must(ж5.о.join('|') === ж1.о.join('|'), 'глобали просочились в renderer DSO');
@@ -1835,7 +1838,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* каталог неприкосновенен, повтор побитен, глобали безучастны */
   const кат = слепок(P.HOLES.map(h => h.slice(0, 4)));
   must(слепок(P.deriveHoleScene(P.HOLES, к)) === слепок(сц), 'повтор дал другую сцену');
-  P.view.mlim = -99; P.view.K = 55; P.view.cut = 9;
+  P.view.K = 55; P.view.cut = 9;
   const кг = P.deriveFrame(P.state, окно);
   P.updateView();
   must(слепок(кг.scene.holes) === слепок(сц) &&
@@ -2022,7 +2025,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* контрольный кадр — на ТОМ ЖЕ состоянии, что эталонный (21UT):
      иначе разойдётся проекция, а не архитектура */
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 21, 0));
-  P.view.mlim = -99; P.view.K = 55;
+  P.view.K = 55;
   const кг = P.deriveFrame(P.state, окно);
   P.updateView();
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
@@ -2083,7 +2086,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'nam=false не погасил цели фигур — легаси их гасил');
   /* каталог фигур не мутируется; глобали безучастны */
   const до = слепок(P.FIGS.map(ф => [ф.ru, ф.en, ф.polys.length]));
-  P.view.mlim = -99; P.view.K = 55;
+  P.view.K = 55;
   const кг = P.deriveFrame(P.state, окно);
   P.updateView();
   must(слепок(кг.scene.figures) === слепок(сц) &&
@@ -2188,10 +2191,9 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const поймано = цели.map(ц => { const o = P.pickObject(ц.x, ц.y); return o && o.kind; });
   must(поймано.every(k => k === "звезда"), 'указатель не поймал яркую звезду: ' + поймано.join());
   /* порча глобалей после кадра безучастна */
-  const былПредел = P.view.mlim;
-  P.view.mlim = -99; P.view.cut = 9;
+  P.view.cut = 9;
   const снова = цели.map(ц => { const o = P.pickObject(ц.x, ц.y); return o && o.kind; });
-  P.view.mlim = былПредел; P.updateView();
+  P.updateView();
   must(снова.join() === поймано.join(), 'глобальный view влияет на указатель звёзд');
   /* ползунок предела гасит кликабельность слабых — предел
      ПОЛЬЗОВАТЕЛЬСКИЙ, а не сумеречный */
@@ -2609,7 +2611,11 @@ function doРесайзаId(п){ return п ? п.id : -1; }
      (V5c4). Попытка их подложить не создаёт второго источника. */
   for (const f of ['w','h','cssW','cssH','topInset','botInset'])
     must(!(f in P.view), `размер ${f} воскрес во view — зеркало вернулось`);
-  P.view.w = 64; P.view.h = 48; P.view.topInset = 999;   // чужая запись впустую
+  /* подложить размер в зеркало нельзя даже случайно: канарейка стенда
+     ловит запись поля, которого в зеркале нет */
+  let поймано = false;
+  try { P.view.w = 64; } catch(e){ поймано = /канарейка/.test(e.message); }
+  must(поймано, 'запись несуществующего поля зеркала прошла молча');
   P.updateView();
   const к = P.кадр();
   must(к.flat.w === 2000 && к.flat.h === 1400
@@ -2620,7 +2626,7 @@ function doРесайзаId(п){ return п ? п.id : -1; }
        && к.viewport.cssWidth === 2000 && к.viewport.cssHeight === 1400,
        'viewport кадра собран из зеркала');
   /* чужая запись в view кадру безразлична и на втором заходе */
-  P.view.w = 5; P.view.h = 5;
+  P.view.K = 5; P.view.cut = 0.5;
   P.updateView();
   must(P.кадр().flat.w === 2000 && P.кадр().flat.h === 1400,
        'повторная порча зеркала сдвинула кадр');
@@ -2666,6 +2672,15 @@ function doРесайзаId(п){ return п ? п.id : -1; }
   for (const f of ['view.w','view.h','view.cssW','view.cssH','view.topInset','view.botInset'])
     must(!телоUV0.includes(f), `updateView снова читает ${f}`);
   must(!/видДляСтенда/.test(src), 'стендовый помощник просочился в сборку');
+  /* канарейка зеркала: включается только флагом стенда, в приложении
+     её нет — ни Proxy, ни лишней проверки на пути отрисовки */
+  must(/__зеркалоКанарейка/.test(src), 'канарейка выпала из сборки');
+  must(globalThis.__зеркалоКанарейка === true, 'стенд идёт без канарейки');
+  {
+    let поймано = false;
+    try { P.view.небылоТакого; } catch(e){ поймано = /канарейка/.test(e.message); }
+    must(поймано, 'живость канарейки: чтение несуществующего поля прошло молча');
+  }
   /* сторож по стендам: размеры из зеркала не читает никто, кроме проб
      самого зеркала здесь, в frame.mjs. Стенд, вернувшийся к P.view.w,
      снова сделал бы зеркало вторым источником истины. */
@@ -2701,8 +2716,7 @@ function doРесайзаId(п){ return п ? п.id : -1; }
     P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
     P.draw();
     const до = слепок(P.presented().hitTargets.map(h => [h.x, h.y, h.r]));
-    P.view.w = 37; P.view.h = 11;          // поля, которых в view уже нет
-    P.view.K = 3; P.view.cx = 1; P.view.cy = 1;
+    P.view.K = 3; P.view.cx = 1; P.view.cy = 1;   // живые поля зеркала
     P.draw();
     const после = слепок(P.presented().hitTargets.map(h => [h.x, h.y, h.r]));
     must(до.length > 20, 'живость: индекс попаданий пуст, сравнивать нечего');

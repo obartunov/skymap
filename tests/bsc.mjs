@@ -48,6 +48,7 @@ globalThis.__p={setInputViewport,кадр:()=>frame,_obsHelio,state,starRAAt,sta
         HOLES,horizontal,PLANETS,planetPos,julianDay,
         moonSeen,sunSeen,moonTopo,moonPhase,moonPos,MOON_BODY,setBodyEarth,moonOffset,earthHelio,
         state,createEarthObserver,createMoonObserver};`;
+globalThis.__зеркалоКанарейка = true;   // стенды: чтение/запись несуществующего поля зеркала — ошибка
 new Function(src)();
 const P=globalThis.__p, C=globalThis.__card;
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });

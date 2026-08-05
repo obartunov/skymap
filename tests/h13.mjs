@@ -32,6 +32,7 @@ src+=`\nglobalThis.__p={setInputViewport,_obsHelio,state,sky:()=>frame.sky,limit
            ECLIPTIC_SYSTEM применяется к текущему кадру — подмена символа
            на J2000 (двойная прецессия меток) обязана краснить стенд */
         eclDrawCam:(ra,dec)=>frame.xf[ECLIPTIC_SYSTEM](ra,dec)};`;
+globalThis.__зеркалоКанарейка = true;   // стенды: чтение/запись несуществующего поля зеркала — ошибка
 new Function(src)();
 const P=globalThis.__p;
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });

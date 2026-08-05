@@ -39,6 +39,7 @@ let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '').replace(
 src += `\nglobalThis.__p={setInputViewport,state,cam,view,MOON_BODY,setBodyEarth,moonOffset,updateView,
         julianDay,sunSeen,moonSeen,horizontal,project,j2000ToCamera,ofDateToCamera,
         SEARCH_INDEX,resolve,toCamStar:(e)=>{const c=resolve(e);return c.now?ofDateToCamera(c.ra,c.dec):j2000ToCamera(c.ra,c.dec);}};`;
+globalThis.__зеркалоКанарейка = true;   // стенды: чтение/запись несуществующего поля зеркала — ошибка
 new Function(src)();
 const P = globalThis.__p;
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
