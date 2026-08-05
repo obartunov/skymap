@@ -122,13 +122,19 @@ let setDome;          // присваивается ниже, в блоке пе
 let labelScale = 0.8;   // размер подписей, ползунок в панели
 
 /* Размеры подписей и значков.
-   view.w — устройственные пиксели: на телефоне 390 CSS x dpr 3 = 1170.
-   Шрифт как view.w/95 даёт 4 CSS-пикселя, то есть нечитаемо, тогда как
+   Ширина холста — устройственные пиксели: на телефоне 390 CSS x dpr 3 =
+   1170. Шрифт как ширина/95 даёт 4 CSS-пикселя, то есть нечитаемо, тогда как
    на ноутбуке при dpr 2 та же формула даёт 10. Поэтому размеры задаются
    в CSS-пикселях и умножаются на dpr. Зависимость от зума мягкая:
    при увеличении вдвое подписи растут на 16%. */
-function dprNow(){ return view.w / Math.max(1, view.cssW || view.w); }
-function zoomNow(){ return Math.max(1, view.K / (Math.max(view.w, view.h)/2)); }
+/* V5c3: плотность и увеличение берутся у ТЕКУЩЕГО КАДРА. Раньше обе
+   читали зеркало view — те же числа из изменяемой глобали, которую
+   кто угодно мог перебить между кадрами. */
+function dprNow(){ return frame.viewport.dpr; }
+function zoomNow(){
+  return Math.max(1, frame.projection.K
+                     / (Math.max(frame.viewport.width, frame.viewport.height)/2));
+}
 function px(cssPx, zoomPow){
   return cssPx * dprNow() * Math.pow(zoomNow(), zoomPow === undefined ? 0.22 : zoomPow);
 }

@@ -101,9 +101,9 @@ function deriveSupernovaObjectTargets(supernovaScene, display){
 
 /* ── шкала величин и спектральных классов (skyc.c:2055-2077) ── */
 const SPECLAB=["O","B","A","F","G","K","M"];
-function drawLegend(){
-  const u = px(15, 0);            // шаг
-  const x0=view.w - u*0.9, y0=view.h - u*2.6;
+function drawLegend(frame){
+  const u = frame.xf.px(15, 0);            // шаг
+  const x0=frame.viewport.width - u*0.9, y0=frame.viewport.height - u*2.6;
   ctx.save();
   ctx.font=`${Math.round(u*0.62)}px ui-monospace,Menlo,monospace`;
   ctx.textAlign="center"; ctx.textBaseline="middle";
@@ -122,7 +122,7 @@ function drawLegend(){
   for (let i=0;i<=nm;i++){
     const x=xm-(nm-i)*u;
     ctx.fillStyle="#fff";
-    ctx.beginPath(); ctx.arc(x,y0,Math.max(0.7,starRadius(i, state.display.magnitudeLimit)*view.w/1280*0.9),0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x,y0,Math.max(0.7,starRadius(i, state.display.magnitudeLimit)*frame.viewport.width/1280*0.9),0,7); ctx.fill();
     ctx.fillStyle="rgba(200,212,220,.65)";
     ctx.fillText(String(i),x,y0+u*0.78);
   }
@@ -348,7 +348,7 @@ function renderCanvas(frame, display){
   if (opt.met) drawShowers(frame);
   drawTarget(frame);
   // на низком холсте шкала занимает непропорционально много места
-  if (opt.leg && frame.viewport.cssHeight >= 260) drawLegend();
+  if (opt.leg && frame.viewport.cssHeight >= 260) drawLegend(frame);
 }
 function renderUI(state, frame){
   updateHud(frame);

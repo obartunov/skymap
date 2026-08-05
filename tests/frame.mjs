@@ -2670,6 +2670,32 @@ function doРесайзаId(п){ return п ? п.id : -1; }
   for (const f of ['view.w','view.h','view.cssW','view.cssH','view.topInset','view.botInset'])
     must(!телоUV0.includes(f), `updateView снова читает ${f}`);
   must(!/видДляСтенда/.test(src), 'стендовый помощник просочился в сборку');
+  /* V5c3: размеры из зеркала в приложении больше не читает никто.
+     Единственные упоминания — записи самой заливки. */
+  {
+    const телоЗ = безКомм.slice(безКомм.indexOf('function заливкаLegacyView'),
+                                безКомм.indexOf('function setInputViewport'));
+    for (const f of ['w','h','cssW','cssH','topInset','botInset','cx','cy']){
+      const все = (безКомм.match(new RegExp(`view\\.${f}\\b`, 'g')) || []).length;
+      const вЗаливке = (телоЗ.match(new RegExp(`view\\.${f}\\b`, 'g')) || []).length;
+      must(все === вЗаливке,
+           `view.${f} упоминают ${все} раз, в заливке ${вЗаливке} — читатель зеркала жив`);
+    }
+  }
+  /* и живая проба того же: испорченное зеркало не двигает ни кадр, ни
+     то, что рисуется от плотности пикселей (dprNow/zoomNow/шкала) */
+  {
+    вид(2000, 1400, 1, { top: 0, bot: 0 });
+    P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+    P.draw();
+    const до = слепок(P.presented().hitTargets.map(h => [h.x, h.y, h.r]));
+    P.view.w = 37; P.view.h = 11; P.view.cssW = 5; P.view.cssH = 5;
+    P.view.K = 3; P.view.cx = 1; P.view.cy = 1;
+    P.draw();
+    const после = слепок(P.presented().hitTargets.map(h => [h.x, h.y, h.r]));
+    must(до.length > 20, 'живость: индекс попаданий пуст, сравнивать нечего');
+    must(до === после, 'порча зеркала изменила рисунок — кто-то ещё читает view');
+  }
   /* вернуть канонический стендовый вид */
   вид(2000, 1400, 1, { top: 0, bot: 0 });
   P.updateView();
