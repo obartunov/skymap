@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { видДляСтенда } from './lib/вид.mjs';
 const h=fs.readFileSync(new URL('../dist/skymap.html', import.meta.url),'utf8');
 const blocks=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 let drawn=[];
@@ -35,11 +36,12 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={state,draw,cam,view,opt,updateView,stats:()=>_labelStats,dbg:v=>{_labelDebug=v;}};`;
+src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,view,opt,updateView,stats:()=>_labelStats,dbg:v=>{_labelDebug=v;}};`;
 new Function(src)();
 const P=globalThis.__p;
+const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
 P.dbg(true);
-P.view.w=1170; P.view.h=2280; P.cam.dome=true; P.cam.azimuthNorthDeg=31; P.cam.altitudeDeg=61;
+вид(390, 760, 3, { top: 140, bot: 185 }); P.cam.dome=true; P.cam.azimuthNorthDeg=31; P.cam.altitudeDeg=61;
 console.log("по звёздному времени: сколько кандидатов и сколько выложено\n");
 console.log("  UT     S       кандидатов  выложено  пересечений  обрезанных  планет/потоков");
 for (const hh of [19,21,23,1,3]){

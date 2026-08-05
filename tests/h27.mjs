@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { видДляСтенда } from './lib/вид.mjs';
 const h=fs.readFileSync(new URL('../dist/skymap.html', import.meta.url),'utf8');
 const blocks=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 let fonts=[], radii=[];
@@ -35,9 +36,10 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={state,draw,cam,view,opt,updateView,dprNow,zoomNow};`;
+src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,view,opt,updateView,dprNow,zoomNow};`;
 new Function(src)();
 const P=globalThis.__p;
+const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
 /* стенд о размерах подписей — он сам включает всех, кто подписи рисует,
    включая шкалу, и не зависит от умолчаний: их меняют по другим поводам */
 P.opt.nam=true; P.opt.sn=true; P.opt.bh=true; P.opt.leg=true;
@@ -48,8 +50,7 @@ P.opt.ecl=false;
 P.cam.date=new Date(Date.UTC(2026,6,29,21,0)); P.cam.azimuthNorthDeg=31;
 function probe(cssW, cssH, dpr, fov, dome){
   cvs.clientWidth=cssW; cvs.clientHeight=cssH;
-  P.view.cssW=cssW; P.view.cssH=cssH;   // размер теперь берётся отсюда
-  P.view.w=Math.round(cssW*dpr); P.view.h=Math.round(cssH*dpr);
+  вид(cssW, cssH, dpr, { top: 112, bot: 148 });   // размер идёт единственным входом
   P.cam.dome=dome; P.cam.fov=fov; P.cam.altitudeDeg=dome?20:20;
   fonts=[]; radii=[]; P.draw();
   const sizes=[...new Set(fonts.map(f=>parseInt(f)))].sort((a,b)=>a-b);

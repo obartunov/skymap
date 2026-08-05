@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { видДляСтенда } from './lib/вид.mjs';
 const h=fs.readFileSync(new URL('../dist/skymap.html', import.meta.url),'utf8');
 const blocks=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const ctx=new Proxy({},{get:(t,k)=>{ if(k==='canvas')return{}; if(k==='createRadialGradient') return ()=>({addColorStop(){}});
@@ -21,9 +22,10 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={state,cam,view,updateView,setFov,j2000ToCamera,project,draw,setDome};`;
+src+=`\nglobalThis.__p={setInputViewport,state,cam,view,updateView,setFov,j2000ToCamera,project,draw,setDome};`;
 new Function(src)();
 const P=globalThis.__p;
+const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
 const D2R=Math.PI/180;
 /* что за направление в середине холста: обратная стереографика по вертикали */
 function centerDir(){
@@ -33,7 +35,7 @@ function centerDir(){
 }
 for (const [w,hh,lab] of [[2000,1400,'ноутбук 1000x700'],[1170,2340,'телефон 390x780']]){
   console.log(`\n${lab}`);
-  P.view.w=w;P.view.h=hh;P.cam.dome=true;P.cam.azimuthNorthDeg=31;P.cam.altitudeDeg=0;P.cam.fov=150;
+  вид(1000, hh/(w/1000), w/1000, { top: 112, bot: 148 }); P.cam.dome=true;P.cam.azimuthNorthDeg=31;P.cam.altitudeDeg=0;P.cam.fov=150;
   P.updateView();
   const a0=centerDir(), K0=P.view.K;
   console.log(`  в куполе:    K=${K0.toFixed(0)}, высота в центре холста ${a0.toFixed(2)}°`);

@@ -3,6 +3,7 @@
    собираем все input и button из панели, потом сверяем, что для каждого
    есть проверка. Элемент без проверки — провал стенда. */
 import fs from 'fs';
+import { видДляСтенда } from './lib/вид.mjs';
 /* Разметка без комментариев: закомментированное — не живое. Иначе
    проверка покрытия требовала бы обработчик у выключенного элемента, а
    структурные проверки видели бы то, чего на странице нет. */
@@ -126,7 +127,7 @@ global.cancelAnimationFrame=()=>{};
 let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
           .replace('window.SKYDATA','globalThis.SKYDATA')
               .replace('window.BSCDATA','globalThis.BSCDATA');
-src += `\nglobalThis.__p={state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,view,opt,draw,updateView,trailEngine,magLimit:()=>state.display.magnitudeLimit,
+src += `\nglobalThis.__p={setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,view,opt,draw,updateView,trailEngine,magLimit:()=>state.display.magnitudeLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>state.playback.running,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,syncT:syncToggles,
@@ -135,11 +136,12 @@ src += `\nglobalThis.__p={state,starRAAt,starDecAt,years:()=>frame.time.yearsFro
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state};`;
 new Function(src)();
 const P = globalThis.__p;
+const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
 const rate0 = P.playRate();   // до того, как стенд сам защёлкает скорости
 const opt0 = {...P.opt};      // и умолчания слоёв — до переключений
 
 /* ── вспомогательное ── */
-P.view.w=2000; P.view.h=1400; P.cam.azimuthNorthDeg = 211; P.cam.altitudeDeg=30;
+вид(1000, 700, 2, { top: 112, bot: 148 }); P.cam.azimuthNorthDeg = 211; P.cam.altitudeDeg=30;
 P.cam.date=new Date(Date.UTC(2026,6,29,21,6));
 /* Вид и освещение переключаются ОДНОЙ кнопкой: нажатие всегда меняет
    позицию. Стенду нужно приводить карту в нужное состояние, а не жать
@@ -1448,7 +1450,7 @@ check("на ходу тяжёлые слои грубее", "работа за �
      Раньше стенд молча наследовал opt.day от проверки «Дневное небо»
      выше по файлу: та оставляла его включённым. Скрытая связка. */
   const lightWas = P.opt.day; P.opt.day = true;
-  P.view.w = 2880; P.view.h = 1800;
+  вид(1000, 625, 2.88, { top: 112, bot: 148 });
   P.cam.dome = true; P.cam.altitudeDeg = 90;
   P.cam.date = new Date(Date.UTC(2026,6,30,20,0));
   P.updateView();
@@ -1461,7 +1463,7 @@ check("на ходу тяжёлые слои грубее", "работа за �
   const after = drawOps();
   must(go < stop*0.9, `на ходу ${go} операций против ${stop} в покое — не легче`);
   must(after === stop, `после остановки ${after} против ${stop} — полное качество не вернулось`);
-  P.view.w = 2000; P.view.h = 1400; P.opt.day = lightWas;
+  вид(1000, 700, 2, { top: 112, bot: 148 }); P.opt.day = lightWas;
   return `на ходу на ${(100*(stop-go)/stop).toFixed(0)}% меньше работы`;
 });
 check("mark", "кнопка «Отметить»", () => {

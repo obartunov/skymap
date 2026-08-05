@@ -1,6 +1,7 @@
 /* Метаданные BSC и карточка объекта: распаковка, обозначения,
    попадание указателя, поведение мыши и пальца. */
 import fs from 'fs';
+import { видДляСтенда } from './lib/вид.mjs';
 const h=fs.readFileSync(new URL('../dist/skymap.html', import.meta.url),'utf8');
 const html=h;
 const blocks=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
@@ -42,13 +43,14 @@ globalThis.__sne=()=>SNE;
 globalThis.__snfmt=formatSupernovaMark;
 globalThis.__dso={DSO};
 globalThis.__fig=()=>deriveFigureObjectTargets(deriveFrame(state,{w:view.w,h:view.h,topInset:0,botInset:0}).scene.figures, state.display, имя => { ctx.font = labelFont(13); return ctx.measureText(имя).width; });
-globalThis.__p={_obsHelio,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
+globalThis.__p={setInputViewport,_obsHelio,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
         updateView,draw,project,j2000ToCamera,NAMED_BY_STAR,magLimit:()=>magLimit,
         HOLES,horizontal,PLANETS,planetPos,julianDay,
         moonSeen,sunSeen,moonTopo,moonPhase,moonPos,MOON_BODY,setBodyEarth,moonOffset,earthHelio,
         state,createEarthObserver,createMoonObserver};`;
 new Function(src)();
 const P=globalThis.__p, C=globalThis.__card;
+const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
 
 let fails=0;
 const must=(c,m)=>{ if(!c) throw new Error(m); };
@@ -58,7 +60,7 @@ function check(name, fn){
 }
 function fire(id, ev, o){ (listeners[id]?.[ev]||[]).forEach(f=>f(o)); }
 
-P.view.w=2000; P.view.h=1400; P.cam.azimuthNorthDeg = 0; P.cam.altitudeDeg=40; P.cam.lat=55.833; P.cam.longitudeEastDeg = 37.617;
+вид(1040, 728, 2000/1040, { top: 112, bot: 148 }); P.cam.azimuthNorthDeg = 0; P.cam.altitudeDeg=40; P.cam.lat=55.833; P.cam.longitudeEastDeg = 37.617;
 P.cam.date=new Date(Date.UTC(2026,0,15,21,0));
 P.updateView();
 

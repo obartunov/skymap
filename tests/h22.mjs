@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { видДляСтенда } from './lib/вид.mjs';
 const h=fs.readFileSync(new URL('../dist/skymap.html', import.meta.url),'utf8');
 const blocks=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 
@@ -49,10 +50,11 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={state,draw,cam,view,isNight:()=>night,nc:nightColor};`;
+src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,view,isNight:()=>night,nc:nightColor};`;
 new Function(src)();
 const P=globalThis.__p;
-P.view.w=1600;P.view.h=1000;P.cam.azimuthNorthDeg=31;P.cam.altitudeDeg=25;
+const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
+вид(1000, 625, 1.6, { top: 112, bot: 148 }); P.cam.azimuthNorthDeg=31;P.cam.altitudeDeg=25;
 P.cam.date=new Date(Date.UTC(2026,6,29,21,0));
 function probe(){
   seen.length=0; P.draw();

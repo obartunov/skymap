@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { видДляСтенда } from './lib/вид.mjs';
 const h=fs.readFileSync(new URL('../dist/skymap.html', import.meta.url),'utf8');
 const blocks=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const ctx=new Proxy({},{get:(t,k)=>{ if(k==='canvas')return{}; if(k==='createRadialGradient') return ()=>({addColorStop(){}});
@@ -19,11 +20,12 @@ global.atob=s=>Buffer.from(s,'base64').toString('binary');
 global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={state,SEARCH_INDEX,searchMatch,trigrams,similarity,aimAt,resolve,horizontal,NAMED_STARS,DEEPSKY,CONSTEL,
+src+=`\nglobalThis.__p={setInputViewport,state,SEARCH_INDEX,searchMatch,trigrams,similarity,aimAt,resolve,horizontal,NAMED_STARS,DEEPSKY,CONSTEL,
                         cam,view,updateView,draw,target:()=>target};`;
 new Function(src)();
 const P=globalThis.__p;
-P.view.w=2000;P.view.h=1400;P.cam.dome=true;
+const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
+вид(1040, 728, 2000/1040, { top: 112, bot: 148 }); P.cam.dome=true;
 P.cam.date=new Date(Date.UTC(2026,6,29,21,0));
 console.log(`каталог: ${P.NAMED_STARS.length} звёзд, ${P.DEEPSKY.length} объектов, ${P.CONSTEL.length} созвездий, всего записей ${P.SEARCH_INDEX.length}\n`);
 // 1. сверка триграмм с pg_trgm

@@ -15,6 +15,7 @@
    правь числа. */
 
 import { readFileSync } from 'fs';
+import { видДляСтенда } from './lib/вид.mjs';
 const html = readFileSync(new URL('../dist/skymap.html', import.meta.url), 'utf8');
 const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 
@@ -35,15 +36,16 @@ global.TextDecoder = (await import('util')).TextDecoder;
 global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
 
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '').replace('window.SKYDATA', 'globalThis.SKYDATA');
-src += `\nglobalThis.__p={state,cam,view,MOON_BODY,setBodyEarth,moonOffset,updateView,
+src += `\nglobalThis.__p={setInputViewport,state,cam,view,MOON_BODY,setBodyEarth,moonOffset,updateView,
         julianDay,sunSeen,moonSeen,horizontal,project,j2000ToCamera,ofDateToCamera,
         SEARCH_INDEX,resolve,toCamStar:(e)=>{const c=resolve(e);return c.now?ofDateToCamera(c.ra,c.dec):j2000ToCamera(c.ra,c.dec);}};`;
 new Function(src)();
 const P = globalThis.__p;
-P.view.w = 2000; P.view.h = 1400;
+const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
+вид(2000, 1400, 1, { top: 0, bot: 0 });
 /* загрузочный код успевает прочитать несуществующие размеры окна и
    затоптать отступы NaN-ом — возвращаем нули явно */
-P.view.topInset = 0; P.view.botInset = 0;
+
 
 let fails = 0;
 function звезда(имя){

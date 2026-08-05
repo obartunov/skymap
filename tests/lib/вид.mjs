@@ -18,6 +18,9 @@
    не отвечающих его же cssH: молчаливый пересчёт insetsFor сдвинул бы
    геометрию кадра при переносе. */
 export function видДляСтенда(P, must){
+  /* стенды без своего must обязаны падать громко: тихий возврат
+     превратил бы непоставленный размер в зелёный прогон */
+  if (!must) must = (c, m) => { if (!c) throw new Error(m); };
   return function вид(cssW, cssH, dpr, отступы){
     const vp = P.setInputViewport(отступы
       ? { cssW, cssH, dpr, topInset: отступы.top, botInset: отступы.bot }

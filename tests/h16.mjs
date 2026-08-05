@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { видДляСтенда } from './lib/вид.mjs';
 const h=fs.readFileSync(new URL('../dist/skymap.html', import.meta.url),'utf8');
 const blocks=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 let radii=[];
@@ -18,11 +19,12 @@ global.atob=s=>Buffer.from(s,'base64').toString('binary');
 global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={state,cam,view,draw,updateView,setFov,fovShown,opt};`;
+src+=`\nglobalThis.__p={setInputViewport,state,cam,view,draw,updateView,setFov,fovShown,opt};`;
 new Function(src)();
 const P=globalThis.__p;
+const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
 // телефон: 390x780 CSS, dpr 3 -> холст 1170x2340
-P.view.w=1170;P.view.h=2340;P.cam.azimuthNorthDeg=0;P.cam.altitudeDeg=20;
+вид(390, 780, 3, { top: 140, bot: 185 }); P.cam.azimuthNorthDeg=0;P.cam.altitudeDeg=20;
 P.cam.date=new Date(Date.UTC(2026,6,29,21,0));
 function stars(){ radii=[]; P.draw();
   const r=radii.filter(x=>x<20).sort((a,b)=>a-b);   // отсечь заря/грунт/купол

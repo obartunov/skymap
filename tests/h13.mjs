@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { видДляСтенда } from './lib/вид.mjs';
 const h=fs.readFileSync(new URL('../dist/skymap.html', import.meta.url),'utf8');
 const blocks=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 let fills=[];
@@ -22,7 +23,7 @@ global.atob=s=>Buffer.from(s,'base64').toString('binary');
 global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={_obsHelio,state,sky:()=>frame.sky,limitingMag,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView,
+src+=`\nglobalThis.__p={setInputViewport,_obsHelio,state,sky:()=>frame.sky,limitingMag,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView,
         earthHelio,sunRect,moonPos,sunPos,sunSeen,moonSeen,julianDay,moonOffset,
         MOON_BODY,setBodyEarth,updateView,horizontal,cam,view,draw,opt,moonPhase,obliq,j2000ToCamera,project,
         EVENTS:window.EVENTS,findStation,eventDate,showEvent,fovWholeSky,bestHour,withDate,playRate:()=>playRate,
@@ -33,7 +34,8 @@ src+=`\nglobalThis.__p={_obsHelio,state,sky:()=>frame.sky,limitingMag,STARS,PLAN
         eclDrawCam:(ra,dec)=>frame.xf[ECLIPTIC_SYSTEM](ra,dec)};`;
 new Function(src)();
 const P=globalThis.__p;
-P.view.w=2000;P.view.h=1400;P.cam.dome=true;P.cam.azimuthNorthDeg = 180;P.cam.altitudeDeg=30;
+const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
+вид(1040, 728, 2000/1040, { top: 112, bot: 148 }); P.cam.dome=true;P.cam.azimuthNorthDeg = 180;P.cam.altitudeDeg=30;
 console.log('Москва, вечер 29.07.2026. Ползунок на 5.0 (значение по умолчанию)\n');
 console.log('  время UT  Солнце   предел неба  звёзд видно  планет  яркость фона');
 for (const [hh,mm] of [[10,0],[16,0],[17,0],[17,45],[18,15],[18,45],[19,15],[20,0],[21,0],[23,0]]){
@@ -680,7 +682,7 @@ console.log('\nнарисованная эклиптика:');
 {
   P.setBodyEarth(); P.state.observer.offset = null;
   P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62; P.cam.dome = false;
-  P.view.w = 2000; P.view.h = 1400;
+  вид(1040, 728, 2000/1040, { top: 112, bot: 148 });
   const D = 180/Math.PI;
   for (const дата of ["2026-03-20T12:00:00Z", "4000-06-15T12:00:00Z"]){
     P.cam.date = new Date(дата);
