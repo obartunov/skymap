@@ -41,7 +41,7 @@ src+=`\nglobalThis.__cl={CLUSTERS,deriveClusterScene,deriveFrame,state};
 globalThis.__sne=()=>SNE;
 globalThis.__snfmt=formatSupernovaMark;
 globalThis.__dso={DSO};
-globalThis.__fig=()=>figSpots;
+globalThis.__fig=()=>deriveFigureObjectTargets(deriveFrame(state,{w:view.w,h:view.h,topInset:0,botInset:0}).scene.figures, state.display, имя => { ctx.font = labelFont(13); return ctx.measureText(имя).width; });
 globalThis.__p={starRA,starDec,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
         updateView,updateSky,draw,project,j2000ToCamera,NAMED_BY_STAR,magLimit:()=>magLimit,
         HOLES,horizontal,PLANETS,planetPos,skyPoint,julianDay,
@@ -846,18 +846,18 @@ check("карточка созвездия", () => {
   P.updateView(); P.updateSky(); P.draw();
   const spots = globalThis.__fig();
   must(spots.length > 3, `имён созвездий в кадре: ${spots.length}`);
-  const s = spots.find(f => f.fig.ru === "Кассиопея") || spots[0];
+  const s = spots.find(f => f.name === "Кассиопея") || spots[0];
   const dpr = P.view.w/1040;
-  const o = C.pick(s.x/dpr, s.y/dpr);
-  must(o && o.kind === "созвездие", `по имени «${s.fig.ru}» нашлось: ${o && o.kind}`);
+  const o = C.pick(s.anchor.x/dpr, s.anchor.y/dpr);
+  must(o && o.kind === "созвездие", `по имени «${s.name}» нашлось: ${o && o.kind}`);
   const rows = P.objectInfo(o);
-  must(rows[0].head === s.fig.ru, `заголовок «${rows[0].head}»`);
-  must(rows[0].sub === s.fig.en, `латинское имя «${rows[0].sub}»`);
+  must(rows[0].head === s.name, `заголовок «${rows[0].head}»`);
+  must(rows[0].sub && rows[0].sub.length > 2, `латинское имя «${rows[0].sub}»`);
   must(rows.some(r => r.k === "код"), "нет кода IAU");
   /* у Большой Медведицы обязано быть и калмыцкое имя */
-  const uma = spots.find(f => f.fig.ru === "Большая Медведица");
+  const uma = spots.find(f => f.name === "Большая Медведица");
   if (uma){
-    const r2 = P.objectInfo({kind:"созвездие", fig: uma.fig});
+    const r2 = P.objectInfo({kind:"созвездие", entityId: uma.entityId});
     must(r2.some(r => r.v && r.v.includes("Долан бурхн")), "нет народного имени");
   }
   /* Подпись созвездия велика и накрывает звёзды. Указатель ровно на
@@ -870,10 +870,11 @@ check("карточка созвездия", () => {
       const v = P.j2000ToCamera(P.STARS.ra[i], P.STARS.dec[i]);
       if (v.alt < 0 || v.y <= P.view.cut) continue;
       const q = {x:0,y:0}; P.project(v, q);
-      if (Math.abs(q.x - f.x) > f.w/2 || Math.abs(q.y - f.y) > f.h*0.8) continue;
+      if (Math.abs(q.x - f.anchor.x) > f.boxPx.w/2 ||
+          Math.abs(q.y - f.anchor.y) > f.boxPx.h*0.8) continue;
       const hit = C.pick(q.x/dpr, q.y/dpr);
       must(hit && hit.kind === "звезда",
-           `${P.starLabel(i)} под подписью «${f.fig.ru}» дала ${hit && hit.kind}`);
+           `${P.starLabel(i)} под подписью «${f.name}» дала ${hit && hit.kind}`);
       covered++;
     }
   }

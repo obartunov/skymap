@@ -283,9 +283,13 @@ function pickObject(cx, cy){
      накрыла звезду. Но поле захвата вокруг объекта (те же 18 px) подписи
      не перебивает: там человек целился в надпись, а звезда просто рядом. */
   if (best && bd <= (bestExtra + px(3,0.03))*(bestExtra + px(3,0.03))) return best;
-  if (opt.nam) for (const f of figSpots){
-    if (Math.abs(x - f.x) > f.w/2 + 4 || Math.abs(y - f.y) > f.h*0.8) continue;
-    return {kind:"созвездие", fig:f.fig};
+  /* надписи созвездий — из сцены кадра (F3); измеритель ширины
+     передаётся явно, шрифт держит холст */
+  for (const ц of deriveFigureObjectTargets(frame.scene.figures, state.display,
+         имя => { ctx.font = labelFont(13); return ctx.measureText(имя).width; })){
+    if (Math.abs(x - ц.anchor.x) > ц.boxPx.w/2 + 4 ||
+        Math.abs(y - ц.anchor.y) > ц.boxPx.h*0.8) continue;
+    return {kind:"созвездие", entityId: ц.entityId, name: ц.name};
   }
   return null;
 }
@@ -311,7 +315,9 @@ function objectInfo(o){
     return rows;
   }
   if (o.kind === "созвездие"){
-    const f = o.fig;
+    /* карточка разрешает entityId через список фигур */
+    const f = FIGS.find(з => "figure:" + з.ru === o.entityId);
+    if (!f) return [{head: o.entityId, sub: "созвездие"}];
     const code = BSC ? BSC.cnsLat.indexOf(f.en) : -1;
     const rows = [{head: f.ru, sub: f.en}];
     const fk = FOLK_CNS.get(f.ru);

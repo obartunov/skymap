@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -804,6 +804,8 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        !src.includes('function dsoAxes'), 'легаси DSO пережило D-серию');
   must(!src.includes('function drawHoles'), 'старый drawHoles пережил S-серию');
   must(!src.includes('function drawSNe'), 'старый drawSNe пережил SN-серию');
+  must(!src.includes('function drawFigureNames') && !src.includes('figSpots'),
+       'старый drawFigureNames или буфер figSpots пережили F-серию');
   /* NaN-регресс дисков планет теперь держит числовая проба радиуса в
      блоке 21; здесь — сторожа переноса P3 */
   must(src.includes('drawPlanetLayer(ctx'), 'вызова drawPlanetLayer в сборке нет');
@@ -2015,6 +2017,60 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(слепок(P.SNE.map(S => S.slice(0, 4))) === кат, 'SNE мутирован');
   P.state.camera.azimuthNorthDeg = 202; P.state.camera.mode = "horizon"; P.updateView();
   console.log('  ok    SN1–SN4: сверхновые — без предела, две ветви вспышки, цели по звёздочке');
+}
+
+/* 36. F1–F3: имена созвездий. Центр — среднее по видимым вершинам;
+   приоритет растёт из поперечника; цель — прямоугольник надписи,
+   ширину даёт ЯВНЫЙ измеритель, не глобальный холст. */
+{
+  P.state.camera.mode = "map";
+  P.state.time.instant = new Date(Date.UTC(2026, 0, 15, 21, 0));
+  P.state.camera.azimuthNorthDeg = 180; P.state.camera.altitudeDeg = 45; P.updateView();
+  const к = P.deriveFrame(P.state, окно);
+  const сц = к.scene.figures, живые = сц.filter(ф => ф.glyph !== "hidden");
+  must(сц.length === P.FIGS.length, 'сцена фигур потеряла созвездия');
+  must(живые.length > 3, `живость: в кадре ${живые.length} имён созвездий`);
+  must(живые.every(ф => Number.isFinite(ф.screen.x) && Number.isFinite(ф.screen.y) &&
+         ф.visibleVertices >= 2 && ф.spreadPx >= 0 && ф.priority <= 4 && ф.priority >= 3.1),
+       'нечисловой центр, мало вершин или приоритет вне легаси-полосы');
+  must(сц.some(ф => ф.hiddenReason === "too-few-vertices"),
+       'ветвь «меньше двух видимых вершин» мертва');
+  /* крупное созвездие получает приоритет НИЖЕ мелкого (раскладывается
+     раньше — легаси: 4 − min(0.9, spread/w)) */
+  const пары = живые.slice().sort((a,b) => b.spreadPx - a.spreadPx);
+  if (пары.length >= 2 && пары[0].spreadPx > пары[пары.length-1].spreadPx)
+    must(пары[0].priority <= пары[пары.length-1].priority,
+         'крупное созвездие не получило преимущества в раскладке');
+  /* метки: ворота nam, приоритет из сцены */
+  const дн = { layers: { ...P.state.display.layers, nam: true } };
+  const метки = P.deriveFigureMarks(сц, дн);
+  must(метки.length === живые.length &&
+       метки.every(m => m.kind === "figure-label" && m.action === null &&
+                        m.priority === сц.find(ф => ф.id === m.entityId.replace(/^/, '')).priority),
+       'метки фигур не по договору');
+  must(P.deriveFigureMarks(сц, { layers: { ...дн.layers, nam: false } }).length === 0,
+       'nam не гасит имена созвездий');
+  /* цели: измеритель явный; nam гасит и цели — дословно легаси */
+  const цели = P.deriveFigureObjectTargets(сц, дн, имя => имя.length * 7);
+  must(цели.length === живые.length &&
+       цели.every(ц => ц.boxPx.w === ц.name.length * 7 && ц.boxPx.h > 0 &&
+                       ц.anchor.x === сц.find(ф => ф.id === ц.id).screen.x),
+       'цели фигур не из сцены или ширина не от измерителя');
+  must(P.deriveFigureObjectTargets(сц, { layers: { ...дн.layers, nam: false } },
+         имя => 7).length === 0,
+       'nam=false не погасил цели фигур — легаси их гасил');
+  /* каталог фигур не мутируется; глобали безучастны */
+  const до = слепок(P.FIGS.map(ф => [ф.ru, ф.en, ф.polys.length]));
+  P.view.mlim = -99; P.view.K = 55;
+  const кг = P.deriveFrame(P.state, окно);
+  P.updateView(); P.updateSky();
+  must(слепок(кг.scene.figures) === слепок(сц) &&
+       слепок(P.FIGS.map(ф => [ф.ru, ф.en, ф.polys.length])) === до,
+       'view просочился в сцену фигур или FIGS мутирован');
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  P.state.camera.azimuthNorthDeg = 202; P.state.camera.altitudeDeg = 20;
+  P.state.camera.mode = "horizon"; P.updateView();
+  console.log('  ok    F1–F3: имена созвездий — центр из сцены, цель по надписи с явным измерителем');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');

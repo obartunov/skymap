@@ -358,38 +358,74 @@ function drawStarsLayer(c, frame, display){
    как в skyc.c:519-522,554. Имена из cns_namemap_ru (KOI8-R). ── */
 /* куда попадает имя созвездия на холсте: заполняется при отрисовке,
    чтобы по имени можно было нажать и получить карточку */
-let figSpots = [];
-function drawFigureNames(){
-  figSpots.length = 0;
-  ctx.save();
-  ctx.font = labelFont(13);
-  ctx.textAlign="center"; ctx.textBaseline="middle";
-  ctx.fillStyle="rgba(232,214,120,.85)";
-  const p={x:0,y:0};
-  for (const f of FIGS){
-    let sx=0, sy=0, k=0;
-    let minx=1e9, maxx=-1e9, miny=1e9, maxy=-1e9;
-    for (const poly of f.polys){
+/* ── Сцена имён фигур (F1): не каталог объектов, а вычисление по
+   контурам созвездий. Центр подписи — среднее по видимым вершинам
+   всех полилиний фигуры (дословно легаси: вершина считается видимой,
+   если над горизонтом, перед cut и внутри экрана БЕЗ запаса);
+   при менее чем двух видимых вершинах фигура молчит. spreadPx —
+   поперечник видимой части: крупные созвездия раскладываются раньше
+   мелких, потому приоритет из него и растёт. */
+function deriveFigureScene(figures, frame){
+  const f = frame.flat, out = [];
+  const p = {x:0,y:0};
+  for (const фиг of figures){
+    let sx=0, sy=0, k=0, minx=1e9, maxx=-1e9, miny=1e9, maxy=-1e9;
+    for (const poly of фиг.polys)
       for (let i=0;i<poly.ra.length;i++){
-        const v=j2000ToCamera(poly.ra[i],poly.dec[i]);
-        if (v.alt<0 || v.y<=view.cut) continue;
-        project(v,p);
-        if (p.x<0||p.x>view.w||p.y<0||p.y>view.h) continue;
-        sx+=p.x; sy+=p.y; k++;
-        if (p.x<minx) minx=p.x; if (p.x>maxx) maxx=p.x;
-        if (p.y<miny) miny=p.y; if (p.y>maxy) maxy=p.y;
+        const v = frame.xf.j2000ToCamera(poly.ra[i], poly.dec[i]);
+        if (v.alt < 0 || v.y <= frame.xf.cut) continue;
+        frame.xf.project(v, p);
+        if (p.x < 0 || p.x > f.w || p.y < 0 || p.y > f.h) continue;
+        sx += p.x; sy += p.y; k++;
+        if (p.x < minx) minx = p.x; if (p.x > maxx) maxx = p.x;
+        if (p.y < miny) miny = p.y; if (p.y > maxy) maxy = p.y;
       }
+    const id = "figure:" + фиг.ru;
+    if (k < 2){
+      out.push({ id, entityId: id, name: фиг.ru, glyph: "hidden",
+                 hiddenReason: "too-few-vertices", screen: null, spreadPx: 0,
+                 visibleVertices: k, labelEligible: false, priority: 0,
+                 labelHeightPx: 0 });
+      continue;
     }
-    if (k<2) continue;
-    // крупные созвездия выкладываются раньше мелких
     const spread = Math.hypot(maxx-minx, maxy-miny);
-    const lx = sx/k, ly = sy/k;
-    label(f.ru, lx, ly, "rgba(232,214,120,.85)", 4 - Math.min(0.9, spread/view.w));
-    /* область захвата по ширине надписи: подпись рисует раскладчик, но
-       место известно уже здесь */
-    figSpots.push({x:lx, y:ly, w:ctx.measureText(f.ru).width, h:labelPx(13), fig:f});
+    out.push({ id, entityId: id, name: фиг.ru, glyph: "name",
+               hiddenReason: null, screen: { x: sx/k, y: sy/k },
+               spreadPx: spread, visibleVertices: k, labelEligible: true,
+               priority: 4 - Math.min(0.9, spread/f.w),
+               labelHeightPx: frame.xf.labelPx(13) });
   }
-  ctx.restore();
+  return out;
+}
+
+/* Метки фигур (F2): единый договор. action:null — карточку созвездия
+   открывает объектный указатель, у надписи своего канала нет. */
+function deriveFigureMarks(figureScene, display){
+  const marks = [];
+  if (!display.layers.nam) return marks;
+  for (const ф of figureScene){
+    if (ф.glyph === "hidden") continue;
+    marks.push({ id: "mark:" + ф.id, entityId: ф.entityId, kind: "figure-label",
+                 text: ф.name, anchor: { ...ф.screen }, offsetPx: { x: 0, y: 0 },
+                 colorRole: "figure-mark", priority: ф.priority, action: null });
+  }
+  return marks;
+}
+
+/* Объектные цели фигур (F3): прямоугольник по надписи. Ширину надписи
+   знает только тот, кто держит шрифт, — измеритель передаётся ЯВНО,
+   а не берётся из глобального холста. Ворота nam дословно легаси:
+   у надписей созвездий кликабельность идёт вместе с подписями. */
+function deriveFigureObjectTargets(figureScene, display, measureTextPx){
+  const out = [];
+  if (!display.layers.nam) return out;
+  for (const ф of figureScene){
+    if (ф.glyph === "hidden") continue;
+    out.push({ id: ф.id, kind: "figure", entityId: ф.entityId, name: ф.name,
+               anchor: { ...ф.screen },
+               boxPx: { w: measureTextPx(ф.name), h: ф.labelHeightPx } });
+  }
+  return out;
 }
 
 /* ─── сетки отключены, см. draw() ───────────────────────────────

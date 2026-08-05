@@ -276,7 +276,8 @@ function draw(){
   appendHitTargets(hitSpots,
     [...стороны, ...deriveLuminaryMarks(frame.scene.luminaries, state.display)]);
   ctx.globalAlpha = 1 - 0.72*view.level;
-  if (opt.nam) drawFigureNames();
+  renderLuminaryMarks(ctx, deriveFigureMarks(frame.scene.figures, state.display),
+                      luminaryLabelAdapter);
   ctx.globalAlpha = 1;
   /* Обод купола не рисуем: это была граница «90° от взгляда», а не край
      неба. Пока горизонт был прибит, обод стоял полукругом внизу и читался
