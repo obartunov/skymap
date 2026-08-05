@@ -31,7 +31,7 @@ function computeSkyState(instant, observer, dayOn, magnitudeLimit, xf, obsFrame)
      кадра; фаза — от геоцентра, как и прежде (для фазы параллакс
      ничтожен). chi — позиционный угол яркого лимба от небесного
      севера; его экранный поворот — дело проекции, то есть C2/C3. */
-  const Ss = sunSeen(jd);
+  const Ss = sunSeen(jd, observer);
   const альт = (ra, dec) => {
     const w = xf.ofDateToCamera(ra, dec);
     return Math.asin(Math.max(-1,Math.min(1,w.alt)))/D2R;
@@ -39,7 +39,7 @@ function computeSkyState(instant, observer, dayOn, magnitudeLimit, xf, obsFrame)
   const sAlt = альт(Ss.ra, Ss.dec);
   const sun = { ra: Ss.ra, dec: Ss.dec, alt: sAlt, up: sAlt >= 0,
                 angRadiusDeg: 0.26667/Ss.R };
-  const Mg = moonSeen(jd);
+  const Mg = moonSeen(jd, observer);
   const M  = _moonTopo(Mg, observerVec(observer.latitudeDeg, obsFrame.cth, obsFrame.sth));
   const ph = moonPhase(Ss, Mg);
   const mAlt = альт(M.ra, M.dec);
@@ -61,7 +61,7 @@ function computeSkyState(instant, observer, dayOn, magnitudeLimit, xf, obsFrame)
              k: фаза.k, chi: фаза.chi, distAu: seen.dist,
              angRadiusDeg: Math.atan(RE_KM/(seen.dist*AU_KM))/D2R };
   })() : null;
-  const planets = derivePlanetSky(instant);   // P1: семь тел, физика даты
+  const planets = derivePlanetSky(instant, observer);   // P1: семь тел, физика даты
   /* Без воздуха рассеивать свет нечему: небо чёрное при любом Солнце,
      звёзды видны днём, зари не бывает. Поэтому на теле без атмосферы
      режим «как видно на небе» совпадает со «всегда ночь» — и это не

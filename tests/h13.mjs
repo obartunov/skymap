@@ -43,7 +43,7 @@ for (const [hh,mm] of [[10,0],[16,0],[17,0],[17,45],[18,15],[18,45],[19,15],[20,
   const lim=P.sky().mlim, a=P.sky().sunAlt;
   let n=0; for(let i=0;i<P.STARS.n;i++) if(P.STARS.mag[i]<=lim) n++;
   const d=P.julianDay(P.cam.date)-2451543.5;
-  let np=0; for(const pl of P.PLANETS) if(P.planetPos(pl,d).mag<=lim) np++;
+  let np=0; for(const pl of P.PLANETS) if(P.planetPos(pl,d, P.state.observer).mag<=lim) np++;
   console.log(`  ${String(hh).padStart(2)}:${String(mm).padStart(2,'0')}    ${a>=0?'+':''}${a.toFixed(1).padStart(6)}°  ${(lim>90?'без огр.':lim.toFixed(2)).padStart(10)}  ${String(n).padStart(9)}  ${String(np).padStart(6)}   ${(P.sky().level*100).toFixed(0).padStart(3)}%`);
   P.opt.day=before;
 }
@@ -71,15 +71,15 @@ console.log('\nблеск Сатурна на разном раскрытии к
       ["2032-05-15",  0.08, "раскрыты шире"],
       ["2003-12-31", -0.41, "раскрыты почти предельно"]]){
     const d = P.julianDay(new Date(день+"T00:00:00Z")) - 2451543.5;
-    const m = P.planetPos(sat, d).mag;
+    const m = P.planetPos(sat, d, P.state.observer).mag;
     const ok = Math.abs(m - эталон) < 0.08;
     if (!ok) плохо++;
     console.log(`  ${день}  ${что.padEnd(26)} ${m.toFixed(2).padStart(6)}  эталон ${эталон.toFixed(2).padStart(6)}  ${ok?"ok":"ПРОВАЛ"}`);
   }
   if (плохо) throw new Error(`блеск Сатурна расходится с эталоном в ${плохо} датах`);
   // и разброс обязан быть заметным: без колец он был бы почти постоянным
-  const m1 = P.planetPos(sat, P.julianDay(new Date("2025-03-23T00:00:00Z"))-2451543.5).mag;
-  const m2 = P.planetPos(sat, P.julianDay(new Date("2003-12-31T00:00:00Z"))-2451543.5).mag;
+  const m1 = P.planetPos(sat, P.julianDay(new Date("2025-03-23T00:00:00Z"))-2451543.5, P.state.observer).mag;
+  const m2 = P.planetPos(sat, P.julianDay(new Date("2003-12-31T00:00:00Z"))-2451543.5, P.state.observer).mag;
   if (m1 - m2 < 1.2) throw new Error(`кольца почти не влияют: ${(m1-m2).toFixed(2)} величины между ребром и раскрытием`);
   console.log(`  между ребром и раскрытием ${(m1-m2).toFixed(2)} звёздной величины`);
 }
@@ -130,7 +130,7 @@ console.log('\nнаблюдатель как явное положение:');
       Math.cos(q1.dec*D2R)*Math.cos(q2.dec*D2R)*Math.cos((q1.ra-q2.ra)*15*D2R))))/D2R;
 
   // 1. Земля обязана совпасть с прежней формулой до последней цифры
-  const S = P.sunRect(d), O = P._obsHelio(d);
+  const S = P.sunRect(d), O = P._obsHelio(d, P.state.observer);
   if (Math.abs(O.x + S.x) > 1e-15 || Math.abs(O.y + S.y) > 1e-15 || Math.abs(O.z) > 1e-15)
     throw new Error("наблюдатель на Земле — не −sunRect");
   if (Math.abs(O.r - S.r) > 1e-12)
@@ -138,12 +138,12 @@ console.log('\nнаблюдатель как явное положение:');
 
   // 2. перенос наблюдателя на Луну даёт параллакс той величины, что положено
   const марс = P.PLANETS.find(p => p[0] === "Марс");
-  const сЗемли = P.planetPos(марс, d);
+  const сЗемли = P.planetPos(марс, d, P.state.observer);
   const M = P.moonPos(P.julianDay(date));
   const obl = 23.4393*D2R, ra = M.ra*15*D2R, dec = M.dec*D2R, R = M.dist/AU;
   const xe = R*Math.cos(dec)*Math.cos(ra), ye = R*Math.cos(dec)*Math.sin(ra), ze = R*Math.sin(dec);
   P.state.observer.offset = P.moonOffset;      // Луна как место: летит вместе с ней
-  const сЛуны = P.planetPos(марс, d);
+  const сЛуны = P.planetPos(марс, d, P.state.observer);
   const сдвиг = у(сЗемли, сЛуны)*60;
   const оценка = M.dist/(1.6*AU)*180/Math.PI*60;            // Марс в 1.6 а.е.
   console.log(`  Марс с Земли RA ${сЗемли.ra.toFixed(4)}ч, с Луны RA ${сЛуны.ra.toFixed(4)}ч`);
@@ -153,7 +153,7 @@ console.log('\nнаблюдатель как явное положение:');
 
   // 3. вернули на Землю — снова прежние числа
   P.state.observer.offset = null;
-  const назад = P.planetPos(марс, d);
+  const назад = P.planetPos(марс, d, P.state.observer);
   /* сравнение через угол упирается в точность арккосинуса у нуля:
      сравниваем сами координаты */
   if (Math.abs(назад.ra - сЗемли.ra) > 1e-12 || Math.abs(назад.dec - сЗемли.dec) > 1e-12)
@@ -172,10 +172,10 @@ console.log('\nСолнце и Луна глазами наблюдателя:')
   const jd = P.julianDay(new Date("2026-08-01T21:00:00Z"));
   const d  = jd - 2451543.5;
   P.state.observer.offset = null;
-  const s0 = P.sunSeen(jd), s1 = P.sunPos(jd);
+  const s0 = P.sunSeen(jd, P.state.observer), s1 = P.sunPos(jd);
   if (s0.ra !== s1.ra || s0.dec !== s1.dec)
     throw new Error(`с Земли Солнце разошлось: ${s0.ra} против ${s1.ra}`);
-  const m0 = P.moonSeen(jd), m1 = P.moonPos(jd);
+  const m0 = P.moonSeen(jd, P.state.observer), m1 = P.moonPos(jd);
   if (m0.ra !== m1.ra || m0.dec !== m1.dec)
     throw new Error(`с Земли Луна разошлась: ${m0.ra} против ${m1.ra}`);
   console.log('  с Земли числа совпадают до последней цифры');
@@ -190,7 +190,7 @@ console.log('\nСолнце и Луна глазами наблюдателя:')
   const a = M.ra*15*Math.PI/180, dc = M.dec*Math.PI/180, cd = Math.cos(dc), r = M.dist/AU;
   const xe = r*cd*Math.cos(a), ye = r*cd*Math.sin(a), ze = r*Math.sin(dc);
   P.state.observer.offset = P.moonOffset;      // Луна как место: летит вместе с ней
-  const sM = P.sunSeen(jd);
+  const sM = P.sunSeen(jd, P.state.observer);
   const сдвиг = Math.acos(Math.min(1,
       Math.sin(s1.dec/R)*Math.sin(sM.dec/R) +
       Math.cos(s1.dec/R)*Math.cos(sM.dec/R)*Math.cos((s1.ra-sM.ra)*15/R)))*R*60;
@@ -203,7 +203,7 @@ console.log('\nСолнце и Луна глазами наблюдателя:')
   const ждём = M.dist/(s1.R*AU)*R*60*Math.sin(элонг);
   console.log(`  Солнце с Луны сдвинулось на ${сдвиг.toFixed(1)}′, ожидалось ${ждём.toFixed(1)}′ (элонгация ${(элонг*R).toFixed(0)}°)`);
   if (Math.abs(сдвиг - ждём) > 0.5) throw new Error(`параллакс Солнца ${сдвиг.toFixed(1)}′ против ${ждём.toFixed(1)}′`);
-  const mM = P.moonSeen(jd);
+  const mM = P.moonSeen(jd, P.state.observer);
   console.log(`  Луна с Луны: расстояние ${mM.dist.toFixed(0)} км`);
   if (mM.dist > 50) throw new Error(`стоя на Луне, видим её в ${mM.dist.toFixed(0)} км от себя`);
   P.state.observer.offset = null;
@@ -327,7 +327,7 @@ console.log('\nнаблюдатель летит вместе с телом:');
   console.log(`  за неделю наблюдатель сместился на ${(прошёл/1000).toFixed(0)} тыс. км, оставаясь на Луне`);
   if (прошёл < 3e5) throw new Error(`за неделю сместился всего на ${(прошёл/1000).toFixed(0)} тыс. км — не летит`);
   P.state.observer.offset = null;
-  const z = P._obsHelio(0);
+  const z = P._obsHelio(0, P.state.observer);
   if (z.moved) throw new Error("на Земле наблюдатель считается смещённым");
   console.log('  на Земле смещения нет вовсе, счёт прежний');
 }
@@ -375,7 +375,7 @@ console.log('\nЗемля на лунном небе:');
   const t0 = Date.UTC(2026,7,1,0,0);
   P.cam.date = new Date(t0); P.updateView();
   const jd = P.julianDay(P.cam.date);
-  const O = P._obsHelio(jd-2451543.5), E = P.earthHelio(jd-2451543.5);
+  const O = P._obsHelio(jd-2451543.5, P.state.observer), E = P.earthHelio(jd-2451543.5);
   const d = Math.hypot(Math.hypot(E.x-O.x, E.y-O.y), E.z-O.z)*AU;
   const рад = Math.atan(RE/d)*R*60;
   console.log(`  расстояние ${(d/1000).toFixed(0)} тыс. км, угловой радиус ${рад.toFixed(0)}′`);
@@ -389,10 +389,10 @@ console.log('\nЗемля на лунном небе:');
   const фаза = (date) => {
     P.cam.date = date; P.updateView();
     const jd2 = P.julianDay(date);
-    const O2 = P._obsHelio(jd2-2451543.5), E2 = P.earthHelio(jd2-2451543.5);
+    const O2 = P._obsHelio(jd2-2451543.5, P.state.observer), E2 = P.earthHelio(jd2-2451543.5);
     const v = { x:E2.x-O2.x, y:E2.y-O2.y, z:E2.z-O2.z };
     const n = Math.hypot(Math.hypot(v.x,v.y), v.z);
-    const S = P.sunSeen(jd2);
+    const S = P.sunSeen(jd2, P.state.observer);
     // угол Солнце—Земля со стороны наблюдателя даёт освещённую долю
     const sr = { ra:S.ra, dec:S.dec };
     const eq = P.horizontal ? null : null;
@@ -473,7 +473,7 @@ console.log('\nэклиптика:');
   for (const [м, д] of [[0,15],[3,20],[6,29],[9,10],[11,1]]){
     P.cam.date = new Date(Date.UTC(2026, м, д, 12, 0));
     const jd = P.julianDay(P.cam.date);
-    const S = P.sunSeen(jd);
+    const S = P.sunSeen(jd, P.state.observer);
     const off = ближайшая(S.ra, S.dec, jd);
     худшее = Math.max(худшее, off);
     console.log(`  ${String(д).padStart(2)}.${String(м+1).padStart(2,"0")}: Солнце в ${off.toFixed(3)}° от линии`);
@@ -482,7 +482,7 @@ console.log('\nэклиптика:');
   // Луна рядом, но не на ней: наклон её орбиты 5.1°
   P.cam.date = new Date(Date.UTC(2026, 6, 29, 21, 0));
   const jd = P.julianDay(P.cam.date);
-  const M = P.moonSeen(jd);
+  const M = P.moonSeen(jd, P.state.observer);
   const лун = ближайшая(M.ra, M.dec, jd);
   console.log(`  Луна в ${лун.toFixed(1)}° от эклиптики (наклон её орбиты 5.1°)`);
   if (лун > 6) throw new Error(`Луна в ${лун.toFixed(1)}° от эклиптики`);
@@ -538,9 +538,9 @@ console.log('\nбиблиотека явлений:');
   for (const час of [3, 9, 13, 18, 23]){
     P.cam.date = new Date(Date.UTC(2026, 7, 2, час, 0));
     P.showEvent(ev);
-    const q = P.planetPos(Mars, P.julianDay(P.cam.date) - 2451543.5);
+    const q = P.planetPos(Mars, P.julianDay(P.cam.date) - 2451543.5, P.state.observer);
     const h = P.horizontal(q.ra, q.dec, true);
-    const S = P.sunSeen(P.julianDay(P.cam.date));
+    const S = P.sunSeen(P.julianDay(P.cam.date), P.state.observer);
     const sh = P.horizontal(S.ra, S.dec, true);
     const v = P.j2000ToCamera(q.ra, q.dec);
     const p = {x:0, y:0}; P.project(v, p);
@@ -583,7 +583,7 @@ console.log('\nаналемма:');
   for (let i = 0; i < 365; i++){
     P.cam.date = new Date(t0 + i*86400000);
     P.updateView();
-    const S = P.sunSeen(P.julianDay(P.cam.date));
+    const S = P.sunSeen(P.julianDay(P.cam.date), P.state.observer);
     const h = P.horizontal(S.ra, S.dec, true);
     вышеВсех = Math.max(вышеВсех, h.alt); нижеВсех = Math.min(нижеВсех, h.alt);
     азМин = Math.min(азМин, h.az); азМакс = Math.max(азМакс, h.az);
@@ -611,7 +611,7 @@ console.log('\nbestHour без побочных действий:');
   P.updateView();
   const дата = P.cam.date.getTime(), st = P.view.st;
   const Mars = P.PLANETS.find(p => p[0] === "Марс");
-  const q = P.planetPos(Mars, P.julianDay(P.cam.date) - 2451543.5);
+  const q = P.planetPos(Mars, P.julianDay(P.cam.date) - 2451543.5, P.state.observer);
   const час = P.bestHour(q.ra, q.dec, P.cam.date, true);
   if (!час) throw new Error("час не найден");
   if (P.cam.date.getTime() !== дата) throw new Error("bestHour сдвинул cam.date");
@@ -641,7 +641,7 @@ console.log('\nдуга дня:');
   for (const k of слои)
     if (!!P.opt[k] !== (k === "sun")) throw new Error(`слой ${k}: ${P.opt[k]}`);
   /* час — около истинного полудня: Солнце на максимуме и в кадре */
-  const S0 = P.sunSeen(P.julianDay(P.cam.date));
+  const S0 = P.sunSeen(P.julianDay(P.cam.date), P.state.observer);
   const h0 = P.horizontal(S0.ra, S0.dec, true);
   if (h0.alt < 13) throw new Error(`после показа Солнце на ${h0.alt.toFixed(1)}° — не полдень января`);
   /* И В КАДРЕ ПО АЗИМУТУ. Этого утверждения не было — и рецепт смотрел
@@ -655,7 +655,7 @@ console.log('\nдуга дня:');
   const t0 = P.cam.date.getTime();
   for (let m = 0; m < 24*60; m += 15){
     P.cam.date = new Date(t0 + m*60000); P.updateView();
-    const S = P.sunSeen(P.julianDay(P.cam.date));
+    const S = P.sunSeen(P.julianDay(P.cam.date), P.state.observer);
     const h = P.horizontal(S.ra, S.dec, true);
     верх = Math.max(верх, h.alt); низ = Math.min(низ, h.alt);
     if (h.alt > 0) надГоризонтом++;
@@ -686,7 +686,7 @@ console.log('\nнарисованная эклиптика:');
     P.cam.date = new Date(дата);
     P.updateView();
     const jd = P.julianDay(P.cam.date);
-    const S = P.sunSeen(jd);
+    const S = P.sunSeen(jd, P.state.observer);
     /* наводим камеру на Солнце, чтобы обе точки были в кадре у центра */
     const hs = P.horizontal(S.ra, S.dec, true);
     P.cam.azimuthNorthDeg = hs.az; P.cam.altitudeDeg = Math.max(5, hs.alt); P.cam.fov = 60;

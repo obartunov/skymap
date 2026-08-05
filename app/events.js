@@ -13,7 +13,7 @@ function findStation(planetName, from, limitDays = 365*3){
   if (!P) return null;
   const d0 = julianDay(from) - 2451543.5;
   const шаг = (d) => {
-    const a1 = planetPos(P, d).ra, a2 = planetPos(P, d+1).ra;
+    const a1 = planetPos(P, d, state.observer).ra, a2 = planetPos(P, d+1, state.observer).ra;
     let v = a2 - a1;
     if (v > 12) v -= 24;
     if (v < -12) v += 24;
@@ -57,7 +57,7 @@ function bestHour(ra, dec, date, now, ночь = true){
   for (let m = 0; m < 24*60; m += 15){
     withDate(new Date(d0.getTime() + m*60000), (t)=>{
       const h = horizontal(ra, dec, now);
-      const S = sunSeen(julianDay(t));
+      const S = sunSeen(julianDay(t), state.observer);
       const sh = horizontal(S.ra, S.dec, true);
       if (!лучшийЛюбой || h.alt > лучшийЛюбой.alt) лучшийЛюбой = { alt: h.alt, t };
       if ((!ночь || sh.alt < -6) && (!лучший || h.alt > лучший.alt)) лучший = { alt: h.alt, t };

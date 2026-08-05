@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,renderState,renderCanvas,renderUI,canvasPointFromClient,setLabelViewport,label,flushLabels,insetsFor,labelBoxes:()=>labelHitBoxes,labelViewport:()=>labelViewport,resize,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,setLabelViewport,label,flushLabels,insetsFor,labelBoxes:()=>labelHitBoxes,labelViewport:()=>labelViewport,resize,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -2546,6 +2546,39 @@ function doРесайзаId(п){ return п ? п.id : -1; }
        'скрытый шаг собственных движений воскрес');
   P.updateView();
   console.log('  ok    V5: alias-мостов нет, показанная сцена автономна от state');
+}
+
+/* 46. V5d2: ядро эфемерид требует наблюдателя явно. Дефолта из state
+   нет — иначе вызов без аргумента молча считал бы для текущего
+   состояния вместо того, для которого спрашивают. */
+{
+  const jd = 2461257.5, d = jd - 2451543.5;
+  for (const [имя, зов] of [
+        ["sunSeen",   () => P.sunSeen(jd)],
+        ["moonSeen",  () => P.moonSeen(jd)],
+        ["planetPos", () => P.planetPos(P.PLANETS[1], d)],
+        ["_obsHelio", () => P._obsHelio(d)]]){
+    let упал = false;
+    try { зов(); } catch(e){ упал = /наблюдатель не передан/.test(e.message); }
+    must(упал, `${имя} стерпел вызов без наблюдателя`);
+  }
+  /* явный наблюдатель не зависит от последующей смены состояния */
+  const земной = { ...P.state.observer };
+  const лунный = P.createMoonObserver({ latitudeDeg: 0, longitudeEastDeg: 0 });
+  const сЗемли = слепок(P.sunSeen(jd, земной));
+  const сЛуны  = слепок(P.sunSeen(jd, лунный));
+  must(сЗемли !== сЛуны, 'живость: Солнце с Земли и с Луны совпало');
+  const былНабл = { ...P.state.observer };
+  Object.assign(P.state.observer, лунный);
+  must(слепок(P.sunSeen(jd, земной)) === сЗемли,
+       'смена state.observer изменила счёт для явно переданного земного наблюдателя');
+  Object.assign(P.state.observer, былНабл);
+  must(слепок(P.sunSeen(jd, лунный)) === сЛуны,
+       'возврат состояния изменил счёт для явно переданного лунного наблюдателя');
+  /* в сборке нет дефолтов из state в ядрах */
+  must(!/обс\s*=\s*state\.observer/.test(src) && !/обс\s*\|\|\s*state\.observer/.test(src),
+       'дефолт наблюдателя из state воскрес');
+  console.log('  ok    V5d2: ядро требует наблюдателя, счёт не зависит от текущего состояния');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');

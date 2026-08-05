@@ -720,7 +720,7 @@ check("рецепт ставит всё, что обещал", "и панель 
   /* Аналемма наводится на само Солнце: прибитый взгляд оставлял его за
      краем кадра, и выходило пустое чёрное небо. Значит Солнце обязано
      быть в кадре и НАД горизонтом — его снимают днём. */
-  const S = P.sunSeen(P.julianDay(P.cam.date));
+  const S = P.sunSeen(P.julianDay(P.cam.date), P.state.observer);
   const hs = P.horizontal(S.ra, S.dec, true);
   must(hs.alt > 10, `Солнце на высоте ${hs.alt.toFixed(1)}° — снимать нечего`);
   const v = P.j2000ToCamera(S.ra, S.dec), q = {x:0,y:0}; P.project(v, q);
@@ -954,7 +954,7 @@ check("следСветила", "точка следа — только над �
   const шкала = P.opt.leg; P.opt.leg = false;   // кружочки шкалы тоже мелкие дуги
   P.opt.sun = true; P.opt.trail = true; P.syncT();
   P.updateView();
-  const S = P.sunSeen(P.julianDay(P.cam.date));
+  const S = P.sunSeen(P.julianDay(P.cam.date), P.state.observer);
   const ночью = P.horizontal(S.ra, S.dec, true).alt;
   P.draw();                       // первый кадр: буфер чистится сам
   radii = []; arcs = 0; P.draw();
@@ -1126,7 +1126,7 @@ check("полюса", "высота светила равна его склон�
   const проба = (часы) => {
     P.cam.date = new Date(Date.UTC(2026, 0, 25, часы, 0));   // Солнце в Козероге
     P.updateView();
-    const S = P.sunSeen(P.julianDay(P.cam.date));
+    const S = P.sunSeen(P.julianDay(P.cam.date), P.state.observer);
     const h = P.horizontal(S.ra, S.dec, true);
     return { alt: h.alt, dec: S.dec };
   };
@@ -1145,7 +1145,7 @@ check("полюса", "высота светила равна его склон�
   must(Math.abs(P.cam.lat + 90) < 1e-9, `широта ${P.cam.lat}`);
   P.cam.date = new Date(Date.UTC(2026, 0, 25, 12, 0));
   P.updateView();
-  const S = P.sunSeen(P.julianDay(P.cam.date));
+  const S = P.sunSeen(P.julianDay(P.cam.date), P.state.observer);
   const юг = P.horizontal(S.ra, S.dec, true);
   must(юг.alt > 10, `на южном полюсе в январе Солнце на ${юг.alt.toFixed(1)}° — там полярный день`);
   наМесто("москва");

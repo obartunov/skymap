@@ -47,12 +47,12 @@ function j2000ToHorizontal(raH, decDeg){ return _j2000ToHorizontal(raH, decDeg, 
    считаются на дату, каталоги хранятся в J2000. */
 function resolve(e){
   if (e.kind==="планета"){
-    const q = planetPos(PLANETS[e.i], julianDay(cam.date)-2451543.5);
+    const q = planetPos(PLANETS[e.i], julianDay(cam.date)-2451543.5, state.observer);
     return {ra:q.ra, dec:q.dec, now:true};
   }
   if (e.kind==="светило"){
     const jd=julianDay(cam.date);
-    const q = e.i===0 ? sunSeen(jd) : moonTopo(moonSeen(jd));
+    const q = e.i===0 ? sunSeen(jd, state.observer) : moonTopo(moonSeen(jd, state.observer));
     return {ra:q.ra, dec:q.dec, now:true};
   }
   if (e.kind==="поток"){
