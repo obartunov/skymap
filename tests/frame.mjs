@@ -152,8 +152,8 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* глобали безучастны: курочим и матрицу (азимут, наклон), и раскладку
      (размеры view) — утечка любого из глобальных входов обязана всплыть */
   P.cam.azimuthNorthDeg = 77; P.cam.altitudeDeg = 3;
-  P.view.w = 640; P.view.h = 480; P.updateView();
-  P.view.w = 2000; P.view.h = 1400;   // размеры вернуть, view внутри остался кривым
+  вид(640, 480, 1, { top: 0, bot: 0 }); P.updateView();
+  вид(2000, 1400, 1, { top: 0, bot: 0 });   // вход вернуть, кадр внутри остался чужим
   const х3 = холст(); P.drawBoundariesLayer(х3, кадрА, дисплей);
   must(JSON.stringify(х3.линии) === JSON.stringify(х1.линии),
        'глобальный вид просочился в слой');
@@ -463,10 +463,10 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(слепок(метки) === до, 'renderer изменил модель меток');
   /* 6: индекс попаданий — владелец чистит, повторный полный кадр не
      дублирует; живость — после draw индекс непуст */
-  P.view.botInset = 160;
+  вид(2000, 1400, 1, { top: 0, bot: 160 });
   P.draw(); const целиA = P.presented().hitTargets, n1 = целиA.length;
   P.draw(); const целиB = P.presented().hitTargets, n2 = целиB.length;
-  P.view.botInset = 0;
+  вид(2000, 1400, 1, { top: 0, bot: 0 });
   must(n1 > 0, 'живость: после презентации индекс попаданий пуст');
   must(n1 === n2, `повторная презентация раздула индекс: ${n1} → ${n2}`);
   must(целиA !== целиB, 'две презентации разделили один массив целей');
@@ -2304,11 +2304,11 @@ console.log('  ok    отступы: NaN гибнет на границе comput
    отдавал мелкого соседа, и объемлющий объект был недостижим. */
 {
   const былоОкно = { ...P.state.camera };
-  const былВид = { w: P.view.w, h: P.view.h, cssW: P.view.cssW, cssH: P.view.cssH };
+  /* прежний вид возвращается тем же входом, а не восстановлением полей */
   const былНабл = { ...P.state.observer };
   /* воспроизводим телефонный кадр из отчёта: узкое окно, Москва,
      увеличение 26× на поле 6° */
-  P.view.w = 1000; P.view.h = 1500; P.view.cssW = 500; P.view.cssH = 750;
+  вид(500, 750, 2, { top: 0, bot: 0 });
   Object.assign(P.state.observer, { latitudeDeg: 55.75, longitudeEastDeg: 37.6 });
   P.state.camera.mode = "horizon";
   P.cam.altitudeDeg = 25; P.cam.fov = 6; P.cam.zoom = 26;
@@ -2350,7 +2350,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   }
   Object.assign(P.state.camera, былоОкно);
   Object.assign(P.state.observer, былНабл);
-  Object.assign(P.view, былВид);
+  вид(2000, 1400, 1, { top: 0, bot: 0 });
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   P.updateView();
   console.log('  ok    Надпись объекта кликается: Туманность Ориона достижима внутри своего пятна');
@@ -2589,61 +2589,81 @@ function doРесайзаId(п){ return п ? п.id : -1; }
   console.log('  ok    V5d2: ядро требует наблюдателя, счёт не зависит от текущего состояния');
 }
 
-/* 47. V5c2, шаг 1: воронка размеров. Пока жива обратная заливка,
-   старый ход (запись размеров во view) и новый (setInputViewport)
-   обязаны давать ПОБИТНО один кадр — старый view служит независимым
-   свидетелем нового пути. Сторож сборки: в приложении размеры view
-   пишет ТОЛЬКО воронка — второй писатель воскресил бы россыпь
-   источников, которую V1b уже хоронил. */
+/* 47. V5c2c: источник размеров переключён. Кадр строится из входа, и
+   только из него. Зеркало во view ещё живо для непереведённых
+   читателей, но оно следствие, а не источник: порча зеркала на кадр не
+   влияет. Главная красная проба — тихий сдвиг h13/menu: boot дал
+   размер A, стенд поставил B, зеркало испорчено C, кадр обязан быть B. */
 {
-  /* старый ход: размеры пишутся во view напрямую */
-  P.view.cssW = 1000; P.view.cssH = 700;
-  P.view.w = 2000; P.view.h = 1400;
-  P.view.topInset = 24; P.view.botInset = 96;
+  /* A: boot-размер (в node окна нет — ставим его входом явно) */
+  P.setInputViewport({ cssW: 800, cssH: 600, dpr: 1, topInset: 0, botInset: 0 });
   P.updateView();
-  const старый = слепок({ flat: P.кадр().flat, viewport: P.кадр().viewport });
-  /* сбить, затем новый ход: те же размеры единственным входом */
+  must(P.кадр().flat.w === 800 && P.кадр().flat.h === 600, 'живость: кадр A не построен');
+  /* B: явный размер стенда */
+  вид(2000, 1400, 1, { top: 24, bot: 96 });
+  /* C: зеркало испорчено — источником оно быть не должно */
   P.view.w = 64; P.view.h = 48; P.view.cssW = 32; P.view.cssH = 24;
-  P.view.topInset = 0; P.view.botInset = 0;
-  const iv = P.setInputViewport({ cssW: 1000, cssH: 700, dpr: 2,
-                                  topInset: 24, botInset: 96 });
-  must(iv && iv.w === 2000 && iv.h === 1400 && iv.topInset === 24 && iv.botInset === 96,
-       `воронка пересчитала размеры неверно: ${JSON.stringify(iv)}`);
+  P.view.topInset = 999; P.view.botInset = 999;
   P.updateView();
-  const новый = слепок({ flat: P.кадр().flat, viewport: P.кадр().viewport });
-  must(P.кадр().flat.w === 2000, 'живость: кадр пуст либо не построен');
-  must(старый === новый, 'старый и новый ход дали разные кадры');
-  /* зеркало: группа input во view равна кадру поле в поле */
-  for (const f of ['w','h','cssW','cssH','topInset','botInset'])
-    must(P.view[f] === P.кадр().flat[f],
-         `зеркало input: view.${f}=${P.view[f]} против кадра ${P.кадр().flat[f]}`);
-  /* NaN гибнет на входе воронки, view не тронут */
+  const к = P.кадр();
+  must(к.flat.w === 2000 && к.flat.h === 1400
+       && к.flat.topInset === 24 && к.flat.botInset === 96,
+       `кадр пошёл не от входа: ${к.flat.w}x${к.flat.h} `
+       + `отступы ${к.flat.topInset}/${к.flat.botInset}`);
+  must(к.viewport.width === 2000 && к.viewport.height === 1400
+       && к.viewport.cssWidth === 2000 && к.viewport.cssHeight === 1400,
+       'viewport кадра собран из зеркала');
+  /* заливка вернула зеркало к входу, и второй заход даёт тот же кадр */
+  must(P.view.w === 2000 && P.view.topInset === 24, 'заливка не восстановила зеркало');
+  P.view.w = 5; P.view.h = 5;
+  P.updateView();
+  must(P.кадр().flat.w === 2000 && P.кадр().flat.h === 1400,
+       'повторная порча зеркала сдвинула кадр');
+  /* старый кадр переживает новый вход: вход хранится значением, кадр
+     не держит ссылку на изменяемый объект */
+  const кадрB = P.кадр();
+  const снимокB = слепок({ flat: кадрB.flat, vp: кадрB.viewport });
+  const xfB = { w: кадрB.xf.w, h: кадрB.xf.h, cut: кадрB.xf.cut };
+  вид(1170, 780, 3, { top: 140, bot: 185 });
+  P.updateView();
+  must(P.кадр().flat.w === 3510, 'живость: новый вход не дал нового кадра');
+  must(слепок({ flat: кадрB.flat, vp: кадрB.viewport }) === снимокB,
+       'новый вход задним числом изменил старый кадр');
+  must(кадрB.xf.w === xfB.w && кадрB.xf.h === xfB.h && кадрB.xf.cut === xfB.cut,
+       'проекция старого кадра поехала вслед за входом');
+  /* NaN гибнет на входе: прежний вход остаётся источником */
   P.setInputViewport({ cssW: NaN, cssH: 700, dpr: 2 });
-  must(P.view.w === 2000 && P.view.h === 1400, 'NaN-окно отравило view');
-  /* без явных отступов воронка берёт insetsFor — как resize */
+  P.updateView();
+  must(P.кадр().flat.w === 3510, 'NaN-окно подменило источник');
+  /* без явных отступов вход берёт insetsFor — тот же, что у resize */
   const авто = P.setInputViewport({ cssW: 1000, cssH: 700, dpr: 2 });
   const ждать = P.insetsFor(700, 2);
   must(авто.topInset === ждать.top && авто.botInset === ждать.bot,
-       `отступы воронки разошлись с insetsFor: ${авто.topInset}/${авто.botInset}`);
-  /* сторож сборки: писатель размеров view в приложении один — временная
-     заливка заливкаLegacyView, которую зовёт только воронка. Записи вида
-     view.w = / view.topInset = где-либо ещё нет.
-     Здесь же сторож помощника: стендового вида в сборке нет вовсе. */
-  must(!/видДляСтенда/.test(src), 'стендовый помощник просочился в сборку');
+       `отступы входа разошлись с insetsFor: ${авто.topInset}/${авто.botInset}`);
+  /* сторожи сборки */
+  /* сторож без комментариев: текст пояснений сам содержит запрещённый
+     образец, и сторож ловил бы собственное объяснение */
+  const безКомм = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  const телоUV0 = безКомм.slice(безКомм.indexOf('function updateView'),
+                               безКомм.indexOf('function updateView') + 400);
+  must(!/inputVp\s*\|\|/.test(телоUV0) && !/\|\|\s*view\./.test(телоUV0),
+       'вернулся выбор источника вида inputVp || view');
   const тело = src.slice(src.indexOf('function заливкаLegacyView'),
                          src.indexOf('function setInputViewport'));
   for (const f of ['w','h','cssW','cssH','topInset','botInset']){
     const все = (src.match(new RegExp(`view\\.${f}\\s*=[^=]`, 'g')) || []).length;
-    const вВоронке = (тело.match(new RegExp(`view\\.${f}\\s*=[^=]`, 'g')) || []).length;
-    must(вВоронке >= 1, `живость сторожа: запись view.${f} в заливке не найдена`);
-    must(все === вВоронке,
-         `view.${f} пишут ${все} мест(а), в заливке ${вВоронке} — писатель не один`);
+    const вЗаливке = (тело.match(new RegExp(`view\\.${f}\\s*=[^=]`, 'g')) || []).length;
+    must(вЗаливке >= 1, `живость сторожа: запись view.${f} в заливке не найдена`);
+    must(все === вЗаливке,
+         `view.${f} пишут ${все} мест(а), в заливке ${вЗаливке} — писатель не один`);
   }
+  for (const f of ['view.w','view.h','view.cssW','view.cssH','view.topInset','view.botInset'])
+    must(!телоUV0.includes(f), `updateView снова читает ${f}`);
+  must(!/видДляСтенда/.test(src), 'стендовый помощник просочился в сборку');
   /* вернуть канонический стендовый вид */
-  P.view.cssW = 0; P.view.cssH = 0;
-  P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
+  вид(2000, 1400, 1, { top: 0, bot: 0 });
   P.updateView();
-  console.log('  ok    V5c2: воронка размеров; ходы побитно равны, писатель один');
+  console.log('  ok    V5c2c: кадр идёт от входа; зеркало — следствие, старый кадр не поехал');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
