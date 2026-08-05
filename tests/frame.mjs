@@ -2685,5 +2685,59 @@ function doРесайзаId(п){ return п ? п.id : -1; }
   console.log('  ok    V5c2c: кадр идёт от входа; зеркало — следствие, старый кадр не поехал');
 }
 
+/* 48. V5c8, замок всей серии: кадр — состояние КОНКРЕТНОГО вычисления.
+   Берём кадр A, строим радикально другой кадр B (другое окно, другой
+   наблюдатель, другая камера, другое время), после чего СНОВА зовём xf
+   кадра A. Если бы xf был окном в изменяемую глобаль, ответы поехали
+   бы за B — а раньше именно так и было. */
+{
+  вид(2000, 1400, 1, { top: 0, bot: 0 });
+  Object.assign(P.state.observer, { body:"earth", latitudeDeg: 55.75,
+    longitudeEastDeg: 37.6, air: true, pole: null, spin: null,
+    rotationPeriodMs: null, offset: null });
+  P.state.camera.mode = "horizon"; P.state.camera.altitudeDeg = 20;
+  P.state.camera.azimuthNorthDeg = 180; P.state.camera.zoom = 1;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  const A = P.deriveFrame(P.state, { w: 2000, h: 1400, cssW: 2000, cssH: 1400,
+                                     topInset: 0, botInset: 0 });
+  /* три пробы по кадру A: звезда, точка на экране, аналитика горизонта */
+  const зов = (кадр) => {
+    const т = { x: 0, y: 0 };
+    const v = кадр.xf.j2000ToCamera(5.5, -5.4);        // Пояс Ориона
+    if (v) кадр.xf.project(v, т);
+    const г = кадр.xf.ofDateToCamera(18.6, 38.8);
+    return слепок({ v, т, г, cut: кадр.xf.cut, w: кадр.xf.w, h: кадр.xf.h,
+                    волос: кадр.xf.hair(0.7), пиксель: кадр.xf.px(13) });
+  };
+  const доB = зов(A);
+  must(доB.length > 40, 'живость: проба по кадру A ничего не вернула');
+  /* B: другое во всём — окно, наблюдатель, камера, время */
+  вид(390, 780, 3, { top: 168, bot: 222 });
+  Object.assign(P.state.observer, P.createMoonObserver({ latitudeDeg: 0.674,
+                                                         longitudeEastDeg: 23.473 }));
+  P.state.camera.mode = "map"; P.state.camera.altitudeDeg = 75;
+  P.state.camera.azimuthNorthDeg = 12; P.state.camera.zoom = 8;
+  P.state.time.instant = new Date(Date.UTC(2031, 0, 17, 4, 0));
+  P.updateView();
+  const B = P.кадр();
+  must(зов(B) !== доB, 'живость: кадр B дал те же ответы, что A — пробы не различают кадры');
+  /* и снова кадр A, теми же вызовами */
+  must(зов(A) === доB, 'старый xf поехал за новым кадром — кадр не состояние вычисления');
+  /* обратный порядок тоже: A не портит B */
+  const доA2 = зов(B);
+  зов(A);
+  must(зов(B) === доA2, 'вызов старого кадра сдвинул ответы нового');
+  /* вернуть канонический стендовый вид */
+  вид(2000, 1400, 1, { top: 0, bot: 0 });
+  Object.assign(P.state.observer, { body:"earth", latitudeDeg: 55.8333,
+    longitudeEastDeg: 37.6167, air: true, pole: null, spin: null,
+    rotationPeriodMs: null, offset: null });
+  P.state.camera.mode = "horizon"; P.state.camera.altitudeDeg = 20;
+  P.state.camera.azimuthNorthDeg = 202; P.state.camera.zoom = 1;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  P.updateView();
+  console.log('  ok    V5c8: старый xf отвечает по своему кадру и после чужого');
+}
+
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
 process.exit(fails ? 1 : 0);
