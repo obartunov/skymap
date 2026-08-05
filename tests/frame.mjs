@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -1755,6 +1755,61 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.camera.azimuthNorthDeg = 202; P.state.camera.mode = "horizon";
   P.state.camera.altitudeDeg = 20; P.updateView();
   console.log('  ok    D3: метки и цели DSO — по пятну, карточка через каталог');
+}
+
+/* 32. S1: сцена чёрных дыр — третий статический каталог. Отличие от
+   K/D: предела по величине НЕТ, запас экрана постоянный ±30. */
+{
+  P.state.camera.mode = "map";
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 21, 0));
+  P.state.camera.azimuthNorthDeg = 180; P.updateView();
+  const к = P.deriveFrame(P.state, окно);
+  const сц = к.scene.holes;
+  must(сц.length === P.HOLES.length && new Set(сц.map(h=>h.id)).size === сц.length &&
+       сц.every(h => h.id === "hole:" + h.designation),
+       'сцена дыр потеряла записи или ID не уникальны');
+  const живые = сц.filter(h => h.glyph !== "hidden");
+  must(живые.length >= 1, 'живость: на летнем якоре ни одной дыры');
+  must(живые.every(h => [h.screen.x,h.screen.y,h.radiusPx,h.ringRadiusPx,h.ringWidthPx]
+         .every(Number.isFinite) && h.radiusPx > 0 && h.ringRadiusPx > h.radiusPx),
+       'нечисловая или вырожденная геометрия дыры');
+  must(живые.every(h => h.hitRadiusPx === h.ringRadiusPx),
+       'цель ловится не по нарисованному кольцу');
+  /* предела по величине нет: светлое небо не гасит дыры */
+  P.state.display.layers.day = true;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 10, 0));
+  const кд = P.deriveFrame(P.state, окно);
+  P.state.display.layers.day = false;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 21, 0));
+  must(кд.sky.mlim < 0, 'живость: дневной кадр не светлый');
+  must(!кд.scene.holes.some(h => h.hiddenReason === "too-dim"),
+       'у дыр появился предел по величине — легаси его не имел');
+  must(кд.scene.holes.some(h => h.glyph === "event-horizon"),
+       'дневное небо погасило все дыры');
+  /* причины укрытия живы */
+  must(сц.some(h => h.hiddenReason === "below-horizon"), 'ни одной дыры под горизонтом');
+  /* две камеры: запись каталога та же, экран другой */
+  P.state.camera.azimuthNorthDeg = 300;
+  const кб = P.deriveFrame(P.state, окно);
+  P.state.camera.azimuthNorthDeg = 180;
+  const общ = живые.find(h => кб.scene.holes.some(x => x.id === h.id && x.glyph !== "hidden"));
+  if (общ){
+    const б = кб.scene.holes.find(x => x.id === общ.id);
+    must(б.name === общ.name && (б.screen.x !== общ.screen.x || б.screen.y !== общ.screen.y),
+         'две камеры: имя разошлось или экран не сдвинулся');
+  }
+  /* каталог неприкосновенен, повтор побитен, глобали безучастны */
+  const кат = слепок(P.HOLES.map(h => h.slice(0, 4)));
+  must(слепок(P.deriveHoleScene(P.HOLES, к)) === слепок(сц), 'повтор дал другую сцену');
+  P.view.mlim = -99; P.view.K = 55; P.view.cut = 9;
+  const кг = P.deriveFrame(P.state, окно);
+  P.updateView(); P.updateSky();
+  must(слепок(кг.scene.holes) === слепок(сц) &&
+       слепок(P.HOLES.map(h => h.slice(0, 4))) === кат,
+       'view просочился в сцену дыр или HOLES мутирован');
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  P.state.camera.azimuthNorthDeg = 202; P.state.camera.mode = "horizon"; P.updateView();
+  console.log('  ok    S1: сцена чёрных дыр — без предела величины, запас ±30, кольцо-цель');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
