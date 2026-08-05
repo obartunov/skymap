@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,canvasPointFromClient,setLabelViewport,label,flushLabels,insetsFor,labelBoxes:()=>labelHitBoxes,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,renderState,renderCanvas,renderUI,canvasPointFromClient,setLabelViewport,label,flushLabels,insetsFor,labelBoxes:()=>labelHitBoxes,labelViewport:()=>labelViewport,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -191,12 +191,9 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const кг = P.deriveFrame(P.state, окно);
   must(слепок(кг.sky) === слепок(кд.sky), 'глобальный view просочился в sky-часть');
   P.updateView();   // прибрать за коверканьем
-  /* адаптер: updateSky кладёт frame.sky во view поле в поле */
-  P.updateSky();
-  for (const f of ['sunAlt','level','mlim','glow'])
-    must(P.view[f] === кд.sky[f], `view.${f} расходится с frame.sky`);
-  must(слепок(P.view.moonUp) === слепок(кд.sky.moonUp), 'view.moonUp не из кадра');
-  console.log('  ok    sky: глобали безучастны, адаптер честен');
+  /* V3a: адаптера больше нет — sky живёт только в кадре */
+  P.updateView();
+  console.log('  ok    sky: глобали безучастны, sky только в кадре');
   P.state.display.layers.day = дн0; P.updateView();
 }
 
@@ -266,11 +263,11 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(эА.xy !== эБ.xy, 'десять тысяч лет собственных движений не сдвинули звёзды');
   /* сдвинуть глобальный кэш: третья эпоха через штатный updateSky */
   P.state.time.instant = new Date(Date.UTC(7026, 0, 1));
-  P.updateView(); P.updateSky();
+  P.updateView();
   const х2 = холст(); P.drawStarsLayer(х2, кБ, дисплей);   // обратный порядок
   const х1 = холст(); P.drawStarsLayer(х1, кА, дисплей);
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
-  P.updateView(); P.updateSky();                           // прибрать до must
+  P.updateView();                           // прибрать до must
   must(х1.n === эА.n && х1.xy === эА.xy, 'кадр 2026 нарисован движениями чужой эпохи');
   must(х2.n === эБ.n && х2.xy === эБ.xy, 'кадр 12026 нарисован движениями чужой эпохи');
   console.log('  ok    эпоха: движения звёзд — из кадра, глобальный pmYears безучастен');
@@ -750,7 +747,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* глобали безучастны: коверкаем view.moonUp и state после сцены */
   P.view.moonUp = { alt: 1, k: 0.1, loss: 0 }; P.state.display.layers.day = true;
   const ж4 = журнал(); P.drawMoonLayer(ж4, сл, { layers: { moon: true } });
-  P.state.display.layers.day = false; P.updateView(); P.updateSky();
+  P.state.display.layers.day = false; P.updateView();
   must(ж4.оп.join('|') === ж1.оп.join('|'), 'глобали просочились в renderer Луны');
   /* снимки трёх фаз: нормализованный журнал одного слоя (порядок
      операций, цвет пепла, сводка терминатора Σ lineTo), без ореола и
@@ -907,7 +904,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.time.instant = new Date(Date.UTC(1999, 0, 1));
   P.view.K = 55; P.view.moonUp = { alt: 90, k: 1, loss: 2 };
   const тг = P.deriveSolarSystemTrailSamples(кд, кд.scene, дн);
-  P.state.time.instant = былоВремя; P.updateView(); P.updateSky();
+  P.state.time.instant = былоВремя; P.updateView();
   must(слепок(тг) === слепок(тд),
        'глобальное время или view просочились в точку следа');
   console.log('  ok    C4a: точка следа — чистая модель, ключ entity:instant');
@@ -963,7 +960,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(P.deriveTrailContextKey(P.state, P.deriveFrame(P.state, { w: 640, h: 480, topInset: 0, botInset: 0 })) !== к1,
        'окно не вошло в ключ обстановки');
   слои.trail = былСлед; P.trailEngine.clear("стенд");
-  P.state.camera.azimuthNorthDeg = 202; P.updateView(); P.updateSky();
+  P.state.camera.azimuthNorthDeg = 202; P.updateView();
   console.log('  ok    C4b: владелец истории — дедуп, копия-снимок, ключ обстановки, сквозные');
 }
 
@@ -1059,7 +1056,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* глобали безучастны после сцены */
   P.view.K = 55; P.view.sunAlt = 77; P.view.moonUp = { alt: 1, k: 0.1, loss: 0 };
   const мг = P.deriveLuminaryMarks(кв.scene.luminaries, дн);
-  P.updateView(); P.updateSky();
+  P.updateView();
   must(слепок(мг) === слепок(мв), 'глобальный view просочился в метки');
   console.log('  ok    C5a: метки светил — легаси-тексты заморожены, якорь из сцены, action:null');
 }
@@ -1160,7 +1157,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(слепок(P.deriveFrame(P.state, окно).sky.earthFromMoon) === эт,
        'августовская Земля после декабрьской не побитна');
   Object.assign(P.state.observer, былНабл); P.state.camera.mode = "horizon";
-  P.updateView(); P.updateSky();
+  P.updateView();
   console.log('  ok    E1: Земля с Луны — в кадре: высота, радиус, противофаза, обратный порядок дат');
 }
 
@@ -1191,7 +1188,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'живость: декабрьская Венера не сдвинулась');
   P.view.mlim = -9; P.view.K = 55;
   const к2 = P.deriveFrame(P.state, окно);
-  P.updateView(); P.updateSky();
+  P.updateView();
   must(слепок(к2.sky.planets) === эт, 'после декабря или порчи view август не побитен');
   /* каталог не мутируется */
   const кат = слепок(P.PLANETS.map(p=>p.slice(0,3)));
@@ -1259,7 +1256,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* глобали безучастны: коверкаем view.mlim после кадра */
   P.view.mlim = -99;
   const к4 = P.deriveFrame(P.state, окно);
-  P.updateView(); P.updateSky();
+  P.updateView();
   must(слепок(к4.scene.planets) === слепок(сц), 'view.mlim просочился в сцену');
   P.state.camera.mode = "horizon"; P.updateView();
   console.log('  ok    P2: сцена планет — предел/cut/экран в легаси-порядке, формулы прибиты');
@@ -1297,7 +1294,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* глобали безучастны: подмена view/mlim/opt после сцены */
   P.view.mlim = -99; P.view.K = 55;
   const ж3 = ж(); P.drawPlanetLayer(ж3, сц, дн);
-  P.updateView(); P.updateSky();
+  P.updateView();
   must(ж3.о.join('|') === ж1.о.join('|'), 'глобали просочились в renderer планет');
   console.log('  ok    P3: планеты рисуются от сцены — порядок, alpha, цвет по styleKey');
 }
@@ -1481,7 +1478,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* глобали безучастны после кадра */
   P.view.mlim = -99; P.view.K = 55; P.view.cut = 9;
   const к2 = P.deriveFrame(P.state, окно);
-  P.updateView(); P.updateSky();
+  P.updateView();
   must(слепок(к2.scene.clusters) === слепок(сц), 'глобальный view просочился в сцену скоплений');
   P.state.camera.mode = "horizon"; P.updateView();
   console.log('  ok    K1: сцена скоплений — три глифа, легаси-границы, каталог неприкосновенен');
@@ -1533,7 +1530,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* глобали безучастны */
   P.view.mlim = -99; P.view.K = 55;
   const ж6 = ж(); P.drawClusterLayer(строго(ж6), [мод("open", { pointCount: 9 })], дн);
-  P.updateView(); P.updateSky();
+  P.updateView();
   must(ж6.о.join('|') === ж2.о.join('|'), 'глобали просочились в renderer скоплений');
   console.log('  ok    K2: скопления рисуются от сцены — три глифа, джиттер детерминен');
 }
@@ -1659,7 +1656,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const кат = слепок(P.DSO.slice(0, 4));
   P.view.mlim = -99; P.view.K = 55;
   const кг = P.deriveFrame(P.state, окно);
-  P.updateView(); P.updateSky();
+  P.updateView();
   must(слепок(кг.scene.dso.find(x=>x.designation==="M31")) === слепок(м31) &&
        слепок(P.DSO.slice(0, 4)) === кат,
        'view просочился в сцену DSO или каталог мутирован');
@@ -1709,7 +1706,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* глобали безучастны */
   P.view.mlim = -99; P.view.K = 55;
   const ж5 = ж(); P.drawDsoLayer(строго(ж5), [мод("galaxy")], дн);
-  P.updateView(); P.updateSky();
+  P.updateView();
   must(ж5.о.join('|') === ж1.о.join('|'), 'глобали просочились в renderer DSO');
   console.log('  ok    D2: DSO рисуется от сцены — палитра по styleKey, эллипс с углом сцены');
 }
@@ -1826,7 +1823,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(слепок(P.deriveHoleScene(P.HOLES, к)) === слепок(сц), 'повтор дал другую сцену');
   P.view.mlim = -99; P.view.K = 55; P.view.cut = 9;
   const кг = P.deriveFrame(P.state, окно);
-  P.updateView(); P.updateSky();
+  P.updateView();
   must(слепок(кг.scene.holes) === слепок(сц) &&
        слепок(P.HOLES.map(h => h.slice(0, 4))) === кат,
        'view просочился в сцену дыр или HOLES мутирован');
@@ -2013,7 +2010,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 21, 0));
   P.view.mlim = -99; P.view.K = 55;
   const кг = P.deriveFrame(P.state, окно);
-  P.updateView(); P.updateSky();
+  P.updateView();
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   must(слепок(кг.scene.supernovae) === слепок(сц), 'view просочился в сцену сверхновых');
   must(слепок(P.SNE.map(S => S.slice(0, 4))) === кат, 'SNE мутирован');
@@ -2074,7 +2071,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const до = слепок(P.FIGS.map(ф => [ф.ru, ф.en, ф.polys.length]));
   P.view.mlim = -99; P.view.K = 55;
   const кг = P.deriveFrame(P.state, окно);
-  P.updateView(); P.updateSky();
+  P.updateView();
   must(слепок(кг.scene.figures) === слепок(сц) &&
        слепок(P.FIGS.map(ф => [ф.ru, ф.en, ф.polys.length])) === до,
        'view просочился в сцену фигур или FIGS мутирован');
@@ -2159,7 +2156,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
 {
   P.state.camera.mode = "map";
   P.state.time.instant = new Date(Date.UTC(2026, 0, 15, 21, 0));
-  P.state.camera.azimuthNorthDeg = 180; P.state.camera.altitudeDeg = 45; P.updateView(); P.updateSky();
+  P.state.camera.azimuthNorthDeg = 180; P.state.camera.altitudeDeg = 45; P.updateView();
   P.draw();
   /* берём несколько ярких звёзд кадра и ловим их указателем */
   const к = P.deriveFrame(P.state, окно);
@@ -2180,7 +2177,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const былПредел = P.view.mlim;
   P.view.mlim = -99; P.view.cut = 9;
   const снова = цели.map(ц => { const o = P.pickObject(ц.x, ц.y); return o && o.kind; });
-  P.view.mlim = былПредел; P.updateView(); P.updateSky();
+  P.view.mlim = былПредел; P.updateView();
   must(снова.join() === поймано.join(), 'глобальный view влияет на указатель звёзд');
   /* ползунок предела гасит кликабельность слабых — предел
      ПОЛЬЗОВАТЕЛЬСКИЙ, а не сумеречный */
@@ -2191,7 +2188,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(!пусто.every(k => k === "звезда"), 'ползунок предела не влияет на кликабельность звёзд');
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   P.state.camera.azimuthNorthDeg = 202; P.state.camera.altitudeDeg = 20;
-  P.state.camera.mode = "horizon"; P.updateView(); P.updateSky();
+  P.state.camera.mode = "horizon"; P.updateView();
   console.log('  ok    Указатель звёзд читает кадр: предел из display, эпоха и проекция из кадра');
 }
 
@@ -2268,7 +2265,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.camera.mode = "map";
   P.state.time.instant = new Date(Date.UTC(2026, 0, 15, 21, 0));
   P.state.camera.azimuthNorthDeg = 180; P.state.camera.altitudeDeg = 45;
-  P.updateView(); P.updateSky(); P.draw();
+  P.updateView(); P.draw();
   const т = P.canvasPointFromClient(200, 150);
   must(Number.isFinite(т.x) && Number.isFinite(т.y), 'адаптер точки дал нечисло');
   const о1 = P.pickObjectAt(т.x, т.y), о2 = P.pickObjectAt(т.x, т.y);
@@ -2281,7 +2278,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'адаптер и прямой вызов расходятся — конверсия не в одном месте');
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   P.state.camera.azimuthNorthDeg = 202; P.state.camera.altitudeDeg = 20;
-  P.state.camera.mode = "horizon"; P.updateView(); P.updateSky();
+  P.state.camera.mode = "horizon"; P.updateView();
   console.log('  ok    V1b: раскладка по размеру кадра, договор CSS↔backing в одном месте');
 }
 
@@ -2303,7 +2300,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   for (const az of [198, 190, 205, 180, 215]){
     for (const alt of [25, 15, 35]){
       P.cam.azimuthNorthDeg = az; P.cam.altitudeDeg = alt;
-      P.updateView(); P.updateSky(); P.draw();
+      P.updateView(); P.draw();
       боксы = P.labelBoxes();
       туман = боксы.find(b => b.text === "Туманность Ориона");
       верх  = боксы.find(b => b.text === "Верх Меча");
@@ -2338,7 +2335,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   Object.assign(P.state.observer, былНабл);
   Object.assign(P.view, былВид);
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
-  P.updateView(); P.updateSky();
+  P.updateView();
   console.log('  ok    Надпись объекта кликается: Туманность Ориона достижима внутри своего пятна');
 }
 
@@ -2385,6 +2382,74 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(Math.abs(o1.x-o2.x) < 1e-12 && Math.abs(o1.y-o2.y) < 1e-12 &&
        Math.abs(o1.z-o2.z) < 1e-12, 'горизонтальное преобразование кадра разошлось с прежним');
   console.log('  ok    V2: проекция в кадре — методы вместо A/K, жест не зависит от dpr');
+}
+
+/* 43. V3: одна презентация — один кадр на холст, подписи и интерфейс.
+   Пользовательский предел и эффективный предел неба не путаются. */
+{
+  /* один и тот же object identity уходит во все три ветви */
+  const виденные = [];
+  const былCanvas = P.renderCanvas, былUI = P.renderUI;
+  const кадр = P.renderState();
+  must(кадр && кадр.sky && кадр.viewport && кадр.xf, 'презентация не вернула кадр');
+  /* презентация не мутирует прошлый кадр: строим второй и сверяем первый */
+  const слепок1 = слепок(кадр.sky);
+  P.state.camera.azimuthNorthDeg = 250;
+  const кадр2 = P.renderState();
+  P.state.camera.azimuthNorthDeg = 202;
+  must(кадр2 !== кадр, 'презентация вернула тот же объект — кадр не пересобран');
+  must(слепок(кадр.sky) === слепок1, 'новая презентация изменила sky старого кадра');
+  /* sky живёт только в кадре: в СБОРКЕ нет ни чтений, ни записей полей
+     неба в общий объект (сами стенды их отравляют, потому проверяем
+     исходный текст, а не текущее содержимое view) */
+  for (const f of ['view.level','view.mlim','view.sunAlt','view.glow'])
+    must(!src.includes(f), `${f} снова живёт в сборке`);
+  must(!src.includes('function updateSky'), 'updateSky воскрес');
+  /* ДВА ПРЕДЕЛА на живом якоре: сумеречное небо против ползунка 6.5 */
+  const былПредел = P.state.display.magnitudeLimit;
+  P.state.display.magnitudeLimit = 6.5;
+  P.state.display.layers.day = true;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 15, 30));
+  const кс = P.renderState();
+  P.state.display.layers.day = false;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  must(кс.sky.mlim < 4, `живость: сумерки не сузили предел (${кс.sky.mlim})`);
+  must(P.state.display.magnitudeLimit === 6.5, 'ползунок сдвинут небом');
+  /* сцены фильтруются ЭФФЕКТИВНЫМ пределом: объекты в полосе между
+     эффективным и пользовательским обязаны быть скрыты — именно они
+     отличают один предел от другого */
+  const полоса = кс.scene.dso.filter(о => о.magnitude > кс.sky.mlim + 1.0 &&
+                                          о.magnitude <= 6.5 + 1.0);
+  must(полоса.length >= 1,
+       `живость: между эффективным (${кс.sky.mlim.toFixed(1)}) и пользовательским пределом нет ни одного DSO`);
+  must(полоса.every(о => о.hiddenReason === "too-dim"),
+       'DSO в полосе видно — фильтр идёт по пользовательскому пределу');
+  const скЖивые = кс.scene.clusters.filter(о => о.glyph !== "hidden");
+  must(скЖивые.every(о => о.magnitude <= кс.sky.mlim + 0.5),
+       'скопления пропускают то, что небо уже съело');
+  /* каталоги без предела остаются без предела */
+  must(!кс.scene.holes.some(о => о.hiddenReason === "too-dim") &&
+       !кс.scene.supernovae.some(о => о.hiddenReason === "too-dim"),
+       'дыры или сверхновые получили фильтр по величине');
+  P.state.display.magnitudeLimit = былПредел;
+  /* labels получают viewport ТОГО ЖЕ кадра: A → B → A даёт прежний A */
+  const разложить = (viewport, x, y) => {
+    P.labelDebug(true); P.setLabelViewport(viewport);
+    P.label("проба", x, y, "#fff", 4); P.flushLabels();
+    const st = P.labelDebug(true); return st ? st.placed.length : -1;
+  };
+  const A = { width: 2000, height: 1400 }, B = { width: 320, height: 240 };
+  /* презентация обязана отдать движку viewport СВОЕГО кадра */
+  const кп = P.renderState();
+  must(P.labelViewport() === кп.viewport,
+       'подписи разложены не по viewport этого кадра');
+  const a1 = разложить(A, 700, 500);
+  разложить(B, 700, 500);
+  const a2 = разложить(A, 700, 500);
+  must(a1 === 1 && a2 === a1, 'раскладка A изменилась после кадра B');
+  P.labelDebug(false);
+  P.updateView();
+  console.log('  ok    V3: одна презентация, sky только в кадре, два предела разведены');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');

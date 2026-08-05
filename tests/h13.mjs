@@ -22,7 +22,7 @@ global.atob=s=>Buffer.from(s,'base64').toString('binary');
 global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={limitingMag,updateSky,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView,
+src+=`\nglobalThis.__p={sky:()=>frame.sky,limitingMag,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView,
         observer,obsHelio,earthHelio,sunRect,moonPos,sunPos,sunSeen,moonSeen,julianDay,moonOffset,
         body,MOON_BODY,setBodyEarth,updateView,horizontal,cam,view,draw,opt,moonPhase,obliq,j2000ToCamera,project,
         EVENTS:window.EVENTS,findStation,eventDate,showEvent,fovWholeSky,bestHour,withDate,playRate:()=>playRate,
@@ -39,20 +39,20 @@ console.log('  время UT  Солнце   предел неба  звёзд �
 for (const [hh,mm] of [[10,0],[16,0],[17,0],[17,45],[18,15],[18,45],[19,15],[20,0],[21,0],[23,0]]){
   P.cam.date=new Date(Date.UTC(2026,6,29,hh,mm));
   const before=P.opt.day; P.opt.day=true;
-  P.updateView(); P.updateSky();
-  const lim=P.view.mlim, a=P.view.sunAlt;
+  P.updateView();
+  const lim=P.sky().mlim, a=P.sky().sunAlt;
   let n=0; for(let i=0;i<P.STARS.n;i++) if(P.STARS.mag[i]<=lim) n++;
   const d=P.julianDay(P.cam.date)-2451543.5;
   let np=0; for(const pl of P.PLANETS) if(P.planetPos(pl,d).mag<=lim) np++;
-  console.log(`  ${String(hh).padStart(2)}:${String(mm).padStart(2,'0')}    ${a>=0?'+':''}${a.toFixed(1).padStart(6)}°  ${(lim>90?'без огр.':lim.toFixed(2)).padStart(10)}  ${String(n).padStart(9)}  ${String(np).padStart(6)}   ${(P.view.level*100).toFixed(0).padStart(3)}%`);
+  console.log(`  ${String(hh).padStart(2)}:${String(mm).padStart(2,'0')}    ${a>=0?'+':''}${a.toFixed(1).padStart(6)}°  ${(lim>90?'без огр.':lim.toFixed(2)).padStart(10)}  ${String(n).padStart(9)}  ${String(np).padStart(6)}   ${(P.sky().level*100).toFixed(0).padStart(3)}%`);
   P.opt.day=before;
 }
 console.log('\nпереключатель «Дневное небо» в полдень:');
 P.cam.date=new Date(Date.UTC(2026,6,29,10,0));
 for (const on of [true,false]){
-  P.opt.day=on; P.updateView(); P.updateSky();
-  let n=0; for(let i=0;i<P.STARS.n;i++) if(P.STARS.mag[i]<=P.view.mlim) n++;
-  console.log(`  ${on?'вкл ':'выкл'}: предел ${(P.view.mlim>90?'без огр.':P.view.mlim.toFixed(2)).padStart(9)}, звёзд ${String(n).padStart(4)}, фон ${(P.view.level*100).toFixed(0)}%`);
+  P.opt.day=on; P.updateView();
+  let n=0; for(let i=0;i<P.STARS.n;i++) if(P.STARS.mag[i]<=P.sky().mlim) n++;
+  console.log(`  ${on?'вкл ':'выкл'}: предел ${(P.sky().mlim>90?'без огр.':P.sky().mlim.toFixed(2)).padStart(9)}, звёзд ${String(n).padStart(4)}, фон ${(P.sky().level*100).toFixed(0)}%`);
 }
 
 /* Блеск Сатурна: кольца дают до полутора звёздных величин. Раскрытые,
@@ -93,9 +93,9 @@ console.log('\nзасветка от Луны:');
 {
   P.opt.day = true; P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62;
   const проба = (когда) => {
-    P.cam.date = new Date(когда); P.updateView(); P.updateSky();
-    let n = 0; for (let i=0;i<P.STARS.n;i++) if (P.STARS.mag[i] <= P.view.mlim) n++;
-    return {m: P.view.mlim, n, moon: P.view.moonUp};
+    P.cam.date = new Date(когда); P.updateView();
+    let n = 0; for (let i=0;i<P.STARS.n;i++) if (P.STARS.mag[i] <= P.sky().mlim) n++;
+    return {m: P.sky().mlim, n, moon: P.sky().moonUp};
   };
   const полн = проба("2026-08-28T22:00:00Z");
   const ново = проба("2026-08-12T22:00:00Z");
@@ -109,8 +109,8 @@ console.log('\nзасветка от Луны:');
   if (под.moon.alt < 0 && под.m !== ново.m) throw new Error("Луна под горизонтом всё равно гасит небо");
   // в режиме «всегда ночь» поправки нет вовсе: там показываем всё
   P.opt.day = false; P.cam.date = new Date("2026-08-28T22:00:00Z");
-  P.updateView(); P.updateSky();
-  if (Math.abs(P.view.mlim - 5.0) > 1e-9) throw new Error(`во «всегда ночь» предел ${P.view.mlim}`);
+  P.updateView();
+  if (Math.abs(P.sky().mlim - 5.0) > 1e-9) throw new Error(`во «всегда ночь» предел ${P.sky().mlim}`);
   P.opt.day = true;
   console.log('  Луна под горизонтом и режим «всегда ночь» неба не гасят');
 }
@@ -343,23 +343,23 @@ console.log('\nнебо без воздуха:');
   P.cam.date = new Date("2026-08-01T09:00:00Z");     // день
   P.setBodyEarth();
   P.observer.offset = null;
-  P.updateView(); P.updateSky();
-  const наЗемле = { mlim: P.view.mlim, level: P.view.level, glow: P.view.glow, sun: P.view.sunAlt };
+  P.updateView();
+  const наЗемле = { mlim: P.sky().mlim, level: P.sky().level, glow: P.sky().glow, sun: P.sky().sunAlt };
   console.log(`  Земля, Солнце на ${наЗемле.sun.toFixed(0)}°: предел ${наЗемле.mlim.toFixed(2)}, фон ${(наЗемле.level*100).toFixed(0)}%`);
   if (наЗемле.mlim > 0) throw new Error("днём на Земле звёзды всё ещё видны");
 
   P.observer.offset = P.moonOffset;
   Object.assign(P.body, P.MOON_BODY);
-  P.updateView(); P.updateSky();
-  console.log(`  Луна, Солнце на ${P.view.sunAlt.toFixed(0)}°: предел ${P.view.mlim.toFixed(2)}, фон ${(P.view.level*100).toFixed(0)}%`);
-  if (P.view.mlim < 5) throw new Error(`на Луне днём предел ${P.view.mlim.toFixed(2)} — звёзды пропали, хотя воздуха нет`);
-  if (P.view.level !== 0) throw new Error(`на Луне светлый фон ${P.view.level}`);
-  if (P.view.moonUp && P.view.moonUp.loss !== 0) throw new Error("на Луне считается лунная засветка");
+  P.updateView();
+  console.log(`  Луна, Солнце на ${P.sky().sunAlt.toFixed(0)}°: предел ${P.sky().mlim.toFixed(2)}, фон ${(P.sky().level*100).toFixed(0)}%`);
+  if (P.sky().mlim < 5) throw new Error(`на Луне днём предел ${P.sky().mlim.toFixed(2)} — звёзды пропали, хотя воздуха нет`);
+  if (P.sky().level !== 0) throw new Error(`на Луне светлый фон ${P.sky().level}`);
+  if (P.sky().moonUp && P.sky().moonUp.loss !== 0) throw new Error("на Луне считается лунная засветка");
 
   P.setBodyEarth();
   P.observer.offset = null;
   P.opt.day = было.day; P.cam.lat = было.lat; P.cam.longitudeEastDeg = было.lon; P.cam.date = было.date;
-  P.updateView(); P.updateSky();
+  P.updateView();
   console.log('  возврат на Землю: дневное небо снова светлое');
 }
 
@@ -373,7 +373,7 @@ console.log('\nЗемля на лунном небе:');
   Object.assign(P.body, P.MOON_BODY);
   P.cam.lat = 0; P.cam.longitudeEastDeg = 0; P.opt.sun = true; P.opt.moon = true; P.opt.pl = true; P.opt.nam = true;
   const t0 = Date.UTC(2026,7,1,0,0);
-  P.cam.date = new Date(t0); P.updateView(); P.updateSky();
+  P.cam.date = new Date(t0); P.updateView();
   const jd = P.julianDay(P.cam.date);
   const O = P.obsHelio(jd-2451543.5), E = P.earthHelio(jd-2451543.5);
   const d = Math.hypot(Math.hypot(E.x-O.x, E.y-O.y), E.z-O.z)*AU;
@@ -407,7 +407,7 @@ console.log('\nЗемля на лунном небе:');
   P.setBodyEarth();
   P.observer.offset = null;
   P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62;
-  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.updateView(); P.updateSky();
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.updateView();
   console.log('  на Земле Земля на небе не рисуется');
 }
 

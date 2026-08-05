@@ -131,10 +131,10 @@ function drawLegend(){
 
 /* ── Один маршрут отображения (шаг 7) ────────────────────────────────
    Любое изменение состояния приводит к одному пути: кадр (draw сам
-   выводит updateView и updateSky), затем показания — время и прицел.
+   выводит updateView), затем показания — время и прицел.
    Прежде каждый обработчик собирал свой набор вызовов, и пути
    расходились: верхний ползунок синхронизировал всё, панельный — часть,
-   а updateSky перед draw считался дважды. */
+   а небо перед draw считалось дважды. */
 function renderNow(){
   draw();
   syncTimeInputs();
@@ -170,13 +170,29 @@ function drawBoundariesLayer(c, frame, display){
                 "rgba(90,150,110,.5)", frame.xf.hair(0.7), frame.xf.j2000ToCamera);
 }
 
-function draw(){
-  updateView();
-  updateSky();
+/* ── Одна презентация кадра (V3b) ────────────────────────────────────
+   deriveFrame зовётся РОВНО один раз, и один и тот же объект уходит на
+   холст, в подписи и в интерфейс: побитно похожий, но другой кадр —
+   это уже рассинхронизация изображения и показаний. */
+function renderLabelsFor(frame, display){
+  setLabelViewport(frame.viewport);       // границы раскладки — этого кадра
+  flushLabels();
+}
+function renderState(){
+  updateView();                            // строит кадр (адаптер до V5)
+  const кадр = frame;
+  renderCanvas(кадр, state.display);
+  renderLabelsFor(кадр, state.display);
+  renderUI(state, кадр);
+  return кадр;
+}
+function draw(){ return renderState(); }
+
+function renderCanvas(frame, display){
   /* Индекс попаданий чистится здесь, владельцем кадра, один раз — а не
      внутри слоёв: слои только добавляют цели. */
   hitSpots.length = 0;
-  const lv = Math.pow(view.level, 1.5);
+  const lv = Math.pow(frame.sky.level, 1.5);
   /* След — отдельный накопительный слой (см. render.js): светила кладут
      в буфер тонкую точку, буфер подкладывается под кадр ниже, а сам
      холст стирается каждый кадр. Так аналемма — восьмёрка Солнца,
@@ -200,7 +216,6 @@ function draw(){
      подкладывается под кадр ниже. */
   ctx.fillStyle = `rgb(${lerp(0,84,lv)},${lerp(0,132,lv)},${lerp(0,197,lv)})`;
   ctx.fillRect(0, 0, frame.viewport.width, frame.viewport.height);
-  setLabelViewport(frame.viewport);          // границы раскладки — этого кадра
   /* Обрезки по кругу больше нет. Она держала картину внутри «90° от
      направления взгляда», и это сводило на нет расширение обзора: полоса
      над зенитом оставалась чёрной, хотя view.cut уже пускал до 110°.
@@ -219,7 +234,7 @@ function draw(){
   /* след — под живыми объектами, поверх фона и зари */
   drawTrailLayer(ctx, trailEngine.snapshot(), state.display);  // вся история — из движка
   drawMilkyWayLayer(ctx, frame, state.display);
-  ctx.globalAlpha = 1 - 0.72*view.level;
+  ctx.globalAlpha = 1 - 0.72*frame.sky.level;
   // сетка убрана: горизонта и меток сторон света для ориентировки хватает.
   // Вернуть — раскомментировать здесь, тела drawGrid/drawGridHoriz ниже
   // тоже в комментарии, и добавить кнопку в панель.
@@ -277,7 +292,7 @@ function draw(){
      отсеиваются охраной action:null — целей у них нет */
   appendHitTargets(hitSpots,
     [...стороны, ...deriveLuminaryMarks(frame.scene.luminaries, state.display)]);
-  ctx.globalAlpha = 1 - 0.72*view.level;
+  ctx.globalAlpha = 1 - 0.72*frame.sky.level;
   renderLuminaryMarks(ctx, deriveFigureMarks(frame.scene.figures, state.display),
                       luminaryLabelAdapter);
   ctx.globalAlpha = 1;
@@ -293,9 +308,10 @@ function draw(){
                       luminaryLabelAdapter);
   if (opt.met) drawShowers(frame);
   drawTarget(frame);
-  flushLabels();
   // на низком холсте шкала занимает непропорционально много места
   if (opt.leg && frame.viewport.cssHeight >= 260) drawLegend();
-  updateHud();
+}
+function renderUI(state, frame){
+  updateHud(frame);
 }
 

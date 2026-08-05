@@ -156,7 +156,7 @@ function showEvent(ev){
   applyFrame(s);
   applyRun(s);
   applyLayers(s);
-  updateView(); updateSky();
+  updateView();
   /* Час и взгляд. Наводимся на само тело: где оно окажется, зависит от
      даты и часа, поэтому сперва время, потом наведение. */
   const цель = SEARCH_INDEX.find(e => e.name === (ev.find.planet||""));
@@ -164,7 +164,7 @@ function showEvent(ev){
   if (цель){
     const c = resolve(цель);
     const час = bestHour(c.ra, c.dec, cam.date, c.now, ev.find.planet !== "Солнце");
-    if (час){ cam.date = час.t; updateView(); updateSky(); низко = час.alt < 10; }
+    if (час){ cam.date = час.t; updateView(); низко = час.alt < 10; }
     /* Наведение на тело — не всегда то, что нужно. Когда рецепт задаёт
        свой взгляд (весь круг неба, север внизу), наведение перебило бы
        его и петля ушла бы из кадра; метка на теле остаётся. */

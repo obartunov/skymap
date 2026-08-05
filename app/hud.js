@@ -17,13 +17,15 @@ function compass(azNorth){
    Прежде для купола стояло 180/увеличение. При обычном взгляде это
    случайно совпадало, но стоило отдалить — и получалось 428°, чего не
    бывает: угол зрения не может быть больше развёрнутого круга. */
+let кадрHUD = null;
 function fovShown(){
   /* угол из кадра, а не коэффициент K. До первого кадра (адаптер
      resize зовёт нас раньше) планка — полное небо: она будет уточнена
      сразу после построения кадра. */
-  return frame ? frame.xf.wholeSkyFovDeg() : 180;
+  return кадрHUD ? кадрHUD.xf.wholeSkyFovDeg() : 180;
 }
-function updateHud(){
+function updateHud(frame){
+  кадрHUD = frame;
   const c = compass(cam.azimuthNorthDeg);
   /* ширина фиксирована: имя в слоте из трёх букв (ЮЮЗ — самое длинное),
      градусы в трёх цифрах — иначе время правее скачет при каждой смене
@@ -37,7 +39,7 @@ function updateHud(){
     /* показываем и отдаление: «×0.5» так же важно знать, как «×6» */
     (cam.dome && Math.abs(cam.zoom-1) > 0.005
        ? `×${cam.zoom.toFixed(cam.zoom<10?1:0)}   ·   ` : "")+
-    `S ${fmtH(((view.st%24)+24)%24)}`;
+    `S ${fmtH(((frame.flat.st%24)+24)%24)}`;
 }
 function fmtH(h){
   const hh=Math.floor(h), mm=Math.floor((h-hh)*60);
