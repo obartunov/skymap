@@ -21,6 +21,7 @@ const LUMINARY_MARK_STYLE = {
   "hole-mark": "rgba(198,180,255,.85)", "supernova-mark": "rgba(255,205,150,.9)", "figure-mark": "rgba(232,214,120,.85)",
 };
 function luminaryLabelAdapter(c, mark){
+  /* entityId едет с меткой: по нему клик по надписи находит объект */
   /* шрифт и приоритет размещения — по роду метки: планеты подписаны
      мельче и уступчивее, дословно легаси (12/2 против 13/1) */
   const РОД = { "planet-label": [12, 2], "cluster-label": [11, 4], "dso-label": [11, 4], "hole-label": [12, 5], "supernova-label": [12, 5], "figure-label": [13, null] };
@@ -29,12 +30,16 @@ function luminaryLabelAdapter(c, mark){
      зависит от размера созвездия на экране */
   label(mark.text, mark.anchor.x + mark.offsetPx.x, mark.anchor.y + mark.offsetPx.y,
         LUMINARY_MARK_STYLE[mark.colorRole], прио === null ? mark.priority : прио,
-        labelFont(кегль));
+        labelFont(кегль), mark.entityId);
 }
 
-function label(text, x, y, style, prio, font){
-  _labels.push({text, x, y, style, prio, font: font || ctx.font});
+function label(text, x, y, style, prio, font, entityId){
+  _labels.push({text, x, y, style, prio, font: font || ctx.font, entityId});
 }
+/* Зоны РАЗМЕЩЁННЫХ подписей объектов: заполняются раскладкой, потому
+   что клик обязан попадать туда, где надпись оказалась на самом деле —
+   с учётом сдвигов и отбраковки, а не в расчётное место. */
+let labelHitBoxes = [];
 let _labelStats = null, _labelDebug = false;
 /* V1: движок меток раскладывает по границам КАДРА. Владелец кадра
    объявляет их перед раскладкой; сам движок в общий view не лезет.
@@ -44,6 +49,7 @@ function setLabelViewport(viewport){ labelViewport = viewport; }
 
 function flushLabels(){
   if (_labelDebug) _labelStats = {cand: _labels.map(l=>[l.text,l.prio]), placed: []};
+  labelHitBoxes = [];
   if (!_labels.length) return;
   _labels.sort((a,b)=> a.prio - b.prio);
   const placed = [];
@@ -84,6 +90,8 @@ function flushLabels(){
     }
     if (clash) continue;
     placed.push([x0,y0,x1,y1]);
+    if (L.entityId) labelHitBoxes.push({ entityId: L.entityId, text: L.text,
+                                         x: cx, y: cy, w, h });
     if (_labelDebug) _labelStats.placed.push(L.text);
     ctx.lineWidth = px(1.3*labelScale, 0);
     ctx.strokeStyle = "rgba(0,0,0,.72)";

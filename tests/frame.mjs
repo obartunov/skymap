@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,canvasPointFromClient,setLabelViewport,label,flushLabels,insetsFor,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,canvasPointFromClient,setLabelViewport,label,flushLabels,insetsFor,labelBoxes:()=>labelHitBoxes,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -2283,6 +2283,63 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.camera.azimuthNorthDeg = 202; P.state.camera.altitudeDeg = 20;
   P.state.camera.mode = "horizon"; P.updateView(); P.updateSky();
   console.log('  ok    V1b: раскладка по размеру кадра, договор CSS↔backing в одном месте');
+}
+
+/* 41. Надпись объекта — тоже цель. Внутри большого пятна (Туманность
+   Ориона на увеличении — радиус в пол-экрана) ближайший центр всегда
+   отдавал мелкого соседа, и объемлющий объект был недостижим. */
+{
+  const былоОкно = { ...P.state.camera };
+  const былВид = { w: P.view.w, h: P.view.h, cssW: P.view.cssW, cssH: P.view.cssH };
+  const былНабл = { ...P.state.observer };
+  /* воспроизводим телефонный кадр из отчёта: узкое окно, Москва,
+     увеличение 26× на поле 6° */
+  P.view.w = 1000; P.view.h = 1500; P.view.cssW = 500; P.view.cssH = 750;
+  Object.assign(P.state.observer, { latitudeDeg: 55.75, longitudeEastDeg: 37.6 });
+  P.state.camera.mode = "horizon";
+  P.cam.altitudeDeg = 25; P.cam.fov = 6; P.cam.zoom = 26;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 5, 7, 13));
+  let боксы = [], туман = null, верх = null;
+  for (const az of [198, 190, 205, 180, 215]){
+    for (const alt of [25, 15, 35]){
+      P.cam.azimuthNorthDeg = az; P.cam.altitudeDeg = alt;
+      P.updateView(); P.updateSky(); P.draw();
+      боксы = P.labelBoxes();
+      туман = боксы.find(b => b.text === "Туманность Ориона");
+      верх  = боксы.find(b => b.text === "Верх Меча");
+      if (туман && верх) break;
+    }
+    if (туман && верх) break;
+  }
+  must(туман && верх, 'живость: не нашлось кадра с обеими надписями Ориона');
+  const o1 = P.pickObjectAt(туман.x, туман.y);
+  must(o1 && o1.entityId === "cluster:M42",
+       `клик по надписи туманности дал ${o1 && o1.entityId}`);
+  must(P.objectInfo(o1)[0].head === "Туманность Ориона",
+       'карточка по надписи не та');
+  /* сосед внутри того же пятна по-прежнему свой */
+  const o2 = P.pickObjectAt(верх.x, верх.y);
+  must(o2 && o2.entityId === "cluster:NGC1981",
+       `клик по «Верх Меча» дал ${o2 && o2.entityId}`);
+  /* пятно важнее надписи: точка у центра мелкого скопления отдаёт его,
+     даже если рядом чужая надпись */
+  /* кадр строим в ТОМ ЖЕ окне, что и рисование выше, иначе экранные
+     точки сцены не совпадут с тем, что видит указатель */
+  const к = P.deriveFrame(P.state,
+    { w: 1000, h: 1500, cssW: 500, cssH: 750, topInset: 0, botInset: 0 });
+  const нм = к.scene.clusters.find(c => c.designation === "NGC1981");
+  if (нм && нм.glyph !== "hidden"){
+    const o3 = P.pickObjectAt(нм.screen.x, нм.screen.y);
+    must(o3 && o3.kind !== "созвездие" &&
+         (o3.entityId === "cluster:NGC1981" || o3.kind === "звезда"),
+         `в центре пятна найдено ${o3 && (o3.entityId || o3.kind)} — пятна и звёзды обязаны идти прежде надписей`);
+  }
+  Object.assign(P.state.camera, былоОкно);
+  Object.assign(P.state.observer, былНабл);
+  Object.assign(P.view, былВид);
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  P.updateView(); P.updateSky();
+  console.log('  ok    Надпись объекта кликается: Туманность Ориона достижима внутри своего пятна');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
