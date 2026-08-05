@@ -22,19 +22,21 @@ global.atob=s=>Buffer.from(s,'base64').toString('binary');
 global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,state,cam,view,updateView,almucantar,syncAim,draw};`;
+src+=`\nglobalThis.__p={кадр:()=>frame,setInputViewport,state,cam,view,updateView,almucantar,syncAim,draw};`;
 globalThis.__зеркалоКанарейка = true;   // стенды: чтение/запись несуществующего поля зеркала — ошибка
 new Function(src)();
 const P=globalThis.__p;
+/* V5c7: стенд читает КАДР, а не зеркало view */
+const К = () => P.кадр();
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
 const W=2080,H=1400;
 function frame(alt,az){
   P.cam.altitudeDeg=alt; P.cam.azimuthNorthDeg=az; вид(1040, 700, 2, { top: 112, bot: 148 }); P.updateView();
   const g=P.almucantar(0);
   let y;
-  if (g.line) y = P.view.cy - P.view.K*g.v;
+  if (g.line) y = К().projection.cy - К().projection.K*g.v;
   else { const yb=g.y+g.r, yt=g.y-g.r; y = (yb>0&&yb<H*3)?yb:yt; }
-  return {K:P.view.K, cy:P.view.cy, top:P.view.cy-P.view.K, hor:y};
+  return {K:К().projection.K, cy:К().projection.cy, top:К().projection.cy-К().projection.K, hor:y};
 }
 console.log('РЕЖИМ КУПОЛА (холст 2080x1400)');
 console.log('  h°   K     верх купола   горизонт   низ холста');

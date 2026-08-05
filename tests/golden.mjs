@@ -36,12 +36,14 @@ global.TextDecoder = (await import('util')).TextDecoder;
 global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
 
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '').replace('window.SKYDATA', 'globalThis.SKYDATA');
-src += `\nglobalThis.__p={setInputViewport,state,cam,view,MOON_BODY,setBodyEarth,moonOffset,updateView,
+src += `\nglobalThis.__p={кадр:()=>frame,setInputViewport,state,cam,view,MOON_BODY,setBodyEarth,moonOffset,updateView,
         julianDay,sunSeen,moonSeen,horizontal,project,j2000ToCamera,ofDateToCamera,
         SEARCH_INDEX,resolve,toCamStar:(e)=>{const c=resolve(e);return c.now?ofDateToCamera(c.ra,c.dec):j2000ToCamera(c.ra,c.dec);}};`;
 globalThis.__зеркалоКанарейка = true;   // стенды: чтение/запись несуществующего поля зеркала — ошибка
 new Function(src)();
 const P = globalThis.__p;
+/* V5c7: стенд читает КАДР, а не зеркало view */
+const К = () => P.кадр();
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
 вид(2000, 1400, 1, { top: 0, bot: 0 });
 /* загрузочный код успевает прочитать несуществующие размеры окна и
@@ -152,10 +154,10 @@ function сцена(титул, установка, эталоны){
   const в0 = 25*Д, а0 = 180*Д;                     // центр вида
   const cosd = Math.sin(в0)*Math.sin(выс) + Math.cos(в0)*Math.cos(выс)*Math.cos(аз - а0);
   const d = Math.acos(cosd);
-  const r = P.view.K * Math.tan(d/2);
+  const r = К().projection.K * Math.tan(d/2);
   const sinб = Math.cos(выс)*Math.sin(аз - а0)/Math.sin(d);
   const cosб = (Math.sin(выс) - Math.sin(в0)*cosd)/(Math.cos(в0)*Math.sin(d));
-  const ждём = { x: P.view.cx + r*sinб, y: P.view.cy - r*cosб };
+  const ждём = { x: К().projection.cx + r*sinб, y: К().projection.cy - r*cosб };
   const p = точка('Вега');
   const расход = Math.hypot(p.x - ждём.x, p.y - ждём.y);
   console.log(`\nВнешний эталон (Вега от углов pyephem):`);

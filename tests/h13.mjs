@@ -23,7 +23,7 @@ global.atob=s=>Buffer.from(s,'base64').toString('binary');
 global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,_obsHelio,state,sky:()=>frame.sky,limitingMag,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView,
+src+=`\nglobalThis.__p={кадр:()=>frame,setInputViewport,_obsHelio,state,sky:()=>frame.sky,limitingMag,STARS,PLANETS,planetPos,julianDay,draw,cam,view,opt,updateView,
         earthHelio,sunRect,moonPos,sunPos,sunSeen,moonSeen,julianDay,moonOffset,
         MOON_BODY,setBodyEarth,updateView,horizontal,cam,view,draw,opt,moonPhase,obliq,j2000ToCamera,project,
         EVENTS:window.EVENTS,findStation,eventDate,showEvent,fovWholeSky,bestHour,withDate,playRate:()=>playRate,
@@ -35,6 +35,8 @@ src+=`\nglobalThis.__p={setInputViewport,_obsHelio,state,sky:()=>frame.sky,limit
 globalThis.__зеркалоКанарейка = true;   // стенды: чтение/запись несуществующего поля зеркала — ошибка
 new Function(src)();
 const P=globalThis.__p;
+/* V5c7: стенд читает КАДР, а не зеркало view */
+const К = () => P.кадр();
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
 const ВИД = вид(1040, 728, 2000/1040, { top: 112, bot: 148 }); P.cam.dome=true;P.cam.azimuthNorthDeg = 180;P.cam.altitudeDeg=30;
 console.log('Москва, вечер 29.07.2026. Ползунок на 5.0 (значение по умолчанию)\n');
@@ -293,7 +295,7 @@ console.log('\nЗемля в лунном небе:');
   P.state.observer.body = "earth"; P.state.observer.pole = null; P.state.observer.spin = null;
   P.cam.lat = было.lat; P.cam.longitudeEastDeg = было.lon; P.cam.date = было.date;
   P.updateView();
-  if (P.view.bodyR !== null) throw new Error("на Земле осталась матрица поворота тела");
+  if (К().observerFrame.bodyR !== null) throw new Error("на Земле осталась матрица поворота тела");
   console.log('  возврат на Землю: матрицы поворота нет, счёт прежний');
 }
 
@@ -547,7 +549,7 @@ console.log('\nбиблиотека явлений:');
     const sh = P.horizontal(S.ra, S.dec, true);
     const v = P.j2000ToCamera(q.ra, q.dec);
     const p = {x:0, y:0}; P.project(v, p);
-    const вКадре = v.y > P.view.cut && p.x > 0 && p.x < ВИД.w && p.y > 0 && p.y < ВИД.h;
+    const вКадре = v.y > К().projection.cut && p.x > 0 && p.x < ВИД.w && p.y > 0 && p.y < ВИД.h;
     if (!вКадре) throw new Error(`открыв в ${час}:00, Марса нет в кадре`);
     if (h.alt < 15) throw new Error(`открыв в ${час}:00, Марс на высоте ${h.alt.toFixed(1)}°`);
     /* Кадр: весь круг неба, север внизу, шаг год — иначе петлю не
@@ -612,14 +614,14 @@ console.log('\nbestHour без побочных действий:');
   P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62;
   P.cam.date = new Date(Date.UTC(2026, 7, 2, 21, 0));
   P.updateView();
-  const дата = P.cam.date.getTime(), st = P.view.st;
+  const дата = P.cam.date.getTime(), st = К().observerFrame.st;
   const Mars = P.PLANETS.find(p => p[0] === "Марс");
   const q = P.planetPos(Mars, P.julianDay(P.cam.date) - 2451543.5, P.state.observer);
   const час = P.bestHour(q.ra, q.dec, P.cam.date, true);
   if (!час) throw new Error("час не найден");
   if (P.cam.date.getTime() !== дата) throw new Error("bestHour сдвинул cam.date");
-  if (Math.abs(P.view.st - st) > 1e-9)
-    throw new Error(`view.st ушёл: ${P.view.st} вместо ${st} — вид остался от пробы`);
+  if (Math.abs(К().observerFrame.st - st) > 1e-9)
+    throw new Error(`view.st ушёл: ${К().observerFrame.st} вместо ${st} — вид остался от пробы`);
   /* и на прежнем коде эта проверка обязана краснеть: вид от 23:45
      отличается от вида 21:00 на часы звёздного времени */
   console.log(`  дата и view.st восстановлены; выбранный час ${час.t.toISOString().slice(11,16)} UT, высота ${час.alt.toFixed(1)}°`);
@@ -703,7 +705,7 @@ console.log('\nнарисованная эклиптика:');
       const rad = l/D, ra = ((Math.atan2(Math.sin(rad)*ce, Math.cos(rad))*D/15)%24+24)%24;
       const dec = Math.asin(Math.sin(rad)*se)*D;
       const v = P.eclDrawCam(ra, dec);        // преобразование, каким рисует drawEcliptic
-      if (v.y <= P.view.cut) continue;
+      if (v.y <= К().projection.cut) continue;
       P.project(v, p);
       лучший = Math.min(лучший, Math.hypot(p.x-ps.x, p.y-ps.y));
     }

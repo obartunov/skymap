@@ -19,10 +19,12 @@ global.atob=s=>Buffer.from(s,'base64').toString('binary');
 global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,state,cam,view,draw,updateView,setFov,fovShown,opt};`;
+src+=`\nglobalThis.__p={кадр:()=>frame,setInputViewport,state,cam,view,draw,updateView,setFov,fovShown,opt};`;
 globalThis.__зеркалоКанарейка = true;   // стенды: чтение/запись несуществующего поля зеркала — ошибка
 new Function(src)();
 const P=globalThis.__p;
+/* V5c7: стенд читает КАДР, а не зеркало view */
+const К = () => P.кадр();
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
 // телефон: 390x780 CSS, dpr 3 -> холст 1170x2340
 вид(390, 780, 3, { top: 140, bot: 185 }); P.cam.azimuthNorthDeg=0;P.cam.altitudeDeg=20;
@@ -35,7 +37,7 @@ console.log('  cam.fov   K      поле факт.  точек   медиана 
 for (const f of [190,150,90,45,20,10]){
   P.cam.fov=f; P.updateView();
   const s=stars();
-  console.log(`  ${String(f).padStart(6)}  ${P.view.K.toFixed(0).padStart(5)}  ${P.fovShown().toFixed(0).padStart(9)}°  ${String(s.n).padStart(6)}   ${s.med.toFixed(2).padStart(8)}  ${(s.max||0).toFixed(2).padStart(7)}`);
+  console.log(`  ${String(f).padStart(6)}  ${К().projection.K.toFixed(0).padStart(5)}  ${P.fovShown().toFixed(0).padStart(9)}°  ${String(s.n).padStart(6)}   ${s.med.toFixed(2).padStart(8)}  ${(s.max||0).toFixed(2).padStart(7)}`);
 }
 console.log('\nСВОБОДНЫЙ РЕЖИМ — там поле работает и точка обязана расти');
 P.cam.dome=false;
@@ -43,5 +45,5 @@ console.log('  cam.fov   K      поле факт.  точек   медиана 
 for (const f of [180,90,45,20,10]){
   P.cam.fov=f; P.updateView();
   const s=stars();
-  console.log(`  ${String(f).padStart(6)}  ${P.view.K.toFixed(0).padStart(5)}  ${P.fovShown().toFixed(0).padStart(9)}°  ${String(s.n).padStart(6)}   ${s.med.toFixed(2).padStart(8)}  ${(s.max||0).toFixed(2).padStart(7)}`);
+  console.log(`  ${String(f).padStart(6)}  ${К().projection.K.toFixed(0).padStart(5)}  ${P.fovShown().toFixed(0).padStart(9)}°  ${String(s.n).padStart(6)}   ${s.med.toFixed(2).padStart(8)}  ${(s.max||0).toFixed(2).padStart(7)}`);
 }

@@ -137,6 +137,8 @@ src += `\nglobalThis.__p={кадр:()=>frame,setInputViewport,state,starRAAt,sta
 globalThis.__зеркалоКанарейка = true;   // стенды: чтение/запись несуществующего поля зеркала — ошибка
 new Function(src)();
 const P = globalThis.__p;
+/* V5c7: стенд читает КАДР, а не зеркало view */
+const К = () => P.кадр();
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
 const rate0 = P.playRate();   // до того, как стенд сам защёлкает скорости
 const opt0 = {...P.opt};      // и умолчания слоёв — до переключений
@@ -214,14 +216,14 @@ check("lbl", "ползунок «Подписи»", () => {
 /* ── ползунок поля зрения ── */
 check("fov", "ползунок «Поле»", () => {
   toDome(false); P.updateView();          // поле живёт только в Карте
-  const K0 = P.view.K;
+  const K0 = К().projection.K;
   slide("fov", 60); P.updateView();
   must(P.cam.dome === false, "Карта не удержалась");
   must(Math.abs(P.cam.fov - 60) < 0.6, `cam.fov = ${P.cam.fov}, ожидалось 60`);
-  must(P.view.K > K0 * 1.3, `масштаб не выросли: ${K0.toFixed(0)} -> ${P.view.K.toFixed(0)}`);
+  must(К().projection.K > K0 * 1.3, `масштаб не выросли: ${K0.toFixed(0)} -> ${К().projection.K.toFixed(0)}`);
   slide("fov", 170); P.updateView();
   must(P.cam.fov > 160, "не уменьшает обратно");
-  return `K ${K0.toFixed(0)} -> при 60° ${P.view.K.toFixed(0)}`;
+  return `K ${K0.toFixed(0)} -> при 60° ${К().projection.K.toFixed(0)}`;
 });
 
 /* ── место ── */
@@ -385,7 +387,7 @@ check("date", "поле «Дата»", () => {
   slide("date", "29.07.-10000", "change");
   must(P.cam.date.getFullYear() === -10000, `«29.07.-10000» дало ${P.cam.date.getFullYear()}`);
   P.updateView();
-  must(Number.isFinite(P.view.st) && Number.isFinite(P.view.K), "вид разъехался на -10000");
+  must(Number.isFinite(К().observerFrame.st) && Number.isFinite(К().projection.K), "вид разъехался на -10000");
   must(frame().arcs > 0, "на -10000 не нарисовано ни звезды");
   // две цифры года не принимаем: setFullYear(26) дал бы 1926
   slide("date", "29.07.26", "change");
@@ -727,7 +729,7 @@ check("рецепт ставит всё, что обещал", "и панель 
   const hs = P.horizontal(S.ra, S.dec, true);
   must(hs.alt > 10, `Солнце на высоте ${hs.alt.toFixed(1)}° — снимать нечего`);
   const v = P.j2000ToCamera(S.ra, S.dec), q = {x:0,y:0}; P.project(v, q);
-  must(v.y > P.view.cut && q.x > 0 && q.x < ВИД.w && q.y > 0 && q.y < ВИД.h,
+  must(v.y > К().projection.cut && q.x > 0 && q.x < ВИД.w && q.y > 0 && q.y < ВИД.h,
        "Солнца нет в кадре — небо будет пустым");
   must(P.opt.trail === true, "след не включён — рисунка не будет");
   must(P.opt.day === false, "освещение честное: фон будет мигать день-ночь поверх следа");
@@ -1909,7 +1911,7 @@ check("угол зрения в шапке", "показание считает�
     must(m, `в подстрочнике нет поля: «${els["hudSub"].textContent}»`);
     return +m[1];
   };
-  const из = () => 4*Math.atan((ВИД.w/2)/P.view.K)*180/Math.PI;
+  const из = () => 4*Math.atan((ВИД.w/2)/К().projection.K)*180/Math.PI;
   const итоги = [];
   for (const z of [1, 0.6, 4]){
     P.cam.zoom = z;
@@ -1921,7 +1923,7 @@ check("угол зрения в шапке", "показание считает�
   /* и на пределе отдаления не больше развёрнутого круга */
   const base = ВИД.h - ВИД.botInset;
   P.cam.zoom = 1; P.updateView();
-  const K0 = P.view.K;
+  const K0 = К().projection.K;
   P.cam.zoom = Math.min(1, Math.min(ВИД.w/2, (base - ВИД.topInset)/2)/K0);
   const край = показано();
   must(край <= 360, `на пределе отдаления показано ${край}°`);
@@ -1938,16 +1940,16 @@ check("зум в Горизонте", "колесо приближает, реж
   must(els["fovRow"].hidden, "поле не спрятано в Горизонте");
   const w = (listeners["sky"]||{}).wheel;
   must(typeof w === "function", "колесо не привязано");
-  const K1 = P.view.K;
+  const K1 = К().projection.K;
   w({ deltaY: -300, preventDefault(){}, stopPropagation(){}, target: els["sky"] });
   must(P.cam.dome, "колесо выбросило из Горизонта");
   must(els["fovRow"].hidden, "поле проступило после колеса");
   must(P.cam.zoom > 1, "колесо не приблизило");
-  must(Math.abs(P.view.K/K1 - P.cam.zoom) < 0.01, "масштаб разошёлся с увеличением");
+  must(Math.abs(К().projection.K/K1 - P.cam.zoom) < 0.01, "масштаб разошёлся с увеличением");
   // наклон масштаб не трогает: поле зрения у человека постоянно
-  const K2 = P.view.K;
+  const K2 = К().projection.K;
   P.cam.altitudeDeg = 70; P.updateView();
-  must(Math.abs(P.view.K - K2) < 0.5, `наклон изменил масштаб: ${K2.toFixed(0)} -> ${P.view.K.toFixed(0)}`);
+  must(Math.abs(К().projection.K - K2) < 0.5, `наклон изменил масштаб: ${K2.toFixed(0)} -> ${К().projection.K.toFixed(0)}`);
   P.cam.altitudeDeg = 0;
   /* Отдаление есть, и предел у него не число, а смысл: дальше некуда,
      когда в кадр целиком встало полушарие — 180° по азимуту и вся высота
@@ -1957,25 +1959,25 @@ check("зум в Горизонте", "колесо приближает, реж
   must(P.cam.zoom < 1, `отдалить не удалось: x${P.cam.zoom}`);
   const пол = P.cam.zoom;
   const base = ВИД.h - ВИД.botInset;
-  const K0 = P.view.K/пол;
+  const K0 = К().projection.K/пол;
   must(Math.abs(пол - Math.min(1, Math.min(ВИД.w/2, (base - ВИД.topInset)/2)/K0)) < 1e-6,
        `предел отдаления ${пол.toFixed(3)} не совпал с расчётным`);
   // на пределе всё небо в кадре: и по ширине, и по высоте
-  const азимут = 4*Math.atan((ВИД.w/2)/P.view.K)*180/Math.PI;
+  const азимут = 4*Math.atan((ВИД.w/2)/К().projection.K)*180/Math.PI;
   must(азимут >= 179, `на пределе в кадре только ${азимут.toFixed(0)}° азимута`);
   /* И главное: при взгляде в ЗЕНИТ на пределе небо ложится КРУГОМ с
      горизонтом по краю — вид старой карты астронета. При обычном
      увеличении центр стоит внизу, и такой круг ушёл бы за экран
      наполовину; при отдалении он переезжает к середине. */
   P.cam.altitudeDeg = 90; P.updateView();
-  must(P.view.cy - P.view.K >= ВИД.topInset - 1 &&
-       P.view.cy + P.view.K <= ВИД.h - ВИД.botInset + 1,
-       `круг всего неба не влез: ${(P.view.cy-P.view.K).toFixed(0)}..${(P.view.cy+P.view.K).toFixed(0)}`);
+  must(К().projection.cy - К().projection.K >= ВИД.topInset - 1 &&
+       К().projection.cy + К().projection.K <= ВИД.h - ВИД.botInset + 1,
+       `круг всего неба не влез: ${(К().projection.cy-К().projection.K).toFixed(0)}..${(К().projection.cy+К().projection.K).toFixed(0)}`);
   /* а при увеличении ×1 центр обязан вернуться на нижнюю строку —
      иначе наклон перестанет быть протяжкой */
   P.cam.zoom = 1; P.updateView();
-  must(Math.abs(P.view.cy - (ВИД.h - ВИД.botInset)) < 1,
-       `при ×1 центр не на нижней строке: ${P.view.cy.toFixed(0)}`);
+  must(Math.abs(К().projection.cy - (ВИД.h - ВИД.botInset)) < 1,
+       `при ×1 центр не на нижней строке: ${К().projection.cy.toFixed(0)}`);
   P.cam.altitudeDeg = 0; P.cam.zoom = пол; P.updateView();
   // и обратно приближается
   for (let i=0;i<60;i++) w({ deltaY: -300, preventDefault(){}, stopPropagation(){}, target: els["sky"] });

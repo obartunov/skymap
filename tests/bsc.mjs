@@ -51,6 +51,8 @@ globalThis.__p={setInputViewport,кадр:()=>frame,_obsHelio,state,starRAAt,sta
 globalThis.__зеркалоКанарейка = true;   // стенды: чтение/запись несуществующего поля зеркала — ошибка
 new Function(src)();
 const P=globalThis.__p, C=globalThis.__card;
+/* V5c7: стенд читает КАДР, а не зеркало view */
+const К = () => P.кадр();
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
 
 let fails=0;
@@ -234,7 +236,7 @@ function screenOf(i){
      стенд брал звезду, которой на карте нет, но проекция всё равно
      давала ей правдоподобные экранные координаты, и требовал найти её
      указателем. Провал зависел от времени суток: сейчас так попал α Boo. */
-  if (v.alt < 0 || v.y <= P.view.cut) return null;
+  if (v.alt < 0 || v.y <= К().projection.cut) return null;
   const p = {x:0,y:0}; P.project(v, p);
   const dpr = ВИД.dpr;
   return {x: p.x/dpr, y: p.y/dpr, alt: v.alt};
@@ -403,7 +405,7 @@ check("небо идёт за пальцем по вертикали", () => {
   P.cam.dome = true; P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180; P.cam.zoom = 1;
   P.updateView(); P.draw();
   const dpr = ВИД.dpr;
-  const cx = P.view.cx/dpr, cy = P.view.cy/dpr;
+  const cx = К().projection.cx/dpr, cy = К().projection.cy/dpr;
   let k = -1, best = 1e9;
   for (let i=0;i<P.STARS.n;i++){
     if (P.STARS.mag[i] > 3.5) continue;
@@ -427,10 +429,10 @@ check("небо идёт за пальцем по вертикали", () => {
   must(Math.abs(шаг - 60) < 18, `палец на 60 px, небо на ${шаг.toFixed(0)} px`);
   // и горизонт при подъёме взгляда уходит вниз, а не стоит
   P.cam.altitudeDeg = 0; P.updateView();
-  const h0 = P.view.cy + P.view.K*Math.tan(0);
+  const h0 = К().projection.cy + К().projection.K*Math.tan(0);
   P.cam.altitudeDeg = 45; P.updateView();
-  const h45 = P.view.cy + P.view.K*Math.tan(45*Math.PI/360);
-  must(h45 > h0 + P.view.K*0.3, `горизонт с ${h0.toFixed(0)} только на ${h45.toFixed(0)}`);
+  const h45 = К().projection.cy + К().projection.K*Math.tan(45*Math.PI/360);
+  must(h45 > h0 + К().projection.K*0.3, `горизонт с ${h0.toFixed(0)} только на ${h45.toFixed(0)}`);
   P.cam.altitudeDeg = 30; P.updateView(); P.draw();
   return `палец на 60 px — небо на ${шаг.toFixed(0)} px, горизонт уходит вниз`;
 });
@@ -449,7 +451,7 @@ check("небо идёт за пальцем по горизонтали", () =>
      зенита, и звезда у верхнего края почти стоит на месте — на такой
      мерить скорость протяжки бессмысленно. Скорость задана для центра. */
   const dpr = ВИД.dpr;
-  const cx = P.view.cx/dpr, cy = P.view.cy/dpr;
+  const cx = К().projection.cx/dpr, cy = К().projection.cy/dpr;
   let k = -1, best = 1e9;
   for (let i=0;i<P.STARS.n;i++){
     if (P.STARS.mag[i] > 3.5) continue;
@@ -563,10 +565,10 @@ check("Мицар и Алькор: зум их разводит", () => {
     P.updateView();
     const a={x:0,y:0}, b={x:0,y:0};
     const va=P.j2000ToCamera(P.STARS.ra[mi],P.STARS.dec[mi]);
-    if (va.alt<0 || va.y<=P.view.cut) return null;
+    if (va.alt<0 || va.y<=К().projection.cut) return null;
     P.project(va,a);
     const vb=P.j2000ToCamera(P.STARS.ra[al],P.STARS.dec[al]);
-    if (vb.alt<0 || vb.y<=P.view.cut) return null;
+    if (vb.alt<0 || vb.y<=К().projection.cut) return null;
     P.project(vb,b);
     return Math.hypot(a.x-b.x,a.y-b.y)/(ВИД.dpr);   // в CSS-пикселях
   };
@@ -649,7 +651,7 @@ check("карточка Земли с Луны", () => {
     const n = Math.hypot(Math.hypot(E.x-O.x, E.y-O.y), E.z-O.z);
     const M = P.moonPos(jd);
     const v = P.j2000ToCamera((M.ra+12)%24, -M.dec);          // Земля — напротив Луны
-    if (v.alt < 0 || v.y <= P.view.cut) continue;
+    if (v.alt < 0 || v.y <= К().projection.cut) continue;
     const q = {x:0,y:0}; P.project(v, q);
     if (q.x<60||q.y<60||q.x>ВИД.w-60||q.y>ВИД.h-60) continue;
     const dpr = ВИД.dpr;
@@ -716,7 +718,7 @@ check("карточка светил: Луна и Солнце", () => {
                                 ["солнце", P.sunSeen(P.julianDay(P.cam.date), P.state.observer)]]){
         if (найдено.includes(что)) continue;
         const v = P.j2000ToCamera(поз.ra, поз.dec);
-        if (v.alt < 0 || v.y <= P.view.cut) continue;
+        if (v.alt < 0 || v.y <= К().projection.cut) continue;
         const q = {x:0,y:0}; P.project(v, q);
         if (q.x<80||q.y<80||q.x>ВИД.w-80||q.y>ВИД.h-80) continue;
         const o = P.pickObject(q.x/dpr, q.y/dpr);
@@ -768,7 +770,7 @@ check("карточка чёрной дыры", () => {
     for (let az = -180; az < 180 && !hit; az += 15){
       P.cam.azimuthNorthDeg = az; P.updateView(); P.draw();
       const v = P.j2000ToCamera(H[2], H[3]);
-      if (v.alt < 0 || v.y <= P.view.cut) continue;
+      if (v.alt < 0 || v.y <= К().projection.cut) continue;
       const q = {x:0,y:0}; P.project(v, q);
       if (q.x < 60 || q.y < 60 || q.x > ВИД.w-60 || q.y > ВИД.h-60) continue;
       const dpr = ВИД.dpr;
@@ -871,7 +873,7 @@ check("карточка созвездия", () => {
     for (let i=0;i<P.STARS.n;i++){
       if (P.STARS.mag[i] > 2.5) continue;
       const v = P.j2000ToCamera(P.STARS.ra[i], P.STARS.dec[i]);
-      if (v.alt < 0 || v.y <= P.view.cut) continue;
+      if (v.alt < 0 || v.y <= К().projection.cut) continue;
       const q = {x:0,y:0}; P.project(v, q);
       if (Math.abs(q.x - f.anchor.x) > f.boxPx.w/2 ||
           Math.abs(q.y - f.anchor.y) > f.boxPx.h*0.8) continue;

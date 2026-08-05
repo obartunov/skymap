@@ -36,10 +36,12 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,view,opt,updateView,stats:()=>_labelStats,dbg:v=>{_labelDebug=v;}};`;
+src+=`\nglobalThis.__p={кадр:()=>frame,setInputViewport,state,draw,cam,view,opt,updateView,stats:()=>_labelStats,dbg:v=>{_labelDebug=v;}};`;
 globalThis.__зеркалоКанарейка = true;   // стенды: чтение/запись несуществующего поля зеркала — ошибка
 new Function(src)();
 const P=globalThis.__p;
+/* V5c7: стенд читает КАДР, а не зеркало view */
+const К = () => P.кадр();
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
 P.dbg(true);
 const ВИД = вид(390, 760, 3, { top: 140, bot: 185 }); P.cam.dome=true; P.cam.azimuthNorthDeg=31; P.cam.altitudeDeg=61;
@@ -58,7 +60,7 @@ for (const hh of [19,21,23,1,3]){
   }
   const cut=pos.filter(d=>{const w=d.t.length*d.f*0.55; return d.x-w/2<-1||d.x+w/2>ВИД.w+1;}).length;
   const pl=st.placed.filter(t=>/Сатурн|Юпитер|Марс|Венера|Меркурий|Уран|Нептун|Аквариды|Каприкорниды|Персеиды/.test(t));
-  console.log(`  ${String(hh).padStart(2)}:06  ${(((P.view.st%24)+24)%24).toFixed(2)}h   ${String(st.cand.length).padStart(8)}  ${String(st.placed.length).padStart(8)}  ${String(clash).padStart(11)}  ${String(cut).padStart(10)}   ${pl.join(", ")||"—"}`);
+  console.log(`  ${String(hh).padStart(2)}:06  ${(((К().observerFrame.st%24)+24)%24).toFixed(2)}h   ${String(st.cand.length).padStart(8)}  ${String(st.placed.length).padStart(8)}  ${String(clash).padStart(11)}  ${String(cut).padStart(10)}   ${pl.join(", ")||"—"}`);
 }
 const st=P.stats();
 const byPrio={};

@@ -105,7 +105,7 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
          зенит; после расширения угла обзора в портрете это перестало
          быть верным, а экран заполнен по-прежнему. */
       const avail = К().viewport.height - К().viewport.insets.bottom - К().viewport.insets.top;
-      const край = К().projection.K*Math.tan(Math.acos(Math.max(-1, Math.min(1, P.view.cut)))/2);
+      const край = К().projection.K*Math.tan(Math.acos(Math.max(-1, Math.min(1, К().projection.cut)))/2);
       must(край >= avail - 1,
            `${lab}: небо рисуется на ${край.toFixed(0)} из ${avail.toFixed(0)} по высоте — экран не заполнен`);
     }
