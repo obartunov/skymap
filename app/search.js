@@ -9,6 +9,14 @@ let target = null;         // на что наведено: {name, kind, ra, dec
 
 /* горизонтальные координаты объекта: азимут ОТ СЕВЕРА, как
    cam.azimuthNorthDeg; внутренний счёт от юга обращается здесь */
+/* Высота и азимут в ЯВНОМ контексте: миг и наблюдатель приходят
+   контекстом, а не «настроенным» общим видом (V5c). */
+function horizontalIn(ctx, raH, decDeg, now){
+  const v = now ? _ofDateToHorizontal(raH, decDeg, ctx)
+                : _j2000ToHorizontal(raH, decDeg, ctx);
+  return { alt: Math.asin(Math.max(-1,Math.min(1,v.z)))/D2R,
+           az:  norm360(Math.atan2(v.x, v.y)/D2R + 180) };
+}
 function horizontal(raH, decDeg, now){
   const v = now ? ofDateToHorizontal(raH, decDeg) : j2000ToHorizontal(raH, decDeg);
   return { alt: Math.asin(Math.max(-1,Math.min(1,v.z)))/D2R,
@@ -177,9 +185,9 @@ function searchMatch(q){
   return scored.slice(0,8).map(x=>{ x.e.sim = x.sim; return x.e; });
 }
 function aimAt(e){
-  updateView();
   const c = resolve(e);
-  const h = horizontal(c.ra, c.dec, c.now);
+  const h = horizontalIn(deriveSkyContext(cam.date, state.observer),
+                         c.ra, c.dec, c.now);
   cam.azimuthNorthDeg  = norm360(h.az);
   cam.altitudeDeg = clamp(h.alt, cam.dome?0:-20, 90);
   target = e;

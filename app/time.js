@@ -368,9 +368,9 @@ const qEl=document.getElementById("q"), qRes=document.getElementById("qres");
 let qList=[], qSel=-1;
 function renderRes(){
   if (!qList.length){ qRes.hidden=true; qRes.innerHTML=""; return; }
-  updateView();
+  const ctx = deriveSkyContext(cam.date, state.observer);
   qRes.innerHTML = qList.map((e,i)=>{
-    const c=resolve(e), h=horizontal(c.ra,c.dec,c.now);
+    const c=resolve(e), h=horizontalIn(ctx, c.ra, c.dec, c.now);
     const up = h.alt>=0;
     return `<li data-i="${i}" aria-selected="${i===qSel}">`
          + `<span>${e.name}<span class="kind">  ${e.en} · ${e.kind}</span></span>`

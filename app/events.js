@@ -55,10 +55,10 @@ function bestHour(ra, dec, date, now, ночь = true){
   const d0 = new Date(date); d0.setUTCHours(0, 0, 0, 0);
   let лучший = null, лучшийЛюбой = null;
   for (let m = 0; m < 24*60; m += 15){
-    withDate(new Date(d0.getTime() + m*60000), (t)=>{
-      const h = horizontal(ra, dec, now);
+    withDate(new Date(d0.getTime() + m*60000), (t, ctx)=>{
+      const h = horizontalIn(ctx, ra, dec, now);
       const S = sunSeen(julianDay(t), state.observer);
-      const sh = horizontal(S.ra, S.dec, true);
+      const sh = horizontalIn(ctx, S.ra, S.dec, true);
       if (!лучшийЛюбой || h.alt > лучшийЛюбой.alt) лучшийЛюбой = { alt: h.alt, t };
       if ((!ночь || sh.alt < -6) && (!лучший || h.alt > лучший.alt)) лучший = { alt: h.alt, t };
     });
@@ -69,14 +69,15 @@ function bestHour(ra, dec, date, now, ночь = true){
 /* Посчитать что-то на заданный момент, не сдвигая карту. Горизонтальные
    координаты считает единственный счёт — _horizComp через view, и вид
    обязан быть настроен на нужную дату. Раньше bestHour крутил cam.date и
-   updateView() сам, а восстанавливал только дату: view оставался от
+   вид сам, а восстанавливал только дату: общий вид оставался от
    последней пробы, 23:45 чужого дня, и жил так до чьего-нибудь updateView.
    Восстанавливаем оба — и дату, и вид. */
+/* Счёт на заданный миг БЕЗ сдвига карты: контекст неба строится прямо
+   на этот миг и передаётся в тело. Прежде функция крутила cam.date и
+   звала updateView, оставляя общий вид настроенным на чужую дату —
+   23:45 другого дня жили там до чьей-нибудь следующей перерисовки. */
 function withDate(d, fn){
-  const было = cam.date;
-  cam.date = d; updateView();
-  try { return fn(d); }
-  finally { cam.date = было; updateView(); }
+  return fn(d, deriveSkyContext(d, state.observer));
 }
 
 /* ── Установка сцены по рецепту ──────────────────────────────────────
@@ -156,7 +157,6 @@ function showEvent(ev){
   applyFrame(s);
   applyRun(s);
   applyLayers(s);
-  updateView();
   /* Час и взгляд. Наводимся на само тело: где оно окажется, зависит от
      даты и часа, поэтому сперва время, потом наведение. */
   const цель = SEARCH_INDEX.find(e => e.name === (ev.find.planet||""));
@@ -164,7 +164,7 @@ function showEvent(ev){
   if (цель){
     const c = resolve(цель);
     const час = bestHour(c.ra, c.dec, cam.date, c.now, ev.find.planet !== "Солнце");
-    if (час){ cam.date = час.t; updateView(); низко = час.alt < 10; }
+    if (час){ cam.date = час.t; низко = час.alt < 10; }
     /* Наведение на тело — не всегда то, что нужно. Когда рецепт задаёт
        свой взгляд (весь круг неба, север внизу), наведение перебило бы
        его и петля ушла бы из кадра; метка на теле остаётся. */
