@@ -2518,5 +2518,35 @@ function doРесайзаId(п){ return п ? п.id : -1; }
   console.log('  ok    V4: указатель судит по показанной сцене, снимок display отвязан');
 }
 
+/* 45. V5d: снятие alias-мостов сделало пробы настоящими. Показанная
+   сцена автономна от текущего наблюдателя и текущего предела. */
+{
+  const былНабл = { ...P.state.observer }, былПредел = P.state.display.magnitudeLimit;
+  /* презентация с Луны */
+  Object.assign(P.state.observer, P.createMoonObserver({ latitudeDeg: 0, longitudeEastDeg: 0 }));
+  P.state.camera.mode = "map"; P.updateView();
+  const лунная = P.renderState();
+  must(лунная.frame.sky.earthFromMoon, 'живость: лунная презентация без Земли на небе');
+  const землиДо = слепок(лунная.frame.sky.earthFromMoon);
+  const карточкаДо = JSON.stringify(P.objectInfo({ kind: "земля", entityId: "earth" }));
+  /* меняем наблюдателя и предел БЕЗ перерисовки */
+  Object.assign(P.state.observer, былНабл);
+  P.state.display.magnitudeLimit = 1;
+  must(слепок(лунная.frame.sky.earthFromMoon) === землиДо,
+       'смена наблюдателя изменила показанный кадр');
+  must(лунная.display.magnitudeLimit === былПредел,
+       'снимок display поехал за ползунком');
+  P.state.display.magnitudeLimit = былПредел;
+  /* в сборке нет ни одного alias-моста */
+  must(!/\bconst body = \{\}/.test(src) && !/defineProperty\(observer/.test(src),
+       'alias observer или body воскрес');
+  must(!/let magLimit\b/.test(src) && !/get: \(\) => magLimit/.test(src),
+       'alias magLimit воскрес');
+  must(!src.includes('function updatePM') && !src.includes('pmYears'),
+       'скрытый шаг собственных движений воскрес');
+  P.updateView();
+  console.log('  ok    V5: alias-мостов нет, показанная сцена автономна от state');
+}
+
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
 process.exit(fails ? 1 : 0);
