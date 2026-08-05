@@ -196,10 +196,21 @@ const NAMED_BY_STAR = (()=>{
 /* ── что под указателем: ближайший объект в экранных координатах ──
    Кандидаты — звёзды до предела неба, дипскай, планеты, Солнце и Луна.
    Радиус захвата растёт с яркостью: у Сириуса кружок больше. */
-function pickObject(cx, cy){
+/* V1b: единственное место, где точка события превращается в пиксели
+   холста. Договор: наружу — CSS-пиксели окна, внутрь — backing-пиксели
+   кадра; ни один слой сам DOM об этом не спрашивает. */
+function canvasPointFromClient(clientX, clientY){
   const dpr = dprNow();
   const r = (cvs.getBoundingClientRect && cvs.getBoundingClientRect()) || {left:0, top:0};
-  const x = (cx - r.left)*dpr, y = (cy - r.top)*dpr;
+  return { x: (clientX - r.left)*dpr, y: (clientY - r.top)*dpr };
+}
+function pickObject(cx, cy){
+  const т = canvasPointFromClient(cx, cy);
+  return pickObjectAt(т.x, т.y);
+}
+/* Указатель по пикселям холста — уже без DOM. */
+function pickObjectAt(x, y){
+  const dpr = dprNow();
   const lim = px(18, 0.16);
   let best = null, bd = lim*lim, bestExtra = 0;
   const p = {x:0, y:0};

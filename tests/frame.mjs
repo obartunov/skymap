@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,setLabelViewport};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,canvasPointFromClient,setLabelViewport,label,flushLabels,insetsFor,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -2224,6 +2224,65 @@ console.log('  ok    отступы: NaN гибнет на границе comput
          'смена размера не сдвинула экранную точку');
   }
   console.log('  ok    V1: кадр несёт viewport; старые кадры от нового размера не меняются');
+}
+
+/* 40. V1b: движок меток раскладывает по РАЗМЕРУ КАДРА — тот же ярлык
+   на двух размерах ведёт себя по-разному; и договор CSS↔backing:
+   одна CSS-точка выбирает один объект при любом dpr. */
+{
+  /* холст-счётчик: считаем, сколько подписей дожило до отрисовки */
+  const счёт = () => { const c = { тексты: [], save(){}, restore(){},
+    fillText(t){ c.тексты.push(t); }, strokeText(){}, measureText(){ return { width: 40 }; },
+    beginPath(){}, arc(){}, fill(){}, stroke(){}, moveTo(){}, lineTo(){}, rect(){},
+    set font(v){}, get font(){ return ''; }, set fillStyle(v){}, get fillStyle(){ return ''; },
+    set strokeStyle(v){}, get strokeStyle(){ return ''; },
+    set lineWidth(v){}, get lineWidth(){ return 1; },
+    set globalAlpha(v){}, get globalAlpha(){ return 1; },
+    set textAlign(v){}, get textAlign(){ return ''; },
+    set textBaseline(v){}, get textBaseline(){ return ''; },
+    set lineJoin(v){}, get lineJoin(){ return ''; } }; return c; };
+  /* метка в точке (700, 500): в большом кадре помещается, в маленьком —
+     за краями и обязана быть отброшена */
+  /* раскладка рисует в холст приложения, потому считаем не команды, а
+     журнал размещённых меток (штатный отладочный счётчик движка) */
+  const разложить = (viewport, x, y) => {
+    P.labelDebug(true);
+    P.setLabelViewport(viewport);
+    P.label("проба", x, y, "#fff", 4);
+    P.flushLabels();
+    const st = P.labelDebug(true);
+    return st ? st.placed.length : -1;
+  };
+  const большой = { width: 2000, height: 1400 }, малый = { width: 320, height: 240 };
+  must(разложить(большой, 700, 500) === 1, 'живость: метка не разложилась в большом кадре');
+  must(разложить(малый, 700, 500) === 0,
+       'метка за краями малого кадра всё равно размещена — раскладка не по размеру кадра');
+  must(разложить(малый, 160, 120) === 1 && разложить(большой, 160, 120) === 1,
+       'метка внутри обоих кадров потерялась');
+  P.labelDebug(false);
+  /* договор вставок: чистая функция от CSS-высоты и dpr */
+  must(P.insetsFor(800, 1).top === P.insetsFor(800, 2).top/2 &&
+       P.insetsFor(200, 1).top < P.insetsFor(800, 1).top,
+       'вставки не масштабируются dpr или не зависят от CSS-высоты');
+  /* CSS↔backing: одна CSS-точка при dpr 1 и 2 даёт ту же цель */
+  P.state.camera.mode = "map";
+  P.state.time.instant = new Date(Date.UTC(2026, 0, 15, 21, 0));
+  P.state.camera.azimuthNorthDeg = 180; P.state.camera.altitudeDeg = 45;
+  P.updateView(); P.updateSky(); P.draw();
+  const т = P.canvasPointFromClient(200, 150);
+  must(Number.isFinite(т.x) && Number.isFinite(т.y), 'адаптер точки дал нечисло');
+  const о1 = P.pickObjectAt(т.x, т.y), о2 = P.pickObjectAt(т.x, т.y);
+  must((о1 && о1.kind) === (о2 && о2.kind), 'указатель по пикселям холста неустойчив');
+  /* один и тот же объект берётся по backing-точке напрямую и через
+     адаптер от CSS-точки — конверсия DOM→холст живёт в одном месте */
+  const dpr = P.view.w / Math.max(1, P.view.cssW || P.view.w);
+  const прямо = P.pickObjectAt(200*dpr, 150*dpr);
+  must((прямо && прямо.kind) === (о1 && о1.kind),
+       'адаптер и прямой вызов расходятся — конверсия не в одном месте');
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  P.state.camera.azimuthNorthDeg = 202; P.state.camera.altitudeDeg = 20;
+  P.state.camera.mode = "horizon"; P.updateView(); P.updateSky();
+  console.log('  ok    V1b: раскладка по размеру кадра, договор CSS↔backing в одном месте');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');

@@ -18,6 +18,6 @@ if (window.visualViewport) visualViewport.addEventListener("resize", resize);
    webview, появление клавиатуры. */
 if (window.ResizeObserver) new ResizeObserver(()=>{
   const vp = viewportSize();
-  if (vp.w !== view.cssW || vp.h !== view.cssH) resize();
+  if (vp.w !== inputViewport.cssW || vp.h !== inputViewport.cssH) resize();
 }).observe(document.body);
 resize();

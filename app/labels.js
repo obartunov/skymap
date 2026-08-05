@@ -102,11 +102,13 @@ function flushLabels(){
    CSS-пикселя годятся на нормальном экране, но лист встроенного браузера
    в ландшафте бывает высотой около 200 CSS — там они съедают 65% холста
    и на небо остаётся четверть. Поэтому берём долю от высоты с потолком. */
-function insets(){
-  const d = dprNow();
-  const H = view.cssH || (view.h/Math.max(d,1));
-  return { top: Math.round(Math.min(56, H*0.11)*d),
-           bot: Math.round(Math.min(74, H*0.16)*d) };
+/* V1b: чистая функция вставок от ДОГОВОРА размеров — CSS-пиксели
+   приходят числом, backing-пиксели получаются умножением на dpr.
+   Раньше она сама лезла в общий view за высотой. */
+function insetsFor(cssHeight, dpr){
+  const H = cssHeight;
+  return { top: Math.round(Math.min(56, H*0.11)*dpr),
+           bot: Math.round(Math.min(74, H*0.16)*dpr) };
 }
 
 /* Размер берём из окна, а не из вычисленного CSS: во встроенном браузере
@@ -123,6 +125,7 @@ function viewportSize(){
   const h = Math.round((vv && vv.height > 0 ? vv.height : 0) || window.innerHeight || cvs.clientHeight || 600);
   return {w, h};
 }
+let inputViewport = { cssW: 0, cssH: 0, dpr: 1, w: 0, h: 0 };
 function resize(){
   const dpr = Math.min(window.devicePixelRatio||1, 2.5);
   const vp = viewportSize();
@@ -133,11 +136,16 @@ function resize(){
   if (!Number.isFinite(vp.w) || !Number.isFinite(vp.h)) return;
   cvs.style.width  = vp.w + "px";
   cvs.style.height = vp.h + "px";
+  /* Единственный DOM-снимок размеров на кадр: договор — cssW/cssH в
+     CSS-пикселях, w/h в пикселях холста (backing). Ни один слой больше
+     не спрашивает DOM о размерах. */
+  inputViewport = { cssW: vp.w, cssH: vp.h, dpr,
+                    w: Math.round(vp.w*dpr), h: Math.round(vp.h*dpr) };
   view.cssW = vp.w; view.cssH = vp.h;
   view.w = Math.round(vp.w*dpr);
   view.h = Math.round(vp.h*dpr);
   cvs.width = view.w; cvs.height = view.h;
-  const ins = insets(); view.topInset = ins.top; view.botInset = ins.bot;
+  const ins = insetsFor(vp.h, dpr); view.topInset = ins.top; view.botInset = ins.bot;
   /* Низкий холст: вёрстка сжимается по тому же числу, что и карта.
      Раньше это решал медиазапрос CSS — другой источник, который мог
      разойтись с размером холста именно там, где это опаснее всего. */
