@@ -36,8 +36,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={кадр:()=>frame,setInputViewport,state,draw,cam,view,opt,updateView,stats:()=>_labelStats,dbg:v=>{_labelDebug=v;}};`;
-globalThis.__зеркалоКанарейка = true;   // стенды: чтение/запись несуществующего поля зеркала — ошибка
+src+=`\nglobalThis.__p={кадр:()=>frame,setInputViewport,state,draw,cam,opt,updateView,stats:()=>_labelStats,dbg:v=>{_labelDebug=v;}};`;
 new Function(src)();
 const P=globalThis.__p;
 /* V5c7: стенд читает КАДР, а не зеркало view */

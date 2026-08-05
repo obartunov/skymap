@@ -43,12 +43,11 @@ globalThis.__sne=()=>SNE;
 globalThis.__snfmt=formatSupernovaMark;
 globalThis.__dso={DSO};
 globalThis.__fig=()=>deriveFigureObjectTargets(deriveFrame(state,{w:inputVp.w,h:inputVp.h,topInset:0,botInset:0}).scene.figures, state.display, имя => { ctx.font = labelFont(13); return ctx.measureText(имя).width; });
-globalThis.__p={setInputViewport,кадр:()=>frame,_obsHelio,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
+globalThis.__p={setInputViewport,кадр:()=>frame,_obsHelio,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,opt,
         updateView,draw,project,j2000ToCamera,NAMED_BY_STAR,magLimit:()=>magLimit,
         HOLES,horizontal,PLANETS,planetPos,julianDay,
         moonSeen,sunSeen,moonTopo,moonPhase,moonPos,MOON_BODY,setBodyEarth,moonOffset,earthHelio,
         state,createEarthObserver,createMoonObserver};`;
-globalThis.__зеркалоКанарейка = true;   // стенды: чтение/запись несуществующего поля зеркала — ошибка
 new Function(src)();
 const P=globalThis.__p, C=globalThis.__card;
 /* V5c7: стенд читает КАДР, а не зеркало view */
