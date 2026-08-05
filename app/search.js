@@ -186,12 +186,12 @@ function aimAt(e){
   renderNow();
   return h;
 }
-function drawTarget(){
+function drawTarget(frame){
   if (!target) return;
   const c = resolve(target);
-  const v = c.now ? ofDateToCamera(c.ra, c.dec) : j2000ToCamera(c.ra, c.dec);
-  if (v.y <= view.cut) return;
-  const p = project(v,{x:0,y:0});
+  const v = c.now ? frame.xf.ofDateToCamera(c.ra, c.dec) : frame.xf.j2000ToCamera(c.ra, c.dec);
+  if (v.y <= frame.xf.cut) return;
+  const p = frame.xf.project(v, {x:0,y:0});
   const r = px(16, 0.3);
   ctx.save();
   ctx.strokeStyle="rgba(0,255,255,.85)";

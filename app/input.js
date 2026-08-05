@@ -54,7 +54,7 @@ cvs.addEventListener("pointermove", e=>{
      одна формула на оба режима: K уже учитывает и поле, и увеличение.
 
      Небо идёт за пальцем по обеим осям. */
-  const degPerPx = 2*dprNow()/Math.max(1, view.K) * (180/Math.PI);
+  const degPerPx = frame.xf.screenDeltaToDeg(2*dprNow());   // экранный сдвиг → градусы, из кадра
   /* Поворот по азимуту идёт вокруг зенита, и та же дуга сдвигает высокую
      звезду слабее — на косинус высоты; у самого зенита сдвиг обращается в
      ноль. Поэтому азимут крутим быстрее ровно во столько же раз, иначе
@@ -155,13 +155,9 @@ const ZOOM_MAX = 60;
    В ландшафте это почти единица — там 180° и так в кадре; в портрете
    около 0.4, потому что кадр узкий. */
 function zoomFloor(){
-  const base = view.h - view.botInset;
-  const K0 = view.K/Math.max(cam.zoom, 1e-6);          // посадка без увеличения
-  if (!(K0 > 0)) return 1;
-  /* Мера — «всё небо в кадре»: при взгляде в зенит горизонт ложится
-     кругом радиусом K, и круг обязан влезть целиком — значит и по
-     ширине, и по высоте нужен ПОПЕРЕЧНИК, а не радиус. */
-  return Math.min(1, Math.min(view.w/2, (base - view.topInset)/2)/K0);
+  /* Мера — «всё небо в кадре»; считает кадр, вводу коэффициент K не
+     нужен. До первого кадра — единица, как и прежде при K<=0. */
+  return frame ? frame.xf.wholeSkyFitFraction(cam.zoom) : 1;
 }
 function setZoom(z){
   const nz = clamp(z, zoomFloor(), ZOOM_MAX);
@@ -273,16 +269,17 @@ azEl.addEventListener("input", ()=>{ cam.azimuthNorthDeg=norm360(+azEl.value); r
      взгляда — стереографическая проекция это даёт точно. */
   function centerAlt(){
     if (!cam.dome) return cam.altitudeDeg;
-    const v = (view.cy - view.h/2)/view.K;
-    return clamp(cam.altitudeDeg + 2*Math.atan(v)/D2R, -20, 90);
+    /* насколько центр вида смещён от середины холста — величина кадра */
+    const смещение = frame.flat.cy - frame.viewport.height/2;
+    return clamp(cam.altitudeDeg + frame.xf.screenOffsetToAngleDeg(смещение), -20, 90);
   }
   setDome = function(on, keepCenter){
     if (cam.dome === on) return;
     const a = keepCenter ? centerAlt() : cam.altitudeDeg;
     // поле, дающее тот же масштаб, что вписанный купол, — иначе при
     // переключении картинка скачком меняет размер
-    const L = Math.max(view.w, view.h)/2;
-    const equivFov = clamp(4*Math.atan(L/view.K)/D2R, 10, fovWholeSky());
+    const L = Math.max(frame.viewport.width, frame.viewport.height)/2;
+    const equivFov = clamp(2*frame.xf.screenOffsetToAngleDeg(L), 10, fovWholeSky());
     cam.dome = on;
     /* В купол возвращаемся к прижатому виду: высота 0 — так решено
        владельцем, дважды. Наклон, набранный в свободном режиме, в купол

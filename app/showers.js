@@ -45,7 +45,7 @@ function activeShowers(date){
   out.sort((a,b)=> b.s*b.sh[7] - a.s*a.sh[7]);
   return out;
 }
-function drawShowers(){
+function drawShowers(frame){
   const act = activeShowers(cam.date);
   if (!act.length) return;
   const p={x:0,y:0};
@@ -55,10 +55,11 @@ function drawShowers(){
   ctx.textAlign="center";
   for (const {sh, s} of act){
     const rad = showerRadiant(sh, lam);
-    const v = j2000ToCamera(rad.ra, rad.dec);
-    if (v.alt < 0 || v.y <= view.cut) continue;
-    project(v,p);
-    if (p.x<-40||p.x>view.w+40||p.y<-40||p.y>view.h+40) continue;
+    const v = frame.xf.j2000ToCamera(rad.ra, rad.dec);
+    if (v.alt < 0 || v.y <= frame.xf.cut) continue;
+    frame.xf.project(v,p);
+    if (p.x < -40 || p.x > frame.viewport.width+40 ||
+        p.y < -40 || p.y > frame.viewport.height+40) continue;
     const r = px(8, 0.3);
     const a = 0.30 + 0.55*s;
     ctx.globalAlpha = a;

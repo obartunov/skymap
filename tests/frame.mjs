@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,canvasPointFromClient,setLabelViewport,label,flushLabels,insetsFor,labelBoxes:()=>labelHitBoxes,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,canvasPointFromClient,setLabelViewport,label,flushLabels,insetsFor,labelBoxes:()=>labelHitBoxes,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -2340,6 +2340,51 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   P.updateView(); P.updateSky();
   console.log('  ok    Надпись объекта кликается: Туманность Ориона достижима внутри своего пятна');
+}
+
+/* 42. V2: проекция замкнута в кадре. Сырых A/K/cut наружу нет, жест
+   даёт один и тот же угол при разной плотности пикселей. */
+{
+  /* один астрономический кадр, две камеры: физика та же, экран разный */
+  const к1 = P.deriveFrame(P.state, окно);
+  P.state.camera.azimuthNorthDeg = 250;
+  const к2 = P.deriveFrame(P.state, окно);
+  P.state.camera.azimuthNorthDeg = 202;
+  must(слепок(к1.sky.planets) === слепок(к2.sky.planets), 'камера тронула физику');
+  const в1 = к1.scene.planets.find(п => п.glyph === "disc");
+  if (в1){
+    const в2 = к2.scene.planets.find(п => п.id === в1.id);
+    must(!в2 || в2.glyph === "hidden" || в2.screen.x !== в1.screen.x,
+         'камера не сдвинула экранную точку');
+  }
+  /* методы xf есть, сырых коэффициентов — нет */
+  must(typeof к1.xf.horizontalToCamera === "function" &&
+       typeof к1.xf.wholeSkyFitFraction === "function" &&
+       typeof к1.xf.screenOffsetToAngleDeg === "function" &&
+       к1.xf.K === undefined && к1.xf.A11 === undefined,
+       'xf без методов или с сырыми A/K наружу');
+  /* один и тот же угловой сдвиг при разной плотности пикселей: кадр
+     той же CSS-ширины, но dpr 1 и 2 — жест на одну CSS-точку обязан
+     повернуть небо одинаково */
+  const cssШ = 500, cssВ = 750;
+  const к_dpr1 = P.deriveFrame(P.state,
+    { w: cssШ, h: cssВ, cssW: cssШ, cssH: cssВ, topInset: 0, botInset: 0 });
+  const к_dpr2 = P.deriveFrame(P.state,
+    { w: cssШ*2, h: cssВ*2, cssW: cssШ, cssH: cssВ, topInset: 0, botInset: 0 });
+  const угол1 = к_dpr1.xf.screenDeltaToDeg(1 * к_dpr1.viewport.dpr);
+  const угол2 = к_dpr2.xf.screenDeltaToDeg(1 * к_dpr2.viewport.dpr);
+  must(Math.abs(угол1 - угол2) < 1e-9,
+       `жест на одну CSS-точку даёт разный угол: ${угол1} против ${угол2}`);
+  /* и доля «всё небо в кадре» от плотности не зависит */
+  must(Math.abs(к_dpr1.xf.wholeSkyFitFraction(1) - к_dpr2.xf.wholeSkyFitFraction(1)) < 1e-9,
+       'посадка «всё небо» зависит от плотности пикселей');
+  /* horizontalToCamera из кадра совпадает с прежним глобальным путём */
+  const г = { x: 0.3, y: 0.5, z: 0.81 }, o1 = {x:0,y:0,z:0}, o2 = {x:0,y:0,z:0};
+  к1.xf.horizontalToCamera(г, o1);
+  P.horizontalToCamera(г, o2);
+  must(Math.abs(o1.x-o2.x) < 1e-12 && Math.abs(o1.y-o2.y) < 1e-12 &&
+       Math.abs(o1.z-o2.z) < 1e-12, 'горизонтальное преобразование кадра разошлось с прежним');
+  console.log('  ok    V2: проекция в кадре — методы вместо A/K, жест не зависит от dpr');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');

@@ -44,7 +44,7 @@ globalThis.__dso={DSO};
 globalThis.__fig=()=>deriveFigureObjectTargets(deriveFrame(state,{w:view.w,h:view.h,topInset:0,botInset:0}).scene.figures, state.display, имя => { ctx.font = labelFont(13); return ctx.measureText(имя).width; });
 globalThis.__p={starRA,starDec,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
         updateView,updateSky,draw,project,j2000ToCamera,NAMED_BY_STAR,magLimit:()=>magLimit,
-        HOLES,horizontal,PLANETS,planetPos,skyPoint,julianDay,
+        HOLES,horizontal,PLANETS,planetPos,julianDay,
         moonSeen,sunSeen,moonTopo,moonPhase,moonPos,body,MOON_BODY,setBodyEarth,observer,moonOffset,obsHelio,earthHelio,
         state,createEarthObserver,createMoonObserver};`;
 new Function(src)();
@@ -334,23 +334,21 @@ check("подпись не висит без объекта", () => {
     P.cam.date = new Date(Date.UTC(2026, месяц, 15, 21, 0));
     P.cam.altitudeDeg = alt; P.cam.azimuthNorthDeg = az;
     P.updateView(); P.updateSky();
-    for (const pl of P.PLANETS){
-      const q = P.planetPos(pl, P.julianDay(P.cam.date)-2451543.5);
-      const o = {x:0,y:0};
-      if (P.skyPoint(q.ra,q.dec,o) &&
-          (o.x<-40||o.x>P.view.w+40||o.y<-40||o.y>P.view.h+40)) случай++;
-    }
+    /* планеты берём из сцены кадра: skyPoint больше нет — граница
+       экрана уже решена сценой (hiddenReason outside-viewport) */
+    const кадрП = globalThis.__cl.deriveFrame(globalThis.__cl.state,
+      { w: P.view.w, h: P.view.h, cssW: P.view.cssW, cssH: P.view.cssH,
+        topInset: P.view.topInset, botInset: P.view.botInset });
+    for (const п of кадрП.scene.planets)
+      if (п.hiddenReason === "outside-viewport") случай++;
     texts = []; P.draw();
     /* Мерить положение самой подписи бесполезно: светила и планеты у края
        ПРИЖИМАЮТСЯ к кромке, и координата всегда окажется внутри холста.
        Спрашиваем иначе: у каждого нарисованного имени обязана быть своя
        планета, и она обязана быть в кадре. */
     const где = new Map();
-    for (const pl of P.PLANETS){
-      const q = P.planetPos(pl, P.julianDay(P.cam.date)-2451543.5);
-      const o = {x:0,y:0};
-      где.set(pl[0], P.skyPoint(q.ra,q.dec,o) ? {x:o.x, y:o.y} : null);
-    }
+    for (const п of кадрП.scene.planets)
+      где.set(п.name, п.glyph === "disc" ? { x: п.screen.x, y: п.screen.y } : null);
     for (const t of texts){
       if (!имена.has(t.t) || !где.has(t.t)) continue;
       проверено++;

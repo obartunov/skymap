@@ -223,7 +223,7 @@ function draw(){
   // сетка убрана: горизонта и меток сторон света для ориентировки хватает.
   // Вернуть — раскомментировать здесь, тела drawGrid/drawGridHoriz ниже
   // тоже в комментарии, и добавить кнопку в панель.
-  // if (opt.grid===1) drawGridHoriz();
+  // if (opt.grid===1) drawGridHoriz(frame);
   // else if (opt.grid===2) drawGrid();
   drawBoundariesLayer(ctx, frame, state.display);
   /* фигуры — тот же образец, что границы */
@@ -291,8 +291,8 @@ function draw(){
   drawHoleLayer(ctx, frame.scene.holes, state.display);
   renderLuminaryMarks(ctx, deriveHoleMarks(frame.scene.holes, state.display),
                       luminaryLabelAdapter);
-  if (opt.met) drawShowers();
-  drawTarget();
+  if (opt.met) drawShowers(frame);
+  drawTarget(frame);
   flushLabels();
   // на низком холсте шкала занимает непропорционально много места
   if (opt.leg && frame.viewport.cssHeight >= 260) drawLegend();

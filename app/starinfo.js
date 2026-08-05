@@ -290,13 +290,16 @@ function pickObjectAt(x, y){
   /* Земля ловится указателем там же, где рисуется — когда наблюдатель не
      на ней. С Луны она главное, что есть на небе, а карточки не было:
      тот же пропуск, что был у скоплений, галактик, сверхновых и дыр. */
-  if (body.at !== "earth"){
-    const O = obsHelio(jd - 2451543.5), E = earthHelio(jd - 2451543.5);
-    const e = fromRect({x:E.x-O.x, y:E.y-O.y, z:E.z-O.z}, jd);
-    /* ловим по видимому размеру, а не по точке: с Луны Земля почти
-       вчетверо шире нашей Луны, мимо такого диска не промахнёшься */
-    const rad = Math.atan(RE_KM/(e.dist*AU_KM))/D2R;
-    test(ofDateToCamera(e.ra, e.dec), {kind:"земля", q:e, jd}, Math.max(px(14,0.12), rad*view.K*2*D2R));
+  /* Земля — из сцены кадра: и точка, и радиус захвата уже посчитаны
+     там, где она рисуется (ловим по всему диску: с Луны Земля почти
+     вчетверо шире нашей Луны, мимо такого не промахнёшься). */
+  const земля = frame.scene.luminaries.earth;
+  if (земля && земля.glyph !== "hidden"){
+    const d2 = (земля.screen.x-x)*(земля.screen.x-x) + (земля.screen.y-y)*(земля.screen.y-y);
+    const r = Math.max(px(14,0.12), земля.glyphRadiusPx);
+    if (d2 < (lim + r)*(lim + r) && d2 < bd){
+      bd = d2; best = {kind:"земля", jd, entityId:"earth"}; bestExtra = r;
+    }
   }
   /* Указатель ВНУТРИ самого объекта — на диске звезды, в пятне скопления
      или галактики — сильнее подписи созвездия: раньше проход по именам
@@ -400,10 +403,12 @@ function objectInfo(o){
     return rows;
   }
   if (o.kind === "земля"){
-    const jd = o.jd, e = o.q;
-    const S = sunSeen(jd);
-    const ph = moonPhase(S, {ra:e.ra, dec:e.dec, dist:e.dist*AU_KM});
-    const rad = Math.atan(RE_KM/(e.dist*AU_KM))/D2R*60;      // угловой радиус, минуты
+    /* физика Земли — из кадра (E1): указатель её не пересчитывает */
+    const з = frame.sky.earthFromMoon;
+    if (!з) return [{head:"Земля", sub:"родная планета"}];
+    const e = { ra: з.ra, dec: з.dec, dist: з.distAu };
+    const ph = { k: з.k };
+    const rad = з.angRadiusDeg*60;                           // угловой радиус, минуты
     const rows = [{head:"Земля", sub:"родная планета"}];
     rows.push(constelRow(e.ra, e.dec));
     rows.push({k:"фаза", v:(ph.k*100).toFixed(0)+"%"});

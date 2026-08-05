@@ -58,7 +58,7 @@ function computeSkyState(instant, observer, dayOn, magnitudeLimit, xf, obsFrame)
     const фаза = moonPhase(Ss, {ra: seen.ra, dec: seen.dec, dist: seen.dist*AU_KM});
     const alt = альт(seen.ra, seen.dec);
     return { ra: seen.ra, dec: seen.dec, alt, up: alt >= 0,
-             k: фаза.k, chi: фаза.chi,
+             k: фаза.k, chi: фаза.chi, distAu: seen.dist,
              angRadiusDeg: Math.atan(RE_KM/(seen.dist*AU_KM))/D2R };
   })() : null;
   const planets = derivePlanetSky(instant);   // P1: семь тел, физика даты
@@ -302,11 +302,6 @@ function drawPolysWith(c, xf, polys, style, width, transform){
     c.stroke();
   }
 }
-const _globalXf = { project: (v,o)=>project(v,o),
-  get cut(){ return view.cut; }, get w(){ return view.w; }, get h(){ return view.h; } };
-function drawPolys(polys, style, width, transform){
-  drawPolysWith(ctx, _globalXf, polys, style, width, transform);
-}
 
 /* размер звезды — comp_radius() из stmagf.h:211-217 (там это диаметр).
    Ручной предел — параметром: он задаёт шкалу размеров, и его чтение из
@@ -448,7 +443,7 @@ function drawGrid(){
     ctx.beginPath();
     let pen=false, px=0, py=0;
     for (const [ra,dec] of pts){
-      const v=j2000ToCamera(ra,dec);
+      const v=xf.j2000ToCamera(ra,dec);
       if (v.alt<-0.02 || v.y<=xf.cut){ pen=false; continue; }
       xf.project(v,p);
       if (pen && (Math.abs(p.x-px)>xf.w*0.6||Math.abs(p.y-py)>xf.h*0.9)) pen=false;
@@ -471,7 +466,7 @@ function drawGrid(){
 / * ── сетка высот: альмукантараты через 15° и вертикалы через 30°.
    Альмукантараты уже умеем рисовать аналитически (те же окружности,
    что у зари), вертикалы — полилинии через зенит. ── * /
-function drawGridHoriz(){
+function drawGridHoriz(frame){
   ctx.save();
   ctx.strokeStyle="rgba(150,195,215,.34)";
   ctx.lineWidth=hair(0.8);
@@ -483,10 +478,11 @@ function drawGridHoriz(){
     let pen=false, px=0, py=0;
     for (let alt=0; alt<=89.5; alt+=1.5){
       const c=Math.cos(alt*D2R);
-      horizontalToCamera({x:Math.sin(ar)*c, y:Math.cos(ar)*c, z:Math.sin(alt*D2R)}, v);
-      if (v.y<=view.cut){ pen=false; continue; }
-      project(v,p);
-      if (pen && (Math.abs(p.x-px)>view.w*0.6||Math.abs(p.y-py)>view.h*0.9)) pen=false;
+      frame.xf.horizontalToCamera({x:Math.sin(ar)*c, y:Math.cos(ar)*c, z:Math.sin(alt*D2R)}, v);
+      if (v.y<=frame.xf.cut){ pen=false; continue; }
+      frame.xf.project(v,p);
+      if (pen && (Math.abs(p.x-px)>frame.viewport.width*0.6 ||
+                  Math.abs(p.y-py)>frame.viewport.height*0.9)) pen=false;
       if (!pen){ ctx.moveTo(p.x,p.y); pen=true; } else ctx.lineTo(p.x,p.y);
       px=p.x; py=p.y;
     }
