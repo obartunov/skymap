@@ -170,7 +170,8 @@ function draw(){
      станет виден, и тогда вершины придётся привязать к самим звёздам. */
   drawFiguresLayer(ctx, frame, state.display);
   ctx.globalAlpha = 1;
-  if (opt.dso) drawDSO();          // до звёзд: пятно — фон, звёзды поверх
+  drawDsoLayer(ctx, frame.scene.dso, state.display);
+  renderLegacyDsoLabels(ctx, frame, state.display);          // до звёзд: пятно — фон, звёзды поверх
   drawClusterLayer(ctx, frame.scene.clusters, state.display);
   renderLuminaryMarks(ctx, deriveClusterMarks(frame.scene.clusters, state.display),
                       luminaryLabelAdapter);

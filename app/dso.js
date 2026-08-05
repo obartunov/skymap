@@ -76,49 +76,43 @@ function deriveDsoScene(catalog, frame){
   return out;
 }
 
-function drawDSO(){
-  ctx.save();
-  const p = {x:0, y:0}, q = {x:0, y:0};
-  for (const d of DSO){
-    if (d[4] > view.mlim + 1.0) continue;      // светлое небо гасит слабые
-    const v = j2000ToCamera(d[2], d[3]);
-    if (v.alt < 0 || v.y <= view.cut) continue;
-    project(v, p);
-    const ax = dsoAxes(d);
-    if (p.x < -ax.a-10 || p.x > view.w+ax.a+10 ||
-        p.y < -ax.a-10 || p.y > view.h+ax.a+10) continue;
-    /* куда на холсте смотрит север в этой точке */
-    const north = j2000ToCamera(d[2], Math.min(89.9, d[3] + 0.25));
-    let rot = 0;
-    if (north.alt >= 0){
-      project(north, q);
-      rot = Math.atan2(q.x - p.x, -(q.y - p.y));   // 0 — север вверх
-    }
-    const ang = rot + d[7]*D2R;
-    const a = Math.min(0.85, Math.max(0.10, (view.mlim + 1.1 - d[4])/4));
-    const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, ax.a);
-    const gal = d[8] === "G";
-    if (gal){
-      g.addColorStop(0,   "rgba(226,226,244,.75)");
-      g.addColorStop(0.5, "rgba(200,204,232,.25)");
-      g.addColorStop(1,   "rgba(180,190,225,0)");
-    } else {
-      g.addColorStop(0,   "rgba(150,225,205,.55)");
-      g.addColorStop(0.55,"rgba(120,205,215,.22)");
-      g.addColorStop(1,   "rgba(110,190,215,0)");
-    }
-    ctx.globalAlpha = a;
-    ctx.fillStyle = g;
-    /* эллипс примитивом, а не преобразованием холста: заливка градиентом
-       остаётся круговой, зато не трогается система координат — при
-       scale() пришлось бы пересчитывать и толщины, и подписи */
-    ctx.beginPath();
-    ctx.ellipse(p.x, p.y, ax.a, Math.max(ax.b, ax.a*0.18), ang, 0, 7);
-    ctx.fill();
-    if (opt.nam && d[0] && ax.a > 7*dprNow()){
-      ctx.font = labelFont(11);
-      label(d[0], p.x, p.y - ax.a - 3*dprNow(), "rgba(206,210,232,.9)", 4);
-    }
+/* Renderer DSO (D2): исполняет сцену — палитра по styleKey, ellipse
+   примитивом (заливка градиентом остаётся круговой, система координат
+   не трогается — при scale() пришлось бы пересчитывать толщины и
+   подписи), оси/угол/alpha дословно из сцены. Ни осей, ни углов, ни
+   пределов внутри. */
+const DSO_GRADIENT = {
+  galaxy: [[0, "rgba(226,226,244,.75)"], [0.5, "rgba(200,204,232,.25)"],
+           [1, "rgba(180,190,225,0)"]],
+  nebula: [[0, "rgba(150,225,205,.55)"], [0.55, "rgba(120,205,215,.22)"],
+           [1, "rgba(110,190,215,0)"]],
+};
+function drawDsoLayer(c, dsoScene, display){
+  if (!display.layers.dso) return;
+  const живые = dsoScene.filter(о => о.glyph !== "hidden");
+  if (!живые.length) return;
+  c.save();
+  for (const о of живые){
+    const p = о.screen;
+    const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, о.majorRadiusPx);
+    for (const [ст, цв] of DSO_GRADIENT[о.styleKey]) g.addColorStop(ст, цв);
+    c.globalAlpha = о.alpha;
+    c.fillStyle = g;
+    c.beginPath();
+    c.ellipse(p.x, p.y, о.majorRadiusPx, о.minorRadiusPx, о.rotationRad, 0, 7);
+    c.fill();
   }
-  ctx.restore();
+  c.restore();
+}
+/* Мост до D3: подписи DSO от сцены; умирает вместе с deriveDsoMarks. */
+function renderLegacyDsoLabels(c, frame, display){
+  if (!display.layers.dso || !display.layers.nam) return;
+  c.save();
+  c.font = labelFont(11);
+  for (const о of frame.scene.dso){
+    if (о.glyph === "hidden" || !о.labelEligible) continue;
+    label(о.name, о.screen.x, о.screen.y + о.labelOffsetPx.y,
+          "rgba(206,210,232,.9)", 4);
+  }
+  c.restore();
 }

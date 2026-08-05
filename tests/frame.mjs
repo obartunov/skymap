@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,j2000PositionAngleOnScreen,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,j2000PositionAngleOnScreen,drawDsoLayer,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -1657,6 +1657,52 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   P.state.camera.azimuthNorthDeg = 202; P.state.camera.mode = "horizon"; P.updateView();
   console.log('  ok    D1: сцена DSO — эталоны М31/М8, камера вертит эллипс, полюс чист');
+}
+
+/* 30. D2: renderer DSO — журнал от синтетической сцены на строгом
+   холсте; эталоны различают галактику, туманность и вытянутую с
+   поворотом. */
+{
+  const дн = { layers: { ...P.state.display.layers, dso: true } };
+  const ж = () => { const о=[]; return { о, save(){о.push('save')}, restore(){о.push('restore')},
+    beginPath(){}, ellipse(x,y,a,b,r){ о.push('ell '+[x,y,a,b,r.toFixed(3)].join()); },
+    fill(){о.push('fill')},
+    createRadialGradient(x0,y0,r0,x1,y1,r1){ о.push('grad '+r1); return { addColorStop(с,ц){ о.push('stop '+с+' '+ц); } }; },
+    set fillStyle(v){}, get fillStyle(){ return ''; },
+    set globalAlpha(v){ о.push('alpha '+v); }, get globalAlpha(){ return 1; } }; };
+  const мод = (styleKey, доп) => ({ id:"dso:X", entityId:"dso:X", glyph: styleKey,
+    hiddenReason:null, screen:{x:50,y:60}, majorRadiusPx:20, minorRadiusPx:8,
+    rotationRad:0, alpha:0.5, styleKey, labelEligible:false,
+    labelOffsetPx:{x:0,y:-23}, hitRadiusPx:20, ...доп });
+  /* галактика: сиреневая триада, эллипс с осями сцены */
+  const ж1 = ж(); P.drawDsoLayer(строго(ж1), [мод("galaxy")], дн);
+  must(ж1.о.includes('grad 20') && ж1.о.some(o => o.includes('rgba(226,226,244')) &&
+       ж1.о.includes('ell 50,60,20,8,0.000') && ж1.о.includes('alpha 0.5') &&
+       ж1.о.filter(o=>o.startsWith('stop')).length === 3,
+       'галактика не по легаси: ' + ж1.о.join('|'));
+  /* туманность: бирюзовая триада */
+  const ж2 = ж(); P.drawDsoLayer(строго(ж2), [мод("nebula")], дн);
+  must(ж2.о.some(o => o.includes('rgba(150,225,205')) &&
+       !ж2.о.some(o => o.includes('rgba(226,226,244')),
+       'туманность красится палитрой галактики');
+  /* вытянутая с поворотом: угол дословно из сцены */
+  const ж3 = ж(); P.drawDsoLayer(строго(ж3), [мод("galaxy", { rotationRad: 3.1977, minorRadiusPx: 3.7 })], дн);
+  must(ж3.о.includes('ell 50,60,20,3.7,3.198'), 'поворот не из сцены: ' + ж3.о.join('|'));
+  /* hidden/пусто/dso=false — ни одной команды; сцена не тронута */
+  const ж4 = ж();
+  P.drawDsoLayer(строго(ж4), [мод("galaxy", { glyph:"hidden", screen:null })], дн);
+  P.drawDsoLayer(строго(ж4), [], дн);
+  P.drawDsoLayer(строго(ж4), [мод("galaxy")], { layers: { ...дн.layers, dso: false } });
+  must(ж4.о.length === 0, 'hidden/пусто/dso=false что-то нарисовали');
+  const сц = [мод("nebula")], до = слепок(сц);
+  P.drawDsoLayer(строго(ж()), сц, дн);
+  must(слепок(сц) === до, 'renderer изменил сцену');
+  /* глобали безучастны */
+  P.view.mlim = -99; P.view.K = 55;
+  const ж5 = ж(); P.drawDsoLayer(строго(ж5), [мод("galaxy")], дн);
+  P.updateView(); P.updateSky();
+  must(ж5.о.join('|') === ж1.о.join('|'), 'глобали просочились в renderer DSO');
+  console.log('  ok    D2: DSO рисуется от сцены — палитра по styleKey, эллипс с углом сцены');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
