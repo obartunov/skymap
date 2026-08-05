@@ -227,9 +227,10 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const х2 = холст(); P.drawStarsLayer(х2, кб, дисплей);
   must(х2.n !== х1.n || х2.xy !== х1.xy, 'кадр другого вида дал тот же рисунок');
   /* глобали безучастны: старый drawStars читал view.mlim, view.K и
-     view.w/h — курочим именно их */
-  const было = { mlim: P.view.mlim, K: P.view.K, w: P.view.w, h: P.view.h };
-  P.view.mlim = -99; P.view.K = 7; P.view.w = 64; P.view.h = 48;
+     размеры. Размеров во view уже нет (V5c4), курочим оставшееся —
+     подложить размер полем, которого нет, значит проверить и это. */
+  const было = { mlim: P.view.mlim, K: P.view.K };
+  P.view.mlim = -99; P.view.K = 7;
   const х3 = холст(); P.drawStarsLayer(х3, кн, дисплей);
   Object.assign(P.view, было);   // прибрать ДО must: упавший must не должен ронять соседей
   must(х3.n === х1.n && х3.xy === х1.xy, 'глобальный view просочился в слой звёзд');
@@ -691,7 +692,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(ж3.оп.length === 0, 'hidden или выключенный слой что-то нарисовали');
   /* сцена в руках — глобали безучастны: коверкаем view и state после
      построения сцены, журнал побитно тот же */
-  const было = { K: P.view.K, w: P.view.w }; P.view.K = 55; P.view.w = 64;
+  const было = { K: P.view.K }; P.view.K = 55;
   P.state.display.layers.day = true;
   const ж4 = журнал(); P.drawSunLayer(ж4, сд, { layers: { sun: true } });
   P.state.display.layers.day = false; Object.assign(P.view, было);
@@ -2604,9 +2605,11 @@ function doРесайзаId(п){ return п ? п.id : -1; }
   must(P.кадр().flat.w === 800 && P.кадр().flat.h === 600, 'живость: кадр A не построен');
   /* B: явный размер стенда */
   вид(2000, 1400, 1, { top: 24, bot: 96 });
-  /* C: зеркало испорчено — источником оно быть не должно */
-  P.view.w = 64; P.view.h = 48; P.view.cssW = 32; P.view.cssH = 24;
-  P.view.topInset = 999; P.view.botInset = 999;
+  /* C: испортить зеркало больше нечем — размеров во view нет вовсе
+     (V5c4). Попытка их подложить не создаёт второго источника. */
+  for (const f of ['w','h','cssW','cssH','topInset','botInset'])
+    must(!(f in P.view), `размер ${f} воскрес во view — зеркало вернулось`);
+  P.view.w = 64; P.view.h = 48; P.view.topInset = 999;   // чужая запись впустую
   P.updateView();
   const к = P.кадр();
   must(к.flat.w === 2000 && к.flat.h === 1400
@@ -2616,8 +2619,7 @@ function doРесайзаId(п){ return п ? п.id : -1; }
   must(к.viewport.width === 2000 && к.viewport.height === 1400
        && к.viewport.cssWidth === 2000 && к.viewport.cssHeight === 1400,
        'viewport кадра собран из зеркала');
-  /* заливка вернула зеркало к входу, и второй заход даёт тот же кадр */
-  must(P.view.w === 2000 && P.view.topInset === 24, 'заливка не восстановила зеркало');
+  /* чужая запись в view кадру безразлична и на втором заходе */
   P.view.w = 5; P.view.h = 5;
   P.updateView();
   must(P.кадр().flat.w === 2000 && P.кадр().flat.h === 1400,
@@ -2661,15 +2663,6 @@ function doРесайзаId(п){ return п ? п.id : -1; }
                                безКомм.indexOf('function updateView') + 400);
   must(!/inputVp\s*\|\|/.test(телоUV0) && !/\|\|\s*view\./.test(телоUV0),
        'вернулся выбор источника вида inputVp || view');
-  const тело = src.slice(src.indexOf('function заливкаLegacyView'),
-                         src.indexOf('function setInputViewport'));
-  for (const f of ['w','h','cssW','cssH','topInset','botInset']){
-    const все = (src.match(new RegExp(`view\\.${f}\\s*=[^=]`, 'g')) || []).length;
-    const вЗаливке = (тело.match(new RegExp(`view\\.${f}\\s*=[^=]`, 'g')) || []).length;
-    must(вЗаливке >= 1, `живость сторожа: запись view.${f} в заливке не найдена`);
-    must(все === вЗаливке,
-         `view.${f} пишут ${все} мест(а), в заливке ${вЗаливке} — писатель не один`);
-  }
   for (const f of ['view.w','view.h','view.cssW','view.cssH','view.topInset','view.botInset'])
     must(!телоUV0.includes(f), `updateView снова читает ${f}`);
   must(!/видДляСтенда/.test(src), 'стендовый помощник просочился в сборку');
@@ -2684,7 +2677,10 @@ function doРесайзаId(п){ return п ? п.id : -1; }
       if (!имя.endsWith('.mjs') || имя === 'frame.mjs') continue;
       const т = readFileSync(new URL(имя, каталог), 'utf8')
         .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-      if (/P\.view\.(w|h|cssW|cssH|topInset|botInset)\b/.test(т)) виноватые.push(имя);
+      /* и в упряжи тоже: строка сборки внутри стенда обращается к view
+         без P., и первый же такой читатель уехал молча — кадр строился
+         от несуществующих размеров */
+      if (/\bview\.(w|h|cssW|cssH|topInset|botInset)\b/.test(т)) виноватые.push(имя);
     }
     must(виноватые.length === 0,
          `стенды читают размеры из зеркала: ${виноватые.join(', ')}`);
@@ -2692,13 +2688,10 @@ function doРесайзаId(п){ return п ? п.id : -1; }
   /* V5c3: размеры из зеркала в приложении больше не читает никто.
      Единственные упоминания — записи самой заливки. */
   {
-    const телоЗ = безКомм.slice(безКомм.indexOf('function заливкаLegacyView'),
-                                безКомм.indexOf('function setInputViewport'));
-    for (const f of ['w','h','cssW','cssH','topInset','botInset','cx','cy']){
+    must(!/заливкаLegacyView/.test(безКомм), 'заливка размеров воскресла');
+    for (const f of ['w','h','cssW','cssH','topInset','botInset']){
       const все = (безКомм.match(new RegExp(`view\\.${f}\\b`, 'g')) || []).length;
-      const вЗаливке = (телоЗ.match(new RegExp(`view\\.${f}\\b`, 'g')) || []).length;
-      must(все === вЗаливке,
-           `view.${f} упоминают ${все} раз, в заливке ${вЗаливке} — читатель зеркала жив`);
+      must(все === 0, `view.${f} упоминают в сборке ${все} раз — зеркало вернулось`);
     }
   }
   /* и живая проба того же: испорченное зеркало не двигает ни кадр, ни
@@ -2708,7 +2701,7 @@ function doРесайзаId(п){ return п ? п.id : -1; }
     P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
     P.draw();
     const до = слепок(P.presented().hitTargets.map(h => [h.x, h.y, h.r]));
-    P.view.w = 37; P.view.h = 11; P.view.cssW = 5; P.view.cssH = 5;
+    P.view.w = 37; P.view.h = 11;          // поля, которых в view уже нет
     P.view.K = 3; P.view.cx = 1; P.view.cy = 1;
     P.draw();
     const после = слепок(P.presented().hitTargets.map(h => [h.x, h.y, h.r]));
