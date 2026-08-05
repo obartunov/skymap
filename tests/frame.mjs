@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,j2000PositionAngleOnScreen,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -1589,6 +1589,74 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'карточка М45 не разрешилась через каталог: ' + JSON.stringify(карт[0]));
   P.state.camera.mode = "horizon"; P.state.camera.azimuthNorthDeg = 202; P.updateView();
   console.log('  ok    K3: метки и цели скоплений — легаси-ворота, карточка через каталог');
+}
+
+/* 29. D1: сцена DSO — оси, экранный позиционный угол, легаси-границы.
+   Эталоны сняты с живого drawDSO ДО правок на этих же якорях. */
+{
+  P.state.camera.mode = "map";
+  /* зимний якорь: М31 в экране, вытянутая, большой угол */
+  P.state.time.instant = new Date(Date.UTC(2026, 0, 15, 18, 0));
+  P.state.camera.azimuthNorthDeg = 20; P.state.camera.altitudeDeg = 60; P.updateView();
+  const кз = P.deriveFrame(P.state, окно);
+  const м31 = кз.scene.dso.find(x => x.designation === "M31");
+  must(м31 && м31.glyph === "galaxy" && Number.isFinite(м31.rotationRad),
+       'живость: М31 зимнего якоря не галактика');
+  must(Math.abs(м31.majorRadiusPx - 21.45) < 0.01 && Math.abs(м31.minorRadiusPx - 8.41) < 0.01 &&
+       Math.abs(м31.rotationRad - 3.1977) < 1e-3 && Math.abs(м31.alpha - 0.675) < 1e-3 &&
+       Math.abs(м31.screen.x - 477.4) < 0.1 && Math.abs(м31.screen.y - 377.7) < 0.1,
+       `М31 уплыла от легаси-эталона: a ${м31.majorRadiusPx.toFixed(2)} b ${м31.minorRadiusPx.toFixed(2)} ang ${м31.rotationRad.toFixed(4)} α ${м31.alpha.toFixed(3)}`);
+  /* вращение камеры поворачивает эллипс; каталожный угол не тронут */
+  const былPA = P.DSO.find(d => d[1] === "M31")[7];
+  P.state.time.instant = new Date(Date.UTC(2026, 0, 15, 16, 0));
+  P.state.camera.azimuthNorthDeg = 90; P.updateView();
+  const кв = P.deriveFrame(P.state, окно);
+  const м31в = кв.scene.dso.find(x => x.designation === "M31");
+  must(м31в.glyph === "galaxy" && Math.abs(м31в.rotationRad - (-1.2848)) < 1e-3,
+       `поворот камеры: угол ${м31в.rotationRad.toFixed(4)}, ждали −1.2848`);
+  must(P.DSO.find(d => d[1] === "M31")[7] === былPA, 'каталожный PA мутирован');
+  /* летний якорь: туманность М8 */
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 21, 0));
+  P.state.camera.azimuthNorthDeg = 180; P.state.camera.altitudeDeg = 20; P.updateView();
+  const кл = P.deriveFrame(P.state, окно);
+  const м8 = кл.scene.dso.find(x => x.designation === "M8");
+  must(м8 && м8.glyph === "nebula" && м8.styleKey === "nebula" &&
+       Math.abs(м8.rotationRad - 0.3011) < 1e-3 && Math.abs(м8.alpha - 0.10) < 1e-3,
+       'М8 летнего якоря не по эталону');
+  /* поджим минора: узкий объект не тоньше 0.18a */
+  must(кл.scene.dso.every(x => x.glyph === "hidden" ||
+         x.minorRadiusPx >= x.majorRadiusPx*0.18 - 1e-9),
+       'поджим минора 0.18a потерян');
+  /* причины укрытия живы */
+  must(кл.scene.dso.some(x => x.hiddenReason === "too-dim") &&
+       кл.scene.dso.some(x => x.hiddenReason === "below-horizon"),
+       'too-dim или below-horizon мертвы');
+  /* у полюса без NaN — прямой вызов чистой функции */
+  must(Number.isFinite(P.j2000PositionAngleOnScreen(кл.xf, 3.0, 89.7, 0.5)) &&
+       Number.isFinite(P.j2000PositionAngleOnScreen(кл.xf, 3.0, 89.95, 0.5)),
+       'у полюса NaN в позиционном угле');
+  /* обратные эпохи независимы: прецессия двигает угол, порядок безразличен */
+  const у2100 = (кадр) => кадр.scene.dso.find(x => x.designation === "M31");
+  P.state.time.instant = new Date(Date.UTC(2100, 0, 15, 18, 0));
+  P.state.camera.azimuthNorthDeg = 20; P.state.camera.altitudeDeg = 60; P.updateView();
+  const к21 = P.deriveFrame(P.state, окно);
+  P.state.time.instant = new Date(Date.UTC(2026, 0, 15, 18, 0)); P.updateView();
+  const к26 = P.deriveFrame(P.state, окно);
+  must(Math.abs(у2100(к26).rotationRad - м31.rotationRad) < 1e-9,
+       'обратный порядок эпох испортил 2026 год');
+  must(Math.abs(у2100(к21).rotationRad - м31.rotationRad) > 1e-4,
+       'живость: 2100 год не сдвинул угол — прецессия мертва?');
+  /* каталог не мутируется; глобали безучастны */
+  const кат = слепок(P.DSO.slice(0, 4));
+  P.view.mlim = -99; P.view.K = 55;
+  const кг = P.deriveFrame(P.state, окно);
+  P.updateView(); P.updateSky();
+  must(слепок(кг.scene.dso.find(x=>x.designation==="M31")) === слепок(м31) &&
+       слепок(P.DSO.slice(0, 4)) === кат,
+       'view просочился в сцену DSO или каталог мутирован');
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  P.state.camera.azimuthNorthDeg = 202; P.state.camera.mode = "horizon"; P.updateView();
+  console.log('  ok    D1: сцена DSO — эталоны М31/М8, камера вертит эллипс, полюс чист');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
