@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -806,6 +806,8 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(!src.includes('function drawSNe'), 'старый drawSNe пережил SN-серию');
   must(!src.includes('function drawFigureNames') && !src.includes('figSpots'),
        'старый drawFigureNames или буфер figSpots пережили F-серию');
+  must(!src.includes('function drawCompare()') && src.includes('drawCompareLayer(ctx'),
+       'старый drawCompare жив или новый слой не зовётся');
   /* NaN-регресс дисков планет теперь держит числовая проба радиуса в
      блоке 21; здесь — сторожа переноса P3 */
   must(src.includes('drawPlanetLayer(ctx'), 'вызова drawPlanetLayer в сборке нет');
@@ -2035,6 +2037,15 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'нечисловой центр, мало вершин или приоритет вне легаси-полосы');
   must(сц.some(ф => ф.hiddenReason === "too-few-vertices"),
        'ветвь «меньше двух видимых вершин» мертва');
+  /* числовой эталон центра — на фигуре, где экранный отсев вершин
+     ДЕЙСТВИТЕЛЬНО работает: у Большой Медведицы на этом якоре 9 вершин
+     в кадре и 17 за его краями (первый эталон брался с Эридана, все
+     вершины которого внутри, и подмену отсева не ловил) */
+  const бм = живые.find(ф => ф.name === "Большая Медведица");
+  must(бм && бм.visibleVertices === 9 &&
+       Math.abs(бм.screen.x - 605.50) < 0.02 && Math.abs(бм.screen.y - 84.67) < 0.02 &&
+       Math.abs(бм.spreadPx - 481.30) < 0.02,
+       `Большая Медведица уплыла от эталона: ${бм && бм.visibleVertices} вершин, центр ${бм && бм.screen.x.toFixed(2)},${бм && бм.screen.y.toFixed(2)}`);
   /* крупное созвездие получает приоритет НИЖЕ мелкого (раскладывается
      раньше — легаси: 4 − min(0.9, spread/w)) */
   const пары = живые.slice().sort((a,b) => b.spreadPx - a.spreadPx);
@@ -2071,6 +2082,76 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.camera.azimuthNorthDeg = 202; P.state.camera.altitudeDeg = 20;
   P.state.camera.mode = "horizon"; P.updateView();
   console.log('  ok    F1–F3: имена созвездий — центр из сцены, цель по надписи с явным измерителем');
+}
+
+/* 37. CMP: сравнение положений. Отмеченный момент — параметр; предел
+   ПОЛЬЗОВАТЕЛЬСКИЙ (заря собственных движений не отменяет). */
+{
+  P.state.camera.mode = "map";
+  P.state.time.instant = new Date(Date.UTC(2026, 0, 15, 21, 0));
+  P.state.camera.azimuthNorthDeg = 180; P.state.camera.altitudeDeg = 45; P.updateView();
+  const к = P.deriveFrame(P.state, окно);
+  const дн = { layers: { ...P.state.display.layers, cmp: true } };
+  /* ничего не отмечено — сцена пуста и называет причину */
+  must(P.deriveCompareScene(к, дн, null).reason === "nothing-marked",
+       'сцена без отметки не назвала причину');
+  /* та же эпоха — сравнивать не с чем */
+  must(P.deriveCompareScene(к, дн, P.state.time.instant).reason === "same-epoch" ,
+       'сравнение с самим собой не отсечено');
+  /* далёкая эпоха: отрезки живы, все конечны и длиннее полутора пикселей */
+  const далеко = new Date(Date.UTC(52026, 0, 15, 21, 0));
+  const сц = P.deriveCompareScene(к, дн, далеко);
+  must(сц.segments.length > 10, `живость: за 50 тысяч лет всего ${сц.segments.length} отрезков`);
+  must(сц.segments.every(о => [о.from.x,о.from.y,о.to.x,о.to.y].every(Number.isFinite) &&
+         Math.hypot(о.to.x-о.from.x, о.to.y-о.from.y) >= 1.5),
+       'нечисловой или слишком короткий отрезок попал в сцену');
+  must(сц.dotPx >= 1 && сц.lineWidthPx > 0, 'толщины не из кадра');
+  /* эпоха берётся из КАДРА, а не из глобального кэша: строим кадр на
+     иную дату, не обновляя view — глобальный pmYears остаётся старым */
+  const былоВремя = P.state.time.instant;
+  P.state.time.instant = new Date(Date.UTC(12026, 0, 15, 21, 0));
+  const кБуд = P.deriveFrame(P.state, окно);       // updateView НЕ зовём
+  P.state.time.instant = былоВремя;
+  const сцБуд = P.deriveCompareScene(кБуд, дн, далеко);
+  must(сцБуд.segments.length !== сц.segments.length ||
+       сцБуд.segments.some((о,i) => Math.abs(о.to.x - сц.segments[i].to.x) > 0.5),
+       'эпоха «сейчас» взята не из кадра — глобальный кэш просочился');
+  /* выключенный слой: сцена пуста и называет причину */
+  must(P.deriveCompareScene(к, { layers: { ...дн.layers, cmp: false } }, далеко)
+         .reason === "layer-off", 'выключенный слой не назвал причину');
+  /* предел пользовательский: сужение ползунка режет отрезки, а
+     сумеречное небо — нет */
+  const былПредел = P.state.display.magnitudeLimit;
+  P.state.display.magnitudeLimit = 2;
+  const узко = P.deriveCompareScene(к, { layers: дн.layers, magnitudeLimit: 2 }, далеко);
+  P.state.display.magnitudeLimit = былПредел;
+  must(узко.segments.length < сц.segments.length,
+       'ползунок предела не влияет на сравнение');
+  /* renderer: отрезок и точка на каждую пару, всё из сцены */
+  const ж = { штрихов:0, точек:0, save(){}, restore(){}, beginPath(){},
+    moveTo(){}, lineTo(){}, stroke(){ ж.штрихов++; },
+    arc(x,y,r){ ж.точек++; ж.радиус = r; }, fill(){},
+    set strokeStyle(v){}, get strokeStyle(){ return ''; },
+    set fillStyle(v){}, get fillStyle(){ return ''; },
+    set lineWidth(v){ ж.тол = v; }, get lineWidth(){ return 1; },
+    set globalAlpha(v){}, get globalAlpha(){ return 1; } };
+  P.drawCompareLayer(строго(ж), сц, дн);
+  must(ж.штрихов === сц.segments.length && ж.точек === сц.segments.length &&
+       ж.тол === сц.lineWidthPx && ж.радиус === сц.dotPx,
+       'renderer сравнения рисует не по сцене');
+  const ж2 = { о:0, save(){}, restore(){}, beginPath(){}, moveTo(){}, lineTo(){},
+    stroke(){ ж2.о++; }, arc(){ ж2.о++; }, fill(){},
+    set strokeStyle(v){}, get strokeStyle(){ return ''; },
+    set fillStyle(v){}, get fillStyle(){ return ''; },
+    set lineWidth(v){}, get lineWidth(){ return 1; },
+    set globalAlpha(v){}, get globalAlpha(){ return 1; } };
+  P.drawCompareLayer(строго(ж2), сц, { layers: { ...дн.layers, cmp: false } });
+  P.drawCompareLayer(строго(ж2), { segments: [], dotPx: 1, lineWidthPx: 1 }, дн);
+  must(ж2.о === 0, 'выключенный слой или пустая сцена что-то нарисовали');
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  P.state.camera.azimuthNorthDeg = 202; P.state.camera.altitudeDeg = 20;
+  P.state.camera.mode = "horizon"; P.updateView();
+  console.log('  ok    CMP: сравнение — момент параметром, предел пользовательский, renderer тупой');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');

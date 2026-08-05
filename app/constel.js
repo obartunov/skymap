@@ -73,33 +73,53 @@ let cmpDate = null;                    // отмеченный момент ср
    Рисуем тусклую точку на старом месте и волосок к нынешнему. Глазу
    нужна неподвижная точка отсчёта: без неё медленное движение не
    читается вовсе, а увеличивать его искусственно нельзя. */
-function drawCompare(){
-  if (!BSC || cmpDate === null) return;
-  const years = (julianDay(cmpDate) - 2451545.0)/365.25;
-  if (Math.abs(years - pmYears) < 1) return;      // сравнивать не с чем
-  const p = {x:0, y:0}, q = {x:0, y:0};
-  ctx.save();
-  ctx.strokeStyle = "rgba(150,190,255,.55)";
-  ctx.fillStyle   = "rgba(150,190,255,.75)";
-  ctx.lineWidth = hair(0.7);
-  let shown = 0;
-  for (let i=0;i<STARS.n;i++){
-    if (STARS.mag[i] > Math.min(magLimit, 4.5)) continue;   // только заметные
-    /* j2000ToCamera возвращает ОБЩИЙ буфер _v — второй вызов затирает первый.
-       Поэтому проецируем каждый результат сразу, как делает drawStars,
-       и не держим два "вектора" одновременно. */
-    const vNow = j2000ToCamera(starRA(i), starDec(i));
-    if (vNow.alt < 0 || vNow.y <= view.cut) continue;
-    project(vNow, p);
-    const vOld = j2000ToCamera(starRAAt(i, years), starDecAt(i, years));
-    if (vOld.alt < 0 || vOld.y <= view.cut) continue;
-    project(vOld, q);
-    const d = Math.hypot(p.x-q.x, p.y-q.y);
-    if (d < 1.5) continue;                        // сдвиг меньше пикселя
-    ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(p.x, p.y); ctx.stroke();
-    ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(1, hair(1.2)), 0, 7); ctx.fill();
-    shown++;
+/* ── Сцена сравнения положений (CMP1): не каталог, а пары «где звезда
+   стоит сейчас — где стояла в отмеченный момент». Отмеченный момент
+   приходит параметром, эпоха кадра — из frame.time; предел дословно
+   легаси — min(пользовательский, 4.5): сравнение показывают только по
+   заметным звёздам, и предел здесь ПОЛЬЗОВАТЕЛЬСКИЙ, не сумеречный
+   (заря собственных движений не отменяет). Отрезки короче полутора
+   пикселей отбрасываются: рисовать нечего. */
+function deriveCompareScene(frame, display, markedInstant){
+  const out = { segments: [], dotPx: 0, lineWidthPx: 0, reason: null };
+  if (!display.layers.cmp){ out.reason = "layer-off"; return out; }
+  if (!BSC || markedInstant === null){ out.reason = "nothing-marked"; return out; }
+  const years = (julianDay(markedInstant) - 2451545.0)/365.25;
+  if (Math.abs(years - frame.time.yearsFromJ2000) < 1){
+    out.reason = "same-epoch"; return out;      // сравнивать не с чем
   }
-  ctx.restore();
-  view.cmpShown = shown;
+  out.dotPx = Math.max(1, frame.xf.hair(1.2));
+  out.lineWidthPx = frame.xf.hair(0.7);
+  const предел = Math.min(display.magnitudeLimit, 4.5);
+  const p = {x:0,y:0}, q = {x:0,y:0};
+  for (let i = 0; i < STARS.n; i++){
+    if (STARS.mag[i] > предел) continue;
+    /* j2000ToCamera отдаёт общий буфер: проецируем каждый вектор сразу,
+       двух «векторов» одновременно не держим */
+    const vNow = frame.xf.j2000ToCamera(starRAAt(i, frame.time.yearsFromJ2000),
+                                        starDecAt(i, frame.time.yearsFromJ2000));
+    if (vNow.alt < 0 || vNow.y <= frame.xf.cut) continue;
+    frame.xf.project(vNow, p);
+    const vOld = frame.xf.j2000ToCamera(starRAAt(i, years), starDecAt(i, years));
+    if (vOld.alt < 0 || vOld.y <= frame.xf.cut) continue;
+    frame.xf.project(vOld, q);
+    if (Math.hypot(p.x-q.x, p.y-q.y) < 1.5) continue;
+    out.segments.push({ starIndex: i, from: {x: q.x, y: q.y}, to: {x: p.x, y: p.y} });
+  }
+  return out;
+}
+
+/* Renderer сравнения (CMP2): отрезок от прежнего места к нынешнему и
+   точка в прежнем. Ни каталога, ни пределов, ни проекций. */
+function drawCompareLayer(c, compareScene, display){
+  if (!display.layers.cmp || !compareScene.segments.length) return;
+  c.save();
+  c.strokeStyle = "rgba(150,190,255,.55)";
+  c.fillStyle   = "rgba(150,190,255,.75)";
+  c.lineWidth = compareScene.lineWidthPx;
+  for (const о of compareScene.segments){
+    c.beginPath(); c.moveTo(о.from.x, о.from.y); c.lineTo(о.to.x, о.to.y); c.stroke();
+    c.beginPath(); c.arc(о.from.x, о.from.y, compareScene.dotPx, 0, 7); c.fill();
+  }
+  c.restore();
 }
