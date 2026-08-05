@@ -127,7 +127,7 @@ global.cancelAnimationFrame=()=>{};
 let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
           .replace('window.SKYDATA','globalThis.SKYDATA')
               .replace('window.BSCDATA','globalThis.BSCDATA');
-src += `\nglobalThis.__p={кадр:()=>frame,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,opt,draw,updateView,trailEngine,magLimit:()=>state.display.magnitudeLimit,
+src += `\nglobalThis.__p={кадр:()=>frame,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,opt,draw,rebuildFrame,trailEngine,magLimit:()=>state.display.magnitudeLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>state.playback.running,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,syncT:syncToggles,
@@ -189,7 +189,7 @@ console.log("панель: каждый элемент должен давать
 
 /* ── ползунок звёздных величин ── */
 check("mag", "ползунок «Звёзды»", () => {
-  P.opt.day = false; P.updateView();
+  P.opt.day = false; P.rebuildFrame();
   slide("mag", 3.0); const few = frame().arcs; const m3 = P.magLimit();
   slide("mag", 6.5); const many = frame().arcs; const m65 = P.magLimit();
   must(m3 === 3.0 && m65 === 6.5, `magLimit не следует за ползунком: ${m3} и ${m65}`);
@@ -200,7 +200,7 @@ check("mag", "ползунок «Звёзды»", () => {
 
 /* ── ползунок размера подписей ── */
 check("lbl", "ползунок «Подписи»", () => {
-  P.cam.dome = true; P.cam.altitudeDeg = 30; P.updateView();
+  P.cam.dome = true; P.cam.altitudeDeg = 30; P.rebuildFrame();
   fonts = [];
   slide("lbl", 50); P.draw(); const small = [...new Set(fonts.map(f=>parseInt(f)))].sort((a,b)=>a-b);
   fonts = [];
@@ -214,13 +214,13 @@ check("lbl", "ползунок «Подписи»", () => {
 
 /* ── ползунок поля зрения ── */
 check("fov", "ползунок «Поле»", () => {
-  toDome(false); P.updateView();          // поле живёт только в Карте
+  toDome(false); P.rebuildFrame();          // поле живёт только в Карте
   const K0 = К().projection.K;
-  slide("fov", 60); P.updateView();
+  slide("fov", 60); P.rebuildFrame();
   must(P.cam.dome === false, "Карта не удержалась");
   must(Math.abs(P.cam.fov - 60) < 0.6, `cam.fov = ${P.cam.fov}, ожидалось 60`);
   must(К().projection.K > K0 * 1.3, `масштаб не выросли: ${K0.toFixed(0)} -> ${К().projection.K.toFixed(0)}`);
-  slide("fov", 170); P.updateView();
+  slide("fov", 170); P.rebuildFrame();
   must(P.cam.fov > 160, "не уменьшает обратно");
   return `K ${K0.toFixed(0)} -> при 60° ${К().projection.K.toFixed(0)}`;
 });
@@ -256,7 +256,7 @@ check("toHorizon", "концы полосы высоты — кнопки", () =
   /* По словам «зенит» и «горизонт» жмут, чтобы разом уехать к краю, а
      они были подписями и не отвечали ничем. */
   toDome(true);
-  P.cam.altitudeDeg = 37; P.updateView();
+  P.cam.altitudeDeg = 37; P.rebuildFrame();
   fire("toZenith","click");
   must(P.cam.altitudeDeg === 90, `«зенит» дал высоту ${P.cam.altitudeDeg}`);
   must(+els["alt"].value === 90, `ползунок показывает ${els["alt"].value}`);
@@ -266,7 +266,7 @@ check("toHorizon", "концы полосы высоты — кнопки", () =
   /* Нажатие ловится и по pointerup: после протяжки ползунка соседний
      click браузеры иногда гасят, считая его продолжением жеста. */
   // жест указателем: pointerdown, pointerup, следом свой click
-  P.cam.altitudeDeg = 42; P.updateView();
+  P.cam.altitudeDeg = 42; P.rebuildFrame();
   const gesture = (id) => { for (const ev of ["pointerdown","pointerup","click"])
     (listeners[id]||{})[ev]({ target: els[id], preventDefault(){}, stopPropagation(){} }); };
   gesture("toHorizon");
@@ -275,7 +275,7 @@ check("toHorizon", "концы полосы высоты — кнопки", () =
   gesture("toZenith");
   must(P.cam.altitudeDeg === 90, `жест по «зениту» следом дал ${P.cam.altitudeDeg}`);
   // с клавиатуры приходит один click без указателя — тоже обязан сработать
-  P.cam.altitudeDeg = 42; P.updateView();
+  P.cam.altitudeDeg = 42; P.rebuildFrame();
   fire("toHorizon","click");
   must(P.cam.altitudeDeg === 0, `click с клавиатуры дал ${P.cam.altitudeDeg}`);
   /* Ползунок обязан быть заперт в своей клетке: он вылезал за отведённое
@@ -338,7 +338,7 @@ check("набор текста", "клавиши карты молчат в по
   for (const id of ["date","city","mag","fov","time"])
     must(new RegExp(`<input[^>]*id="${id}"`).test(html), `#${id} не поле ввода`);
   const zWas = P.cam.zoom;
-  P.cam.zoom = 4; P.updateView();          // от единицы «-» уже некуда
+  P.cam.zoom = 4; P.rebuildFrame();          // от единицы «-» уже некуда
   const z0 = P.cam.zoom, az0 = P.cam.azimuthNorthDeg;
   must(!press(kd, "-", {tagName:"INPUT", type:"text"}), "«-» в текстовом поле перехвачен картой");
   must(P.cam.zoom === z0, `«-» в поле изменил увеличение: ${z0} -> ${P.cam.zoom}`);
@@ -350,7 +350,7 @@ check("набор текста", "клавиши карты молчат в по
   must(press(kd, "-", {tagName:"BODY"}), "«-» вне полей не сработал");
   must(P.cam.zoom < z0, "«-» вне полей не уменьшил увеличение");
   must(press(kd, "ArrowLeft", {tagName:"BUTTON"}), "стрелка на кнопке не сработала");
-  P.cam.zoom = zWas; P.cam.azimuthNorthDeg = az0; P.updateView();
+  P.cam.zoom = zWas; P.cam.azimuthNorthDeg = az0; P.rebuildFrame();
   return "в полях молчат, вне полей работают";
 });
 check("date", "поле «Дата»", () => {
@@ -385,7 +385,7 @@ check("date", "поле «Дата»", () => {
        "в поле даты не влезает год до нашей эры");
   slide("date", "29.07.-10000", "change");
   must(P.cam.date.getFullYear() === -10000, `«29.07.-10000» дало ${P.cam.date.getFullYear()}`);
-  P.updateView();
+  P.rebuildFrame();
   must(Number.isFinite(К().observerFrame.st) && Number.isFinite(К().projection.K), "вид разъехался на -10000");
   must(frame().arcs > 0, "на -10000 не нарисовано ни звезды");
   // две цифры года не принимаем: setFullYear(26) дал бы 1926
@@ -563,24 +563,24 @@ check("нет ползунка направления", "убран в комм�
   must(/\/\* Проводка ползунка направления/.test(htmlRaw),
        "проводка ползунка не закомментирована");
   // а поворот по-прежнему возможен и показание за ним следует
-  P.cam.azimuthNorthDeg = 180; P.updateView(); P.draw();
+  P.cam.azimuthNorthDeg = 180; P.rebuildFrame(); P.draw();
   const was = els["hudDir"].textContent;
-  P.cam.azimuthNorthDeg = 90; P.updateView(); P.draw();   // восток
+  P.cam.azimuthNorthDeg = 90; P.rebuildFrame(); P.draw();   // восток
   must(els["hudDir"].textContent !== was, "показание направления не изменилось");
   must(/^В\s+ 90°$/.test(els["hudDir"].textContent.replace(/\u00a0/g," ")) ||
        els["hudDir"].textContent.trim().startsWith("В"),
        `показание «${els["hudDir"].textContent}»`);
-  P.cam.azimuthNorthDeg = 180; P.updateView();
+  P.cam.azimuthNorthDeg = 180; P.rebuildFrame();
   return "разметка и проводка закомментированы, поворот работает";
 });
 
 /* ── горизонт: рисуется всегда, метки нажимаются ── */
 checked.add("horizon");
 try {
-  P.cam.dome = true; P.updateView();
+  P.cam.dome = true; P.rebuildFrame();
   let bad = [];
   for (const dome of [true,false]) for (const alt of [0,15,30,45,61,75,90]){
-    P.cam.dome = dome; P.cam.altitudeDeg = alt; P.updateView();
+    P.cam.dome = dome; P.cam.altitudeDeg = alt; P.rebuildFrame();
     const f = frame();
     const marks = f.texts.filter(t=>/^(С|В|Ю|З|СВ|СЗ|ЮВ|ЮЗ)$/.test(t));
     if (!f.strokes) bad.push(`${dome?"купол":"свободный"} ${alt}°: ни одной обводки`);
@@ -592,7 +592,7 @@ try {
 
 checked.add("cardinalTap");
 try {
-  P.cam.dome = true; P.cam.altitudeDeg = 20; P.cam.azimuthNorthDeg = 180; P.updateView(); P.draw();
+  P.cam.dome = true; P.cam.altitudeDeg = 20; P.cam.azimuthNorthDeg = 180; P.rebuildFrame(); P.draw();
   const spots = P.hitSpots();
   must(spots.length >= 3, `нажимаемых меток всего ${spots.length}`);
   const target = spots.find(h=>h.text==="З") || spots[0];
@@ -779,7 +779,7 @@ check("рецепт ставит всё, что обещал", "и панель 
   toDome(true);
   P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180;
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
-  P.updateView(); P.draw();
+  P.rebuildFrame(); P.draw();
   return "режим, взгляд, увеличение, след и слои встали; кнопки не врут; выборка снимается";
 });
 
@@ -869,7 +869,7 @@ check("показ явлений", "идемпотентность, чередо
   toDome(true);
   P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180;
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
-  P.updateView(); P.draw();
+  P.rebuildFrame(); P.draw();
   return "дважды — одно; чужого не наследует; отметка явная и живучая";
 });
 check("быстрые действия над слоями", "только светила и сброс", () => {
@@ -907,7 +907,7 @@ check("tTrail", "след: тонкая линия в своём буфере", 
   P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180; P.cam.date = new Date(Date.UTC(2026, 6, 29, 10, 0));
   for (const k of ["fig","bnd","ecl","nam","moon","pl","mw","cl","dso","met","bh","sn","trail"]) P.opt[k] = false;
   P.opt.stars = true; P.opt.sun = true; P.syncT();
-  P.updateView();
+  P.rebuildFrame();
   fills = 0; P.draw();
   const заливок = fills;
   fire("tTrail","click");
@@ -934,7 +934,7 @@ check("tTrail", "след: тонкая линия в своём буфере", 
   clears = 0; P.draw();
   must(clears === 0, "ход времени очистил буфер — след не накопится");
   /* прицел со следом снова рисуется: он на живом слое и стирается сам */
-  P.cam.altitudeDeg = 88; P.updateView();
+  P.cam.altitudeDeg = 88; P.rebuildFrame();
   P.setTarget({ name: "x",
     ra: P.lst(P.cam.date, -P.cam.longitudeEastDeg), dec: P.cam.lat });
   styles = []; P.draw();
@@ -944,7 +944,7 @@ check("tTrail", "след: тонкая линия в своём буфере", 
   must(P.opt.trail === false, "след не выключился");
   fire("resetLayers","click");
   P.cam.altitudeDeg = 30; P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
-  P.updateView(); P.draw();
+  P.rebuildFrame(); P.draw();
   return "линия тонкая, диск живой, поворот чистит буфер, время — нет, прицел на месте";
 });
 check("следСветила", "точка следа — только над горизонтом", () => {
@@ -957,7 +957,7 @@ check("следСветила", "точка следа — только над �
   for (const k of ["stars","fig","bnd","ecl","nam","moon","pl","mw","cl","dso","met","bh","sn"]) P.opt[k] = false;
   const шкала = P.opt.leg; P.opt.leg = false;   // кружочки шкалы тоже мелкие дуги
   P.opt.sun = true; P.opt.trail = true; P.syncT();
-  P.updateView();
+  P.rebuildFrame();
   const S = P.sunSeen(P.julianDay(P.cam.date), P.state.observer);
   const ночью = P.horizontal(S.ra, S.dec, true).alt;
   P.draw();                       // первый кадр: буфер чистится сам
@@ -967,12 +967,12 @@ check("следСветила", "точка следа — только над �
   const кольцаНочью = radii.filter(r => r > 8 && r < 30).length;
   /* днём, на юге: точка обязана появиться */
   P.cam.azimuthNorthDeg = 180; P.cam.date = new Date(Date.UTC(2026, 6, 29, 10, 0));
-  P.updateView(); P.draw();
+  P.rebuildFrame(); P.draw();
   radii = []; P.draw();
   const точкиДнём = radii.filter(r => r > 0 && r <= 3).length;
   P.opt.trail = false; P.opt.leg = шкала;
   fire("resetLayers","click");
-  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.cam.azimuthNorthDeg = 180; P.updateView(); P.draw();
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.cam.azimuthNorthDeg = 180; P.rebuildFrame(); P.draw();
   must(ночью < -5, "проба не годится: Солнце не под горизонтом");
   must(точкиНочью === 0, `под горизонтом в буфер легло ${точкиНочью} точек — дуга не оборвётся заходом`);
   must(кольцаНочью >= 1, "служебное кольцо под горизонтом пропало — оно живое и разрешено");
@@ -987,11 +987,11 @@ check("только светила", "звёзды гасятся, движен�
   P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62; P.cam.dome = true; P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180;
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   P.opt.stars = true; P.opt.sun = true; P.opt.moon = true; P.opt.pl = true; P.opt.nam = true;
-  P.updateView();
+  P.rebuildFrame();
   const сЗвёздами = frame();
   fire("tStars","click");
   must(P.opt.stars === false, "переключатель не погасил звёзды");
-  P.updateView();
+  P.rebuildFrame();
   const безЗвёзд = frame();
   must(безЗвёзд.arcs < сЗвёздами.arcs/3,
        `дуг было ${сЗвёздами.arcs}, стало ${безЗвёзд.arcs} — звёзды не погасли`);
@@ -1013,17 +1013,17 @@ check("заря", "часть режима, а не своя кнопка", () =
   P.cam.lat = 55.7558; P.cam.longitudeEastDeg = 37.6176;    // Москва
   P.cam.dome = true; P.cam.altitudeDeg = 0; P.cam.azimuthNorthDeg = 180;
   P.cam.date = new Date(Date.UTC(2026,6,29,17,30));   // сумерки: заря есть
-  toReal(false); P.updateView();
+  toReal(false); P.rebuildFrame();
   const night = frame();
-  toReal(true); P.updateView();
+  toReal(true); P.rebuildFrame();
   must(JSON.stringify(night) !== JSON.stringify(frame()), "режим не меняет свечения");
   must(P.sky().glow > 0.01, `в сумерках свечения нет: glow ${P.sky().glow}`);
   // глубокой ночью в честном режиме зари не бывает вовсе
   /* в конце июля под Москвой ночи белые — берём декабрь, там Солнце
      уходит глубоко под горизонт по-настоящему */
-  /* звёздное время считается в updateView: без него updateSky берёт
+  /* звёздное время считается в rebuildFrame: без него updateSky берёт
      Солнце по прошлой дате и врёт на десятки градусов */
-  P.cam.date = new Date(Date.UTC(2026,11,20,22,0)); P.updateView();
+  P.cam.date = new Date(Date.UTC(2026,11,20,22,0)); P.rebuildFrame();
   must(P.sky().sunAlt < -18, `Солнце на ${P.sky().sunAlt.toFixed(1)}° — это ещё сумерки`);
   must(P.sky().glow < 0.05, `глубокой ночью glow ${P.sky().glow.toFixed(2)} — рассвет, которого нет`);
   toReal(false);
@@ -1053,7 +1053,7 @@ for (const [id, key, name] of layers){
     const w = layerWhen[key];
     if (w){ P.cam.date=new Date(Date.UTC(w[0],w[1]-1,w[2],w[3])); P.cam.azimuthNorthDeg=w[4]; P.cam.altitudeDeg=w[5]; }
     else  { P.cam.date=new Date(Date.UTC(2026,6,29,21,6)); P.cam.azimuthNorthDeg = 211; P.cam.altitudeDeg=30; }
-    P.cam.dome = true; P.updateView();
+    P.cam.dome = true; P.rebuildFrame();
     const was = P.opt[key];
     const a = frame();
     fire(id, "click");
@@ -1129,7 +1129,7 @@ check("полюса", "высота светила равна его склон�
   must(Math.abs(P.cam.lat - 90) < 1e-9, `широта ${P.cam.lat}`);
   const проба = (часы) => {
     P.cam.date = new Date(Date.UTC(2026, 0, 25, часы, 0));   // Солнце в Козероге
-    P.updateView();
+    P.rebuildFrame();
     const S = P.sunSeen(P.julianDay(P.cam.date), P.state.observer);
     const h = P.horizontal(S.ra, S.dec, true);
     return { alt: h.alt, dec: S.dec };
@@ -1148,12 +1148,12 @@ check("полюса", "высота светила равна его склон�
   наМесто("южный полюс");
   must(Math.abs(P.cam.lat + 90) < 1e-9, `широта ${P.cam.lat}`);
   P.cam.date = new Date(Date.UTC(2026, 0, 25, 12, 0));
-  P.updateView();
+  P.rebuildFrame();
   const S = P.sunSeen(P.julianDay(P.cam.date), P.state.observer);
   const юг = P.horizontal(S.ra, S.dec, true);
   must(юг.alt > 10, `на южном полюсе в январе Солнце на ${юг.alt.toFixed(1)}° — там полярный день`);
   наМесто("москва");
-  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.updateView();
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.rebuildFrame();
   return `на полюсе высота равна склонению (${день.alt.toFixed(1)}° при ${день.dec.toFixed(1)}°), полярная ночь и день на месте`;
 });
 check("места на Луне", "«Луна, Тихо» находится наравне с городами", () => {
@@ -1175,7 +1175,7 @@ check("места на Луне", "«Луна, Тихо» находится н�
     must(P.state.observer.air === false, "на Луне включена атмосфера");
     must(P.state.observer.offset, "наблюдатель не переставлен на Луну");
     // и небо там чёрное при любом Солнце
-    P.opt.day = true; P.updateView();
+    P.opt.day = true; P.rebuildFrame();
     must(P.sky().level === 0, `на Луне светлый фон ${P.sky().level}`);
     // вернуться на Землю тем же полем
     els["city"].value = "москва"; fire("city","input");
@@ -1190,7 +1190,7 @@ check("места на Луне", "«Луна, Тихо» находится н�
     if (ждём === null) must(r.length === 0, `«${запрос}» нашло ${r.length}: ${r.slice(0,3).map(p=>p[0])}`);
     else must(r[0] && r[0][0] === ждём, `«${запрос}» дало ${r[0] && r[0][0]}, а не ${ждём}`);
   }
-  P.cam.lat = было.lat; P.cam.longitudeEastDeg = было.lon; P.updateView();
+  P.cam.lat = было.lat; P.cam.longitudeEastDeg = было.lon; P.rebuildFrame();
   return "тихо, tycho, тхо и опечатки ведут на Луну; мусор не находит ничего";
 });
 check("lightPick", "как показано небо — один выбор из трёх", () => {
@@ -1212,21 +1212,21 @@ check("lightPick", "как показано небо — один выбор и�
   must(/\.picklist\.t\.red\{color:#/.test(html.replace(/\s+/g,"")), "красный цвет подписи не задан");
 
   P.cam.date = new Date(Date.UTC(2026,6,29,10,0));   // полдень
-  setLight("night"); P.updateView();
+  setLight("night"); P.rebuildFrame();
   must(P.opt.day === false && P.night() === false, "«Всегда ночь» не встала");
   must(P.sky().mlim >= 5 - 1e-9, `в полдень предел ${P.sky().mlim} — звёзд не видно`);
 
-  setLight("real"); P.updateView();
+  setLight("real"); P.rebuildFrame();
   must(P.opt.day === true && P.night() === false, "«Как видно» не встала");
   must(P.sky().mlim < 0, `в полдень предел ${P.sky().mlim} — Солнце не учтено`);
 
-  setLight("red"); P.updateView();
+  setLight("red"); P.rebuildFrame();
   must(P.night() === true, "ночной режим не включился");
   must(P.opt.day === false, "красный режим оставил дневное освещение — звёзд не видно");
   must(!els["dimRow"].hidden, "яркость не появилась вместе с красным");
   must(els["lightNow"].textContent === "Ночной режим", `на кнопке «${els["lightNow"].textContent}»`);
 
-  setLight("night"); P.updateView();
+  setLight("night"); P.rebuildFrame();
   must(P.night() === false && els["dimRow"].hidden, "яркость осталась после выхода");
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return "три положения, красный подписан цветом, яркость только при нём";
@@ -1455,7 +1455,7 @@ check("на ходу тяжёлые слои грубее", "работа за �
   ВИД = вид(1000, 625, 2.88, { top: 112, bot: 148 });
   P.cam.dome = true; P.cam.altitudeDeg = 90;
   P.cam.date = new Date(Date.UTC(2026,6,30,20,0));
-  P.updateView();
+  P.rebuildFrame();
   if (P.playing()) fire("play","click");
   const drawOps = () => { ops = 0; P.draw(); return ops; };
   const stop = drawOps();
@@ -1487,7 +1487,7 @@ check("tCmp", "слой сравнения", () => {
      звёзды — в январе они под ним, и сравнивать было бы нечего */
   P.cam.date = new Date(Date.UTC(2026,6,15,21,0));
   fire("mark","click");                       // отметили нынешний момент
-  P.updateView();
+  P.rebuildFrame();
   /* меряем сам слой: один и тот же кадр со сравнением и без него —
      иначе в счёт попадут другие звёзды над горизонтом */
   ops = 0; P.draw(); const withCmp0 = ops;
@@ -1497,7 +1497,7 @@ check("tCmp", "слой сравнения", () => {
      меньше полутора пикселей, и след намеренно не рисуется — он бы лгал
      о точности. Режима такой длины в карте нет, это условие проверки. */
   P.cam.date = new Date(Date.UTC(12026,6,15,21,0));
-  P.updateView();
+  P.rebuildFrame();
   ops = 0; P.draw(); const without = ops;
   P.opt.cmp = true; ops = 0; P.draw(); const withCmp = ops;
   /* счётчик следа берём у ТОГО кадра, где след и рисовался: раньше его
@@ -1506,7 +1506,7 @@ check("tCmp", "слой сравнения", () => {
   must(withCmp > without, `за десять тысяч лет след не появился (${withCmp} против ${without})`);
   must(следN > 0, 'сегментов следа нет, а вызовы отрисовки выросли');
   P.opt.cmp = false;
-  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.updateView();
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.rebuildFrame();
   return `след из ${следN} звёзд; со своим же моментом ничего не рисует`;
 });
 check("авто-отметка", "начало хода — точка сравнения", () => {
@@ -1548,13 +1548,13 @@ check("что меняется на каждой скорости", "догов�
   const probe = span => {
     P.cam.date = new Date(Date.UTC(2026,6,30,21,0));
     setSpan(span);
-    P.updateView();
+    P.rebuildFrame();
     const t0 = P.cam.date.getTime(), g0 = gap();
     frames = []; fire("play","click");
     let f = frames.pop(); f(0);
     for (let k = 1; k <= 40; k++){ f = frames.pop(); f(k*250); }
     fire("play","click");
-    P.updateView();
+    P.rebuildFrame();
     const d = P.cam.date;
     return {days: (d.getTime()-t0)/86400000,
             clock: Math.abs((d.getUTCHours()*60+d.getUTCMinutes()) - 21*60),
@@ -1714,12 +1714,12 @@ check("быстрый ход на Луне", "шаг оборотами свое
     const i = 0;
     frames = []; fire("play","click");
     let f = frames.pop(); f(0);
-    P.updateView();
+    P.rebuildFrame();
     const t0 = P.cam.date.getTime();
     const a = P.j2000ToCamera(P.starRAAt(i, P.years()), P.starDecAt(i, P.years()));
     const было = {x:a.x, y:a.y, z:a.z};
     f = frames.pop(); f(16.7);
-    P.updateView();
+    P.rebuildFrame();
     const b = P.j2000ToCamera(P.starRAAt(i, P.years()), P.starDecAt(i, P.years()));
     fire("play","click");
     const c = было.x*b.x + было.y*b.y + было.z*b.z;
@@ -1755,7 +1755,7 @@ check("светила на быстром ходе", "мельтешение в�
   P.cam.dome = true; P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180;
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   P.opt.sun = true; P.opt.moon = true; P.opt.pl = true;
-  const светила = () => { P.updateView(); texts = []; P.draw();
+  const светила = () => { P.rebuildFrame(); texts = []; P.draw();
     return texts.filter(t => /^(Солнце|Луна|Венера|Марс|Юпитер|Сатурн|Меркурий)/.test(t)).length; };
   if (P.playing()) fire("play","click");
   const стоя = светила();
@@ -1885,7 +1885,7 @@ check("вращение вокруг полюса", "купол вертится
   let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
   for (let hh = 0; hh < 24; hh += 3){
     P.cam.date = new Date(Date.UTC(2026,0,15,hh,0));
-    P.updateView();
+    P.rebuildFrame();
     const v = P.j2000ToCamera(pol[2], pol[3]);
     must(v.alt > 0, `в ${hh}ч Полярная ушла под горизонт — купол смотрит не в зенит`);
     P.project(v, p);
@@ -1905,7 +1905,7 @@ check("угол зрения в шапке", "показание считает�
   toDome(false); toDome(true);                 // через переход: состояние настоящее
   P.cam.altitudeDeg = 0; P.cam.azimuthNorthDeg = 180;
   const показано = () => {
-    P.updateView(); P.draw();
+    P.rebuildFrame(); P.draw();
     const m = /поле\s+(\d+)°/.exec(els["hudSub"].textContent.replace(/\u00a0/g," "));
     must(m, `в подстрочнике нет поля: «${els["hudSub"].textContent}»`);
     return +m[1];
@@ -1921,13 +1921,13 @@ check("угол зрения в шапке", "показание считает�
   }
   /* и на пределе отдаления не больше развёрнутого круга */
   const base = ВИД.h - ВИД.botInset;
-  P.cam.zoom = 1; P.updateView();
+  P.cam.zoom = 1; P.rebuildFrame();
   const K0 = К().projection.K;
   P.cam.zoom = Math.min(1, Math.min(ВИД.w/2, (base - ВИД.topInset)/2)/K0);
   const край = показано();
   must(край <= 360, `на пределе отдаления показано ${край}°`);
   итоги.push(`предел → ${край}°`);
-  P.cam.zoom = 1; P.updateView();
+  P.cam.zoom = 1; P.rebuildFrame();
   return итоги.join(", ");
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
@@ -1947,7 +1947,7 @@ check("зум в Горизонте", "колесо приближает, реж
   must(Math.abs(К().projection.K/K1 - P.cam.zoom) < 0.01, "масштаб разошёлся с увеличением");
   // наклон масштаб не трогает: поле зрения у человека постоянно
   const K2 = К().projection.K;
-  P.cam.altitudeDeg = 70; P.updateView();
+  P.cam.altitudeDeg = 70; P.rebuildFrame();
   must(Math.abs(К().projection.K - K2) < 0.5, `наклон изменил масштаб: ${K2.toFixed(0)} -> ${К().projection.K.toFixed(0)}`);
   P.cam.altitudeDeg = 0;
   /* Отдаление есть, и предел у него не число, а смысл: дальше некуда,
@@ -1968,20 +1968,20 @@ check("зум в Горизонте", "колесо приближает, реж
      горизонтом по краю — вид старой карты астронета. При обычном
      увеличении центр стоит внизу, и такой круг ушёл бы за экран
      наполовину; при отдалении он переезжает к середине. */
-  P.cam.altitudeDeg = 90; P.updateView();
+  P.cam.altitudeDeg = 90; P.rebuildFrame();
   must(К().projection.cy - К().projection.K >= ВИД.topInset - 1 &&
        К().projection.cy + К().projection.K <= ВИД.h - ВИД.botInset + 1,
        `круг всего неба не влез: ${(К().projection.cy-К().projection.K).toFixed(0)}..${(К().projection.cy+К().projection.K).toFixed(0)}`);
   /* а при увеличении ×1 центр обязан вернуться на нижнюю строку —
      иначе наклон перестанет быть протяжкой */
-  P.cam.zoom = 1; P.updateView();
+  P.cam.zoom = 1; P.rebuildFrame();
   must(Math.abs(К().projection.cy - (ВИД.h - ВИД.botInset)) < 1,
        `при ×1 центр не на нижней строке: ${К().projection.cy.toFixed(0)}`);
-  P.cam.altitudeDeg = 0; P.cam.zoom = пол; P.updateView();
+  P.cam.altitudeDeg = 0; P.cam.zoom = пол; P.rebuildFrame();
   // и обратно приближается
   for (let i=0;i<60;i++) w({ deltaY: -300, preventDefault(){}, stopPropagation(){}, target: els["sky"] });
   must(P.cam.zoom > 1, "обратно не приблизилось");
-  P.cam.zoom = 1; P.updateView();
+  P.cam.zoom = 1; P.rebuildFrame();
   // в Карте то же колесо по-прежнему меняет поле
   toDome(false);
   const f0 = P.cam.fov;
@@ -1991,7 +1991,7 @@ check("зум в Горизонте", "колесо приближает, реж
   return "в Горизонте прибор, наклон масштаб не трогает, в Карте поле";
 });
 check("tHor", "режим «Горизонт»", () => {
-  P.cam.dome = false; P.cam.altitudeDeg = 47; P.updateView();
+  P.cam.dome = false; P.cam.altitudeDeg = 47; P.rebuildFrame();
   toDome(true);
   must(P.cam.dome, "не вернулся в Горизонт");
   /* купол обязан лечь на горизонт, а не унести набранный в Карте наклон */
@@ -2004,15 +2004,15 @@ check("tHor", "режим «Горизонт»", () => {
      повторное нажатие означает переход, а не сброс. Возвращает теперь
      кнопка «горизонт» у полосы высоты справа — проверяем, что она это
      умеет, иначе возврат потерялся бы совсем. */
-  P.cam.altitudeDeg = 52; P.cam.zoom = 6; P.updateView();
+  P.cam.altitudeDeg = 52; P.cam.zoom = 6; P.rebuildFrame();
   fire("toHorizon","click");
   must(P.cam.altitudeDeg === 0, `высота осталась ${P.cam.altitudeDeg}`);
   must(+els["alt"].value === 0, `ползунок высоты показывает ${els["alt"].value}`);
-  P.cam.zoom = 1; P.updateView();
+  P.cam.zoom = 1; P.rebuildFrame();
   return "ложится на горизонт, поле скрыто";
 });
 check("tMap", "режим «Карта»", () => {
-  P.cam.dome = true; P.cam.altitudeDeg = 0; P.updateView();
+  P.cam.dome = true; P.cam.altitudeDeg = 0; P.rebuildFrame();
   toDome(false);
   must(!P.cam.dome, "не перешёл в Карту");
   must(els["tView"].textContent === "Карта", "подпись не сменилась");
@@ -2086,14 +2086,14 @@ check("ширина направления", "подпись направлен�
   let len = null;
   for (const az of [0, 22.5, 45, 67.5, 95, 180, 200, 247.5, 359]){
     P.cam.azimuthNorthDeg = az - 180;               // cam.azimuthNorthDeg отсчитан от юга
-    P.updateView(); P.draw();
+    P.rebuildFrame(); P.draw();
     const t = els["hudDir"].textContent;
     must(/^\S{1,3} +\d{1,3}°$/.test(t.replace(/\u00a0/g," ")) || t.length === len || len === null,
          `неожиданная подпись «${t}»`);
     if (len === null) len = t.length;
     must(t.length === len, `«${t}» длиной ${t.length}, а не ${len}`);
   }
-  P.cam.azimuthNorthDeg = 211; P.updateView();
+  P.cam.azimuthNorthDeg = 211; P.rebuildFrame();
   return `все азимуты в ${len} знаках`;
 });
 check("fsTop", "переключатель в правом верхнем углу", () => {

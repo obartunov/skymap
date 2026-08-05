@@ -21,7 +21,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
 src+=`\nglobalThis.__p={setInputViewport,state,SEARCH_INDEX,searchMatch,trigrams,similarity,aimAt,resolve,horizontal,NAMED_STARS,DEEPSKY,CONSTEL,
-                        cam,updateView,draw,target:()=>target};`;
+                        cam,rebuildFrame,draw,target:()=>target};`;
 new Function(src)();
 const P=globalThis.__p;
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });

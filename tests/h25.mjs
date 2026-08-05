@@ -43,7 +43,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,state,MW,draw,cam,opt,updateView,SHOWERS,activeShowers,searchMatch,HOLES,horizontal,resolve};`;
+src+=`\nglobalThis.__p={setInputViewport,state,MW,draw,cam,opt,rebuildFrame,SHOWERS,activeShowers,searchMatch,HOLES,horizontal,resolve};`;
 new Function(src)();
 const P=globalThis.__p;
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
@@ -66,7 +66,7 @@ const S=globalThis.__p;
 console.log("\n=== чёрные дыры ===");
 console.log(`в каталоге: ${S.HOLES.length}`);
 S.opt.bh=true; S.cam.date=new Date(Date.UTC(2026,6,29,21,0));
-S.cam.azimuthNorthDeg=0; S.cam.altitudeDeg=25; S.updateView();
+S.cam.azimuthNorthDeg=0; S.cam.altitudeDeg=25; S.rebuildFrame();
 let up=0;
 for (const H of S.HOLES){
   const h=S.horizontal(H[2],H[3]);

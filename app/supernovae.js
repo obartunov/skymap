@@ -131,7 +131,7 @@ function drawLegend(frame){
 
 /* ── Один маршрут отображения (шаг 7) ────────────────────────────────
    Любое изменение состояния приводит к одному пути: кадр (draw сам
-   выводит updateView), затем показания — время и прицел.
+   выводит rebuildFrame), затем показания — время и прицел.
    Прежде каждый обработчик собирал свой набор вызовов, и пути
    расходились: верхний ползунок синхронизировал всё, панельный — часть,
    а небо перед draw считалось дважды. */
@@ -216,7 +216,7 @@ let presented = null, presentationSeq = 0;
 function forgetPresentation(){ presented = null; }
 function renderState(){
   const display = snapshotDisplay(state.display);
-  updateView();                            // строит кадр (адаптер до V5)
+  rebuildFrame();                          // новый кадр на эту презентацию
   const кадр = frame;
   const цели = buildHitTargets(кадр, display);
   renderCanvas(кадр, display);

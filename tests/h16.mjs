@@ -19,7 +19,7 @@ global.atob=s=>Buffer.from(s,'base64').toString('binary');
 global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={кадр:()=>frame,setInputViewport,state,cam,draw,updateView,setFov,fovShown,opt};`;
+src+=`\nglobalThis.__p={кадр:()=>frame,setInputViewport,state,cam,draw,rebuildFrame,setFov,fovShown,opt};`;
 new Function(src)();
 const P=globalThis.__p;
 /* V5c7: стенд читает КАДР, а не зеркало view */
@@ -34,7 +34,7 @@ function stars(){ radii=[]; P.draw();
 console.log('РЕЖИМ КУПОЛА, телефон 390x780 при dpr 3\n');
 console.log('  cam.fov   K      поле факт.  точек   медиана r   макс r');
 for (const f of [190,150,90,45,20,10]){
-  P.cam.fov=f; P.updateView();
+  P.cam.fov=f; P.rebuildFrame();
   const s=stars();
   console.log(`  ${String(f).padStart(6)}  ${К().projection.K.toFixed(0).padStart(5)}  ${P.fovShown().toFixed(0).padStart(9)}°  ${String(s.n).padStart(6)}   ${s.med.toFixed(2).padStart(8)}  ${(s.max||0).toFixed(2).padStart(7)}`);
 }
@@ -42,7 +42,7 @@ console.log('\nСВОБОДНЫЙ РЕЖИМ — там поле работае�
 P.cam.dome=false;
 console.log('  cam.fov   K      поле факт.  точек   медиана r   макс r');
 for (const f of [180,90,45,20,10]){
-  P.cam.fov=f; P.updateView();
+  P.cam.fov=f; P.rebuildFrame();
   const s=stars();
   console.log(`  ${String(f).padStart(6)}  ${К().projection.K.toFixed(0).padStart(5)}  ${P.fovShown().toFixed(0).padStart(9)}°  ${String(s.n).padStart(6)}   ${s.med.toFixed(2).padStart(8)}  ${(s.max||0).toFixed(2).padStart(7)}`);
 }

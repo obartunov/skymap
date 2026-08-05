@@ -22,7 +22,7 @@ global.atob=s=>Buffer.from(s,'base64').toString('binary');
 global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={кадр:()=>frame,setInputViewport,state,cam,updateView,almucantar,syncAim,draw};`;
+src+=`\nglobalThis.__p={кадр:()=>frame,setInputViewport,state,cam,rebuildFrame,almucantar,syncAim,draw};`;
 new Function(src)();
 const P=globalThis.__p;
 /* V5c7: стенд читает КАДР, а не зеркало view */
@@ -30,7 +30,7 @@ const К = () => P.кадр();
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
 const W=2080,H=1400;
 function frame(alt,az){
-  P.cam.altitudeDeg=alt; P.cam.azimuthNorthDeg=az; вид(1040, 700, 2, { top: 112, bot: 148 }); P.updateView();
+  P.cam.altitudeDeg=alt; P.cam.azimuthNorthDeg=az; вид(1040, 700, 2, { top: 112, bot: 148 }); P.rebuildFrame();
   const g=P.almucantar(0);
   let y;
   if (g.line) y = К().projection.cy - К().projection.K*g.v;

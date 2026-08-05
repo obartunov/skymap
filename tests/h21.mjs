@@ -22,7 +22,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,кадр:()=>frame,state,cam,updateView,setFov,j2000ToCamera,project,draw,setDome};`;
+src+=`\nglobalThis.__p={setInputViewport,кадр:()=>frame,state,cam,rebuildFrame,setFov,j2000ToCamera,project,draw,setDome};`;
 new Function(src)();
 const P=globalThis.__p;
 /* V5c7: стенд читает КАДР, а не зеркало view */
@@ -31,7 +31,7 @@ const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m
 const D2R=Math.PI/180;
 /* что за направление в середине холста: обратная стереографика по вертикали */
 function centerDir(){
-  P.updateView();
+  P.rebuildFrame();
   /* середина холста — от размера кадра, а не от зеркала */
   const v=(К().projection.cy-P.кадр().viewport.height/2)/К().projection.K;
   return P.cam.altitudeDeg + 2*Math.atan(v)/D2R;
@@ -39,16 +39,16 @@ function centerDir(){
 for (const [w,hh,lab] of [[2000,1400,'ноутбук 1000x700'],[1170,2340,'телефон 390x780']]){
   console.log(`\n${lab}`);
   вид(1000, hh/(w/1000), w/1000, { top: 112, bot: 148 }); P.cam.dome=true;P.cam.azimuthNorthDeg=31;P.cam.altitudeDeg=0;P.cam.fov=150;
-  P.updateView();
+  P.rebuildFrame();
   const a0=centerDir(), K0=К().projection.K;
   console.log(`  в куполе:    K=${K0.toFixed(0)}, высота в центре холста ${a0.toFixed(2)}°`);
   P.setDome(false, true);
-  P.updateView();
+  P.rebuildFrame();
   const a1=centerDir(), K1=К().projection.K;
   console.log(`  свободный:   K=${K1.toFixed(0)}, высота в центре холста ${a1.toFixed(2)}°, поле ${P.cam.fov.toFixed(0)}°`);
   console.log(`  сдвиг направления ${Math.abs(a1-a0).toFixed(3)}°, масштаб изменился в ${(K1/K0).toFixed(3)} раза`);
   // сам зум
   const before=К().projection.K;
-  P.setFov(P.cam.fov/2); P.updateView();
+  P.setFov(P.cam.fov/2); P.rebuildFrame();
   console.log(`  зум вдвое:   поле ${P.cam.fov.toFixed(0)}°, K ${before.toFixed(0)} -> ${К().projection.K.toFixed(0)}`);
 }

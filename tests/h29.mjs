@@ -33,14 +33,14 @@ global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
 src+=`\nglobalThis.__p={setInputViewport,кадр:()=>frame,state,precMatrix,j2000ToCamera,ofDateToCamera,horizontal,moonPos,moonTopo,sunPos,julianDay,activeShowers,solarLon,
-                        NAMED_STARS,cam,updateView,draw,searchMatch,resolve};`;
+                        NAMED_STARS,cam,rebuildFrame,draw,searchMatch,resolve};`;
 new Function(src)();
 const P=globalThis.__p;
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
 const D2R=Math.PI/180;
 вид(1000, 700, 2, { top: 112, bot: 148 }); P.cam.azimuthNorthDeg=0;P.cam.altitudeDeg=30;P.cam.dome=true;
 P.cam.date=new Date(Date.UTC(2026,6,29,21,6));
-P.updateView();
+P.rebuildFrame();
 
 // 1. прецессия применяется к каталогам
 console.log("1. сдвиг каталожных координат к дате (должен быть ~0.29°)");
@@ -82,7 +82,7 @@ for (const [who, year, want] of [["Полярная", 2100,  0.5],
 // 2. полярная звезда: высота обязана равняться широте (с поправкой на её отход от полюса)
 console.log("\n2. высота Полярной против широты наблюдателя");
 for (const lat of [55.8333, 0, 89, -30]){
-  P.cam.lat=lat; P.updateView();
+  P.cam.lat=lat; P.rebuildFrame();
   const e=P.searchMatch("Полярная")[0]; const c=P.resolve(e);
   const hh=P.horizontal(c.ra,c.dec,c.now);
   console.log(`   широта ${String(lat).padStart(8)}  высота Полярной ${hh.alt.toFixed(2)}°  разница ${(hh.alt-lat).toFixed(2)}°`);
@@ -93,7 +93,7 @@ P.cam.lat=55.8333;
 console.log("\n3. Луна: геоцентрическая против топоцентрической, Москва, июль 2026");
 let ds=[];
 for (let hh=0; hh<24*31; hh++){
-  P.cam.date=new Date(Date.UTC(2026,6,1,hh)); P.updateView();
+  P.cam.date=new Date(Date.UTC(2026,6,1,hh)); P.rebuildFrame();
   const jd=P.julianDay(P.cam.date);
   const g=P.moonPos(jd), t=P.moonTopo(g, P.кадр().observerFrame);
   const A=P.ofDateToCamera(g.ra,g.dec), a={...A};

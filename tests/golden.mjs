@@ -36,7 +36,7 @@ global.TextDecoder = (await import('util')).TextDecoder;
 global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
 
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '').replace('window.SKYDATA', 'globalThis.SKYDATA');
-src += `\nglobalThis.__p={кадр:()=>frame,setInputViewport,state,cam,MOON_BODY,setBodyEarth,moonOffset,updateView,
+src += `\nglobalThis.__p={кадр:()=>frame,setInputViewport,state,cam,MOON_BODY,setBodyEarth,moonOffset,rebuildFrame,
         julianDay,sunSeen,moonSeen,horizontal,project,j2000ToCamera,ofDateToCamera,
         SEARCH_INDEX,resolve,toCamStar:(e)=>{const c=resolve(e);return c.now?ofDateToCamera(c.ra,c.dec):j2000ToCamera(c.ra,c.dec);}};`;
 new Function(src)();
@@ -63,7 +63,7 @@ function точка(имя){
 function сцена(титул, установка, эталоны){
   P.setBodyEarth(); P.state.observer.offset = null;
   установка();
-  P.updateView();
+  P.rebuildFrame();
   console.log(`\n${титул}:`);
   for (const [имя, ex, ey] of эталоны){
     const p = точка(имя);
@@ -147,7 +147,7 @@ function сцена(титул, установка, эталоны){
   P.cam.lat = 55.8333; P.cam.longitudeEastDeg = 37.6167;
   P.cam.date = new Date(Date.UTC(2026, 7, 3, 18, 0, 0));
   P.cam.dome = true; P.cam.azimuthNorthDeg = 180; P.cam.altitudeDeg = 25; P.cam.zoom = 1;
-  P.updateView();
+  P.rebuildFrame();
   const Д = Math.PI/180;
   const выс = 68.60*Д, аз = 134.48*Д;              // pyephem, внешние углы
   const в0 = 25*Д, а0 = 180*Д;                     // центр вида

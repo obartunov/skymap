@@ -44,7 +44,7 @@ globalThis.__snfmt=formatSupernovaMark;
 globalThis.__dso={DSO};
 globalThis.__fig=()=>deriveFigureObjectTargets(deriveFrame(state,{w:inputVp.w,h:inputVp.h,topInset:0,botInset:0}).scene.figures, state.display, имя => { ctx.font = labelFont(13); return ctx.measureText(имя).width; });
 globalThis.__p={setInputViewport,кадр:()=>frame,_obsHelio,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,opt,
-        updateView,draw,project,j2000ToCamera,NAMED_BY_STAR,magLimit:()=>magLimit,
+        rebuildFrame,draw,project,j2000ToCamera,NAMED_BY_STAR,magLimit:()=>magLimit,
         HOLES,horizontal,PLANETS,planetPos,julianDay,
         moonSeen,sunSeen,moonTopo,moonPhase,moonPos,MOON_BODY,setBodyEarth,moonOffset,earthHelio,
         state,createEarthObserver,createMoonObserver};`;
@@ -64,7 +64,7 @@ function fire(id, ev, o){ (listeners[id]?.[ev]||[]).forEach(f=>f(o)); }
 
 const ВИД = вид(1040, 728, 2000/1040, { top: 112, bot: 148 }); P.cam.azimuthNorthDeg = 0; P.cam.altitudeDeg=40; P.cam.lat=55.833; P.cam.longitudeEastDeg = 37.617;
 P.cam.date=new Date(Date.UTC(2026,0,15,21,0));
-P.updateView();
+P.rebuildFrame();
 
 console.log('распаковка BSC:');
 check("полнота", () => {
@@ -125,7 +125,7 @@ check("собственные движения", () => {
   must(arc !== undefined && gro !== undefined, "нет HR 5340 или 4550");
   const at = (i, year) => {
     P.cam.date = new Date(Date.UTC(year,0,1));
-    P.updateView();
+    P.rebuildFrame();
     return {ra: P.starRAAt(i, P.years()), dec: P.starDecAt(i, P.years())};
   };
   const sep = (a,b) => Math.hypot((b.ra-a.ra)*15*Math.cos(a.dec*Math.PI/180),
@@ -139,7 +139,7 @@ check("собственные движения", () => {
   const now = at(arc, 2026);
   must(sep(now, {ra:P.STARS.ra[arc], dec:P.STARS.dec[arc]}) < 70,
        "на наше время поправка не должна заметно двигать звезду");
-  P.cam.date = new Date(Date.UTC(2026,0,15,21,0)); P.updateView();
+  P.cam.date = new Date(Date.UTC(2026,0,15,21,0)); P.rebuildFrame();
   return `Арктур ${(d/3600).toFixed(2)}° за тысячу лет, Groombridge ${(g/3600).toFixed(2)}°`;
 });
 check("Ковш за тысячу лет почти не меняется", () => {
@@ -149,7 +149,7 @@ check("Ковш за тысячу лет почти не меняется", () =
      десятки тысяч лет, куда наши прецессия и каталог уже не годятся. */
   const DIP = [4301,4295,4554,4660,4905,5054,5191];
   const pos = year => {
-    P.cam.date = new Date(Date.UTC(year,0,1)); P.updateView();
+    P.cam.date = new Date(Date.UTC(year,0,1)); P.rebuildFrame();
     return DIP.map(hr => { const i = byhr.get(hr); return [P.starRAAt(i, P.years()), P.starDecAt(i, P.years())]; });
   };
   const sep = (a,b) => Math.hypot((b[0]-a[0])*15*Math.cos(a[1]*Math.PI/180), b[1]-a[1])*60;
@@ -157,7 +157,7 @@ check("Ковш за тысячу лет почти не меняется", () =
   const worst = Math.max(...DIP.map((_,k) => sep(now[k], then[k])));
   must(worst < 5, `к 1000 году звезда Ковша ушла на ${worst.toFixed(1)}′ — больше пяти`);
   must(worst > 0.5, `Ковш не сдвинулся вовсе (${worst.toFixed(2)}′) — движения не применяются`);
-  P.cam.date = new Date(Date.UTC(2026,0,15,21,0)); P.updateView();
+  P.cam.date = new Date(Date.UTC(2026,0,15,21,0)); P.rebuildFrame();
   return `наибольший уход ${worst.toFixed(1)}′ за тысячу лет`;
 });
 check("созвездие есть у каждой звезды", () => {
@@ -338,7 +338,7 @@ check("подпись не висит без объекта", () => {
   for (const [alt, az, месяц] of [[80,300,9],[0,0,6],[40,0,6],[70,90,6],[20,270,6]]){
     P.cam.date = new Date(Date.UTC(2026, месяц, 15, 21, 0));
     P.cam.altitudeDeg = alt; P.cam.azimuthNorthDeg = az;
-    P.updateView();
+    P.rebuildFrame();
     /* планеты берём из сцены кадра: skyPoint больше нет — граница
        экрана уже решена сценой (hiddenReason outside-viewport) */
     const кадрП = globalThis.__cl.deriveFrame(globalThis.__cl.state,
@@ -364,7 +364,7 @@ check("подпись не висит без объекта", () => {
   }
   must(случай > 0, "ни одна планета не ушла за холст — стенд ничего не проверил");
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
-  P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180; P.updateView(); P.draw();
+  P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180; P.rebuildFrame(); P.draw();
   return `${проверено} подписей светил в пяти положениях, ${случай} планет за краем холста`;
 });
 check("ось жеста выбирается один раз", () => {
@@ -393,7 +393,7 @@ check("ось жеста выбирается один раз", () => {
   const косо = жест(100, 100);
   must(Math.abs(косо.az - 180) > 1 && Math.abs(косо.alt - 20) > 1,
        `по косой: az ${(косо.az-180).toFixed(1)}, alt ${косо.alt.toFixed(1)}`);
-  P.cam.azimuthNorthDeg = 180; P.cam.altitudeDeg = 30; P.updateView(); P.draw();
+  P.cam.azimuthNorthDeg = 180; P.cam.altitudeDeg = 30; P.rebuildFrame(); P.draw();
   return "вбок — только поворот, вверх — только наклон, по косой — свободно";
 });
 check("небо идёт за пальцем по вертикали", () => {
@@ -402,7 +402,7 @@ check("небо идёт за пальцем по вертикали", () => {
      что наклон вообще не двигает картину: за весь ход от 0 до 70° звезда
      уходила на шесть десятков пикселей и возвращалась. */
   P.cam.dome = true; P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180; P.cam.zoom = 1;
-  P.updateView(); P.draw();
+  P.rebuildFrame(); P.draw();
   const dpr = ВИД.dpr;
   const cx = К().projection.cx/dpr, cy = К().projection.cy/dpr;
   let k = -1, best = 1e9;
@@ -420,19 +420,19 @@ check("небо идёт за пальцем по вертикали", () => {
   fire("sky","pointerdown",ev);
   fire("sky","pointermove",{...ev, clientY:460});
   fire("sky","pointerup",{...ev, clientY:460});
-  P.updateView(); P.draw();
+  P.rebuildFrame(); P.draw();
   const now = screenOf(k);
   must(now, "звезда ушла из кадра");
   must(now.y > was.y, `палец вниз на 60, а звезда с ${was.y.toFixed(0)} на ${now.y.toFixed(0)}`);
   const шаг = now.y - was.y;
   must(Math.abs(шаг - 60) < 18, `палец на 60 px, небо на ${шаг.toFixed(0)} px`);
   // и горизонт при подъёме взгляда уходит вниз, а не стоит
-  P.cam.altitudeDeg = 0; P.updateView();
+  P.cam.altitudeDeg = 0; P.rebuildFrame();
   const h0 = К().projection.cy + К().projection.K*Math.tan(0);
-  P.cam.altitudeDeg = 45; P.updateView();
+  P.cam.altitudeDeg = 45; P.rebuildFrame();
   const h45 = К().projection.cy + К().projection.K*Math.tan(45*Math.PI/360);
   must(h45 > h0 + К().projection.K*0.3, `горизонт с ${h0.toFixed(0)} только на ${h45.toFixed(0)}`);
-  P.cam.altitudeDeg = 30; P.updateView(); P.draw();
+  P.cam.altitudeDeg = 30; P.rebuildFrame(); P.draw();
   return `палец на 60 px — небо на ${шаг.toFixed(0)} px, горизонт уходит вниз`;
 });
 check("небо идёт за пальцем по горизонтали", () => {
@@ -445,7 +445,7 @@ check("небо идёт за пальцем по горизонтали", () =>
      разом (горизонт прибит, масштаб не зависит от наклона), а не ошибка
      расчёта; проверять тут нечего, пока владелец не решил, что развязать. */
   P.cam.dome = true; P.cam.altitudeDeg = 40; P.cam.azimuthNorthDeg = 180; P.cam.zoom = 1;
-  P.updateView(); P.draw();
+  P.rebuildFrame(); P.draw();
   /* Звезду берём БЛИЖАЙШУЮ К ЦЕНТРУ ВИДА. Поворот по азимуту идёт вокруг
      зенита, и звезда у верхнего края почти стоит на месте — на такой
      мерить скорость протяжки бессмысленно. Скорость задана для центра. */
@@ -467,13 +467,13 @@ check("небо идёт за пальцем по горизонтали", () =>
   fire("sky","pointerdown",ev);
   fire("sky","pointermove",{...ev, clientX:560});
   fire("sky","pointerup",{...ev, clientX:560});
-  P.updateView(); P.draw();
+  P.rebuildFrame(); P.draw();
   const now = screenOf(k);
   must(now, "звезда ушла из кадра");
   must(now.x > was.x, `палец вправо на 60, а звезда с ${was.x.toFixed(0)} на ${now.x.toFixed(0)}`);
   const шаг = now.x - was.x;
   must(Math.abs(шаг - 60) < 15, `палец на 60 px, небо на ${шаг.toFixed(0)} px`);
-  P.cam.azimuthNorthDeg = 180; P.updateView(); P.draw();
+  P.cam.azimuthNorthDeg = 180; P.rebuildFrame(); P.draw();
   return `небо идёт за пальцем: 60 px пальца — ${шаг.toFixed(0)} px неба`;
 });
 check("палец: тап по объекту даёт карточку", () => {
@@ -513,7 +513,7 @@ check("палец: тап по объекту даёт карточку", () => 
   C.hide();
   /* Вид возвращаем: протяжка выше повернула небо, и звезда ушла из-под
      пальца — иначе стенд провалился бы по другой причине. */
-  P.cam.azimuthNorthDeg = azWas; P.cam.altitudeDeg = altWas; P.updateView(); P.draw();
+  P.cam.azimuthNorthDeg = azWas; P.cam.altitudeDeg = altWas; P.rebuildFrame(); P.draw();
   fire("sky","pointerdown",{...ev, pointerId: 7, clientX: 300, clientY: 300});
   fire("sky","pointerdown",ev);
   fire("sky","pointerup",ev);
@@ -523,7 +523,7 @@ check("палец: тап по объекту даёт карточку", () => 
      переставляет, и открытая тапом карточка гасла в тот же миг: со
      стороны выглядело, будто нажатие не работает вовсе. */
   C.hide();
-  P.cam.azimuthNorthDeg = azWas; P.cam.altitudeDeg = altWas; P.updateView(); P.draw();
+  P.cam.azimuthNorthDeg = azWas; P.cam.altitudeDeg = altWas; P.rebuildFrame(); P.draw();
   fire("sky","pointerdown",ev);
   fire("sky","pointerup",ev);
   must(C.shown(), "тап карточку не открыл");
@@ -561,7 +561,7 @@ check("Мицар и Алькор: зум их разводит", () => {
   P.cam.date = new Date(Date.UTC(2026,2,20,22,0));
   P.cam.azimuthNorthDeg = 180; P.cam.altitudeDeg = 45;
   const gap = () => {
-    P.updateView();
+    P.rebuildFrame();
     const a={x:0,y:0}, b={x:0,y:0};
     const va=P.j2000ToCamera(P.STARS.ra[mi],P.STARS.dec[mi]);
     if (va.alt<0 || va.y<=К().projection.cut) return null;
@@ -578,7 +578,7 @@ check("Мицар и Алькор: зум их разводит", () => {
   const g10 = gap();
   must(g10 > 8, `на десяти кратах пара разнесена всего на ${g10.toFixed(1)} px`);
   must(Math.abs(g10/g1 - 10) < 0.6, `увеличение дало ${(g10/g1).toFixed(1)}x вместо 10x`);
-  P.cam.zoom = 1; P.cam.altitudeDeg = 0; P.updateView();
+  P.cam.zoom = 1; P.cam.altitudeDeg = 0; P.rebuildFrame();
   return `глазом ${g1.toFixed(1)} px, в бинокль ${g10.toFixed(0)} px`;
 });
 check("Мицар и Алькор: пара и заметка", () => {
@@ -644,7 +644,7 @@ check("карточка Земли с Луны", () => {
   for (let alt = 40; alt <= 90 && !карточка; alt += 10)
   for (let az = -180; az < 180 && !карточка; az += 20){
     P.cam.azimuthNorthDeg = az; P.cam.altitudeDeg = alt;
-    P.updateView(); P.draw();
+    P.rebuildFrame(); P.draw();
     const jd = P.julianDay(P.cam.date);
     const O = P._obsHelio(jd-2451543.5, P.state.observer), E = P.earthHelio(jd-2451543.5);
     const n = Math.hypot(Math.hypot(E.x-O.x, E.y-O.y), E.z-O.z);
@@ -671,7 +671,7 @@ check("карточка Земли с Луны", () => {
   P.setBodyEarth();
   P.state.observer.offset = null;
   P.cam.lat = было.lat; P.cam.longitudeEastDeg = было.lon; P.cam.date = было.date; P.cam.dome = было.dome;
-  P.updateView(); P.draw();
+  P.rebuildFrame(); P.draw();
   return `Земля ловится и подписана: ${размер.v} поперёк`;
 });
 check("Земля → Луна → Земля", () => {
@@ -711,7 +711,7 @@ check("карточка светил: Луна и Солнце", () => {
     P.cam.date = new Date(Date.UTC(2026, месяц, день, час, 0));
     for (let az = -180; az < 180; az += 30){
       P.cam.azimuthNorthDeg = az; P.cam.altitudeDeg = 30;
-      P.updateView(); P.draw();
+      P.rebuildFrame(); P.draw();
       const dpr = ВИД.dpr;
       for (const [что, поз] of [["луна", P.moonTopo(P.moonSeen(P.julianDay(P.cam.date), P.state.observer), P.кадр().observerFrame)],
                                 ["солнце", P.sunSeen(P.julianDay(P.cam.date), P.state.observer)]]){
@@ -767,7 +767,7 @@ check("карточка чёрной дыры", () => {
     must(H, `${name} нет в списке`);
     let hit = null, где = null;
     for (let az = -180; az < 180 && !hit; az += 15){
-      P.cam.azimuthNorthDeg = az; P.updateView(); P.draw();
+      P.cam.azimuthNorthDeg = az; P.rebuildFrame(); P.draw();
       const v = P.j2000ToCamera(H[2], H[3]);
       if (v.alt < 0 || v.y <= К().projection.cut) continue;
       const q = {x:0,y:0}; P.project(v, q);
@@ -847,7 +847,7 @@ check("карточка созвездия", () => {
   P.cam.dome = false; P.cam.fov = 90;
   P.cam.date = new Date(Date.UTC(2026,0,15,21,0));
   P.cam.azimuthNorthDeg = 180; P.cam.altitudeDeg = 45; P.opt.nam = true;
-  P.updateView(); P.draw();
+  P.rebuildFrame(); P.draw();
   const spots = globalThis.__fig();
   must(spots.length > 3, `имён созвездий в кадре: ${spots.length}`);
   const s = spots.find(f => f.name === "Кассиопея") || spots[0];
@@ -893,7 +893,7 @@ check("галактики и туманности", () => {
   must(m31 && m31[0] === "Туманность Андромеды", `M31: ${m31 && m31[0]}`);
   /* три градуса по большой оси — рисоваться обязана пятном, не точкой */
   P.cam.date = new Date(Date.UTC(2026,0,15,21,0));
-  P.cam.azimuthNorthDeg = 330; P.cam.altitudeDeg = 55; P.updateView();
+  P.cam.azimuthNorthDeg = 330; P.cam.altitudeDeg = 55; P.rebuildFrame();
   /* оси — формулой сцены (dsoAxes больше нет): чистый масштаб кадра */
   const кадрD = globalThis.__cl.deriveFrame(globalThis.__cl.state,
     { ...ВИД, topInset: 0, botInset: 0 });
@@ -929,7 +929,7 @@ check("Плеяды рисуются пятном по своему размер
   /* 150 угловых минут — это два с половиной градуса: радиус на холсте
      обязан быть заметно больше звёздного кружка */
   P.cam.date = new Date(Date.UTC(2026,0,15,21,0));
-  P.cam.azimuthNorthDeg = 350; P.cam.altitudeDeg = 45; P.updateView();
+  P.cam.azimuthNorthDeg = 350; P.cam.altitudeDeg = 45; P.rebuildFrame();
   /* формула радиуса — та же, что в deriveClusterScene (clusterRadius
      больше нет): чистый масштаб кадра, без зависимости от видимости —
      как и мерил старый тест */

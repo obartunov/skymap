@@ -18,7 +18,7 @@ global.atob=s=>Buffer.from(s,'base64').toString('binary');
 global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,state,sunPos,moonPos,moonPhase,_brightLimbAngle,j2000ToCamera,ofDateToCamera,project,julianDay,updateView,cam};`;
+src+=`\nglobalThis.__p={setInputViewport,state,sunPos,moonPos,moonPhase,_brightLimbAngle,j2000ToCamera,ofDateToCamera,project,julianDay,rebuildFrame,cam};`;
 new Function(src)();
 const P=globalThis.__p;
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
@@ -34,7 +34,7 @@ for (const [y,m,dd] of [[2026,7,1],[2026,7,4],[2026,7,7],[2026,7,10],[2026,7,16]
     const j=jd(y,m,dd,21);
     P.cam.date=new Date(Date.UTC(y,m-1,dd,21));
     P.cam.azimuthNorthDeg=az; P.cam.altitudeDeg=alt; P.cam.dome=true;
-    вид(1040, 728, 2000/1040, { top: 112, bot: 148 }); P.updateView();
+    вид(1040, 728, 2000/1040, { top: 112, bot: 148 }); P.rebuildFrame();
     const S=P.sunPos(j), M=P.moonPos(j), ph=P.moonPhase(S,M);
     const pm={x:0,y:0};
     P.project(P.ofDateToCamera(M.ra,M.dec),pm);
