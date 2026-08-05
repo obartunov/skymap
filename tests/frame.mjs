@@ -2239,7 +2239,8 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const разложить = (viewport, x, y) => {
     P.labelDebug(true);
     P.setLabelViewport(viewport);
-    P.label("проба", x, y, "#fff", 4);
+    /* L0: шрифт обязателен — стенд задаёт его явно, как и слои */
+    P.label("проба", x, y, "#fff", 4, "20px ui-sans-serif,system-ui,sans-serif");
     P.flushLabels();
     const st = P.labelDebug(true);
     return st ? st.placed.length : -1;
@@ -2431,7 +2432,8 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* labels получают viewport ТОГО ЖЕ кадра: A → B → A даёт прежний A */
   const разложить = (viewport, x, y) => {
     P.labelDebug(true); P.setLabelViewport(viewport);
-    P.label("проба", x, y, "#fff", 4); P.flushLabels();
+    P.label("проба", x, y, "#fff", 4, "20px ui-sans-serif,system-ui,sans-serif");
+    P.flushLabels();
     const st = P.labelDebug(true); return st ? st.placed.length : -1;
   };
   const A = { width: 2000, height: 1400 }, B = { width: 320, height: 240 };

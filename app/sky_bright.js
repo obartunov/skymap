@@ -199,7 +199,10 @@ function renderHorizonMarks(c, frame, marks, метка){
   for (const m of marks){
     const стиль = m.priority >= 100 ? "rgba(200,212,220,.92)" : "rgba(200,212,220,.42)";
     c.fillStyle = стиль;
-    метка(m.text, m.anchor.x, m.anchor.y + frame.xf.px(4.5, 0.2), стиль, 0);
+    /* L0: тот же кегль 15, что renderer ставил холсту строкой выше —
+       теперь он едет аргументом, а не через состояние холста */
+    метка(m.text, m.anchor.x, m.anchor.y + frame.xf.px(4.5, 0.2), стиль, 0,
+          labelFont(15));
   }
   c.restore();
 }
@@ -264,7 +267,11 @@ function drawEclipticLayer(c, frame, display, метка){
     if (v.alt < 0 || v.y <= frame.xf.cut) continue;
     frame.xf.project(v, p);
     c.fillStyle = "rgba(232,196,110,.8)";
-    метка(имя, p.x, p.y - frame.xf.px(5, 0.2), c.fillStyle, 3);
+    /* L0: кегль 13 — тот же, что движок берёт для рода по умолчанию
+       (labels.js). Раньше здесь шрифта не было вовсе, и подпись брала
+       остаток холста от прошлого кадра: на холодном старте это дефолт
+       холста 10px sans-serif, а дальше — что последним нарисовали. */
+    метка(имя, p.x, p.y - frame.xf.px(5, 0.2), c.fillStyle, 3, labelFont(13));
   }
 }
 /* Система координат полилиний — ОБЯЗАТЕЛЬНЫЙ параметр, без умолчания:

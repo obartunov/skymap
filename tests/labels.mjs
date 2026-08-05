@@ -1,0 +1,157 @@
+/* Движок подписей: эталон совместимости (L0).
+   Здесь снимаются три живые сцены — плотное поле, узкий мобильный
+   кадр, Солнце с Луной и планетами — и прибивается то, ради чего
+   L0 и делался: ОДИН И ТОТ ЖЕ кадр после любого другого кадра даёт
+   побитно тот же результат. Прежде это было не так: подписи
+   эклиптики и метеорных потоков шли без шрифта, а label() брал его
+   из ctx.font — из остатка ПРЕДЫДУЩЕГО кадра. Тот же кадр давал
+   «точку Весов» то 20px, то 30px.
+   P1 (вертикальный зажим отбрасывает прижатые к кромке подписи)
+   здесь НАМЕРЕННО живой: он часть эталона до отдельного исправления,
+   и стенд его фиксирует поимённо. Если он вдруг исчезнет — значит
+   структурный перенос смешали с правкой изображения. */
+import fs from 'fs';
+import { видДляСтенда } from './lib/вид.mjs';
+const h=fs.readFileSync(new URL('../dist/skymap.html', import.meta.url),'utf8');
+const blocks=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+let fonts=[], radii=[];
+class FakeCtx {
+  constructor(){ this._f="#000"; this._s="#000"; this.canvas={}; this._font=""; }
+  get fillStyle(){return this._f} set fillStyle(v){this._f=v}
+  get strokeStyle(){return this._s} set strokeStyle(v){this._s=v}
+  get font(){return this._font} set font(v){this._font=v; fonts.push(v)}
+  arc(x,y,r){ radii.push(r); }
+  createRadialGradient(){ return {addColorStop(){}}; }
+  drawImage(){}
+}
+for (const m of ["save","restore","beginPath","closePath","moveTo","lineTo","ellipse","rect",
+                 "fill","stroke","fillRect","fillText","clip","translate","rotate","measureText"])
+  FakeCtx.prototype[m]=function(){ return m==="measureText"?{width:10}:undefined; };
+FakeCtx.prototype.strokeText=function(){};
+const main=new FakeCtx();
+const L={};
+function mkEl(id){return{id,dataset:{},style:{setProperty(){},removeProperty(){}},value:'',textContent:'',innerHTML:'',children:[],hidden:false,
+ classList:{add(){},remove(){},toggle(){},contains(){return false}},
+ clientWidth:1000,clientHeight:700,width:0,height:0,disabled:false,
+ addEventListener(ev,f){(L[id]||={})[ev]=f;},removeEventListener(){},setAttribute(){},removeAttribute(){},
+ getAttribute(){return null},getContext:()=>new FakeCtx(),setPointerCapture(){},blur(){},
+ closest(){return null}, appendChild(){},querySelectorAll(){return[]}};}
+const els={}; const cvs=mkEl('sky'); cvs.getContext=()=>main;
+global.document={getElementById:id=> id==='sky'?cvs:(els[id]||=mkEl(id)),
+  createElement:()=>mkEl('x'),body:mkEl('b'),addEventListener(){},querySelectorAll:()=>[]};
+global.window={devicePixelRatio:2,DeviceOrientationEvent:null};
+Object.defineProperty(global,"navigator",{value:{geolocation:null},configurable:true});
+Object.defineProperty(global,"isSecureContext",{value:true,configurable:true});
+global.addEventListener=()=>{};global.removeEventListener=()=>{};global.matchMedia=()=>({matches:false});
+global.atob=s=>Buffer.from(s,'base64').toString('binary');
+global.TextDecoder=(await import('util')).TextDecoder;
+global.setTimeout=()=>0;global.clearTimeout=()=>{};
+global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
+let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
+src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},боксы:()=>labelHitBoxes};`;
+/* Журнал холста заводится ДО сборки. Приложение оборачивает холст в
+   Proxy, который кэширует связанные методы при первом обращении
+   (render.js): подмена после загрузки уже не видна — первый кадр
+   рисуется при boot, и strokeText связывается с прежней заглушкой. */
+let журнал = [];
+FakeCtx.prototype.fillText   = function(t,x,y){ журнал.push(['f',t,Math.round(x),Math.round(y),this._font,this._f]); };
+FakeCtx.prototype.strokeText = function(t,x,y){ журнал.push(['s',t,Math.round(x),Math.round(y),this._font]); };
+new Function(src)();
+
+const P=globalThis.__p;
+const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
+let fails = 0;
+const must = (c, m) => { if (!c){ fails++; console.log('  ПРОВАЛ ' + m); } };
+
+const общее = () => { P.opt.nam=true; P.opt.sn=true; P.opt.bh=true; P.opt.leg=true;
+  P.opt.ecl=true; P.opt.met=true;
+  P.state.camera.mode="horizon"; P.state.camera.zoom=1; };
+const сцены = {
+  A: () => { вид(1000,700,2,{top:112,bot:148}); общее();
+    P.cam.date=new Date(Date.UTC(2026,0,15,21,0));
+    P.cam.azimuthNorthDeg=180; P.cam.altitudeDeg=35; P.cam.fov=110;
+    P.state.display.magnitudeLimit=6.5; },
+  B: () => { вид(390,780,3,{top:168,bot:222}); общее();
+    P.cam.date=new Date(Date.UTC(2026,0,15,21,0));
+    P.cam.azimuthNorthDeg=180; P.cam.altitudeDeg=35; P.cam.fov=110;
+    P.state.display.magnitudeLimit=6.5; },
+  C: () => { вид(1000,700,2,{top:112,bot:148}); общее();
+    P.cam.date=new Date(Date.UTC(2026,3,20,17,30));
+    P.cam.azimuthNorthDeg=265; P.cam.altitudeDeg=15; P.cam.fov=90;
+    P.state.display.magnitudeLimit=6.5; },
+};
+/* Снимок сцены: вход раскладки, её решения и всё, что ушло на холст.
+   Строка снимка — то, что обязано совпасть при повторе. */
+function снять(имя){
+  журнал = [];
+  сцены[имя]();
+  P.labelDebug(true);
+  P.draw();
+  const ст = P.labelDebug(true);
+  const подписи = журнал.filter(z => z[0]==='s');
+  return {
+    кандидаты: ст.cand.map(([t,p]) => `${t}|${typeof p === 'number' ? p.toFixed(6) : p}`),
+    размещено: ст.placed.slice(),
+    отброшено: ст.cand.map(c=>c[0]).filter(t => !ст.placed.includes(t)),
+    рисунок: подписи.map(z => `${z[1]}|${z[2]},${z[3]}|${z[4]}`),
+    боксы: P.боксы().map(б => `${б.entityId}|${б.text}|${Math.round(б.x)},${Math.round(б.y)}|`
+                            + `${Math.round(б.w)}x${Math.round(б.h)}`),
+  };
+}
+const строкой = с => JSON.stringify(с);
+
+/* 1. Живость эталонов: сцены различны и не пусты */
+const A = снять('A'), B = снять('B'), C = снять('C');
+for (const [имя, с] of [['A',A],['B',B],['C',C]]){
+  must(с.кандидаты.length > 20, `${имя}: кандидатов ${с.кандидаты.length} — сцена пуста`);
+  must(с.размещено.length > 15, `${имя}: размещено ${с.размещено.length}`);
+  must(с.рисунок.length === с.размещено.length,
+       `${имя}: обводок ${с.рисунок.length} против ${с.размещено.length} размещённых`);
+  must(с.боксы.length > 10, `${имя}: зон попадания ${с.боксы.length}`);
+}
+must(строкой(A) !== строкой(B) && строкой(A) !== строкой(C),
+     'живость: три сцены дали одинаковый результат');
+console.log(`  ok    эталоны сняты  — A ${A.размещено.length}/${A.кандидаты.length}, `
+          + `B ${B.размещено.length}/${B.кандидаты.length}, C ${C.размещено.length}/${C.кандидаты.length}`);
+
+/* 2. Стоп-гейт L0: A → B → A. Кадр не зависит от того, что рисовали до него. */
+{
+  const A2 = снять('A');
+  must(строкой(A2) === строкой(A), 'A после B и C разошёлся с первым A');
+  снять('B'); снять('C'); снять('B');
+  const A3 = снять('A');
+  must(строкой(A3) === строкой(A), 'A после другой череды кадров разошёлся');
+  /* и по отдельности, чтобы провал показывал, ЧТО именно поехало */
+  must(JSON.stringify(A3.рисунок) === JSON.stringify(A.рисунок), 'разошёлся рисунок подписей');
+  must(JSON.stringify(A3.боксы) === JSON.stringify(A.боксы), 'разошлись зоны попадания');
+  console.log('  ok    A→B→A: тот же кадр даёт побитно тот же результат');
+}
+
+/* 3. Шрифты явные: движок не подставляет ctx.font */
+{
+  const src = (blocks[0] + blocks[1]);
+  const безКомм = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  must(!/font \|\| ctx\.font/.test(безКомм), 'вернулась подстановка шрифта из ctx.font');
+  must(/label: шрифт обязателен/.test(src), 'сторож обязательного шрифта пропал из сборки');
+  /* каждая нарисованная подпись несёт разбираемый кегль */
+  for (const с of [A,B,C])
+    for (const строка of с.рисунок){
+      const шрифт = строка.split('|')[2];
+      must(/^\d+px /.test(шрифт), `неразбираемый шрифт подписи: «${строка}»`);
+    }
+  console.log('  ok    шрифт приходит аргументом: ctx.font в движке не читается');
+}
+
+/* 4. P1 намеренно жив: прижатые к кромке подписи всё ещё теряются.
+   Сторож против смешивания структурного переноса с правкой картинки. */
+{
+  const пропали = ['ЮВ','ЮЗ'].filter(t => B.отброшено.includes(t));
+  must(пропали.length === 2,
+       `P1 исчез сам собой: у нижней кромки B осталось ${JSON.stringify(B.отброшено)}`);
+  must(C.отброшено.includes('З') || C.отброшено.includes('ЮЗ'),
+       `P1 исчез в C: отброшено ${JSON.stringify(C.отброшено)}`);
+  console.log('  ok    P1 жив и зафиксирован: нижние подписи пока теряются (правка — L5)');
+}
+
+console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nподписи: эталон снят');
+if (fails) process.exit(1);

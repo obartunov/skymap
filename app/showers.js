@@ -75,7 +75,10 @@ function drawShowers(frame){
     }
     if (opt.nam){
       ctx.fillStyle = "rgba(150,230,255,.92)";
-      label(`${sh[0]} ${Math.round(s*100)}%`, p.x, p.y - r*1.9, ctx.fillStyle, 3);
+      /* L0: кегль 12 — ровно тот, что подпись потока наследовала от
+         холста до сих пор; теперь он не зависит от порядка слоёв */
+      label(`${sh[0]} ${Math.round(s*100)}%`, p.x, p.y - r*1.9, ctx.fillStyle, 3,
+            labelFont(12));
     }
   }
   ctx.restore();
