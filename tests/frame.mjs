@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,j2000PositionAngleOnScreen,drawDsoLayer,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -1703,6 +1703,58 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.updateView(); P.updateSky();
   must(ж5.о.join('|') === ж1.о.join('|'), 'глобали просочились в renderer DSO');
   console.log('  ok    D2: DSO рисуется от сцены — палитра по styleKey, эллипс с углом сцены');
+}
+
+/* 31. D3: метки и цели DSO; в Андромеду — по всему пятну; карточка
+   через каталог по G/PN/Neb/HII/SNR. */
+{
+  /* живой якорь: М31 зимним вечером (labelEligible: имя, a>7dpr) */
+  P.state.camera.mode = "map";
+  P.state.time.instant = new Date(Date.UTC(2026, 0, 15, 18, 0));
+  P.state.camera.azimuthNorthDeg = 20; P.state.camera.altitudeDeg = 60; P.updateView();
+  const к = P.deriveFrame(P.state, окно);
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  const дн = { layers: { ...P.state.display.layers, dso: true, nam: true } };
+  const метки = P.deriveDsoMarks(к.scene.dso, дн);
+  const мМ31 = метки.find(m => m.entityId === "dso:M31");
+  must(мМ31 && мМ31.kind === "dso-label" && мМ31.text === "Туманность Андромеды" &&
+       мМ31.action === null && 'anchor' in мМ31 && !('screen' in мМ31) && мМ31.priority === 4,
+       'метка М31 не по договору');
+  must(P.deriveDsoMarks(к.scene.dso, { layers: { ...дн.layers, nam: false } }).length === 0 &&
+       P.deriveDsoMarks(к.scene.dso, { layers: { ...дн.layers, dso: false } }).length === 0,
+       'nam/dso не гасят метки');
+  /* цели: dso гейтит (легаси), nam безучастен, радиус — большая полуось */
+  const живые = к.scene.dso.filter(о => о.glyph !== "hidden");
+  const цели = P.deriveDsoObjectTargets(к.scene.dso, дн);
+  must(цели.length === живые.length &&
+       цели.every(ц => { const о = к.scene.dso.find(x => x.entityId === ц.entityId);
+         return ц.kind === "dso" && ц.hitRadiusPx === о.majorRadiusPx &&
+                ц.anchor.x === о.screen.x; }),
+       'цели DSO не по сцене или не по большой полуоси');
+  must(P.deriveDsoObjectTargets(к.scene.dso, { layers: { ...дн.layers, dso: false } }).length === 0,
+       'dso=false не погасил цели');
+  must(слепок(P.deriveDsoObjectTargets(к.scene.dso, { layers: { ...дн.layers, nam: false } }))
+         === слепок(цели), 'nam тронул цели DSO');
+  /* сквозной: выключенный слой не трогает сцену */
+  P.state.display.layers.dso = false;
+  P.state.time.instant = new Date(Date.UTC(2026, 0, 15, 18, 0)); P.updateView();
+  const кбс = P.deriveFrame(P.state, окно);
+  P.state.display.layers.dso = true;
+  must(слепок(кбс.scene.dso) === слепок(к.scene.dso),
+       'выключенный слой изменил сцену DSO');
+  /* карточка: entityId → каталог, тип по G, размер двумя осями */
+  const карт = P.objectInfo({ kind: "dso", entityId: "dso:M31" });
+  must(карт[0].head === "Туманность Андромеды" &&
+       (карт.find(r => r.k === "тип") || {}).v === "галактика" &&
+       /×/.test((карт.find(r => r.k === "размер") || {}).v || ""),
+       'карточка М31 не разрешилась через каталог');
+  const пн = P.objectInfo({ kind: "dso", entityId: "dso:M57" });
+  must(пн[0].sub === "планетарная туманность" || (пн.find(r=>r.k==="тип")||{}).v === "планетарная туманность",
+       'тип PN потерян картой');
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  P.state.camera.azimuthNorthDeg = 202; P.state.camera.mode = "horizon";
+  P.state.camera.altitudeDeg = 20; P.updateView();
+  console.log('  ok    D3: метки и цели DSO — по пятну, карточка через каталог');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');

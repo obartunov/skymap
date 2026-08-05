@@ -171,7 +171,8 @@ function draw(){
   drawFiguresLayer(ctx, frame, state.display);
   ctx.globalAlpha = 1;
   drawDsoLayer(ctx, frame.scene.dso, state.display);
-  renderLegacyDsoLabels(ctx, frame, state.display);          // до звёзд: пятно — фон, звёзды поверх
+  renderLuminaryMarks(ctx, deriveDsoMarks(frame.scene.dso, state.display),
+                      luminaryLabelAdapter);          // до звёзд: пятно — фон, звёзды поверх
   drawClusterLayer(ctx, frame.scene.clusters, state.display);
   renderLuminaryMarks(ctx, deriveClusterMarks(frame.scene.clusters, state.display),
                       luminaryLabelAdapter);

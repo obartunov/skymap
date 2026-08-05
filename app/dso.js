@@ -9,10 +9,6 @@
    берётся не из угла напрямую, а из смещения к точке чуть севернее:
    так эллипс поворачивается вместе с небом. */
 
-function dsoAxes(d){
-  const K = view.K/90;                       // радиус на градус при малых углах
-  return {a: Math.max(1.6, d[5]/60*K/2), b: Math.max(1.2, d[6]/60*K/2)};
-}
 
 /* Экранный позиционный угол J2000-объекта (D1): куда на холсте
    смотрит небесный север в этой точке. Дословно легаси: центр и точка
@@ -104,15 +100,32 @@ function drawDsoLayer(c, dsoScene, display){
   }
   c.restore();
 }
-/* Мост до D3: подписи DSO от сцены; умирает вместе с deriveDsoMarks. */
-function renderLegacyDsoLabels(c, frame, display){
-  if (!display.layers.dso || !display.layers.nam) return;
-  c.save();
-  c.font = labelFont(11);
-  for (const о of frame.scene.dso){
+/* Метки DSO (D3): единый договор — anchor, action:null; право на
+   подпись решено сценой (labelEligible), здесь ворота слоёв. */
+function deriveDsoMarks(dsoScene, display){
+  const marks = [];
+  if (!display.layers.dso || !display.layers.nam) return marks;
+  for (const о of dsoScene){
     if (о.glyph === "hidden" || !о.labelEligible) continue;
-    label(о.name, о.screen.x, о.screen.y + о.labelOffsetPx.y,
-          "rgba(206,210,232,.9)", 4);
+    marks.push({ id: "mark:" + о.id, entityId: о.entityId, kind: "dso-label",
+                 text: о.name, anchor: { ...о.screen },
+                 offsetPx: { ...о.labelOffsetPx },
+                 colorRole: "dso-mark", priority: 4, action: null });
   }
-  c.restore();
+  return marks;
+}
+
+/* Объектные цели DSO (D3): дословно легаси — ворота слоя dso есть,
+   nam безучастен, попадание по большой полуоси: в Андромеду попадают
+   по всему пятну, не по центру. Внутренний kind — "dso"; карточка
+   различает G/PN/Neb/HII/SNR по каталогу. */
+function deriveDsoObjectTargets(dsoScene, display){
+  const out = [];
+  if (!display.layers.dso) return out;
+  for (const о of dsoScene){
+    if (о.glyph === "hidden") continue;
+    out.push({ id: о.id, kind: "dso", entityId: о.entityId,
+               anchor: { ...о.screen }, hitRadiusPx: о.hitRadiusPx });
+  }
+  return out;
 }

@@ -39,7 +39,7 @@ let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
         .replace('window.SKYDATA','globalThis.SKYDATA').replace('window.BSCDATA','globalThis.BSCDATA');
 src+=`\nglobalThis.__cl={CLUSTERS,deriveClusterScene,deriveFrame,state};
 globalThis.__sne=()=>SNE;
-globalThis.__dso={DSO,dsoAxes};
+globalThis.__dso={DSO};
 globalThis.__fig=()=>figSpots;
 globalThis.__p={starRA,starDec,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,view,opt,
         updateView,updateSky,draw,project,j2000ToCamera,NAMED_BY_STAR,magLimit:()=>magLimit,
@@ -882,11 +882,15 @@ check("галактики и туманности", () => {
   /* три градуса по большой оси — рисоваться обязана пятном, не точкой */
   P.cam.date = new Date(Date.UTC(2026,0,15,21,0));
   P.cam.azimuthNorthDeg = 330; P.cam.altitudeDeg = 55; P.updateView(); P.updateSky();
-  const ax = globalThis.__dso.dsoAxes(m31);
+  /* оси — формулой сцены (dsoAxes больше нет): чистый масштаб кадра */
+  const кадрD = globalThis.__cl.deriveFrame(globalThis.__cl.state,
+    { w: P.view.w, h: P.view.h, topInset: 0, botInset: 0 });
+  const ax = { a: Math.max(1.6, кадрD.xf.approxAngularSizePx(m31[5]/60)/2),
+               b: Math.max(1.2, кадрD.xf.approxAngularSizePx(m31[6]/60)/2) };
   must(ax.a > 10, `полуось M31 на холсте ${ax.a.toFixed(1)} px — как у звезды`);
   must(ax.b < ax.a, "M31 обязана быть вытянутой");
   /* карточка */
-  const rows = P.objectInfo({kind:"галактика", d: m31});
+  const rows = P.objectInfo({kind:"dso", entityId:"dso:M31"});
   must(rows[0].head === "Туманность Андромеды", `заголовок ${rows[0].head}`);
   const get = k => (rows.find(r=>r.k===k)||{}).v;
   must(get("тип") === "галактика", `тип ${get("тип")}`);

@@ -217,9 +217,13 @@ function pickObject(cx, cy){
   }
   /* галактика ловится по всему пятну: у Туманности Андромеды это три
      градуса, точкой в неё не попасть */
-  if (opt.dso) for (const d of DSO){
-    if (d[4] > view.mlim + 1.0) continue;
-    test(j2000ToCamera(d[2], d[3]), {kind:"галактика", d}, dsoAxes(d).a);
+  /* DSO — из сцены кадра (D3): указатель не проецирует каталог и не
+     решает границы; ворота слоя dso — дословно легаси */
+  for (const ц of deriveDsoObjectTargets(frame.scene.dso, state.display)){
+    const d2 = (ц.anchor.x-x)*(ц.anchor.x-x) + (ц.anchor.y-y)*(ц.anchor.y-y);
+    const lim2 = (lim + ц.hitRadiusPx)*(lim + ц.hitRadiusPx);
+    if (d2 < lim2 && d2 < bd){ bd = d2; best = {kind:"dso", entityId: ц.entityId};
+      bestExtra = ц.hitRadiusPx; }
   }
   /* скопление ловится по всему пятну: у Плеяд это градусы, и захват
      размером со звезду означал бы, что мимо них нельзя не промахнуться */
@@ -308,8 +312,12 @@ function objectInfo(o){
     if (fk) rows.push({note: fk.note, src: fk.src, year: fk.year, url: fk.url});
     return rows;
   }
-  if (o.kind === "галактика"){
-    const d = o.d, K = {G:"галактика", PN:"планетарная туманность",
+  if (o.kind === "dso"){
+    /* карточка разрешает entityId через каталог; тип по каталожному
+       G/PN/Neb/HII/SNR — как и прежде */
+    const d = DSO.find(з => "dso:" + з[1] === o.entityId);
+    if (!d) return [{head: o.entityId, sub: "объект"}];
+    const K = {G:"галактика", PN:"планетарная туманность",
                         Neb:"туманность", HII:"область HII", SNR:"остаток сверхновой"};
     const rows = [{head: d[0] || d[1], sub: d[0] ? d[1] : K[d[8]]}];
     if (d[0]) rows.push({k:"тип", v:K[d[8]]});
