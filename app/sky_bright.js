@@ -45,7 +45,7 @@ function computeSkyState(instant, observer, dayOn, magnitudeLimit, xf, obsFrame)
   const mAlt = альт(M.ra, M.dec);
   const moon = { ra: M.ra, dec: M.dec, alt: mAlt, up: mAlt >= 0,
                  k: ph.k, chi: ph.chi,
-                 angRadiusDeg: Math.atan(1737.4/M.dist)/D2R, loss: 0 };
+                 angRadiusDeg: Math.atan(1737.4/M.dist)/D2R, distKm: M.dist, loss: 0 };
   /* ── Земля на чужом небе (E1): физика — в кадре, renderer ничего не
      считает. Ворота дословно легаси: любой не-земной наблюдатель
      (body.at !== "earth"), не только Луна. Наблюдатель — этого кадра,
@@ -154,8 +154,6 @@ function drawHorizonLineLayer(c, frame, display){
   c.restore();
 }
 
-let hitSpots = [];      /* индекс попаданий: чистится ВЛАДЕЛЬЦЕМ в начале
-                           кадра (draw), слои его не обнуляют */
 
 /* ── Стороны света: модель меток (шаг B2 по @yoda) ──────────────────
    Вычисление положения отделено от рисования, действие — от проверки

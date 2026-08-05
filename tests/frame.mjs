@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,renderState,renderCanvas,renderUI,canvasPointFromClient,setLabelViewport,label,flushLabels,insetsFor,labelBoxes:()=>labelHitBoxes,labelViewport:()=>labelViewport,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,renderState,renderCanvas,renderUI,canvasPointFromClient,setLabelViewport,label,flushLabels,insetsFor,labelBoxes:()=>labelHitBoxes,labelViewport:()=>labelViewport,resize,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -442,13 +442,12 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.camera.azimuthNorthDeg = 202;
   const мб = P.deriveHorizonMarks(кб, дисплей);
   must(слепок(мб) !== слепок(метки), 'кадр другого вида дал те же метки');
-  /* 1: глобали безучастны: коверкаем матрицу view и суём мусор в hitSpots */
+  /* 1: глобали безучастны: коверкаем матрицу view */
   const было = { A11: P.view.A11, A21: P.view.A21, A22: P.view.A22 };
   P.view.A11 = 0.1; P.view.A21 = 0.9; P.view.A22 = 0.2;
-  P.hitSpots.push({мусор:true});
   const мг = P.deriveHorizonMarks(к, дисплей);
-  Object.assign(P.view, было); P.hitSpots.length = 0;
-  must(слепок(мг) === слепок(метки), 'глобальный view или hitSpots просочились в модель');
+  Object.assign(P.view, было);
+  must(слепок(мг) === слепок(метки), 'глобальный view просочился в модель');
   /* 5: отрисовка не меняет модель (метчик-пустышка, холст-заглушка) */
   const до = слепок(метки);
   P.renderHorizonMarks({ save(){}, restore(){}, font:'', textAlign:'',
@@ -457,13 +456,18 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* 6: индекс попаданий — владелец чистит, повторный полный кадр не
      дублирует; живость — после draw индекс непуст */
   P.view.botInset = 160;
-  P.draw(); const n1 = P.hitSpots.length;
-  P.draw(); const n2 = P.hitSpots.length;
+  P.draw(); const целиA = P.presented().hitTargets, n1 = целиA.length;
+  P.draw(); const целиB = P.presented().hitTargets, n2 = целиB.length;
   P.view.botInset = 0;
-  must(n1 > 0, 'живость: после draw индекс попаданий пуст');
-  must(n1 === n2, `повторный кадр раздул индекс: ${n1} → ${n2}`);
-  must(P.hitSpots.every(h => h.action && typeof h.action.azimuthNorthDeg === "number" && h.r > 0),
-       'цель попадания без действия или радиуса');
+  must(n1 > 0, 'живость: после презентации индекс попаданий пуст');
+  must(n1 === n2, `повторная презентация раздула индекс: ${n1} → ${n2}`);
+  must(целиA !== целиB, 'две презентации разделили один массив целей');
+  /* в индексе теперь два рода целей: стороны света с действием
+     (декларативный поворот камеры) и объектные цели слоёв с entityId */
+  must(целиA.some(h => h.action && typeof h.action.azimuthNorthDeg === "number" && h.r > 0),
+       'ни одной стороны света с действием в индексе');
+  must(целиA.every(h => h.anchor || (Number.isFinite(h.x) && Number.isFinite(h.y))),
+       'цель без точки в индексе');
   /* слой только добавляет: чужие цели в индексе он не трогает —
      чистить индекс вправе один владелец кадра */
   const страж = { x:-1, y:-1, r:1, az:0, lab:"страж" };
@@ -2183,9 +2187,14 @@ console.log('  ok    отступы: NaN гибнет на границе comput
      ПОЛЬЗОВАТЕЛЬСКИЙ, а не сумеречный */
   const былUser = P.state.display.magnitudeLimit;
   P.state.display.magnitudeLimit = -2;
-  const пусто = цели.map(ц => { const o = P.pickObject(ц.x, ц.y); return o && o.kind; });
-  P.state.display.magnitudeLimit = былUser;
-  must(!пусто.every(k => k === "звезда"), 'ползунок предела не влияет на кликабельность звёзд');
+  /* без перерисовки указатель судит по ПОКАЗАННОМУ снимку (V4b) */
+  const доРисунка = цели.map(ц => { const o = P.pickObject(ц.x, ц.y); return o && o.kind; });
+  must(доРисунка.join() === поймано.join(),
+       'смена ползунка без перерисовки изменила выбор на старом изображении');
+  P.draw();
+  const после = цели.map(ц => { const o = P.pickObject(ц.x, ц.y); return o && o.kind; });
+  P.state.display.magnitudeLimit = былUser; P.draw();
+  must(!после.every(k => k === "звезда"), 'после перерисовки ползунок не влияет на кликабельность');
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   P.state.camera.azimuthNorthDeg = 202; P.state.camera.altitudeDeg = 20;
   P.state.camera.mode = "horizon"; P.updateView();
@@ -2268,12 +2277,12 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.updateView(); P.draw();
   const т = P.canvasPointFromClient(200, 150);
   must(Number.isFinite(т.x) && Number.isFinite(т.y), 'адаптер точки дал нечисло');
-  const о1 = P.pickObjectAt(т.x, т.y), о2 = P.pickObjectAt(т.x, т.y);
+  const о1 = P.pickObjectAt(т.x, т.y, P.presented()), о2 = P.pickObjectAt(т.x, т.y, P.presented());
   must((о1 && о1.kind) === (о2 && о2.kind), 'указатель по пикселям холста неустойчив');
   /* один и тот же объект берётся по backing-точке напрямую и через
      адаптер от CSS-точки — конверсия DOM→холст живёт в одном месте */
   const dpr = P.view.w / Math.max(1, P.view.cssW || P.view.w);
-  const прямо = P.pickObjectAt(200*dpr, 150*dpr);
+  const прямо = P.pickObjectAt(200*dpr, 150*dpr, P.presented());
   must((прямо && прямо.kind) === (о1 && о1.kind),
        'адаптер и прямой вызов расходятся — конверсия не в одном месте');
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
@@ -2309,13 +2318,13 @@ console.log('  ok    отступы: NaN гибнет на границе comput
     if (туман && верх) break;
   }
   must(туман && верх, 'живость: не нашлось кадра с обеими надписями Ориона');
-  const o1 = P.pickObjectAt(туман.x, туман.y);
+  const o1 = P.pickObjectAt(туман.x, туман.y, P.presented());
   must(o1 && o1.entityId === "cluster:M42",
        `клик по надписи туманности дал ${o1 && o1.entityId}`);
   must(P.objectInfo(o1)[0].head === "Туманность Ориона",
        'карточка по надписи не та');
   /* сосед внутри того же пятна по-прежнему свой */
-  const o2 = P.pickObjectAt(верх.x, верх.y);
+  const o2 = P.pickObjectAt(верх.x, верх.y, P.presented());
   must(o2 && o2.entityId === "cluster:NGC1981",
        `клик по «Верх Меча» дал ${o2 && o2.entityId}`);
   /* пятно важнее надписи: точка у центра мелкого скопления отдаёт его,
@@ -2326,7 +2335,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
     { w: 1000, h: 1500, cssW: 500, cssH: 750, topInset: 0, botInset: 0 });
   const нм = к.scene.clusters.find(c => c.designation === "NGC1981");
   if (нм && нм.glyph !== "hidden"){
-    const o3 = P.pickObjectAt(нм.screen.x, нм.screen.y);
+    const o3 = P.pickObjectAt(нм.screen.x, нм.screen.y, P.presented());
     must(o3 && o3.kind !== "созвездие" &&
          (o3.entityId === "cluster:NGC1981" || o3.kind === "звезда"),
          `в центре пятна найдено ${o3 && (o3.entityId || o3.kind)} — пятна и звёзды обязаны идти прежде надписей`);
@@ -2390,12 +2399,12 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* один и тот же object identity уходит во все три ветви */
   const виденные = [];
   const былCanvas = P.renderCanvas, былUI = P.renderUI;
-  const кадр = P.renderState();
+  const кадр = P.renderState().frame;
   must(кадр && кадр.sky && кадр.viewport && кадр.xf, 'презентация не вернула кадр');
   /* презентация не мутирует прошлый кадр: строим второй и сверяем первый */
   const слепок1 = слепок(кадр.sky);
   P.state.camera.azimuthNorthDeg = 250;
-  const кадр2 = P.renderState();
+  const кадр2 = P.renderState().frame;
   P.state.camera.azimuthNorthDeg = 202;
   must(кадр2 !== кадр, 'презентация вернула тот же объект — кадр не пересобран');
   must(слепок(кадр.sky) === слепок1, 'новая презентация изменила sky старого кадра');
@@ -2410,7 +2419,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.display.magnitudeLimit = 6.5;
   P.state.display.layers.day = true;
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 15, 30));
-  const кс = P.renderState();
+  const кс = P.renderState().frame;
   P.state.display.layers.day = false;
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   must(кс.sky.mlim < 4, `живость: сумерки не сузили предел (${кс.sky.mlim})`);
@@ -2440,7 +2449,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   };
   const A = { width: 2000, height: 1400 }, B = { width: 320, height: 240 };
   /* презентация обязана отдать движку viewport СВОЕГО кадра */
-  const кп = P.renderState();
+  const кп = P.renderState().frame;
   must(P.labelViewport() === кп.viewport,
        'подписи разложены не по viewport этого кадра');
   const a1 = разложить(A, 700, 500);
@@ -2450,6 +2459,63 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.labelDebug(false);
   P.updateView();
   console.log('  ok    V3: одна презентация, sky только в кадре, два предела разведены');
+}
+
+function doРесайзаId(п){ return п ? п.id : -1; }
+/* 44. V4: снимок показанной сцены. Указатель отвечает изображению, а
+   не текущему состоянию. */
+{
+  P.state.camera.mode = "map";
+  P.state.time.instant = new Date(Date.UTC(2026, 0, 15, 21, 0));
+  P.state.camera.azimuthNorthDeg = 180; P.state.camera.altitudeDeg = 45;
+  const A = P.draw();
+  must(A && A.frame && A.display && A.hitTargets && A.id > 0,
+       'презентация без кадра, снимка display или целей');
+  /* display — именно СНИМОК, не живая ссылка */
+  must(A.display !== P.state.display && A.display.layers !== P.state.display.layers,
+       'в презентацию попал живой display');
+  const былПредел = P.state.display.magnitudeLimit;
+  P.state.display.magnitudeLimit = 2;
+  must(A.display.magnitudeLimit === былПредел,
+       'снимок display поехал вслед за ползунком');
+  P.state.display.magnitudeLimit = былПредел;
+  /* состояние изменилось без перерисовки — указатель судит по старому
+     изображению: цели прежние побитно */
+  const слепокA = слепок(A.hitTargets);
+  P.state.camera.azimuthNorthDeg = 250;
+  P.state.time.instant = new Date(Date.UTC(2026, 6, 1, 3, 0));
+  must(P.presented() === A, 'смена состояния подменила показанную сцену');
+  must(слепок(P.presented().hitTargets) === слепокA, 'цели показанной сцены изменились');
+  /* после перерисовки — уже новая презентация, старая не тронута */
+  const B = P.draw();
+  must(B !== A && B.id === A.id + 1, 'новая презентация не отделена от старой');
+  must(B.hitTargets !== A.hitTargets && слепок(A.hitTargets) === слепокA,
+       'новая презентация переиспользовала или изменила старый индекс');
+  must(B.frame !== A.frame, 'новая презентация показала старый кадр');
+  /* десять событий по одной презентации не строят кадров */
+  const былоId = P.presented().id;
+  for (let i = 0; i < 10; i++) P.pickObjectAt(100 + i, 200, P.presented());
+  must(P.presented().id === былоId, 'указатель перестроил презентацию');
+  /* цели и кадр — одной презентации: id совпадает у обеих ветвей */
+  must(P.presented().frame === B.frame && P.presented().hitTargets === B.hitTargets,
+       'кадр и цели показанной сцены из разных презентаций');
+  /* смена размера физически стирает холст: показанной сцены больше нет.
+     В голом node окна нет и resize выходит рано — даём ему размеры */
+  globalThis.window.innerWidth = 800; globalThis.window.innerHeight = 600;
+  const доРесайза = P.presented();
+  P.resize();
+  delete globalThis.window.innerWidth; delete globalThis.window.innerHeight;
+  /* политика: старая презентация забывается в момент очистки холста.
+     resize сам перерисовывает в конце, поэтому наружу видна УЖЕ НОВАЯ
+     презентация — но именно новая, а не пережившая стирание старая */
+  must(P.presented() !== доРесайза,
+       'после resize указатель отвечает по стёртому изображению');
+  must(P.presented() !== null && P.presented().id > doРесайзаId(доРесайза),
+       'после resize нет свежей презентации');
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  P.state.camera.azimuthNorthDeg = 202; P.state.camera.altitudeDeg = 20;
+  P.state.camera.mode = "horizon"; P.updateView();
+  console.log('  ok    V4: указатель судит по показанной сцене, снимок display отвязан');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');

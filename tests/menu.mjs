@@ -128,7 +128,7 @@ let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
               .replace('window.BSCDATA','globalThis.BSCDATA');
 src += `\nglobalThis.__p={sky:()=>frame.sky,cam,view,opt,draw,updateView,trailEngine,magLimit:()=>magLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>state.playback.running,playRate:()=>playRate,
-        searchMatch,target:()=>target,hitSpots:()=>hitSpots,syncTimeInputs,lst,starRA,starDec,BSC,STARS,
+        searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,starRA,starDec,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,body,setBodyEarth,observer,sunSeen,horizontal,julianDay,syncT:syncToggles,
         EVENTS:window.EVENTS,showEvent,placeMatch,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,

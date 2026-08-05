@@ -100,7 +100,7 @@ function singleTap(cx, cy){
   const dpr = dprNow();
   const r = cvs.getBoundingClientRect ? cvs.getBoundingClientRect() : {left:0, top:0};
   const x = (cx - r.left)*dpr, y = (cy - r.top)*dpr;
-  for (const h of hitSpots){
+  for (const h of (presented ? presented.hitTargets : [])){
     if (Math.hypot(x-h.x, y-h.y) <= h.r){
       /* цель несёт декларативное действие; камера меняется командой */
       if (h.action.type === "SET_CAMERA_AZIMUTH"){

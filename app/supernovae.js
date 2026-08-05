@@ -178,20 +178,62 @@ function renderLabelsFor(frame, display){
   setLabelViewport(frame.viewport);       // границы раскладки — этого кадра
   flushLabels();
 }
+/* Снимок display (V4b): указатель судит по тем настройкам, при которых
+   картинка была нарисована. Живой state.display в презентацию не
+   попадает — иначе изменение ползунка без перерисовки меняло бы выбор
+   объекта на старом изображении. */
+function snapshotDisplay(display){
+  return { magnitudeLimit: display.magnitudeLimit,
+           lighting: display.lighting,
+           redBrightness: display.redBrightness,
+           layers: { ...display.layers } };
+}
+/* Локальный индекс целей кадра (V4a): новый массив на каждую
+   презентацию; опубликованный больше не изменяется — прежний
+   глобальный hitSpots чистился в начале следующего кадра, и указатель
+   между кадрами оставался ни с чем. */
+function buildHitTargets(frame, display){
+  const цели = [];
+  appendHitTargets(цели, [...deriveHorizonMarks(frame, display),
+                          ...deriveLuminaryMarks(frame.scene.luminaries, display)]);
+  /* объектные цели слоёв — тем же снимком display, что и рисунок */
+  цели.push(...derivePlanetObjectTargets(frame.scene.planets),
+            ...deriveClusterObjectTargets(frame.scene.clusters, display),
+            ...deriveDsoObjectTargets(frame.scene.dso, display),
+            ...deriveHoleObjectTargets(frame.scene.holes, display),
+            ...deriveSupernovaObjectTargets(frame.scene.supernovae, display));
+  /* опубликованный индекс не меняется: копии точек и действий, чтобы
+     ни renderer, ни обработчик события не дописали в показанное */
+  return цели.map(ц => ({ ...ц,
+    anchor: ц.anchor ? { ...ц.anchor } : undefined,
+    action: ц.action ? { ...ц.action } : null }));
+}
+let presented = null, presentationSeq = 0;
+/* Показанного изображения больше нет — забываем презентацию (V4).
+   Функция, а не прямое присваивание из адаптера: resize стоит в сборке
+   РАНЬШЕ этого объявления, и присваивание попадало бы во временную
+   мёртвую зону. */
+function forgetPresentation(){ presented = null; }
 function renderState(){
+  const display = snapshotDisplay(state.display);
   updateView();                            // строит кадр (адаптер до V5)
   const кадр = frame;
-  renderCanvas(кадр, state.display);
-  renderLabelsFor(кадр, state.display);
+  const цели = buildHitTargets(кадр, display);
+  renderCanvas(кадр, display);
+  renderLabelsFor(кадр, display);
   renderUI(state, кадр);
-  return кадр;
+  /* публикация — одним присваиванием и ТОЛЬКО после того, как холст,
+     подписи и показания дошли до конца: иначе указатель увидел бы
+     смесь двух презентаций, а при ошибке — полусобранную */
+  presented = { frame: кадр, display, hitTargets: цели,
+                labelBoxes: labelHitBoxes.slice(), id: ++presentationSeq };
+  return presented;
 }
 function draw(){ return renderState(); }
 
 function renderCanvas(frame, display){
   /* Индекс попаданий чистится здесь, владельцем кадра, один раз — а не
      внутри слоёв: слои только добавляют цели. */
-  hitSpots.length = 0;
   const lv = Math.pow(frame.sky.level, 1.5);
   /* След — отдельный накопительный слой (см. render.js): светила кладут
      в буфер тонкую точку, буфер подкладывается под кадр ниже, а сам
@@ -211,7 +253,7 @@ function renderCanvas(frame, display){
   if (trailWipe){ trailWipe = false; trailEngine.clear("owner-wipe"); }
   /* владелец кадра кормит историю: точки текущего момента — в движок;
      append из слоёв и playback запрещён */
-  trailEngine.append(deriveSolarSystemTrailSamples(frame, frame.scene, state.display));
+  trailEngine.append(deriveSolarSystemTrailSamples(frame, frame.scene, display));
   /* Главный холст стирается ВСЕГДА — след живёт в своём буфере и
      подкладывается под кадр ниже. */
   ctx.fillStyle = `rgb(${lerp(0,84,lv)},${lerp(0,132,lv)},${lerp(0,197,lv)})`;
@@ -230,36 +272,36 @@ function renderCanvas(frame, display){
      синеву у горизонта — рассвет, которого не бывает. Теперь режим один
      и решает всё: звёздная карта — без свечения, «как видно» — со
      свечением, каким оно есть в этот час. */
-  drawGradientLayer(ctx, frame, state.display);
+  drawGradientLayer(ctx, frame, display);
   /* след — под живыми объектами, поверх фона и зари */
-  drawTrailLayer(ctx, trailEngine.snapshot(), state.display);  // вся история — из движка
-  drawMilkyWayLayer(ctx, frame, state.display);
+  drawTrailLayer(ctx, trailEngine.snapshot(), display);  // вся история — из движка
+  drawMilkyWayLayer(ctx, frame, display);
   ctx.globalAlpha = 1 - 0.72*frame.sky.level;
   // сетка убрана: горизонта и меток сторон света для ориентировки хватает.
   // Вернуть — раскомментировать здесь, тела drawGrid/drawGridHoriz ниже
   // тоже в комментарии, и добавить кнопку в панель.
   // if (opt.grid===1) drawGridHoriz(frame);
   // else if (opt.grid===2) drawGrid();
-  drawBoundariesLayer(ctx, frame, state.display);
+  drawBoundariesLayer(ctx, frame, display);
   /* фигуры — тот же образец, что границы */
-  drawEclipticLayer(ctx, frame, state.display, label);
+  drawEclipticLayer(ctx, frame, display, label);
   /* Линии фигур идут по каталожным местам без собственных движений: к
      1000 году они отстают от звёзд не больше чем на 2.5 угловой минуты,
      это меньше пикселя при обычном поле. На десятках тысяч лет разрыв
      станет виден, и тогда вершины придётся привязать к самим звёздам. */
-  drawFiguresLayer(ctx, frame, state.display);
+  drawFiguresLayer(ctx, frame, display);
   ctx.globalAlpha = 1;
-  drawDsoLayer(ctx, frame.scene.dso, state.display);
-  renderLuminaryMarks(ctx, deriveDsoMarks(frame.scene.dso, state.display),
+  drawDsoLayer(ctx, frame.scene.dso, display);
+  renderLuminaryMarks(ctx, deriveDsoMarks(frame.scene.dso, display),
                       luminaryLabelAdapter);          // до звёзд: пятно — фон, звёзды поверх
-  drawClusterLayer(ctx, frame.scene.clusters, state.display);
-  renderLuminaryMarks(ctx, deriveClusterMarks(frame.scene.clusters, state.display),
+  drawClusterLayer(ctx, frame.scene.clusters, display);
+  renderLuminaryMarks(ctx, deriveClusterMarks(frame.scene.clusters, display),
                       luminaryLabelAdapter);
   /* Звёзды — тоже слой, который можно погасить. Без них видно чистое
      движение светил: как Солнце, Луна и планеты идут по эклиптике, не
      заслонённые фоном. Ради этого выключатель и заведён. */
-  drawStarsLayer(ctx, frame, state.display);
-  drawCompareLayer(ctx, frame.scene.compare, state.display);  // где стояли в отмеченный момент
+  drawStarsLayer(ctx, frame, display);
+  drawCompareLayer(ctx, frame.scene.compare, display);  // где стояли в отмеченный момент
   view.cmpShown = frame.scene.compare.segments.length;         // счётчик для панели
   /* Светила на быстром ходе не рисуем. Держать разом звёзды, Солнце и
      Луну нельзя: их периоды несоизмеримы, и шага, при котором стоят все
@@ -271,40 +313,37 @@ function renderCanvas(frame, display){
      выключателем нельзя было оставить одно Солнце — а именно это нужно
      для аналеммы: Луна за год наследит поперёк всей восьмёрки. */
   if (!fastPlay()){
-    drawPlanetLayer(ctx, frame.scene.planets, state.display);
-    renderLuminaryMarks(ctx, derivePlanetMarks(frame.scene.planets, state.display),
+    drawPlanetLayer(ctx, frame.scene.planets, display);
+    renderLuminaryMarks(ctx, derivePlanetMarks(frame.scene.planets, display),
                         luminaryLabelAdapter);
-    drawSunLayer(ctx, frame.scene.luminaries.sun, state.display);
-    drawMoonLayer(ctx, frame.scene.luminaries.moon, state.display);
-    renderLuminaryMarks(ctx, deriveLuminaryMarks(frame.scene.luminaries, state.display),
+    drawSunLayer(ctx, frame.scene.luminaries.sun, display);
+    drawMoonLayer(ctx, frame.scene.luminaries.moon, display);
+    renderLuminaryMarks(ctx, deriveLuminaryMarks(frame.scene.luminaries, display),
                         luminaryLabelAdapter);
-    drawEarthLayer(ctx, frame.scene.luminaries.earth, state.display);
+    drawEarthLayer(ctx, frame.scene.luminaries.earth, display);
   }
   // Горизонт рисуется всегда: это единственная привязка к месту и
   // направлению. Выключатель был к тому же половинчатым — гасил линию
   // и буквы, но не заливку земли, так что небо от земли отделялось
   // всё равно.
-  drawGroundLayer(ctx, frame, state.display);
-  drawHorizonLineLayer(ctx, frame, state.display);
-  const стороны = deriveHorizonMarks(frame, state.display);
-  renderHorizonMarks(ctx, frame, стороны, label);
-  /* общий индекс попаданий: метки светил тоже проходят здесь и
-     отсеиваются охраной action:null — целей у них нет */
-  appendHitTargets(hitSpots,
-    [...стороны, ...deriveLuminaryMarks(frame.scene.luminaries, state.display)]);
+  drawGroundLayer(ctx, frame, display);
+  drawHorizonLineLayer(ctx, frame, display);
+  /* цели сторон света строит владелец презентации (V4a); здесь только
+     рисование */
+  renderHorizonMarks(ctx, frame, deriveHorizonMarks(frame, display), label);
   ctx.globalAlpha = 1 - 0.72*frame.sky.level;
-  renderLuminaryMarks(ctx, deriveFigureMarks(frame.scene.figures, state.display),
+  renderLuminaryMarks(ctx, deriveFigureMarks(frame.scene.figures, display),
                       luminaryLabelAdapter);
   ctx.globalAlpha = 1;
   /* Обод купола не рисуем: это была граница «90° от взгляда», а не край
      неба. Пока горизонт был прибит, обод стоял полукругом внизу и читался
      как рамка карты; теперь картина панорамируется, и такая рамка стала
      бы просто чертой поперёк неба. */
-  drawSupernovaLayer(ctx, frame.scene.supernovae, state.display);
-  renderLuminaryMarks(ctx, deriveSupernovaMarks(frame.scene.supernovae, state.display),
+  drawSupernovaLayer(ctx, frame.scene.supernovae, display);
+  renderLuminaryMarks(ctx, deriveSupernovaMarks(frame.scene.supernovae, display),
                       luminaryLabelAdapter);
-  drawHoleLayer(ctx, frame.scene.holes, state.display);
-  renderLuminaryMarks(ctx, deriveHoleMarks(frame.scene.holes, state.display),
+  drawHoleLayer(ctx, frame.scene.holes, display);
+  renderLuminaryMarks(ctx, deriveHoleMarks(frame.scene.holes, display),
                       luminaryLabelAdapter);
   if (opt.met) drawShowers(frame);
   drawTarget(frame);

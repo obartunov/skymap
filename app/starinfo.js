@@ -199,21 +199,27 @@ const NAMED_BY_STAR = (()=>{
 /* V1b: единственное место, где точка события превращается в пиксели
    холста. Договор: наружу — CSS-пиксели окна, внутрь — backing-пиксели
    кадра; ни один слой сам DOM об этом не спрашивает. */
-function canvasPointFromClient(clientX, clientY){
-  const dpr = dprNow();
+function canvasPointFromClient(clientX, clientY, viewport){
+  const dpr = viewport ? viewport.dpr : dprNow();
   const r = (cvs.getBoundingClientRect && cvs.getBoundingClientRect()) || {left:0, top:0};
   return { x: (clientX - r.left)*dpr, y: (clientY - r.top)*dpr };
 }
 function pickObject(cx, cy){
-  const т = canvasPointFromClient(cx, cy);
-  return pickObjectAt(т.x, т.y);
+  /* точка события переводится в систему координат ПОКАЗАННОГО кадра */
+  if (!presented) return null;
+  const т = canvasPointFromClient(cx, cy, presented.frame.viewport);
+  return pickObjectAt(т.x, т.y, presented);
 }
 /* Указатель по пикселям холста — уже без DOM. */
 /* какой карточкой отвечает надпись: род объекта по префиксу entityId */
 const ОБЪЕКТ_ПО_ПРЕФИКСУ = { cluster: "скопление", dso: "dso",
   hole: "чёрная дыра", sn: "сверхновая", figure: "созвездие" };
-function pickObjectAt(x, y){
-  const dpr = dprNow();
+function pickObjectAt(x, y, показ){
+  /* V4d: указатель работает только со снимком показанной сцены —
+     кадром, снимком display и зонами надписей той же презентации. */
+  const frame = показ.frame, display = показ.display;
+  const labelHitBoxes = показ.labelBoxes;
+  const dpr = frame.viewport.dpr;
   const lim = px(18, 0.16);
   let best = null, bd = lim*lim, bestExtra = 0;
   const p = {x:0, y:0};
@@ -229,7 +235,7 @@ function pickObjectAt(x, y){
      кадра, проекция кадра; глобальные magLimit и кэш pmYears указателю
      больше не видны. Сумеречное угасание на кликабельность не влияет —
      так вело себя легаси. */
-  const предел = state.display.magnitudeLimit;
+  const предел = display.magnitudeLimit;
   const лет = frame.time.yearsFromJ2000;
   for (let i=0;i<STARS.n;i++){
     const m = STARS.mag[i];
@@ -241,7 +247,7 @@ function pickObjectAt(x, y){
      градуса, точкой в неё не попасть */
   /* DSO — из сцены кадра (D3): указатель не проецирует каталог и не
      решает границы; ворота слоя dso — дословно легаси */
-  for (const ц of deriveDsoObjectTargets(frame.scene.dso, state.display)){
+  for (const ц of deriveDsoObjectTargets(frame.scene.dso, display)){
     const d2 = (ц.anchor.x-x)*(ц.anchor.x-x) + (ц.anchor.y-y)*(ц.anchor.y-y);
     const lim2 = (lim + ц.hitRadiusPx)*(lim + ц.hitRadiusPx);
     if (d2 < lim2 && d2 < bd){ bd = d2; best = {kind:"dso", entityId: ц.entityId};
@@ -251,13 +257,13 @@ function pickObjectAt(x, y){
      размером со звезду означал бы, что мимо них нельзя не промахнуться */
   /* скопления — из сцены кадра (K3): указатель не пересчитывает
      границы; ворота слоя cl — дословно легаси */
-  for (const ц of deriveClusterObjectTargets(frame.scene.clusters, state.display)){
+  for (const ц of deriveClusterObjectTargets(frame.scene.clusters, display)){
     const d = (ц.anchor.x-x)*(ц.anchor.x-x) + (ц.anchor.y-y)*(ц.anchor.y-y);
     const lim2 = (lim + ц.hitRadiusPx)*(lim + ц.hitRadiusPx);
     if (d < lim2 && d < bd){ bd = d; best = {kind:"скопление", entityId: ц.entityId};
       bestExtra = ц.hitRadiusPx; }
   }
-  const jd = julianDay(cam.date);
+  const jd = frame.time.jd !== undefined ? frame.time.jd : julianDay(frame.time.instant);
   /* планеты — из сцены кадра (P5b): указатель не пересчитывает
      эфемериды и не решает границы заново */
   for (const ц of derivePlanetObjectTargets(frame.scene.planets)){
@@ -269,24 +275,31 @@ function pickObjectAt(x, y){
   /* сверхновые: рисуются, а карточки не было — тот же пропуск, что был
      у скоплений и галактик */
   /* сверхновые — из сцены кадра (SN4): указатель не проецирует каталог */
-  for (const ц of deriveSupernovaObjectTargets(frame.scene.supernovae, state.display)){
+  for (const ц of deriveSupernovaObjectTargets(frame.scene.supernovae, display)){
     const d2 = (ц.anchor.x-x)*(ц.anchor.x-x) + (ц.anchor.y-y)*(ц.anchor.y-y);
     const lim2 = (lim + ц.hitRadiusPx)*(lim + ц.hitRadiusPx);
     if (d2 < lim2 && d2 < bd){ bd = d2; best = {kind:"сверхновая", entityId: ц.entityId};
       bestExtra = ц.hitRadiusPx; }
   }
-  const s = sunSeen(jd), mo = moonTopo(moonSeen(jd));
+  /* Солнце и Луна — точки СЦЕНЫ показанного кадра, а не пересчёт */
+  const сцС = frame.scene.luminaries.sun, сцЛ = frame.scene.luminaries.moon;
   /* чёрные дыры: рисуются, а карточки не было — тот же пропуск, что был
      у скоплений, галактик и сверхновых. Ловим по нарисованному кольцу */
   /* чёрные дыры — из сцены кадра (S4): указатель не проецирует каталог */
-  for (const ц of deriveHoleObjectTargets(frame.scene.holes, state.display)){
+  for (const ц of deriveHoleObjectTargets(frame.scene.holes, display)){
     const d2 = (ц.anchor.x-x)*(ц.anchor.x-x) + (ц.anchor.y-y)*(ц.anchor.y-y);
     const lim2 = (lim + ц.hitRadiusPx)*(lim + ц.hitRadiusPx);
     if (d2 < lim2 && d2 < bd){ bd = d2; best = {kind:"чёрная дыра", entityId: ц.entityId};
       bestExtra = ц.hitRadiusPx; }
   }
-  test(ofDateToCamera(s.ra, s.dec), {kind:"солнце", q:s}, px(14,0.12));
-  test(ofDateToCamera(mo.ra, mo.dec), {kind:"луна", q:mo, jd}, px(14,0.12));
+  for (const [сц, вид] of [[сцС, "солнце"], [сцЛ, "луна"]]){
+    if (!сц.inProjection) continue;
+    const d2 = (сц.screen.x-x)*(сц.screen.x-x) + (сц.screen.y-y)*(сц.screen.y-y);
+    const r = px(14, 0.12);
+    if (d2 < (lim+r)*(lim+r) && d2 < bd){
+      bd = d2; best = { kind: вид, jd, entityId: вид }; bestExtra = r;
+    }
+  }
   /* Земля ловится указателем там же, где рисуется — когда наблюдатель не
      на ней. С Луны она главное, что есть на небе, а карточки не было:
      тот же пропуск, что был у скоплений, галактик, сверхновых и дыр. */
@@ -321,7 +334,7 @@ function pickObjectAt(x, y){
   }
   /* надписи созвездий — из сцены кадра (F3); измеритель ширины
      передаётся явно, шрифт держит холст */
-  for (const ц of deriveFigureObjectTargets(frame.scene.figures, state.display,
+  for (const ц of deriveFigureObjectTargets(frame.scene.figures, display,
          имя => { ctx.font = labelFont(13); return ctx.measureText(имя).width; })){
     if (Math.abs(x - ц.anchor.x) > ц.boxPx.w/2 + 4 ||
         Math.abs(y - ц.anchor.y) > ц.boxPx.h*0.8) continue;
@@ -434,11 +447,13 @@ function objectInfo(o){
        падала с ReferenceError при каждом наведении. Стенд её не ловил:
        он звал objectInfo для звёзд, скоплений, галактик и сверхновых, но
        до Луны не доходил. */
-    const jd = o.jd;
-    const f = moonPhase(sunSeen(jd), moonSeen(jd));
+    /* физика Луны — из кадра: указатель её не пересчитывает */
+    const л = frame.sky.moon;
+    const f = { k: л.k };
     const rows = [{head:"Луна", sub:"светило"},
                   {k:"фаза", v:(f.k*100).toFixed(0)+"%"}];
-    rows.push({k:"расстояние", v:(o.q.dist/1000).toFixed(0).replace(/\B(?=(\d{3})+$)/g," ")+" тыс. км"});
+    if (л.distKm)
+      rows.push({k:"расстояние", v:(л.distKm/1000).toFixed(0).replace(/\B(?=(\d{3})+$)/g," ")+" тыс. км"});
     /* Пепельный свет — то, ради чего на молодой месяц и смотрят. Виден он
        у тонкого серпа, поэтому и говорим о нём тогда, когда он есть. */
     if (f.k < 0.30)

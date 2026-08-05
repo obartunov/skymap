@@ -237,6 +237,7 @@ function screenOf(i){
   return {x: p.x/dpr, y: p.y/dpr, alt: v.alt};
 }
 check("звезда под указателем находится", () => {
+  P.draw();          // указатель судит по ПОКАЗАННОМУ кадру (V4)
   let done = 0, tried = 0;
   for (let i=0;i<P.STARS.n && done<12;i++){
     if (P.STARS.mag[i] > 3) continue;
@@ -729,6 +730,7 @@ check("карточка светил: Луна и Солнце", () => {
   /* У молодого месяца карточка обязана рассказать про пепельный свет —
      ради него на него и смотрят. */
   P.cam.date = new Date(Date.UTC(2026, 6, 16, 21, 0));   // серп после новолуния
+  P.draw();                       // карточка читает небо ПОКАЗАННОГО кадра
   const jd = P.julianDay(P.cam.date);
   const M = P.moonTopo(P.moonSeen(jd));
   const k = P.moonPhase(P.sunSeen(jd), P.moonSeen(jd)).k;
@@ -741,6 +743,7 @@ check("карточка светил: Луна и Солнце", () => {
        "в заметке нет вывода Тихова о голубой Земле");
   // а у полной Луны про него говорить нечего
   P.cam.date = new Date(Date.UTC(2026, 6, 29, 21, 0));
+  P.draw();
   const jd2 = P.julianDay(P.cam.date);
   const k2 = P.moonPhase(P.sunSeen(jd2), P.moonSeen(jd2)).k;
   const rows2 = P.objectInfo({kind:"луна", q:P.moonTopo(P.moonSeen(jd2)), jd:jd2});
@@ -808,7 +811,7 @@ check("карточка сверхновой", () => {
   let hit = null;
   for (const az of [0,45,90,135,180,225,270,315]){
     for (const alt of [20,40,60]){
-      P.cam.azimuthNorthDeg = az; P.cam.altitudeDeg = alt; P.updateView();
+      P.cam.azimuthNorthDeg = az; P.cam.altitudeDeg = alt; P.draw();  // указатель судит по показанному кадру
       const v = P.j2000ToCamera(s[2], s[3]);
       if (v.alt <= 0) continue;
       P.project(v, q);
