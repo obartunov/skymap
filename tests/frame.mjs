@@ -1894,5 +1894,37 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   console.log('  ok    S2–S4: дыры — конечные примитивы из сцены, метки и цели по легаси');
 }
 
+/* 34. S5: порядок границ размещения прибит для всех трёх статических
+   каталогов. Слабый объект под горизонтом обязан назваться too-dim, а
+   не below-horizon: порядок фильтров — часть договора сцены. */
+{
+  P.state.camera.mode = "map";
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 21, 0));
+  P.state.camera.azimuthNorthDeg = 180; P.updateView();
+  const к = P.deriveFrame(P.state, окно);
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  /* K и D: у слабых объектов причина — предел, даже когда они заодно
+     под горизонтом или за камерой */
+  for (const [имя, сцена, запас] of [["скопления", к.scene.clusters, 0.5],
+                                     ["DSO", к.scene.dso, 1.0]]){
+    const слабые = сцена.filter(о => о.magnitude > к.sky.mlim + запас);
+    must(слабые.length >= 1, `живость: нет слабых ${имя} на якоре`);
+    must(слабые.every(о => о.hiddenReason === "too-dim"),
+         `${имя}: предел уступил другой границе — порядок фильтров нарушен`);
+    /* below-horizon раньше behind-camera и outside-viewport */
+    must(сцена.some(о => о.hiddenReason === "below-horizon"),
+         `${имя}: ветвь below-horizon мертва`);
+    must(сцена.every(о => о.hiddenReason !== "outside-viewport" || о.screen === null),
+         `${имя}: спрятанный за экраном сохранил точку`);
+  }
+  /* S: предела нет вовсе — ни один объект не прячется по величине */
+  must(к.scene.holes.every(о => о.hiddenReason !== "too-dim"),
+       'у дыр появился предел по величине');
+  must(к.scene.holes.some(о => о.hiddenReason === "below-horizon"),
+       'дыры: ветвь below-horizon мертва');
+  P.state.camera.azimuthNorthDeg = 202; P.state.camera.mode = "horizon"; P.updateView();
+  console.log('  ok    S5: порядок границ размещения прибит в K, D и S');
+}
+
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
 process.exit(fails ? 1 : 0);
