@@ -22,7 +22,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,state,cam,view,updateView,setFov,j2000ToCamera,project,draw,setDome};`;
+src+=`\nglobalThis.__p={setInputViewport,кадр:()=>frame,state,cam,view,updateView,setFov,j2000ToCamera,project,draw,setDome};`;
 new Function(src)();
 const P=globalThis.__p;
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
@@ -30,7 +30,8 @@ const D2R=Math.PI/180;
 /* что за направление в середине холста: обратная стереографика по вертикали */
 function centerDir(){
   P.updateView();
-  const v=(P.view.cy-P.view.h/2)/P.view.K;
+  /* середина холста — от размера кадра, а не от зеркала */
+  const v=(P.view.cy-P.кадр().viewport.height/2)/P.view.K;
   return P.cam.altitudeDeg + 2*Math.atan(v)/D2R;
 }
 for (const [w,hh,lab] of [[2000,1400,'ноутбук 1000x700'],[1170,2340,'телефон 390x780']]){

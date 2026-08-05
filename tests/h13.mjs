@@ -35,7 +35,7 @@ src+=`\nglobalThis.__p={setInputViewport,_obsHelio,state,sky:()=>frame.sky,limit
 new Function(src)();
 const P=globalThis.__p;
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
-вид(1040, 728, 2000/1040, { top: 112, bot: 148 }); P.cam.dome=true;P.cam.azimuthNorthDeg = 180;P.cam.altitudeDeg=30;
+const ВИД = вид(1040, 728, 2000/1040, { top: 112, bot: 148 }); P.cam.dome=true;P.cam.azimuthNorthDeg = 180;P.cam.altitudeDeg=30;
 console.log('Москва, вечер 29.07.2026. Ползунок на 5.0 (значение по умолчанию)\n');
 console.log('  время UT  Солнце   предел неба  звёзд видно  планет  яркость фона');
 for (const [hh,mm] of [[10,0],[16,0],[17,0],[17,45],[18,15],[18,45],[19,15],[20,0],[21,0],[23,0]]){
@@ -546,7 +546,7 @@ console.log('\nбиблиотека явлений:');
     const sh = P.horizontal(S.ra, S.dec, true);
     const v = P.j2000ToCamera(q.ra, q.dec);
     const p = {x:0, y:0}; P.project(v, p);
-    const вКадре = v.y > P.view.cut && p.x > 0 && p.x < P.view.w && p.y > 0 && p.y < P.view.h;
+    const вКадре = v.y > P.view.cut && p.x > 0 && p.x < ВИД.w && p.y > 0 && p.y < ВИД.h;
     if (!вКадре) throw new Error(`открыв в ${час}:00, Марса нет в кадре`);
     if (h.alt < 15) throw new Error(`открыв в ${час}:00, Марс на высоте ${h.alt.toFixed(1)}°`);
     /* Кадр: весь круг неба, север внизу, шаг год — иначе петлю не

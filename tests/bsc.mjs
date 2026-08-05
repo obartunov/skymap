@@ -60,7 +60,7 @@ function check(name, fn){
 }
 function fire(id, ev, o){ (listeners[id]?.[ev]||[]).forEach(f=>f(o)); }
 
-вид(1040, 728, 2000/1040, { top: 112, bot: 148 }); P.cam.azimuthNorthDeg = 0; P.cam.altitudeDeg=40; P.cam.lat=55.833; P.cam.longitudeEastDeg = 37.617;
+const ВИД = вид(1040, 728, 2000/1040, { top: 112, bot: 148 }); P.cam.azimuthNorthDeg = 0; P.cam.altitudeDeg=40; P.cam.lat=55.833; P.cam.longitudeEastDeg = 37.617;
 P.cam.date=new Date(Date.UTC(2026,0,15,21,0));
 P.updateView();
 
@@ -235,7 +235,7 @@ function screenOf(i){
      указателем. Провал зависел от времени суток: сейчас так попал α Boo. */
   if (v.alt < 0 || v.y <= P.view.cut) return null;
   const p = {x:0,y:0}; P.project(v, p);
-  const dpr = P.view.w/1040;
+  const dpr = ВИД.dpr;
   return {x: p.x/dpr, y: p.y/dpr, alt: v.alt};
 }
 check("звезда под указателем находится", () => {
@@ -340,8 +340,7 @@ check("подпись не висит без объекта", () => {
     /* планеты берём из сцены кадра: skyPoint больше нет — граница
        экрана уже решена сценой (hiddenReason outside-viewport) */
     const кадрП = globalThis.__cl.deriveFrame(globalThis.__cl.state,
-      { w: P.view.w, h: P.view.h, cssW: P.view.cssW, cssH: P.view.cssH,
-        topInset: P.view.topInset, botInset: P.view.botInset });
+      ВИД);
     for (const п of кадрП.scene.planets)
       if (п.hiddenReason === "outside-viewport") случай++;
     texts = []; P.draw();
@@ -357,8 +356,8 @@ check("подпись не висит без объекта", () => {
       проверено++;
       const o = где.get(t.t);
       must(o, `«${t.t}» подписано, а самой планеты в небе нет`);
-      must(o.x > -60 && o.x < P.view.w + 60 && o.y > -60 && o.y < P.view.h + 60,
-           `«${t.t}» подписано, а планета за краем холста: ${o.x.toFixed(0)},${o.y.toFixed(0)} при ${P.view.w}x${P.view.h}`);
+      must(o.x > -60 && o.x < ВИД.w + 60 && o.y > -60 && o.y < ВИД.h + 60,
+           `«${t.t}» подписано, а планета за краем холста: ${o.x.toFixed(0)},${o.y.toFixed(0)} при ${ВИД.w}x${ВИД.h}`);
     }
   }
   must(случай > 0, "ни одна планета не ушла за холст — стенд ничего не проверил");
@@ -402,7 +401,7 @@ check("небо идёт за пальцем по вертикали", () => {
      уходила на шесть десятков пикселей и возвращалась. */
   P.cam.dome = true; P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180; P.cam.zoom = 1;
   P.updateView(); P.draw();
-  const dpr = P.view.w/1040;
+  const dpr = ВИД.dpr;
   const cx = P.view.cx/dpr, cy = P.view.cy/dpr;
   let k = -1, best = 1e9;
   for (let i=0;i<P.STARS.n;i++){
@@ -448,7 +447,7 @@ check("небо идёт за пальцем по горизонтали", () =>
   /* Звезду берём БЛИЖАЙШУЮ К ЦЕНТРУ ВИДА. Поворот по азимуту идёт вокруг
      зенита, и звезда у верхнего края почти стоит на месте — на такой
      мерить скорость протяжки бессмысленно. Скорость задана для центра. */
-  const dpr = P.view.w/1040;
+  const dpr = ВИД.dpr;
   const cx = P.view.cx/dpr, cy = P.view.cy/dpr;
   let k = -1, best = 1e9;
   for (let i=0;i<P.STARS.n;i++){
@@ -568,7 +567,7 @@ check("Мицар и Алькор: зум их разводит", () => {
     const vb=P.j2000ToCamera(P.STARS.ra[al],P.STARS.dec[al]);
     if (vb.alt<0 || vb.y<=P.view.cut) return null;
     P.project(vb,b);
-    return Math.hypot(a.x-b.x,a.y-b.y)/(P.view.w/1040);   // в CSS-пикселях
+    return Math.hypot(a.x-b.x,a.y-b.y)/(ВИД.dpr);   // в CSS-пикселях
   };
   const g1 = gap();
   must(g1 !== null, "пара не в кадре — стенд бесполезен");
@@ -651,8 +650,8 @@ check("карточка Земли с Луны", () => {
     const v = P.j2000ToCamera((M.ra+12)%24, -M.dec);          // Земля — напротив Луны
     if (v.alt < 0 || v.y <= P.view.cut) continue;
     const q = {x:0,y:0}; P.project(v, q);
-    if (q.x<60||q.y<60||q.x>P.view.w-60||q.y>P.view.h-60) continue;
-    const dpr = P.view.w/1040;
+    if (q.x<60||q.y<60||q.x>ВИД.w-60||q.y>ВИД.h-60) continue;
+    const dpr = ВИД.dpr;
     const o = P.pickObject(q.x/dpr, q.y/dpr);
     if (o && o.kind === "земля") карточка = P.objectInfo(o);
   }
@@ -711,14 +710,14 @@ check("карточка светил: Луна и Солнце", () => {
     for (let az = -180; az < 180; az += 30){
       P.cam.azimuthNorthDeg = az; P.cam.altitudeDeg = 30;
       P.updateView(); P.draw();
-      const dpr = P.view.w/1040;
+      const dpr = ВИД.dpr;
       for (const [что, поз] of [["луна", P.moonTopo(P.moonSeen(P.julianDay(P.cam.date), P.state.observer))],
                                 ["солнце", P.sunSeen(P.julianDay(P.cam.date), P.state.observer)]]){
         if (найдено.includes(что)) continue;
         const v = P.j2000ToCamera(поз.ra, поз.dec);
         if (v.alt < 0 || v.y <= P.view.cut) continue;
         const q = {x:0,y:0}; P.project(v, q);
-        if (q.x<80||q.y<80||q.x>P.view.w-80||q.y>P.view.h-80) continue;
+        if (q.x<80||q.y<80||q.x>ВИД.w-80||q.y>ВИД.h-80) continue;
         const o = P.pickObject(q.x/dpr, q.y/dpr);
         if (!o || o.kind !== что) continue;
         const rows = P.objectInfo(o);        // здесь и падало
@@ -770,8 +769,8 @@ check("карточка чёрной дыры", () => {
       const v = P.j2000ToCamera(H[2], H[3]);
       if (v.alt < 0 || v.y <= P.view.cut) continue;
       const q = {x:0,y:0}; P.project(v, q);
-      if (q.x < 60 || q.y < 60 || q.x > P.view.w-60 || q.y > P.view.h-60) continue;
-      const dpr = P.view.w/1040;
+      if (q.x < 60 || q.y < 60 || q.x > ВИД.w-60 || q.y > ВИД.h-60) continue;
+      const dpr = ВИД.dpr;
       const o = P.pickObject(q.x/dpr, q.y/dpr);
       if (o && o.kind === "чёрная дыра" && o.entityId === "hole:" + H[1]){ hit = o; где = az; }
     }
@@ -809,7 +808,7 @@ check("карточка сверхновой", () => {
      перебором: важно, чтобы точка оказалась в кадре, а не где именно. */
   P.opt.sn = true; P.cam.dome = false; P.cam.fov = 90;
   P.cam.date = new Date(Date.UTC(2026,0,15,21,0));
-  const q = {x:0, y:0}, dpr = P.view.w/1040;
+  const q = {x:0, y:0}, dpr = ВИД.dpr;
   let hit = null;
   for (const az of [0,45,90,135,180,225,270,315]){
     for (const alt of [20,40,60]){
@@ -817,7 +816,7 @@ check("карточка сверхновой", () => {
       const v = P.j2000ToCamera(s[2], s[3]);
       if (v.alt <= 0) continue;
       P.project(v, q);
-      if (q.x < 40 || q.y < 40 || q.x > P.view.w-40 || q.y > P.view.h-40) continue;
+      if (q.x < 40 || q.y < 40 || q.x > ВИД.w-40 || q.y > ВИД.h-40) continue;
       const o = C.pick(q.x/dpr, q.y/dpr);
       if (o && o.kind === "сверхновая"){ hit = o; break; }
     }
@@ -850,7 +849,7 @@ check("карточка созвездия", () => {
   const spots = globalThis.__fig();
   must(spots.length > 3, `имён созвездий в кадре: ${spots.length}`);
   const s = spots.find(f => f.name === "Кассиопея") || spots[0];
-  const dpr = P.view.w/1040;
+  const dpr = ВИД.dpr;
   const o = C.pick(s.anchor.x/dpr, s.anchor.y/dpr);
   must(o && o.kind === "созвездие", `по имени «${s.name}» нашлось: ${o && o.kind}`);
   const rows = P.objectInfo(o);
@@ -895,7 +894,7 @@ check("галактики и туманности", () => {
   P.cam.azimuthNorthDeg = 330; P.cam.altitudeDeg = 55; P.updateView();
   /* оси — формулой сцены (dsoAxes больше нет): чистый масштаб кадра */
   const кадрD = globalThis.__cl.deriveFrame(globalThis.__cl.state,
-    { w: P.view.w, h: P.view.h, topInset: 0, botInset: 0 });
+    { ...ВИД, topInset: 0, botInset: 0 });
   const ax = { a: Math.max(1.6, кадрD.xf.approxAngularSizePx(m31[5]/60)/2),
                b: Math.max(1.2, кадрD.xf.approxAngularSizePx(m31[6]/60)/2) };
   must(ax.a > 10, `полуось M31 на холсте ${ax.a.toFixed(1)} px — как у звезды`);
@@ -933,7 +932,7 @@ check("Плеяды рисуются пятном по своему размер
      больше нет): чистый масштаб кадра, без зависимости от видимости —
      как и мерил старый тест */
   const кадр = globalThis.__cl.deriveFrame(globalThis.__cl.state,
-    { w: P.view.w, h: P.view.h, topInset: 0, botInset: 0 });
+    { ...ВИД, topInset: 0, botInset: 0 });
   const рад = (обозн) => { const c = C.find(к => к[1] === обозн);
     return Math.max(2.2, кадр.xf.approxAngularSizePx(c[5]/60)); };
   const r = рад("M45");

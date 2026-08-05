@@ -141,7 +141,7 @@ const rate0 = P.playRate();   // до того, как стенд сам защ�
 const opt0 = {...P.opt};      // и умолчания слоёв — до переключений
 
 /* ── вспомогательное ── */
-вид(1000, 700, 2, { top: 112, bot: 148 }); P.cam.azimuthNorthDeg = 211; P.cam.altitudeDeg=30;
+let ВИД = вид(1000, 700, 2, { top: 112, bot: 148 }); P.cam.azimuthNorthDeg = 211; P.cam.altitudeDeg=30;
 P.cam.date=new Date(Date.UTC(2026,6,29,21,6));
 /* Вид и освещение переключаются ОДНОЙ кнопкой: нажатие всегда меняет
    позицию. Стенду нужно приводить карту в нужное состояние, а не жать
@@ -594,7 +594,7 @@ try {
   const spots = P.hitSpots();
   must(spots.length >= 3, `нажимаемых меток всего ${spots.length}`);
   const target = spots.find(h=>h.text==="З") || spots[0];
-  const dpr = P.view.w/1000;
+  const dpr = ВИД.dpr;
   const down = {pointerId:1, clientX:target.x/dpr, clientY:target.y/dpr,
                 preventDefault(){}, stopPropagation(){}};
   (listeners["sky"]||{}).pointerdown?.(down);
@@ -609,7 +609,7 @@ try {
 
 /* тап в точку неба, где нет нажимаемых меток */
 function tapSky(n=1){
-  const dpr = P.view.w/1000;
+  const dpr = ВИД.dpr;
   let cx=500, cy=250;                       // ищем место вдали от меток
   outer: for (let y=150; y<600; y+=50) for (let x=150; x<900; x+=50){
     const px=x*dpr, py=y*dpr;
@@ -726,7 +726,7 @@ check("рецепт ставит всё, что обещал", "и панель 
   const hs = P.horizontal(S.ra, S.dec, true);
   must(hs.alt > 10, `Солнце на высоте ${hs.alt.toFixed(1)}° — снимать нечего`);
   const v = P.j2000ToCamera(S.ra, S.dec), q = {x:0,y:0}; P.project(v, q);
-  must(v.y > P.view.cut && q.x > 0 && q.x < P.view.w && q.y > 0 && q.y < P.view.h,
+  must(v.y > P.view.cut && q.x > 0 && q.x < ВИД.w && q.y > 0 && q.y < ВИД.h,
        "Солнца нет в кадре — небо будет пустым");
   must(P.opt.trail === true, "след не включён — рисунка не будет");
   must(P.opt.day === false, "освещение честное: фон будет мигать день-ночь поверх следа");
@@ -1450,7 +1450,7 @@ check("на ходу тяжёлые слои грубее", "работа за �
      Раньше стенд молча наследовал opt.day от проверки «Дневное небо»
      выше по файлу: та оставляла его включённым. Скрытая связка. */
   const lightWas = P.opt.day; P.opt.day = true;
-  вид(1000, 625, 2.88, { top: 112, bot: 148 });
+  ВИД = вид(1000, 625, 2.88, { top: 112, bot: 148 });
   P.cam.dome = true; P.cam.altitudeDeg = 90;
   P.cam.date = new Date(Date.UTC(2026,6,30,20,0));
   P.updateView();
@@ -1463,7 +1463,7 @@ check("на ходу тяжёлые слои грубее", "работа за �
   const after = drawOps();
   must(go < stop*0.9, `на ходу ${go} операций против ${stop} в покое — не легче`);
   must(after === stop, `после остановки ${after} против ${stop} — полное качество не вернулось`);
-  вид(1000, 700, 2, { top: 112, bot: 148 }); P.opt.day = lightWas;
+  ВИД = вид(1000, 700, 2, { top: 112, bot: 148 }); P.opt.day = lightWas;
   return `на ходу на ${(100*(stop-go)/stop).toFixed(0)}% меньше работы`;
 });
 check("mark", "кнопка «Отметить»", () => {
@@ -1887,7 +1887,7 @@ check("вращение вокруг полюса", "купол вертится
     miny = Math.min(miny, p.y); maxy = Math.max(maxy, p.y);
   }
   const wob = Math.max(maxx-minx, maxy-miny);
-  must(wob < P.view.w*0.02, `Полярная гуляет на ${wob.toFixed(0)} px — небо вертится не вокруг неё`);
+  must(wob < ВИД.w*0.02, `Полярная гуляет на ${wob.toFixed(0)} px — небо вертится не вокруг неё`);
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return `Полярная стоит в пределах ${wob.toFixed(0)} px за сутки`;
 });
@@ -1904,7 +1904,7 @@ check("угол зрения в шапке", "показание считает�
     must(m, `в подстрочнике нет поля: «${els["hudSub"].textContent}»`);
     return +m[1];
   };
-  const из = () => 4*Math.atan((P.view.w/2)/P.view.K)*180/Math.PI;
+  const из = () => 4*Math.atan((ВИД.w/2)/P.view.K)*180/Math.PI;
   const итоги = [];
   for (const z of [1, 0.6, 4]){
     P.cam.zoom = z;
@@ -1914,10 +1914,10 @@ check("угол зрения в шапке", "показание считает�
     итоги.push(`×${z} → ${п}°`);
   }
   /* и на пределе отдаления не больше развёрнутого круга */
-  const base = P.view.h - P.view.botInset;
+  const base = ВИД.h - ВИД.botInset;
   P.cam.zoom = 1; P.updateView();
   const K0 = P.view.K;
-  P.cam.zoom = Math.min(1, Math.min(P.view.w/2, (base - P.view.topInset)/2)/K0);
+  P.cam.zoom = Math.min(1, Math.min(ВИД.w/2, (base - ВИД.topInset)/2)/K0);
   const край = показано();
   must(край <= 360, `на пределе отдаления показано ${край}°`);
   итоги.push(`предел → ${край}°`);
@@ -1951,25 +1951,25 @@ check("зум в Горизонте", "колесо приближает, реж
   for (let i=0;i<60;i++) w({ deltaY: 300, preventDefault(){}, stopPropagation(){}, target: els["sky"] });
   must(P.cam.zoom < 1, `отдалить не удалось: x${P.cam.zoom}`);
   const пол = P.cam.zoom;
-  const base = P.view.h - P.view.botInset;
+  const base = ВИД.h - ВИД.botInset;
   const K0 = P.view.K/пол;
-  must(Math.abs(пол - Math.min(1, Math.min(P.view.w/2, (base - P.view.topInset)/2)/K0)) < 1e-6,
+  must(Math.abs(пол - Math.min(1, Math.min(ВИД.w/2, (base - ВИД.topInset)/2)/K0)) < 1e-6,
        `предел отдаления ${пол.toFixed(3)} не совпал с расчётным`);
   // на пределе всё небо в кадре: и по ширине, и по высоте
-  const азимут = 4*Math.atan((P.view.w/2)/P.view.K)*180/Math.PI;
+  const азимут = 4*Math.atan((ВИД.w/2)/P.view.K)*180/Math.PI;
   must(азимут >= 179, `на пределе в кадре только ${азимут.toFixed(0)}° азимута`);
   /* И главное: при взгляде в ЗЕНИТ на пределе небо ложится КРУГОМ с
      горизонтом по краю — вид старой карты астронета. При обычном
      увеличении центр стоит внизу, и такой круг ушёл бы за экран
      наполовину; при отдалении он переезжает к середине. */
   P.cam.altitudeDeg = 90; P.updateView();
-  must(P.view.cy - P.view.K >= P.view.topInset - 1 &&
-       P.view.cy + P.view.K <= P.view.h - P.view.botInset + 1,
+  must(P.view.cy - P.view.K >= ВИД.topInset - 1 &&
+       P.view.cy + P.view.K <= ВИД.h - ВИД.botInset + 1,
        `круг всего неба не влез: ${(P.view.cy-P.view.K).toFixed(0)}..${(P.view.cy+P.view.K).toFixed(0)}`);
   /* а при увеличении ×1 центр обязан вернуться на нижнюю строку —
      иначе наклон перестанет быть протяжкой */
   P.cam.zoom = 1; P.updateView();
-  must(Math.abs(P.view.cy - (P.view.h - P.view.botInset)) < 1,
+  must(Math.abs(P.view.cy - (ВИД.h - ВИД.botInset)) < 1,
        `при ×1 центр не на нижней строке: ${P.view.cy.toFixed(0)}`);
   P.cam.altitudeDeg = 0; P.cam.zoom = пол; P.updateView();
   // и обратно приближается

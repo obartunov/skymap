@@ -48,7 +48,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={state,draw,cam,view,opt,updateView,resize,almucantar};`;
+src+=`\nglobalThis.__p={state,draw,cam,view,opt,updateView,resize,almucantar,кадр:()=>frame};`;
 new Function(src)();
 const P=globalThis.__p;
 P.cam.date=new Date(Date.UTC(2026,6,29,21,6)); P.cam.azimuthNorthDeg=31; P.cam.dome=true;
@@ -56,6 +56,10 @@ P.cam.date=new Date(Date.UTC(2026,6,29,21,6)); P.cam.azimuthNorthDeg=31; P.cam.d
 let fails=0;
 function must(c,m){ if(!c){ console.log("  ПРОВАЛ "+m); fails++; } }
 function setScreen(w,h,dpr){ cssW=w; cssH=h; DPR=dpr; P.resize(); }
+/* V5c3: стенд смотрит на КАДР, а не на зеркало view. Ожидания при этом
+   считаются от фикстуры окна (w, h, dpr) и независимых формул, иначе
+   проверка выродилась бы в сравнение кадра с самим собой. */
+const К = () => P.кадр();
 
 console.log("вписывание купола: горизонт обязан быть виден, ширина заполнена\n");
 console.log("  экран                 холст       h°   K     купол по X       горизонт   запас снизу");
@@ -67,18 +71,18 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
   for (const alt of [0,30,61,90]){
     P.cam.altitudeDeg=alt; P.updateView();
     const g=P.almucantar(0);
-    const hy = g.line ? P.view.cy-P.view.K*g.v : P.view.cy + P.view.K*Math.tan(alt*Math.PI/360);
-    const x0=P.view.cx-P.view.K, x1=P.view.cx+P.view.K;
-    const gap=P.view.h-hy;
+    const hy = g.line ? К().projection.cy-К().projection.K*g.v : К().projection.cy + К().projection.K*Math.tan(alt*Math.PI/360);
+    const x0=К().projection.cx-К().projection.K, x1=К().projection.cx+К().projection.K;
+    const gap=К().viewport.height-hy;
     if (alt===0 || alt===61)
-      console.log(`  ${lab.padEnd(18)} ${String(P.view.w).padStart(4)}x${String(P.view.h).padStart(4)}  ${String(alt).padStart(3)}  ${P.view.K.toFixed(0).padStart(5)}  ${x0.toFixed(0).padStart(6)}..${x1.toFixed(0).padStart(6)}   ${hy.toFixed(0).padStart(6)}   ${gap.toFixed(0).padStart(6)}`);
+      console.log(`  ${lab.padEnd(18)} ${String(К().viewport.width).padStart(4)}x${String(К().viewport.height).padStart(4)}  ${String(alt).padStart(3)}  ${К().projection.K.toFixed(0).padStart(5)}  ${x0.toFixed(0).padStart(6)}..${x1.toFixed(0).padStart(6)}   ${hy.toFixed(0).padStart(6)}   ${gap.toFixed(0).padStart(6)}`);
     /* ГОРИЗОНТ ОТПУЩЕН: он стоит внизу, пока смотришь на него, и съезжает
        вниз, когда поднимаешь взгляд, — как в жизни, когда запрокидываешь
        голову. Прежде он был прибит к постоянной строке, и наклон вообще
        не двигал картину. */
     if (alt === 0){
-      must(hy > 0 && hy < P.view.h - P.view.botInset*0.5,
-           `${lab}: горизонт на ${hy.toFixed(0)} при холсте ${P.view.h} и запасе ${P.view.botInset}`);
+      must(hy > 0 && hy < К().viewport.height - К().viewport.insets.bottom*0.5,
+           `${lab}: горизонт на ${hy.toFixed(0)} при холсте ${К().viewport.height} и запасе ${К().viewport.insets.bottom}`);
       strokes=[];texts=[]; P.draw();
       must(strokes.some(s=>s.style==="rgba(200,212,220,.55)"), `${lab}: линия горизонта не нарисована`);
       must(texts.some(t=>/^(С|В|Ю|З|СВ|СЗ|ЮВ|ЮЗ)$/.test(t.t)), `${lab}: нет меток сторон света`);
@@ -87,7 +91,7 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
     }
     if (alt === 0) hy0 = hy;
     // ширина заполнена в любой ориентации: пустых полос по бокам нет
-    must(x0 <= 1 && x1 >= P.view.w-1, `${lab} ${alt}°: полоса по бокам, купол ${x0.toFixed(0)}..${x1.toFixed(0)} из ${P.view.w}`);
+    must(x0 <= 1 && x1 >= К().viewport.width-1, `${lab} ${alt}°: полоса по бокам, купол ${x0.toFixed(0)}..${x1.toFixed(0)} из ${К().viewport.width}`);
     /* И высота заполнена тоже. В портрете стояло правило min ради полного
        азимута, и купол выходил полукругом во всю ширину, но высотой в
        треть экрана: на длинном телефоне 26% полезной высоты, а над ним
@@ -99,8 +103,8 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
          стояло K >= avail, потому что край купола приходился ровно на
          зенит; после расширения угла обзора в портрете это перестало
          быть верным, а экран заполнен по-прежнему. */
-      const avail = P.view.h - P.view.botInset - P.view.topInset;
-      const край = P.view.K*Math.tan(Math.acos(Math.max(-1, Math.min(1, P.view.cut)))/2);
+      const avail = К().viewport.height - К().viewport.insets.bottom - К().viewport.insets.top;
+      const край = К().projection.K*Math.tan(Math.acos(Math.max(-1, Math.min(1, P.view.cut)))/2);
       must(край >= avail - 1,
            `${lab}: небо рисуется на ${край.toFixed(0)} из ${avail.toFixed(0)} по высоте — экран не заполнен`);
     }
@@ -114,8 +118,8 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[430,93
   /* Азимут в кадре: половина угла есть atan(полуширина / K). В портрете
      было около 69° — тесно; расширили ровно на треть. В ландшафте не
      трогали, там и так вся передняя полусфера. */
-  const az = 4*Math.atan((P.view.w/2)/P.view.K)*180/Math.PI;
-  if (P.view.h > P.view.w){
+  const az = 4*Math.atan((К().viewport.width/2)/К().projection.K)*180/Math.PI;
+  if (К().viewport.height > К().viewport.width){
     must(az > 75, `${lab}: азимут в кадре ${az.toFixed(0)}° — по-прежнему тесно`);
     must(az < 120, `${lab}: азимут ${az.toFixed(0)}° — расширили сверх меры, края растянет`);
   } else {
@@ -130,18 +134,18 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
   setScreen(w,h,dpr);
   P.cam.dome = true; P.cam.altitudeDeg = 0; P.cam.azimuthNorthDeg = 0; P.cam.zoom = 1;
   P.updateView();
-  const K0 = P.view.K, base = P.view.h - P.view.botInset;
+  const K0 = К().projection.K, base = К().viewport.height - К().viewport.insets.bottom;
   /* Предел отдаления: круг всего неба радиусом K обязан влезть целиком,
      значит и по ширине, и по высоте нужен поперечник, а не радиус. */
-  const пол = Math.min(1, Math.min(P.view.w/2, (base - P.view.topInset)/2)/K0);
+  const пол = Math.min(1, Math.min(К().viewport.width/2, (base - К().viewport.insets.top)/2)/K0);
   P.cam.zoom = пол; P.updateView();
-  const азимут = 4*Math.atan((P.view.w/2)/P.view.K)*180/Math.PI;
+  const азимут = 4*Math.atan((К().viewport.width/2)/К().projection.K)*180/Math.PI;
   /* Предел отдаления не число, а смысл: дальше некуда, когда встало всё
      полушарие. Значит на пределе азимут не меньше 180°, а по высоте от
      горизонта до зенита всё влезло. */
   must(азимут >= 179, `${lab}: на пределе только ${азимут.toFixed(0)}° азимута`);
-  must(P.view.K <= base - P.view.topInset + 1,
-       `${lab}: по высоте не влезло, K ${P.view.K.toFixed(0)} при ${(base-P.view.topInset).toFixed(0)}`);
+  must(К().projection.K <= base - К().viewport.insets.top + 1,
+       `${lab}: по высоте не влезло, K ${К().projection.K.toFixed(0)} при ${(base-К().viewport.insets.top).toFixed(0)}`);
   /* и отдаление обязано быть возможно: на широком экране 180° и так в
      кадре, но и там предел меньше единицы либо равен ей */
   must(пол <= 1, `${lab}: предел отдаления ${пол.toFixed(2)} больше единицы`);
@@ -150,13 +154,13 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
      карты астронета. Круг радиусом K вокруг центра обязан целиком
      влезть в полезную область. */
   P.cam.altitudeDeg = 90; P.updateView();
-  const c = P.view.cy, K = P.view.K;
-  const верх = P.topInset ? P.topInset : P.view.topInset;
+  const c = К().projection.cy, K = К().projection.K;
+  const верх = К().viewport.insets.top;
   must(c - K >= верх - 1, `${lab}: круг неба уходит за верх (${(c-K).toFixed(0)} при ${верх})`);
-  must(c + K <= P.view.h - P.view.botInset + 1,
-       `${lab}: круг неба уходит за низ (${(c+K).toFixed(0)} при ${(P.view.h-P.view.botInset).toFixed(0)})`);
-  must(K*2 <= P.view.w + 1, `${lab}: круг шире экрана`);
-  console.log(`  ${lab.padEnd(18)} предел x${пол.toFixed(2)}, азимут ${азимут.toFixed(0)}°, в зените круг ${(2*K).toFixed(0)} px при полезной высоте ${(P.view.h-P.view.botInset-P.view.topInset).toFixed(0)}`);
+  must(c + K <= К().viewport.height - К().viewport.insets.bottom + 1,
+       `${lab}: круг неба уходит за низ (${(c+K).toFixed(0)} при ${(К().viewport.height-К().viewport.insets.bottom).toFixed(0)})`);
+  must(K*2 <= К().viewport.width + 1, `${lab}: круг шире экрана`);
+  console.log(`  ${lab.padEnd(18)} предел x${пол.toFixed(2)}, азимут ${азимут.toFixed(0)}°, в зените круг ${(2*K).toFixed(0)} px при полезной высоте ${(К().viewport.height-К().viewport.insets.bottom-К().viewport.insets.top).toFixed(0)}`);
   P.cam.altitudeDeg = 0; P.cam.zoom = 1; P.updateView();
 }
 
@@ -165,17 +169,17 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
                              [1000,700,2,"ноутбук"]]){
   setScreen(w,h,dpr);
   P.cam.dome = true; P.cam.altitudeDeg = 0; P.cam.azimuthNorthDeg = 0;
-  const base = P.view.h - P.view.botInset;
+  const base = К().viewport.height - К().viewport.insets.bottom;
   for (const z of [1, 1.6, 4, 10, 60]){
     P.cam.zoom = z; P.updateView();
     /* Горизонт обязан стоять на своей строке при ЛЮБОМ увеличении.
        Прежняя формула растягивала вокруг середины полезной области, и
        центр уезжал вниз пропорционально зуму: в портрете, где высота
        велика, купол уходил под нижний край экрана. */
-    must(Math.abs(P.view.cy - base) < 1,
-         `${lab} x${z}: горизонт на ${P.view.cy.toFixed(0)}, а строка ${base.toFixed(0)}`);
+    must(Math.abs(К().projection.cy - base) < 1,
+         `${lab} x${z}: горизонт на ${К().projection.cy.toFixed(0)}, а строка ${base.toFixed(0)}`);
     // и точка прямо над головой остаётся в кадре, а не улетает вверх без следа
-    must(P.view.cy - P.view.K < base, `${lab} x${z}: над горизонтом ничего не осталось`);
+    must(К().projection.cy - К().projection.K < base, `${lab} x${z}: над горизонтом ничего не осталось`);
   }
   P.cam.zoom = 1; P.updateView();
   console.log(`  ${lab.padEnd(18)} горизонт на строке ${base.toFixed(0)} при увеличении до x60`);
@@ -190,11 +194,11 @@ for (const [w,h,dpr,lab] of [[2410,1512,2,"ноутбук широкий"],[1920
   P.cam.fov = top; P.updateView();
   /* горизонт лежит в 90° от центра вида, то есть на радиусе K.
      Требуем, чтобы весь круг помещался в полезной области холста. */
-  const S = Math.min(P.view.w, P.view.h - P.view.topInset - P.view.botInset);
-  must(P.view.K <= S/2 + 1, `${lab}: на пределе ${top}° круг радиусом ${P.view.K.toFixed(0)} не влез в ${(S/2).toFixed(0)}`);
+  const S = Math.min(К().viewport.width, К().viewport.height - К().viewport.insets.top - К().viewport.insets.bottom);
+  must(К().projection.K <= S/2 + 1, `${lab}: на пределе ${top}° круг радиусом ${К().projection.K.toFixed(0)} не влез в ${(S/2).toFixed(0)}`);
   // и чтобы упор не был взят с запасом: на градус меньше круг уже не влезает
   P.cam.fov = top - 3; P.updateView();
-  must(P.view.K > S/2, `${lab}: упор ${top}° с запасом, круг влезал и раньше`);
+  must(К().projection.K > S/2, `${lab}: упор ${top}° с запасом, круг влезал и раньше`);
   P.cam.fov = 150; P.cam.altitudeDeg = 0; P.cam.dome = true; P.updateView();
   console.log(`  ${lab.padEnd(18)} весь круг при ${top}°`);
 }
@@ -204,22 +208,22 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
                              [1000,700,2,"ноутбук"]]){
   setScreen(w,h,dpr);
   P.cam.dome = true; P.cam.zoom = 1; P.cam.altitudeDeg = 0; P.updateView();
-  const K0 = P.view.K, base = P.view.h - P.view.botInset;
+  const K0 = К().projection.K, base = К().viewport.height - К().viewport.insets.bottom;
   for (let alt = 0; alt <= 90; alt += 5){
     P.cam.altitudeDeg = alt; P.updateView();
-    must(Math.abs(P.view.K - K0) < 0.5,
-         `${lab} ${alt}°: масштаб ${K0.toFixed(0)} -> ${P.view.K.toFixed(0)}`);
+    must(Math.abs(К().projection.K - K0) < 0.5,
+         `${lab} ${alt}°: масштаб ${K0.toFixed(0)} -> ${К().projection.K.toFixed(0)}`);
     const t = Math.tan(alt*Math.PI/360);
     /* Горизонт отпущен: при обычном взгляде центр проекции стоит на своей
        строке, а горизонт съезжает ниже на K·tan(h/2) — иначе наклон не
        двигал бы картину. Центр уходит к середине только при отдалении,
        ради вида «всё небо», и здесь увеличение единичное. */
-    must(Math.abs(P.view.cy - base) < 1,
+    must(Math.abs(К().projection.cy - base) < 1,
          `${lab} ${alt}°: центр проекции сошёл со строки при увеличении ×1`);
   }
   // зум и только зум меняет масштаб
   P.cam.altitudeDeg = 0; P.cam.zoom = 10; P.updateView();
-  must(Math.abs(P.view.K/K0 - 10) < 0.01, `${lab}: x10 дал ${(P.view.K/K0).toFixed(2)}`);
+  must(Math.abs(К().projection.K/K0 - 10) < 0.01, `${lab}: x10 дал ${(К().projection.K/K0).toFixed(2)}`);
   P.cam.zoom = 1; P.updateView();
   console.log(`  ${lab.padEnd(18)} масштаб ${K0.toFixed(0)} на всех высотах, x10 -> ${(K0*10).toFixed(0)}`);
 }
@@ -227,17 +231,17 @@ for (const [w,h,dpr,lab] of [[390,760,3,"телефон портрет"],[760,39
 console.log("\nхолст обязан следовать за размером окна:");
 for (const [w,h,dpr] of [[390,760,3],[760,390,3],[1000,700,2]]){
   setScreen(w,h,dpr);
-  const okW = P.view.w === Math.round(w*Math.min(dpr,2.5));
-  const okH = P.view.h === Math.round(h*Math.min(dpr,2.5));
-  console.log(`  окно ${w}x${h} dpr ${dpr} -> холст ${P.view.w}x${P.view.h}  ${okW&&okH?"ok":"ПРОВАЛ"}`);
+  const okW = К().viewport.width === Math.round(w*Math.min(dpr,2.5));
+  const okH = К().viewport.height === Math.round(h*Math.min(dpr,2.5));
+  console.log(`  окно ${w}x${h} dpr ${dpr} -> холст ${К().viewport.width}x${К().viewport.height}  ${okW&&okH?"ok":"ПРОВАЛ"}`);
   must(okW && okH, `холст не следует за окном ${w}x${h}`);
-  must(P.view.cssW===w && P.view.cssH===h, `cssW/cssH ${P.view.cssW}x${P.view.cssH}`);
+  must(К().viewport.cssWidth===w && К().viewport.cssHeight===h, `cssW/cssH ${К().viewport.cssWidth}x${К().viewport.cssHeight}`);
 }
 
 console.log("\nповорот экрана: портрет -> ландшафт -> портрет");
-setScreen(390,760,3); P.cam.altitudeDeg=30; P.updateView(); const a=P.view.K;
-setScreen(760,390,3); P.updateView(); const b=P.view.K;
-setScreen(390,760,3); P.updateView(); const c=P.view.K;
+setScreen(390,760,3); P.cam.altitudeDeg=30; P.updateView(); const a=К().projection.K;
+setScreen(760,390,3); P.updateView(); const b=К().projection.K;
+setScreen(390,760,3); P.updateView(); const c=К().projection.K;
 console.log(`  K: ${a.toFixed(0)} -> ${b.toFixed(0)} -> ${c.toFixed(0)}`);
 must(Math.abs(a-c)<1, "после возврата в портрет масштаб не восстановился");
 must(Math.abs(a-b)>1, "поворот не изменил вписывание вовсе");

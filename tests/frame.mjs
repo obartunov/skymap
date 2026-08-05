@@ -8,6 +8,7 @@
    предел величин, лунная засветка; эталон физики — pyephem. */
 
 import { readFileSync } from 'fs';
+import * as свояФС from 'fs';
 import { видДляСтенда } from './lib/вид.mjs';
 const html = readFileSync(new URL('../dist/skymap.html', import.meta.url), 'utf8');
 const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
@@ -2289,7 +2290,9 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must((о1 && о1.kind) === (о2 && о2.kind), 'указатель по пикселям холста неустойчив');
   /* один и тот же объект берётся по backing-точке напрямую и через
      адаптер от CSS-точки — конверсия DOM→холст живёт в одном месте */
-  const dpr = P.view.w / Math.max(1, P.view.cssW || P.view.w);
+  /* плотность — у показанной сцены, а не у зеркала: точка считается для
+     того самого кадра, по которому отвечает указатель */
+  const dpr = P.presented().frame.viewport.dpr;
   const прямо = P.pickObjectAt(200*dpr, 150*dpr, P.presented());
   must((прямо && прямо.kind) === (о1 && о1.kind),
        'адаптер и прямой вызов расходятся — конверсия не в одном месте');
@@ -2670,6 +2673,22 @@ function doРесайзаId(п){ return п ? п.id : -1; }
   for (const f of ['view.w','view.h','view.cssW','view.cssH','view.topInset','view.botInset'])
     must(!телоUV0.includes(f), `updateView снова читает ${f}`);
   must(!/видДляСтенда/.test(src), 'стендовый помощник просочился в сборку');
+  /* сторож по стендам: размеры из зеркала не читает никто, кроме проб
+     самого зеркала здесь, в frame.mjs. Стенд, вернувшийся к P.view.w,
+     снова сделал бы зеркало вторым источником истины. */
+  {
+    const { readdirSync } = свояФС;
+    const каталог = new URL('.', import.meta.url);
+    let виноватые = [];
+    for (const имя of readdirSync(каталог)){
+      if (!имя.endsWith('.mjs') || имя === 'frame.mjs') continue;
+      const т = readFileSync(new URL(имя, каталог), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+      if (/P\.view\.(w|h|cssW|cssH|topInset|botInset)\b/.test(т)) виноватые.push(имя);
+    }
+    must(виноватые.length === 0,
+         `стенды читают размеры из зеркала: ${виноватые.join(', ')}`);
+  }
   /* V5c3: размеры из зеркала в приложении больше не читает никто.
      Единственные упоминания — записи самой заливки. */
   {

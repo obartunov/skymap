@@ -41,7 +41,7 @@ new Function(src)();
 const P=globalThis.__p;
 const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
 P.dbg(true);
-вид(390, 760, 3, { top: 140, bot: 185 }); P.cam.dome=true; P.cam.azimuthNorthDeg=31; P.cam.altitudeDeg=61;
+const ВИД = вид(390, 760, 3, { top: 140, bot: 185 }); P.cam.dome=true; P.cam.azimuthNorthDeg=31; P.cam.altitudeDeg=61;
 console.log("по звёздному времени: сколько кандидатов и сколько выложено\n");
 console.log("  UT     S       кандидатов  выложено  пересечений  обрезанных  планет/потоков");
 for (const hh of [19,21,23,1,3]){
@@ -55,7 +55,7 @@ for (const hh of [19,21,23,1,3]){
     const aw=A.t.length*A.f*0.55, bw=B.t.length*B.f*0.55;
     if (Math.abs(A.x-B.x)<(aw+bw)/2 && Math.abs(A.y-B.y)<(A.f+B.f)*0.6) clash++;
   }
-  const cut=pos.filter(d=>{const w=d.t.length*d.f*0.55; return d.x-w/2<-1||d.x+w/2>P.view.w+1;}).length;
+  const cut=pos.filter(d=>{const w=d.t.length*d.f*0.55; return d.x-w/2<-1||d.x+w/2>ВИД.w+1;}).length;
   const pl=st.placed.filter(t=>/Сатурн|Юпитер|Марс|Венера|Меркурий|Уран|Нептун|Аквариды|Каприкорниды|Персеиды/.test(t));
   console.log(`  ${String(hh).padStart(2)}:06  ${(((P.view.st%24)+24)%24).toFixed(2)}h   ${String(st.cand.length).padStart(8)}  ${String(st.placed.length).padStart(8)}  ${String(clash).padStart(11)}  ${String(cut).padStart(10)}   ${pl.join(", ")||"—"}`);
 }
