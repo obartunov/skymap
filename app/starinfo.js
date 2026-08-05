@@ -198,22 +198,30 @@ const NAMED_BY_STAR = (()=>{
    Радиус захвата растёт с яркостью: у Сириуса кружок больше. */
 function pickObject(cx, cy){
   const dpr = dprNow();
-  const r = cvs.getBoundingClientRect ? cvs.getBoundingClientRect() : {left:0, top:0};
+  const r = (cvs.getBoundingClientRect && cvs.getBoundingClientRect()) || {left:0, top:0};
   const x = (cx - r.left)*dpr, y = (cy - r.top)*dpr;
   const lim = px(18, 0.16);
   let best = null, bd = lim*lim, bestExtra = 0;
   const p = {x:0, y:0};
   const test = (v, cand, extra) => {
-    if (v.alt < 0 || v.y <= view.cut) return;
-    project(v, p);
+    if (v.alt < 0 || v.y <= frame.xf.cut) return;
+    frame.xf.project(v, p);
     const d = (p.x-x)*(p.x-x) + (p.y-y)*(p.y-y);
     const lim2 = (lim + (extra||0))*(lim + (extra||0));
     if (d < lim2 && d < bd){ bd = d; best = cand; bestExtra = extra||0; }
   };
+  /* звёзды — по тем же правилам, что и слой (аудит предела величины):
+     пользовательский предел из display, эпоха собственных движений из
+     кадра, проекция кадра; глобальные magLimit и кэш pmYears указателю
+     больше не видны. Сумеречное угасание на кликабельность не влияет —
+     так вело себя легаси. */
+  const предел = state.display.magnitudeLimit;
+  const лет = frame.time.yearsFromJ2000;
   for (let i=0;i<STARS.n;i++){
     const m = STARS.mag[i];
-    if (m > magLimit) continue;
-    test(j2000ToCamera(starRA(i), starDec(i)), {kind:"звезда", i}, starRadius(m, magLimit)*dpr);
+    if (!starPassesUserLimit(m, предел)) continue;
+    test(frame.xf.j2000ToCamera(starRAAt(i, лет), starDecAt(i, лет)),
+         {kind:"звезда", i}, starRadius(m, предел)*dpr);
   }
   /* галактика ловится по всему пятну: у Туманности Андромеды это три
      градуса, точкой в неё не попасть */

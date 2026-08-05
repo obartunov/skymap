@@ -322,6 +322,14 @@ function starRadius(mag, magnitudeLimit){
    не из view. Каталог STARS — статические данные, как FIGPOLYS у
    фигур; собственные движения берутся на эпоху КАДРА (frame.time),
    чистыми starRAAt/starDecAt — глобальный кэш pmYears слою не виден. */
+/* Правило отбора звезды по ПОЛЬЗОВАТЕЛЬСКОМУ пределу — общее для слоя
+   и объектного указателя: раньше каждый сравнивал сам, слой с
+   display.magnitudeLimit, указатель с глобальным magLimit. Сцена звёзд
+   массивом не материализуется: девять тысяч записей на кадр стоили бы
+   дороже пользы, поэтому общий источник правды — эта чистая функция и
+   starRadius, а не готовый массив. */
+function starPassesUserLimit(mag, magnitudeLimit){ return mag <= magnitudeLimit; }
+
 function drawStarsLayer(c, frame, display){
   if (!display.layers.stars) return;
   const f = frame.flat, mag = display.magnitudeLimit;
@@ -336,7 +344,7 @@ function drawStarsLayer(c, frame, display){
   const p={x:0,y:0};
   for (let i=0;i<STARS.n;i++){
     const m = STARS.mag[i];
-    if (m > mag) continue;
+    if (!starPassesUserLimit(m, mag)) continue;
     // гаснут не разом, а по мере приближения к текущему пределу
     const a = Math.min(1, Math.max(0, (frame.sky.mlim + 0.6 - m)/1.2));
     if (a <= 0.02) continue;

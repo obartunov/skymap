@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -2152,6 +2152,47 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.camera.azimuthNorthDeg = 202; P.state.camera.altitudeDeg = 20;
   P.state.camera.mode = "horizon"; P.updateView();
   console.log('  ok    CMP: сравнение — момент параметром, предел пользовательский, renderer тупой');
+}
+
+/* 38. Указатель звёзд читает кадр, а не глобали (по аудиту предела).
+   Порча живого view после кадра не меняет ни одной пойманной звезды. */
+{
+  P.state.camera.mode = "map";
+  P.state.time.instant = new Date(Date.UTC(2026, 0, 15, 21, 0));
+  P.state.camera.azimuthNorthDeg = 180; P.state.camera.altitudeDeg = 45; P.updateView(); P.updateSky();
+  P.draw();
+  /* берём несколько ярких звёзд кадра и ловим их указателем */
+  const к = P.deriveFrame(P.state, окно);
+  const dpr = к.flat.w / Math.max(1, к.flat.cssW || к.flat.w);
+  const p = {x:0,y:0}; const цели = [];
+  for (let i = 0; i < P.STARS.n && цели.length < 6; i++){
+    if (P.STARS.mag[i] > 2) continue;
+    const v = к.xf.j2000ToCamera(P.STARS.ra[i], P.STARS.dec[i]);
+    if (v.alt < 0 || v.y <= к.xf.cut) continue;
+    к.xf.project(v, p);
+    if (p.x < 60 || p.y < 60 || p.x > к.flat.w-60 || p.y > к.flat.h-60) continue;
+    цели.push({ i, x: p.x/dpr, y: p.y/dpr });
+  }
+  must(цели.length >= 3, `живость: в кадре ${цели.length} ярких звёзд для указателя`);
+  const поймано = цели.map(ц => { const o = P.pickObject(ц.x, ц.y); return o && o.kind; });
+  must(поймано.every(k => k === "звезда"), 'указатель не поймал яркую звезду: ' + поймано.join());
+  /* порча глобалей после кадра безучастна */
+  const былПредел = P.view.mlim;
+  P.view.mlim = -99; P.view.cut = 9;
+  const снова = цели.map(ц => { const o = P.pickObject(ц.x, ц.y); return o && o.kind; });
+  P.view.mlim = былПредел; P.updateView(); P.updateSky();
+  must(снова.join() === поймано.join(), 'глобальный view влияет на указатель звёзд');
+  /* ползунок предела гасит кликабельность слабых — предел
+     ПОЛЬЗОВАТЕЛЬСКИЙ, а не сумеречный */
+  const былUser = P.state.display.magnitudeLimit;
+  P.state.display.magnitudeLimit = -2;
+  const пусто = цели.map(ц => { const o = P.pickObject(ц.x, ц.y); return o && o.kind; });
+  P.state.display.magnitudeLimit = былUser;
+  must(!пусто.every(k => k === "звезда"), 'ползунок предела не влияет на кликабельность звёзд');
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  P.state.camera.azimuthNorthDeg = 202; P.state.camera.altitudeDeg = 20;
+  P.state.camera.mode = "horizon"; P.updateView(); P.updateSky();
+  console.log('  ok    Указатель звёзд читает кадр: предел из display, эпоха и проекция из кадра');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
