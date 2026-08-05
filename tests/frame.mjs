@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -788,7 +788,8 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* мосты не потеряны из draw: ищем именно ФОРМУ ВЫЗОВА имя(ctx, —
      голое имя обманывается строкой экспорта __p самого стенда */
   for (const имя of ['drawEarthLayer','drawSunLayer','drawMoonLayer',
-                     'drawTrailLayer','renderLuminaryMarks','drawClusterLayer'])
+                     'drawTrailLayer','renderLuminaryMarks','drawClusterLayer',
+                     'drawDsoLayer','drawHoleLayer'])
     must(src.includes(имя + '(ctx'), `${имя}(ctx…): вызова в сборке нет — мост потерян`);
   must(!src.includes('drawLuminaries'), 'старый drawLuminaries ещё жив в сборке');
   must(!src.includes('renderLegacyLuminaryTrails'),
@@ -799,6 +800,9 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'легаси-мост Земли пережил C3E');
   must(!src.includes('function drawClusters') && !src.includes('renderLegacyClusterLabels'),
        'старый drawClusters или мост подписей пережили K-серию');
+  must(!src.includes('function drawDSO(') && !src.includes('renderLegacyDsoLabels') &&
+       !src.includes('function dsoAxes'), 'легаси DSO пережило D-серию');
+  must(!src.includes('function drawHoles'), 'старый drawHoles пережил S-серию');
   /* NaN-регресс дисков планет теперь держит числовая проба радиуса в
      блоке 21; здесь — сторожа переноса P3 */
   must(src.includes('drawPlanetLayer(ctx'), 'вызова drawPlanetLayer в сборке нет');
@@ -1788,6 +1792,20 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'дневное небо погасило все дыры');
   /* причины укрытия живы */
   must(сц.some(h => h.hiddenReason === "below-horizon"), 'ни одной дыры под горизонтом');
+  /* запас экрана именно ±30, а не от размера символа: якорь, где
+     Лебедь X-1 висит в 20 px за краем, — он обязан остаться видимым */
+  P.state.camera.azimuthNorthDeg = 280; P.state.camera.altitudeDeg = 60;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0)); P.updateView();
+  const кп = P.deriveFrame(P.state, окно);
+  const л = кп.scene.holes.find(h => h.designation === "Cygnus X-1");
+  must(л.glyph === "event-horizon",
+       `запас экрана сузился: Лебедь X-1 в 20 px за краем спрятан как ${л.hiddenReason}`);
+  const заКраем = Math.max(-л.screen.x, л.screen.x - кп.flat.w,
+                           -л.screen.y, л.screen.y - кп.flat.h);
+  must(заКраем > 10 && заКраем < 30,
+       `живость: Лебедь X-1 не в полосе 10..30 за краем (${заКраем.toFixed(1)})`);
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 21, 0));
+  P.state.camera.azimuthNorthDeg = 180; P.state.camera.altitudeDeg = 20; P.updateView();
   /* две камеры: запись каталога та же, экран другой */
   P.state.camera.azimuthNorthDeg = 300;
   const кб = P.deriveFrame(P.state, окно);
@@ -1810,6 +1828,70 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   P.state.camera.azimuthNorthDeg = 202; P.state.camera.mode = "horizon"; P.updateView();
   console.log('  ok    S1: сцена чёрных дыр — без предела величины, запас ±30, кольцо-цель');
+}
+
+/* 33. S2–S4: renderer, метки и цели чёрных дыр. Командный эталон
+   доказывает КОНЕЧНЫЕ примитивы, а не только факт вызова. */
+{
+  const дн = { layers: { ...P.state.display.layers, bh: true, nam: true } };
+  P.state.camera.mode = "map";
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 21, 0));
+  P.state.camera.azimuthNorthDeg = 180; P.updateView();
+  const к = P.deriveFrame(P.state, окно);
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  const живые = к.scene.holes.filter(h => h.glyph !== "hidden");
+  must(живые.length >= 1, 'живость: якорь без видимых дыр');
+  /* журнал: на каждую дыру диск и кольцо, все числа конечны (строгий
+     холст поймает NaN сам, но радиусы сверяем со сценой явно) */
+  const ж = { о:[], коорд:[], save(){}, restore(){}, beginPath(){},
+    arc(x,y,r){ ж.о.push('arc '+r.toFixed(3)); ж.коорд.push(x.toFixed(2)+','+y.toFixed(2)); },
+    fill(){ ж.о.push('fill'); },
+    stroke(){ ж.о.push('stroke'); },
+    set fillStyle(v){}, get fillStyle(){ return ''; },
+    set strokeStyle(v){}, get strokeStyle(){ return ''; },
+    set lineWidth(v){ ж.о.push('lw '+v.toFixed(3)); }, get lineWidth(){ return 1; },
+    set globalAlpha(v){}, get globalAlpha(){ return 1; } };
+  P.drawHoleLayer(строго(ж), к.scene.holes, дн);
+  must(ж.о.filter(o=>o==='fill').length === живые.length &&
+       ж.о.filter(o=>o==='stroke').length === живые.length,
+       'дисков или колец не по числу видимых дыр');
+  must(живые.every(h => ж.коорд.includes(h.screen.x.toFixed(2)+','+h.screen.y.toFixed(2))),
+       'дуги рисуются не в точках сцены');
+  must(ж.о.includes('arc ' + живые[0].radiusPx.toFixed(3)) &&
+       ж.о.includes('arc ' + живые[0].ringRadiusPx.toFixed(3)) &&
+       ж.о.includes('lw ' + живые[0].ringWidthPx.toFixed(3)),
+       'радиусы или толщина кольца не из сцены');
+  const ж2 = { о:[], save(){}, restore(){}, beginPath(){}, arc(){ ж2.о.push(1); },
+    fill(){ ж2.о.push(1); }, stroke(){ ж2.о.push(1); },
+    set fillStyle(v){}, get fillStyle(){ return ''; },
+    set strokeStyle(v){}, get strokeStyle(){ return ''; },
+    set lineWidth(v){}, get lineWidth(){ return 1; },
+    set globalAlpha(v){}, get globalAlpha(){ return 1; } };
+  P.drawHoleLayer(строго(ж2), [], дн);
+  P.drawHoleLayer(строго(ж2), к.scene.holes, { layers: { ...дн.layers, bh: false } });
+  must(ж2.о.length === 0, 'пустая сцена или bh=false что-то нарисовали');
+  /* метки: ворота nam и bh; цели: гейтит только bh */
+  const метки = P.deriveHoleMarks(к.scene.holes, дн);
+  must(метки.length === живые.filter(h=>h.labelEligible).length &&
+       метки.every(m => m.kind === "hole-label" && m.action === null && 'anchor' in m),
+       'метки дыр не по договору');
+  must(P.deriveHoleMarks(к.scene.holes, { layers: { ...дн.layers, nam: false } }).length === 0 &&
+       P.deriveHoleMarks(к.scene.holes, { layers: { ...дн.layers, bh: false } }).length === 0,
+       'nam/bh не гасят метки дыр');
+  const цели = P.deriveHoleObjectTargets(к.scene.holes, дн);
+  must(цели.length === живые.length &&
+       цели.every(ц => ц.hitRadiusPx === к.scene.holes.find(h=>h.id===ц.id).ringRadiusPx),
+       'цели дыр не по кольцу сцены');
+  must(P.deriveHoleObjectTargets(к.scene.holes, { layers: { ...дн.layers, bh: false } }).length === 0,
+       'bh=false не погасил цели');
+  must(слепок(P.deriveHoleObjectTargets(к.scene.holes, { layers: { ...дн.layers, nam: false } }))
+         === слепок(цели), 'nam тронул цели дыр');
+  /* карточка через каталог */
+  const карт = P.objectInfo({ kind: "чёрная дыра", entityId: "hole:Sagittarius A*" });
+  must(карт[0].head === "Sgr A*" && карт.some(r => r.note && r.note.length > 60),
+       'карточка Sgr A* не разрешилась через каталог');
+  P.state.camera.azimuthNorthDeg = 202; P.state.camera.mode = "horizon"; P.updateView();
+  console.log('  ok    S2–S4: дыры — конечные примитивы из сцены, метки и цели по легаси');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');

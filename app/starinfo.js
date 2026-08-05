@@ -253,8 +253,13 @@ function pickObject(cx, cy){
   const s = sunSeen(jd), mo = moonTopo(moonSeen(jd));
   /* чёрные дыры: рисуются, а карточки не было — тот же пропуск, что был
      у скоплений, галактик и сверхновых. Ловим по нарисованному кольцу */
-  if (opt.bh) for (const H of HOLES)
-    test(j2000ToCamera(H[2], H[3]), {kind:"чёрная дыра", h:H}, px(3.2,0.35)*1.7);
+  /* чёрные дыры — из сцены кадра (S4): указатель не проецирует каталог */
+  for (const ц of deriveHoleObjectTargets(frame.scene.holes, state.display)){
+    const d2 = (ц.anchor.x-x)*(ц.anchor.x-x) + (ц.anchor.y-y)*(ц.anchor.y-y);
+    const lim2 = (lim + ц.hitRadiusPx)*(lim + ц.hitRadiusPx);
+    if (d2 < lim2 && d2 < bd){ bd = d2; best = {kind:"чёрная дыра", entityId: ц.entityId};
+      bestExtra = ц.hitRadiusPx; }
+  }
   test(ofDateToCamera(s.ra, s.dec), {kind:"солнце", q:s}, px(14,0.12));
   test(ofDateToCamera(mo.ra, mo.dec), {kind:"луна", q:mo, jd}, px(14,0.12));
   /* Земля ловится указателем там же, где рисуется — когда наблюдатель не
@@ -338,7 +343,10 @@ function objectInfo(o){
     return rows;
   }
   if (o.kind === "чёрная дыра"){
-    const H = o.h;
+    /* карточка разрешает entityId через каталог: сырой массив в цели
+       не ездит */
+    const H = HOLES.find(з => "hole:" + з[1] === o.entityId);
+    if (!H) return [{head: o.entityId, sub: "чёрная дыра"}];
     const rows = [{head: H[0], sub: "чёрная дыра · " + H[1]}];
     rows.push(constelRow(H[2], H[3]));
     /* блеск — не дыры, а того, что видно: спутника или ядра галактики.

@@ -769,7 +769,7 @@ check("карточка чёрной дыры", () => {
       if (q.x < 60 || q.y < 60 || q.x > P.view.w-60 || q.y > P.view.h-60) continue;
       const dpr = P.view.w/1040;
       const o = P.pickObject(q.x/dpr, q.y/dpr);
-      if (o && o.kind === "чёрная дыра" && o.h[0] === name){ hit = o; где = az; }
+      if (o && o.kind === "чёрная дыра" && o.entityId === "hole:" + H[1]){ hit = o; где = az; }
     }
     must(hit, `${name} не ловится указателем ни при одном направлении вида`);
     const rows = P.objectInfo(hit);

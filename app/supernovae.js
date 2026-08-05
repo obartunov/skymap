@@ -220,7 +220,9 @@ function draw(){
      как рамка карты; теперь картина панорамируется, и такая рамка стала
      бы просто чертой поперёк неба. */
   if (opt.sn)  drawSNe();
-  if (opt.bh)  drawHoles();
+  drawHoleLayer(ctx, frame.scene.holes, state.display);
+  renderLuminaryMarks(ctx, deriveHoleMarks(frame.scene.holes, state.display),
+                      luminaryLabelAdapter);
   if (opt.met) drawShowers();
   drawTarget();
   flushLabels();

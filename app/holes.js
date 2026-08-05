@@ -39,27 +39,47 @@ function deriveHoleScene(catalog, frame){
   return out;
 }
 
-function drawHoles(){
-  const p={x:0,y:0};
-  ctx.save();
-  ctx.font = labelFont(12);
-  ctx.textAlign="center";
-  const r = px(3.2, 0.35);
-  for (const H of HOLES){
-    const v=j2000ToCamera(H[2],H[3]);
-    if (v.alt<0 || v.y<=view.cut) continue;
-    project(v,p);
-    if (p.x<-30||p.x>view.w+30||p.y<-30||p.y>view.h+30) continue;
-    ctx.fillStyle="#05070a";
-    ctx.beginPath(); ctx.arc(p.x,p.y,r,0,7); ctx.fill();
-    ctx.strokeStyle="rgba(190,170,255,.85)";
-    ctx.lineWidth=hair(0.9);
-    ctx.beginPath(); ctx.arc(p.x,p.y,r*1.7,0,7); ctx.stroke();
-    if (opt.nam){
-      ctx.fillStyle="rgba(198,180,255,.85)";
-      label(H[0], p.x, p.y - r*2.6, ctx.fillStyle, 5);
-    }
+/* Renderer чёрных дыр (S2): исполняет сцену — тёмный диск и
+   фиолетовое кольцо горизонта событий. Ни каталога, ни проекций, ни
+   пределов внутри. */
+function drawHoleLayer(c, holeScene, display){
+  if (!display.layers.bh) return;
+  const живые = holeScene.filter(H => H.glyph !== "hidden");
+  if (!живые.length) return;
+  c.save();
+  for (const H of живые){
+    const p = H.screen;
+    c.fillStyle = "#05070a";
+    c.beginPath(); c.arc(p.x, p.y, H.radiusPx, 0, 7); c.fill();
+    c.strokeStyle = "rgba(190,170,255,.85)";
+    c.lineWidth = H.ringWidthPx;
+    c.beginPath(); c.arc(p.x, p.y, H.ringRadiusPx, 0, 7); c.stroke();
   }
-  ctx.restore();
+  c.restore();
+}
+
+/* Метки чёрных дыр (S3) и объектные цели (S4): единый договор. Легаси:
+   ворота слоя bh есть у обоих, nam гасит только подписи. */
+function deriveHoleMarks(holeScene, display){
+  const marks = [];
+  if (!display.layers.bh || !display.layers.nam) return marks;
+  for (const H of holeScene){
+    if (H.glyph === "hidden" || !H.labelEligible) continue;
+    marks.push({ id: "mark:" + H.id, entityId: H.entityId, kind: "hole-label",
+                 text: H.name, anchor: { ...H.screen },
+                 offsetPx: { ...H.labelOffsetPx },
+                 colorRole: "hole-mark", priority: 5, action: null });
+  }
+  return marks;
+}
+function deriveHoleObjectTargets(holeScene, display){
+  const out = [];
+  if (!display.layers.bh) return out;
+  for (const H of holeScene){
+    if (H.glyph === "hidden") continue;
+    out.push({ id: H.id, kind: "hole", entityId: H.entityId,
+               anchor: { ...H.screen }, hitRadiusPx: H.hitRadiusPx });
+  }
+  return out;
 }
 
