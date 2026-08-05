@@ -285,7 +285,8 @@ function renderCanvas(frame, display){
   // else if (opt.grid===2) drawGrid();
   drawBoundariesLayer(ctx, frame, display);
   /* фигуры — тот же образец, что границы */
-  drawEclipticLayer(ctx, frame, display, label);
+  drawEclipticLayer(ctx, frame, display);
+  enqueueMarks(deriveEclipticMarks(frame, display));
   /* Линии фигур идут по каталожным местам без собственных движений: к
      1000 году они отстают от звёзд не больше чем на 2.5 угловой минуты,
      это меньше пикселя при обычном поле. На десятках тысяч лет разрыв
@@ -338,7 +339,7 @@ function renderCanvas(frame, display){
   enqueueMarks(deriveSupernovaMarks(frame.scene.supernovae, display));
   drawHoleLayer(ctx, frame.scene.holes, display);
   enqueueMarks(deriveHoleMarks(frame.scene.holes, display));
-  if (opt.met) drawShowers(frame);
+  if (opt.met){ drawShowers(frame); enqueueMarks(deriveMeteorStreamMarks(frame, display)); }
   drawTarget(frame);
   // на низком холсте шкала занимает непропорционально много места
   if (opt.leg && frame.viewport.cssHeight >= 260) drawLegend(frame);

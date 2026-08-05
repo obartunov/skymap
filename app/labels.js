@@ -66,33 +66,6 @@ function enqueueMarks(marks){
     _labels.push(normalizeMark({ ...mark, sourceOrder: _labels.length }));
 }
 
-/* Остаток L1a, умирает в L1b: два производителя (эклиптика и метеорные
-   потоки) ещё зовут движок по-старому, цветом вместо роли. Мост
-   собирает из их аргументов нормальную марку; роль ищется обратным
-   индексом палитры, чтобы форма на входе движка уже была одна. */
-const _РОЛЬ_ПО_ЦВЕТУ = Object.fromEntries(
-  Object.entries(LUMINARY_MARK_STYLE).map(([роль, цвет]) => [цвет, роль]));
-/* цвет приходит уже пройденным через ночной пересчёт холста, поэтому в
-   палитре его может не быть: заводим временную роль на лету. В L1b оба
-   производителя назовут роль сами, и мост исчезнет вместе с этим. */
-function _рольПоЦвету(цвет){
-  /* холст стенда может вернуть пустой fillStyle — тогда цвет подписи
-     назовём прямо, чтобы форма марки осталась полной */
-  if (!цвет) цвет = "rgba(232,196,110,.8)";
-  if (_РОЛЬ_ПО_ЦВЕТУ[цвет]) return _РОЛЬ_ПО_ЦВЕТУ[цвет];
-  const роль = "legacy-color:" + цвет;
-  LUMINARY_MARK_STYLE[роль] = цвет; _РОЛЬ_ПО_ЦВЕТУ[цвет] = роль;
-  return роль;
-}
-let _мостСчёт = 0;
-function label(text, x, y, style, prio, font, entityId){
-  if (!font) throw new Error(`label: шрифт обязателен («${text}»)`);
-  enqueueMarks([{ id: "legacy-" + (_мостСчёт++) + ":" + text, kind: "legacy-label",
-                  text, anchor: { x, y }, offsetPx: { x: 0, y: 0 },
-                  font, priority: prio, colorRole: _рольПоЦвету(style),
-                  entityId: entityId || null, action: null }]);
-}
-
 /* Зоны РАЗМЕЩЁННЫХ подписей объектов: заполняются раскладкой, потому
    что клик обязан попадать туда, где надпись оказалась на самом деле —
    с учётом сдвигов и отбраковки, а не в расчётное место. */
@@ -105,7 +78,6 @@ let labelViewport = { width: 0, height: 0 };
 function setLabelViewport(viewport){ labelViewport = viewport; }
 
 function flushLabels(){
-  _мостСчёт = 0;
   if (_labelDebug) _labelStats = {cand: _labels.map(l=>[l.text,l.priority]), placed: []};
   labelHitBoxes = [];
   if (!_labels.length) return;

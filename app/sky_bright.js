@@ -239,7 +239,7 @@ function appendHitTargets(hitIndex, marks){
    Метчик приходит параметром: движок меток — шаг 9, но глобалей слой не
    читает уже сейчас. */
 const ECLIPTIC_SYSTEM = "ofDateToCamera";   // координаты ДАТЫ; эклиптика в них определена
-function drawEclipticLayer(c, frame, display, метка){
+function drawEclipticLayer(c, frame, display){
   if (!display.layers.ecl) return;
   const jd = frame.precession.jd;
   const eps = obliq((jd - 2451545)/36525);
@@ -253,19 +253,32 @@ function drawEclipticLayer(c, frame, display, метка){
   const poly = { ra: [], dec: [] };
   for (let l = 0; l <= 360; l += 2){ const t = точка(l); poly.ra.push(t.ra); poly.dec.push(t.dec); }
   drawPolysWith(c, frame.xf, [poly], "rgba(232,196,110,.55)", frame.xf.hair(0.9), xfT);
-  if (!display.layers.nam) return;
-  const p = {x:0,y:0};
+}
+
+/* L1b: подписи точек равноденствий — обычные марки. Раньше слой звал
+   движок подписей напрямую, минуя договор; геометрия та же, ни одной
+   точки заново не проецируется — та же формула, что у линии выше.
+   Кегль 13 и приоритет 3 — дословно прежние (L0). */
+function deriveEclipticMarks(frame, display){
+  if (!display.layers.ecl || !display.layers.nam) return [];
+  const jd = frame.precession.jd;
+  const eps = obliq((jd - 2451545)/36525);
+  const se = Math.sin(eps), ce = Math.cos(eps);
+  const xfT = frame.xf[ECLIPTIC_SYSTEM];
+  const out = [], p = {x:0,y:0};
   for (const [l, имя] of [[0, "точка Овна"], [180, "точка Весов"]]){
-    const t = точка(l), v = xfT(t.ra, t.dec);
+    const рад = l*D2R, sl = Math.sin(рад), cl = Math.cos(рад);
+    const ra = ((Math.atan2(sl*ce, cl)/D2R/15)%24+24)%24, dec = Math.asin(sl*se)/D2R;
+    const v = xfT(ra, dec);
     if (v.alt < 0 || v.y <= frame.xf.cut) continue;
     frame.xf.project(v, p);
-    c.fillStyle = "rgba(232,196,110,.8)";
-    /* L0: кегль 13 — тот же, что движок берёт для рода по умолчанию
-       (labels.js). Раньше здесь шрифта не было вовсе, и подпись брала
-       остаток холста от прошлого кадра: на холодном старте это дефолт
-       холста 10px sans-serif, а дальше — что последним нарисовали. */
-    метка(имя, p.x, p.y - frame.xf.px(5, 0.2), c.fillStyle, 3, labelFont(13));
+    out.push({ id: "ecliptic-" + l, kind: "ecliptic-label", text: имя,
+               anchor: { x: p.x, y: p.y },
+               offsetPx: { x: 0, y: -frame.xf.px(5, 0.2) },
+               font: labelFont(13), priority: 3,
+               colorRole: "ecliptic-mark", action: null });
   }
+  return out;
 }
 /* Система координат полилиний — ОБЯЗАТЕЛЬНЫЙ параметр, без умолчания:
    умолчание и позволило отправить координаты даты как J2000. Каталожные

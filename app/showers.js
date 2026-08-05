@@ -45,6 +45,31 @@ function activeShowers(date){
   out.sort((a,b)=> b.s*b.sh[7] - a.s*a.sh[7]);
   return out;
 }
+/* L1b: подпись потока — обычная марка. Каталог, календарная активность,
+   радиант и проекция не тронуты: сюда переехала ровно строка подписи,
+   вместе с прежними кеглем 12 и приоритетом 3. */
+function deriveMeteorStreamMarks(frame, display){
+  if (!display.layers.met || !display.layers.nam) return [];
+  const act = activeShowers(cam.date);
+  const out = [], p = {x:0,y:0};
+  const lam = solarLon(cam.date);
+  for (const {sh, s} of act){
+    const rad = showerRadiant(sh, lam);
+    const v = frame.xf.j2000ToCamera(rad.ra, rad.dec);
+    if (v.alt < 0 || v.y <= frame.xf.cut) continue;
+    frame.xf.project(v, p);
+    if (p.x < -40 || p.x > frame.viewport.width+40 ||
+        p.y < -40 || p.y > frame.viewport.height+40) continue;
+    const r = frame.xf.px(8, 0.3);
+    out.push({ id: "shower-" + sh[0], kind: "shower-label",
+               text: `${sh[0]} ${Math.round(s*100)}%`,
+               anchor: { x: p.x, y: p.y }, offsetPx: { x: 0, y: -r*1.9 },
+               font: labelFont(12), priority: 3,
+               colorRole: "shower-mark", action: null });
+  }
+  return out;
+}
+
 function drawShowers(frame){
   const act = activeShowers(cam.date);
   if (!act.length) return;
@@ -72,13 +97,6 @@ function drawShowers(frame){
       ctx.moveTo(p.x + Math.cos(t)*r*0.55, p.y + Math.sin(t)*r*0.55);
       ctx.lineTo(p.x + Math.cos(t)*r*1.5,  p.y + Math.sin(t)*r*1.5);
       ctx.stroke();
-    }
-    if (opt.nam){
-      ctx.fillStyle = "rgba(150,230,255,.92)";
-      /* L0: кегль 12 — ровно тот, что подпись потока наследовала от
-         холста до сих пор; теперь он не зависит от порядка слоёв */
-      label(`${sh[0]} ${Math.round(s*100)}%`, p.x, p.y - r*1.9, ctx.fillStyle, 3,
-            labelFont(12));
     }
   }
   ctx.restore();
