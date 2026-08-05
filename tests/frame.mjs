@@ -8,6 +8,7 @@
    предел величин, лунная засветка; эталон физики — pyephem. */
 
 import { readFileSync } from 'fs';
+import { видДляСтенда } from './lib/вид.mjs';
 const html = readFileSync(new URL('../dist/skymap.html', import.meta.url), 'utf8');
 const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 
@@ -38,10 +39,17 @@ let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
 src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,setLabelViewport,label,flushLabels,insetsFor,labelBoxes:()=>labelHitBoxes,labelViewport:()=>labelViewport,resize,setInputViewport,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
 new Function(src)();
 const P = globalThis.__p;
-P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
 
 let fails = 0;
 const must = (c, m) => { if (!c){ fails++; console.log('  ПРОВАЛ ' + m); } };
+/* V5c2b, группа input: размер стенда ставится единственным входом.
+   Числа подобраны под ПРЕЖНЮЮ обстановку стенда побитово: раньше здесь
+   писали w=2000,h=1400 при cssW=cssH=0 (окна в node нет, boot-resize
+   вышел рано), а отношение backing/css в кадре считается как
+   w/max(1,cssW||w) — то есть было 1. cssW=2000,cssH=1400,dpr=1 даёт то
+   же отношение и те же нулевые отступы. */
+const вид = видДляСтенда(P, must);
+вид(2000, 1400, 1, { top: 0, bot: 0 });
 
 /* T0: строгий холст. arc(NaN) в браузере — тихий no-op: диски всех
    планет исчезли, а стенды остались зелёными. Обёртка падает на любом
@@ -2617,16 +2625,19 @@ function doРесайзаId(п){ return п ? п.id : -1; }
   const ждать = P.insetsFor(700, 2);
   must(авто.topInset === ждать.top && авто.botInset === ждать.bot,
        `отступы воронки разошлись с insetsFor: ${авто.topInset}/${авто.botInset}`);
-  /* сторож сборки: писатель размеров view в приложении один — воронка.
-     Записи вида view.w = / view.topInset = вне setInputViewport нет. */
-  const тело = src.slice(src.indexOf('function setInputViewport'),
-                         src.indexOf('function updateView'));
+  /* сторож сборки: писатель размеров view в приложении один — временная
+     заливка заливкаLegacyView, которую зовёт только воронка. Записи вида
+     view.w = / view.topInset = где-либо ещё нет.
+     Здесь же сторож помощника: стендового вида в сборке нет вовсе. */
+  must(!/видДляСтенда/.test(src), 'стендовый помощник просочился в сборку');
+  const тело = src.slice(src.indexOf('function заливкаLegacyView'),
+                         src.indexOf('function setInputViewport'));
   for (const f of ['w','h','cssW','cssH','topInset','botInset']){
     const все = (src.match(new RegExp(`view\\.${f}\\s*=[^=]`, 'g')) || []).length;
     const вВоронке = (тело.match(new RegExp(`view\\.${f}\\s*=[^=]`, 'g')) || []).length;
-    must(вВоронке >= 1, `живость сторожа: запись view.${f} в воронке не найдена`);
+    must(вВоронке >= 1, `живость сторожа: запись view.${f} в заливке не найдена`);
     must(все === вВоронке,
-         `view.${f} пишут ${все} мест(а), в воронке ${вВоронке} — писатель не один`);
+         `view.${f} пишут ${все} мест(а), в заливке ${вВоронке} — писатель не один`);
   }
   /* вернуть канонический стендовый вид */
   P.view.cssW = 0; P.view.cssH = 0;
