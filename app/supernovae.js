@@ -199,7 +199,8 @@ function draw(){
   /* Главный холст стирается ВСЕГДА — след живёт в своём буфере и
      подкладывается под кадр ниже. */
   ctx.fillStyle = `rgb(${lerp(0,84,lv)},${lerp(0,132,lv)},${lerp(0,197,lv)})`;
-  ctx.fillRect(0,0,view.w,view.h);
+  ctx.fillRect(0, 0, frame.viewport.width, frame.viewport.height);
+  setLabelViewport(frame.viewport);          // границы раскладки — этого кадра
   /* Обрезки по кругу больше нет. Она держала картину внутри «90° от
      направления взгляда», и это сводило на нет расширение обзора: полоса
      над зенитом оставалась чёрной, хотя view.cut уже пускал до 110°.
@@ -294,7 +295,7 @@ function draw(){
   drawTarget();
   flushLabels();
   // на низком холсте шкала занимает непропорционально много места
-  if (opt.leg && view.cssH >= 260) drawLegend();
+  if (opt.leg && frame.viewport.cssHeight >= 260) drawLegend();
   updateHud();
 }
 

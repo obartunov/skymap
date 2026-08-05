@@ -36,6 +36,12 @@ function label(text, x, y, style, prio, font){
   _labels.push({text, x, y, style, prio, font: font || ctx.font});
 }
 let _labelStats = null, _labelDebug = false;
+/* V1: движок меток раскладывает по границам КАДРА. Владелец кадра
+   объявляет их перед раскладкой; сам движок в общий view не лезет.
+   Полный перенос движка — шаг 9, здесь только источник размеров. */
+let labelViewport = { width: 0, height: 0 };
+function setLabelViewport(viewport){ labelViewport = viewport; }
+
 function flushLabels(){
   if (_labelDebug) _labelStats = {cand: _labels.map(l=>[l.text,l.prio]), placed: []};
   if (!_labels.length) return;
@@ -60,17 +66,18 @@ function flushLabels(){
        держаться у кромки, когда горизонт ушёл вниз. Это компас, а не
        подпись объекта. */
     if (L.prio > 0 &&
-        (L.x < -pad || L.x > view.w + pad || L.y < -pad || L.y > view.h + pad)) continue;
+        (L.x < -pad || L.x > labelViewport.width + pad ||
+         L.y < -pad || L.y > labelViewport.height + pad)) continue;
     let cx = L.x, cy = L.y;
     if (L.prio <= 2){
-      cx = Math.min(Math.max(cx, w/2 + pad), view.w - w/2 - pad);
-      cy = Math.min(Math.max(cy, h*0.85),    view.h - h*0.35);
+      cx = Math.min(Math.max(cx, w/2 + pad), labelViewport.width - w/2 - pad);
+      cy = Math.min(Math.max(cy, h*0.85),    labelViewport.height - h*0.35);
     }
     /* pad и по вертикали: без него рамки касались с зазором меньше
        пикселя, и подписи вплотную проходили отбраковку */
     const x0 = cx - w/2 - pad, x1 = cx + w/2 + pad;
     const y0 = cy - h*0.85 - pad, y1 = cy + h*0.35 + pad;
-    if (x0 < 0 || x1 > view.w || y0 < 0 || y1 > view.h) continue;
+    if (x0 < 0 || x1 > labelViewport.width || y0 < 0 || y1 > labelViewport.height) continue;
     let clash = false;
     for (const q of placed){
       if (x0 < q[2] && x1 > q[0] && y0 < q[3] && y1 > q[1]){ clash = true; break; }

@@ -449,9 +449,9 @@ function drawGrid(){
     let pen=false, px=0, py=0;
     for (const [ra,dec] of pts){
       const v=j2000ToCamera(ra,dec);
-      if (v.alt<-0.02 || v.y<=view.cut){ pen=false; continue; }
-      project(v,p);
-      if (pen && (Math.abs(p.x-px)>view.w*0.6||Math.abs(p.y-py)>view.h*0.9)) pen=false;
+      if (v.alt<-0.02 || v.y<=xf.cut){ pen=false; continue; }
+      xf.project(v,p);
+      if (pen && (Math.abs(p.x-px)>xf.w*0.6||Math.abs(p.y-py)>xf.h*0.9)) pen=false;
       if (!pen){ ctx.moveTo(p.x,p.y); pen=true; } else ctx.lineTo(p.x,p.y);
       px=p.x; py=p.y;
     }

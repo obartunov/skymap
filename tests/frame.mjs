@@ -35,7 +35,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject};`;
+src += `\nglobalThis.__p={state,view,cam,updateView,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,updateSky,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,renderHorizonMarks,appendHitTargets,draw,hitSpots,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,renderLuminaryMarks,luminaryLabelAdapter,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,setLabelViewport};`;
 new Function(src)();
 const P = globalThis.__p;
 P.view.w = 2000; P.view.h = 1400; P.view.topInset = 0; P.view.botInset = 0;
@@ -2193,6 +2193,37 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.camera.azimuthNorthDeg = 202; P.state.camera.altitudeDeg = 20;
   P.state.camera.mode = "horizon"; P.updateView(); P.updateSky();
   console.log('  ok    Указатель звёзд читает кадр: предел из display, эпоха и проекция из кадра');
+}
+
+/* 39. V1: размеры кадра под явным именем. Кадр несёт viewport, старый
+   кадр от нового resize не меняется, два размера в обратном порядке
+   независимы. */
+{
+  const к1 = P.deriveFrame(P.state, окно);
+  must(к1.viewport && к1.viewport.width === к1.flat.w &&
+       к1.viewport.height === к1.flat.h && к1.viewport.dpr > 0 &&
+       к1.viewport.insets.top === к1.flat.topInset &&
+       к1.viewport.insets.bottom === к1.flat.botInset,
+       'кадр без viewport или он расходится с раскладкой');
+  const слепок1 = слепок(к1.viewport);
+  const другое = { w: 640, h: 480, topInset: 12, botInset: 20 };
+  const к2 = P.deriveFrame(P.state, другое);
+  must(к2.viewport.width === 640 && к2.viewport.height === 480 &&
+       к2.viewport.insets.top === 12,
+       'новый размер не дошёл до viewport');
+  must(слепок(к1.viewport) === слепок1, 'построение нового кадра тронуло старый');
+  const к3 = P.deriveFrame(P.state, окно);
+  must(слепок(к3.viewport) === слепок1, 'два размера в обратном порядке зависимы');
+  /* сцены нового размера отличаются экраном, физика — нет */
+  must(слепок(к2.sky.planets) === слепок(к1.sky.planets),
+       'размер окна тронул физику');
+  const в1 = к1.scene.planets.find(п => п.glyph === "disc");
+  if (в1){
+    const в2 = к2.scene.planets.find(п => п.id === в1.id);
+    must(!в2 || в2.glyph === "hidden" || в2.screen.x !== в1.screen.x,
+         'смена размера не сдвинула экранную точку');
+  }
+  console.log('  ok    V1: кадр несёт viewport; старые кадры от нового размера не меняются');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nкадр чист');
