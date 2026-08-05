@@ -18,7 +18,10 @@ function compass(azNorth){
    случайно совпадало, но стоило отдалить — и получалось 428°, чего не
    бывает: угол зрения не может быть больше развёрнутого круга. */
 function fovShown(){
-  return 4*Math.atan((view.w/2)/Math.max(1, view.K))/D2R;
+  /* угол из кадра, а не коэффициент K. До первого кадра (адаптер
+     resize зовёт нас раньше) планка — полное небо: она будет уточнена
+     сразу после построения кадра. */
+  return frame ? frame.xf.wholeSkyFovDeg() : 180;
 }
 function updateHud(){
   const c = compass(cam.azimuthNorthDeg);

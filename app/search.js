@@ -18,7 +18,7 @@ function horizontal(raH, decDeg, now){
    Тот же счёт, что в vecToCamera, и поворот в систему тела наблюдателя
    обязан быть тем же: иначе с Луны карта показывала бы одно, а поиск и
    показания — другое. У Земли матрицы нет, и строка ничего не стоит. */
-function _horizComp(xe, ye, ze){
+function _horizComp(xe, ye, ze, f){
   const R = view.bodyR;
   if (R){
     const x = R[0]*xe + R[1]*ye + R[2]*ze;
@@ -26,19 +26,22 @@ function _horizComp(xe, ye, ze){
     const z = R[6]*xe + R[7]*ye + R[8]*ze;
     xe = x; ye = y; ze = z;
   }
-  const cH = view.cth*xe + view.sth*ye;
-  const sH = view.sth*xe - view.cth*ye;
-  return { x: sH, y: cH*view.slat - ze*view.clat, z: cH*view.clat + ze*view.slat };
+  const cH = f.cth*xe + f.sth*ye;
+  const sH = f.sth*xe - f.cth*ye;
+  return { x: sH, y: cH*f.slat - ze*f.clat, z: cH*f.clat + ze*f.slat };
 }
-function ofDateToHorizontal(raH, decDeg){
+function _ofDateToHorizontal(raH, decDeg, f){
   const a=raH*15*D2R, d=decDeg*D2R, cd=Math.cos(d);
-  return _horizComp(cd*Math.cos(a), cd*Math.sin(a), Math.sin(d));
+  return _horizComp(cd*Math.cos(a), cd*Math.sin(a), Math.sin(d), f);
 }
-function j2000ToHorizontal(raH, decDeg){
+function ofDateToHorizontal(raH, decDeg){ return _ofDateToHorizontal(raH, decDeg, view); }
+function _j2000ToHorizontal(raH, decDeg, f){
   const a=raH*15*D2R, d=decDeg*D2R, cd=Math.cos(d);
-  const x0=cd*Math.cos(a), y0=cd*Math.sin(a), z0=Math.sin(d), P=view.prec;
-  return _horizComp(P[0]*x0+P[1]*y0+P[2]*z0, P[3]*x0+P[4]*y0+P[5]*z0, P[6]*x0+P[7]*y0+P[8]*z0);
+  const x0=cd*Math.cos(a), y0=cd*Math.sin(a), z0=Math.sin(d), P=f.prec;
+  return _horizComp(P[0]*x0+P[1]*y0+P[2]*z0, P[3]*x0+P[4]*y0+P[5]*z0,
+                    P[6]*x0+P[7]*y0+P[8]*z0, f);
 }
+function j2000ToHorizontal(raH, decDeg){ return _j2000ToHorizontal(raH, decDeg, view); }
 /* положение записи каталога на текущий момент */
 /* Возвращает координаты и систему, в которой они даны: движущиеся тела
    считаются на дату, каталоги хранятся в J2000. */
