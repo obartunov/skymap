@@ -54,9 +54,14 @@ src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кад�
    (render.js): подмена после загрузки уже не видна — первый кадр
    рисуется при boot, и strokeText связывается с прежней заглушкой. */
 let журнал = [];
+/* яд ставится ЗДЕСЬ же, до сборки: обёртка холста в приложении кэширует
+   связанные методы при первом обращении, и подмена после загрузки не
+   видна (это уже ловило нас в L0). */
+let ядХолста = null;
 FakeCtx.prototype.fillText   = function(t,x,y){
   журнал.push(['f',t,Math.round(x),Math.round(y),this._font,this._f,this.globalAlpha]); };
 FakeCtx.prototype.strokeText = function(t,x,y){
+  if (ядХолста) ядХолста(t);
   журнал.push(['s',t,Math.round(x),Math.round(y),this._font,this._s,this.lineWidth,this.lineJoin]); };
 new Function(src)();
 
@@ -569,6 +574,28 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
     const после = снять('B');
     must(строкой(после) === целB, 'после падения рисования кадр B изменился');
   }
+  /* г) падение ЖИВОГО кадра: холст приложения отравлен на подписи.
+     Проверяем не отдельную функцию, а весь путь презентации — публикация
+     обязана произойти только после успеха. */
+  {
+    снять('A');
+    const целыйId = P.презентация().id;
+    const целыеЗоны = JSON.stringify(P.презентация().labelBoxes);
+    /* яд на ОБВОДКЕ: её отдаёт только движок подписей, поэтому падение
+       случается внутри рисования подписей, а не раньше — в слоях,
+       которые рисуют свой текст заливкой (шкала, показания) */
+    let подписей = 0;
+    ядХолста = () => { if (++подписей > 3) throw new Error('холст упал на подписи'); };
+    let упало = false;
+    try { сцены.B(); P.draw(); } catch(e){ упало = /упал/.test(e.message); }
+    ядХолста = null;
+    must(упало, 'отравленный холст не уронил кадр');
+    must(P.презентация().id === целыйId, 'упавший кадр опубликовал презентацию');
+    must(JSON.stringify(P.презентация().labelBoxes) === целыеЗоны,
+         'зоны упавшего кадра подменили показанные');
+    const после = снять('B');
+    must(строкой(после) === целB, 'после падения живого кадра B изменился');
+  }
   console.log('  ok    L4: падение сбора, раскладки или рисования не течёт в следующий кадр');
 }
 
@@ -592,6 +619,32 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
   must(P.презентация().labelBoxes[0].x !== -12345, 'опубликованные зоны — общий изменяемый массив');
   зоны[0].x = было;
   P.labelDebug(false);
+  /* и поимённо: каждая зона — середина hitBox своей размещённой подписи
+     и её же метрики. Пересчёт зоны из текста и шрифта этот сторож
+     ловит, даже если картинка при этом не поменялась. */
+  {
+    сцены.A();
+    const дисплей = { layers: { ...P.state.display.layers },
+                      magnitudeLimit: P.state.display.magnitudeLimit };
+    const марки = P.collectLabelMarks(P.кадр(), дисплей, { fastPlay: false });
+    const тихийХолст = { save(){}, restore(){}, measureText: t => ({ width: t.length*7 }),
+      strokeText(){}, fillText(){}, font: '', textAlign: '', lineWidth: 0,
+      strokeStyle: '', fillStyle: '', lineJoin: '' };
+    const рез = P.renderLabelsFor(тихийХолст, марки, P.кадр().viewport,
+                                  P.currentLabelPolicy(), P.currentLabelPalette());
+    const сОбъектом = рез.layout.placed.filter(п => п.entityId);
+    must(сОбъектом.length > 5, 'живость: размещённых подписей с объектом мало');
+    must(рез.labelBoxes.length === сОбъектом.length,
+         `зон ${рез.labelBoxes.length} против ${сОбъектом.length} размещённых с объектом`);
+    for (let i = 0; i < сОбъектом.length; i++){
+      const п = сОбъектом[i], б = рез.labelBoxes[i];
+      must(б.entityId === п.entityId, `зона ${i}: чужой объект ${б.entityId}`);
+      must(б.x === (п.hitBox.x0 + п.hitBox.x1)/2 && б.y === (п.hitBox.y0 + п.hitBox.y1)/2,
+           `зона ${б.text}: ${б.x},${б.y} не середина hitBox`);
+      must(б.w === п.metrics.width && б.h === п.metrics.height,
+           `зона ${б.text}: размеры не из метрик подписи`);
+    }
+  }
   console.log('  ok    L4: зоны — из нарисованной раскладки, копиями');
 }
 
