@@ -175,10 +175,38 @@ function drawBoundariesLayer(c, frame, display){
    deriveFrame зовётся РОВНО один раз, и один и тот же объект уходит на
    холст, в подписи и в интерфейс: побитно похожий, но другой кадр —
    это уже рассинхронизация изображения и показаний. */
-function renderLabelsFor(frame, display){
+function renderLabelsFor(frame, display, marks){
   setLabelViewport(frame.viewport);       // границы раскладки — этого кадра
-  flushLabels();
+  flushLabels(marks);
 }
+/* L4a: ВЕСЬ сбор подписей кадра — в одном месте и в локальный массив.
+   Прежде каждый слой добавлял свои марки побочным действием в общий
+   накопитель, и порядок подписей был рассыпан по renderCanvas. Порядок
+   вызовов здесь ДОСЛОВНО прежний: он и есть sourceOrder, то есть кто
+   кого вытеснит при равном приоритете.
+   Условия тоже прежние: светила и планеты не собираются на быстром
+   ходе, потоки — только при своём слое. */
+function appendLabelMarks(target, batch){
+  for (const mark of batch)
+    target.push(normalizeMark({ ...mark, sourceOrder: target.length }));
+}
+function collectLabelMarks(frame, display, opts){
+  const marks = [];
+  appendLabelMarks(marks, deriveEclipticMarks(frame, display));
+  appendLabelMarks(marks, deriveDsoMarks(frame.scene.dso, display));
+  appendLabelMarks(marks, deriveClusterMarks(frame.scene.clusters, display));
+  if (!opts.fastPlay){
+    appendLabelMarks(marks, derivePlanetMarks(frame.scene.planets, display));
+    appendLabelMarks(marks, deriveLuminaryMarks(frame.scene.luminaries, display));
+  }
+  appendLabelMarks(marks, deriveHorizonMarks(frame, display));
+  appendLabelMarks(marks, deriveFigureMarks(frame.scene.figures, display));
+  appendLabelMarks(marks, deriveSupernovaMarks(frame.scene.supernovae, display));
+  appendLabelMarks(marks, deriveHoleMarks(frame.scene.holes, display));
+  if (display.layers.met) appendLabelMarks(marks, deriveMeteorStreamMarks(frame, display));
+  return marks;
+}
+
 /* Снимок display (V4b): указатель судит по тем настройкам, при которых
    картинка была нарисована. Живой state.display в презентацию не
    попадает — иначе изменение ползунка без перерисовки меняло бы выбор
@@ -220,8 +248,9 @@ function renderState(){
   rebuildFrame();                          // новый кадр на эту презентацию
   const кадр = frame;
   const цели = buildHitTargets(кадр, display);
+  const марки = collectLabelMarks(кадр, display, { fastPlay: fastPlay() });
   renderCanvas(кадр, display);
-  renderLabelsFor(кадр, display);
+  renderLabelsFor(кадр, display, марки);
   renderUI(state, кадр);
   /* публикация — одним присваиванием и ТОЛЬКО после того, как холст,
      подписи и показания дошли до конца: иначе указатель увидел бы
@@ -286,7 +315,6 @@ function renderCanvas(frame, display){
   drawBoundariesLayer(ctx, frame, display);
   /* фигуры — тот же образец, что границы */
   drawEclipticLayer(ctx, frame, display);
-  enqueueMarks(deriveEclipticMarks(frame, display));
   /* Линии фигур идут по каталожным местам без собственных движений: к
      1000 году они отстают от звёзд не больше чем на 2.5 угловой минуты,
      это меньше пикселя при обычном поле. На десятках тысяч лет разрыв
@@ -294,9 +322,7 @@ function renderCanvas(frame, display){
   drawFiguresLayer(ctx, frame, display);
   ctx.globalAlpha = 1;
   drawDsoLayer(ctx, frame.scene.dso, display);
-  enqueueMarks(deriveDsoMarks(frame.scene.dso, display));          // до звёзд: пятно — фон, звёзды поверх
   drawClusterLayer(ctx, frame.scene.clusters, display);
-  enqueueMarks(deriveClusterMarks(frame.scene.clusters, display));
   /* Звёзды — тоже слой, который можно погасить. Без них видно чистое
      движение светил: как Солнце, Луна и планеты идут по эклиптике, не
      заслонённые фоном. Ради этого выключатель и заведён. */
@@ -313,10 +339,8 @@ function renderCanvas(frame, display){
      для аналеммы: Луна за год наследит поперёк всей восьмёрки. */
   if (!fastPlay()){
     drawPlanetLayer(ctx, frame.scene.planets, display);
-    enqueueMarks(derivePlanetMarks(frame.scene.planets, display));
     drawSunLayer(ctx, frame.scene.luminaries.sun, display);
     drawMoonLayer(ctx, frame.scene.luminaries.moon, display);
-    enqueueMarks(deriveLuminaryMarks(frame.scene.luminaries, display));
     drawEarthLayer(ctx, frame.scene.luminaries.earth, display);
   }
   // Горизонт рисуется всегда: это единственная привязка к месту и
@@ -327,19 +351,15 @@ function renderCanvas(frame, display){
   drawHorizonLineLayer(ctx, frame, display);
   /* цели сторон света строит владелец презентации (V4a); здесь только
      рисование */
-  enqueueMarks(deriveHorizonMarks(frame, display));
   ctx.globalAlpha = 1 - 0.72*frame.sky.level;
-  enqueueMarks(deriveFigureMarks(frame.scene.figures, display));
   ctx.globalAlpha = 1;
   /* Обод купола не рисуем: это была граница «90° от взгляда», а не край
      неба. Пока горизонт был прибит, обод стоял полукругом внизу и читался
      как рамка карты; теперь картина панорамируется, и такая рамка стала
      бы просто чертой поперёк неба. */
   drawSupernovaLayer(ctx, frame.scene.supernovae, display);
-  enqueueMarks(deriveSupernovaMarks(frame.scene.supernovae, display));
   drawHoleLayer(ctx, frame.scene.holes, display);
-  enqueueMarks(deriveHoleMarks(frame.scene.holes, display));
-  if (opt.met){ drawShowers(frame); enqueueMarks(deriveMeteorStreamMarks(frame, display)); }
+  if (opt.met) drawShowers(frame);
   drawTarget(frame);
   // на низком холсте шкала занимает непропорционально много места
   if (opt.leg && frame.viewport.cssHeight >= 260) drawLegend(frame);

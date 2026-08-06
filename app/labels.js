@@ -9,7 +9,6 @@
    3 метеорные потоки, 4 созвездия (крупные раньше мелких),
    5 сверхновые и чёрные дыры.
    ══════════════════════════════════════════════════════════════════ */
-const _labels = [];
 /* Палитра ролей: производитель называет РОЛЬ, движок знает цвет. Роль —
    часть договора марки, цвет — хозяйство рисования (drawLabels, L3). */
 const LUMINARY_MARK_STYLE = {
@@ -55,15 +54,6 @@ function normalizeMark(mark){
               находит объект (см. labelHitBoxes ниже) */
            entityId: mark.entityId || null,
            action: mark.action || null, sourceOrder: mark.sourceOrder };
-}
-
-/* Временный вход движка (L1): нормализует, назначает порядок появления
-   и кладёт в прежний накопитель. Не измеряет, не сортирует, не рисует.
-   В L4 тот же порядок будет назначать сборщик одной презентации, а
-   накопитель исчезнет. */
-function enqueueMarks(marks){
-  for (const mark of marks)
-    _labels.push(normalizeMark({ ...mark, sourceOrder: _labels.length }));
 }
 
 /* ── L2a: чистая раскладка ────────────────────────────────────────────
@@ -210,11 +200,11 @@ function drawLabels(c, placed, palette){
    публикацию зон. Сама она не сортирует, не измеряет, не зажимает, не
    считает рамок, не решает, кто лёг, и не отдаёт холсту ни одной
    текстовой команды. */
-function flushLabels(){
-  if (_labelDebug) _labelStats = {cand: _labels.map(l=>[l.text,l.priority]), placed: []};
+function flushLabels(marks){
+  if (_labelDebug) _labelStats = {cand: marks.map(l=>[l.text,l.priority]), placed: []};
   labelHitBoxes = [];
-  if (!_labels.length) return;
-  const layout = layoutLabels(_labels.slice(), labelViewport, currentLabelPolicy(),
+  if (!marks.length) return;
+  const layout = layoutLabels(marks, labelViewport, currentLabelPolicy(),
                               createCanvasLabelMeasure(ctx));
   drawLabels(ctx, layout.placed, currentLabelPalette());
   /* публикуется прежняя форма зоны: указатель считает по ней сам
@@ -224,7 +214,6 @@ function flushLabels(){
     entityId: п.entityId, text: п.text, x: п.position.x, y: п.position.y,
     w: п.metrics.width, h: п.metrics.height }));
   if (_labelDebug) _labelStats.placed = layout.placed.map(п => п.text);
-  _labels.length = 0;
   return layout;
 }
 

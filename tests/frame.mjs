@@ -37,7 +37,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,cam,rebuildFrame,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,enqueueMarks,normalizeMark,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,setLabelViewport,flushLabels,insetsFor,labelBoxes:()=>labelHitBoxes,labelViewport:()=>labelViewport,resize,setInputViewport,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
+src += `\nglobalThis.__p={state,cam,rebuildFrame,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,normalizeMark,collectLabelMarks,appendLabelMarks,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,setLabelViewport,flushLabels,insetsFor,labelBoxes:()=>labelHitBoxes,labelViewport:()=>labelViewport,resize,setInputViewport,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
 new Function(src)();
 const P = globalThis.__p;
 
@@ -446,10 +446,10 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* 1: глобали безучастны: коверкаем матрицу view */
   const мг = P.deriveHorizonMarks(к, дисплей);
   must(слепок(мг) === слепок(метки), 'глобальный view просочился в модель');
-  /* 5 (L1a): вход движка не меняет модель — марки уходят копиями */
+  /* 5 (L4a): сбор марок не меняет модель — они уходят копиями */
   const до = слепок(метки);
-  P.enqueueMarks(метки);
-  must(слепок(метки) === до, 'вход движка изменил модель меток');
+  const собранные = []; P.appendLabelMarks(собранные, метки);
+  must(слепок(метки) === до, 'сбор марок изменил модель меток');
   /* 6: индекс попаданий — владелец чистит, повторный полный кадр не
      дублирует; живость — после draw индекс непуст */
   вид(2000, 1400, 1, { top: 0, bot: 160 });
@@ -789,9 +789,9 @@ console.log('  ok    отступы: NaN гибнет на границе comput
     must(src.includes(имя + '(ctx'), `${имя}(ctx…): вызова в сборке нет — мост потерян`);
   must(!src.includes('drawLuminaries'), 'старый drawLuminaries ещё жив в сборке');
   /* L1a: марки уходят в движок общим входом, а не своими renderer'ами */
-  must(src.includes('enqueueMarks(deriveLuminaryMarks') &&
-       src.includes('enqueueMarks(deriveHorizonMarks'),
-       'марки светил или сторон света не идут через общий вход');
+  must(src.includes('appendLabelMarks(marks, deriveLuminaryMarks') &&
+       src.includes('appendLabelMarks(marks, deriveHorizonMarks'),
+       'марки светил или сторон света не собираются кадром');
   must(!src.includes('function renderLuminaryMarks') &&
        !src.includes('function renderHorizonMarks'),
        'renderer меток пережил L1a');
@@ -1074,11 +1074,13 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.camera.azimuthNorthDeg = 202;
   const метки = P.deriveLuminaryMarks(к.scene.luminaries, дн);
   must(метки.length === 2, 'живость: интеграционный кадр без двух меток');
-  /* L1a: вход движка берёт марки в порядке подачи и не трогает модель */
+  /* L4a: сбор берёт марки в порядке подачи и не трогает модель */
   const до = слепок(метки);
-  P.enqueueMarks(метки);
-  must(слепок(метки) === до, 'вход движка изменил метки');
-  P.enqueueMarks([]);   // пустой список безвреден
+  const кучка = []; P.appendLabelMarks(кучка, метки);
+  must(слепок(метки) === до, 'сбор изменил метки');
+  must(кучка.map(m => m.sourceOrder).join() === метки.map((_, i) => i).join(),
+       'порядок появления назначен не подряд');
+  P.appendLabelMarks(кучка, []);   // пустой список безвреден
   /* action:null — целей нет; стороны света с action — есть; повтор не дублирует */
   const инд = [{ x:-1, y:-1, r:1, az:0, lab:"страж" }];
   const стороны = P.deriveHorizonMarks2(к, дн);
@@ -2248,11 +2250,10 @@ console.log('  ok    отступы: NaN гибнет на границе comput
     P.labelDebug(true);
     P.setLabelViewport(viewport);
     /* L1b: вход движка — только марка */
-    P.enqueueMarks([{ id: "проба", kind: "проба", text: "проба",
+    P.flushLabels([P.normalizeMark({ id: "проба", kind: "проба", text: "проба",
       anchor: { x, y }, offsetPx: { x: 0, y: 0 },
       font: "20px ui-sans-serif,system-ui,sans-serif",
-      priority: 4, colorRole: "figure-mark", action: null }]);
-    P.flushLabels();
+      priority: 4, colorRole: "figure-mark", action: null, sourceOrder: 0 })]);
     const st = P.labelDebug(true);
     return st ? st.placed.length : -1;
   };
@@ -2443,11 +2444,10 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* labels получают viewport ТОГО ЖЕ кадра: A → B → A даёт прежний A */
   const разложить = (viewport, x, y) => {
     P.labelDebug(true); P.setLabelViewport(viewport);
-    P.enqueueMarks([{ id: "проба", kind: "проба", text: "проба",
+    P.flushLabels([P.normalizeMark({ id: "проба", kind: "проба", text: "проба",
       anchor: { x, y }, offsetPx: { x: 0, y: 0 },
       font: "20px ui-sans-serif,system-ui,sans-serif",
-      priority: 4, colorRole: "figure-mark", action: null }]);
-    P.flushLabels();
+      priority: 4, colorRole: "figure-mark", action: null, sourceOrder: 0 })]);
     const st = P.labelDebug(true); return st ? st.placed.length : -1;
   };
   const A = { width: 2000, height: 1400 }, B = { width: 320, height: 240 };

@@ -48,7 +48,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},боксы:()=>labelHitBoxes,очередь:()=>_labels,flushLabels,setLabelViewport,normalizeMark,enqueueMarks,layoutLabels,drawLabels,currentLabelPalette,layoutLabels,deriveHorizonMarks,deriveLuminaryMarks,derivePlanetMarks,deriveClusterMarks,deriveDsoMarks,deriveHoleMarks,deriveSupernovaMarks,deriveFigureMarks};`;
+src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},боксы:()=>labelHitBoxes,flushLabels,setLabelViewport,normalizeMark,collectLabelMarks,appendLabelMarks,layoutLabels,drawLabels,currentLabelPalette,deriveHorizonMarks,deriveLuminaryMarks,derivePlanetMarks,deriveClusterMarks,deriveDsoMarks,deriveHoleMarks,deriveSupernovaMarks,deriveFigureMarks};`;
 /* Журнал холста заводится ДО сборки. Приложение оборачивает холст в
    Proxy, который кэширует связанные методы при первом обращении
    (render.js): подмена после загрузки уже не видна — первый кадр
@@ -231,28 +231,23 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
   let поймано = false;
   try { P.normalizeMark({ ...исход[0] }); } catch(e){ поймано = /sourceOrder/.test(e.message); }
   must(поймано, 'марка без sourceOrder прошла нормализатор');
-  /* номера идут 0…N−1 без дыр и назначаются входом, а не производителем */
-  P.setLabelViewport({ width: 2000, height: 1400 });
-  P.flushLabels();                      // очередь пуста
-  P.enqueueMarks(исход);
-  const н1 = P.очередь().map(m => m.sourceOrder);
-  must(JSON.stringify(н1) === '[0,1,2]', `порядок первой партии ${JSON.stringify(н1)}`);
-  P.enqueueMarks(исход);                // вторая партия продолжает счёт кадра
-  const н2 = P.очередь().map(m => m.sourceOrder);
-  must(JSON.stringify(н2) === '[0,1,2,3,4,5]', `порядок второй партии ${JSON.stringify(н2)}`);
-  must(P.очередь().every(m => m.sourceOrder !== undefined) &&
-       new Set(н2).size === н2.length, 'номера повторяются');
-  /* новый кадр начинает счёт заново — глобального счётчика быть не должно */
-  P.flushLabels();
-  P.enqueueMarks(исход);
-  must(JSON.stringify(P.очередь().map(m => m.sourceOrder)) === '[0,1,2]',
-       'sourceOrder не начался заново после кадра — счётчик глобальный');
-  P.flushLabels();
+  /* L4a: номера идут 0…N−1 без дыр и назначаются сборщиком кадра, а не
+     производителем; каждый новый кадр начинает с нуля, потому что и
+     массив у него новый — глобального счётчика нет вовсе */
+  const кучка = []; P.appendLabelMarks(кучка, исход);
+  must(JSON.stringify(кучка.map(m => m.sourceOrder)) === '[0,1,2]',
+       `порядок первой партии ${JSON.stringify(кучка.map(m => m.sourceOrder))}`);
+  P.appendLabelMarks(кучка, исход);
+  must(JSON.stringify(кучка.map(m => m.sourceOrder)) === '[0,1,2,3,4,5]',
+       'вторая партия не продолжила счёт кадра');
+  const другойКадр = []; P.appendLabelMarks(другойКадр, исход);
+  must(JSON.stringify(другойКадр.map(m => m.sourceOrder)) === '[0,1,2]',
+       'новый кадр не начал счёт заново — счётчик глобальный');
   /* и в живом кадре кандидаты собираются заново */
   P.labelDebug(true); P.draw();
   const ст = P.labelDebug(true);
   must(ст.cand.length > 20, 'живость: кадр без кандидатов');
-  console.log('  ok    sourceOrder: 0…N−1 входом движка, заново на каждом кадре');
+  console.log('  ok    sourceOrder: 0…N−1 сборщиком кадра, заново на каждом кадре');
 }
 
 /* 7. Прямых вызовов label() из слоёв нет — весь вход через марки. */
@@ -263,9 +258,13 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
   const прямые = (безКомм.match(/[^\w.]label\(/g) || []).length;
   must(прямые === 0, `прямых вызовов label() в сборке ${прямые} — договор обходят`);
   must(!/function label\(/.test(безКомм), 'публичный label() пережил L1b');
-  must(/enqueueMarks\(deriveEclipticMarks/.test(безКомм) &&
-       /enqueueMarks\(deriveMeteorStreamMarks/.test(безКомм),
+  must(/appendLabelMarks\(marks, deriveEclipticMarks/.test(безКомм) &&
+       /appendLabelMarks\(marks, deriveMeteorStreamMarks/.test(безКомм),
        'эклиптика или потоки не идут через марки');
+  /* L4a: глобального накопителя нет ни под старым именем, ни под новым */
+  for (const имя of ['_labels', 'enqueueMarks', 'pendingMarks', 'currentMarks',
+                     'activeLabelLayout', 'currentLabelBoxes'])
+    must(!new RegExp(`\\b${имя}\\b`).test(безКомм), `в сборке живёт ${имя}`);
   must(!/таблица кеглей|РОД\[/.test(безКомм), 'таблица кеглей вернулась внутрь движка');
   console.log('  ok    вход движка: только марки, публичного label() нет');
 }
