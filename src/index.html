@@ -32,16 +32,23 @@
 <section id="panel" hidden>
   <div class="body">
     <div class="find">
-      <input type="text" id="q" placeholder="Найти: планету, звезду, созвездие"
-             spellcheck="false" autocomplete="off">
+      <!-- K1: поле поисковое, а не «текстовое вообще». autocomplete="off"
+           здесь стоял и раньше, но Chrome на Android всё равно вешал под
+           полем свою панель автозаполнения (ключ, карта, адрес) — она
+           накрывала пол-экрана поверх карты. Явный type="search" плюс
+           подсказки ввода эту эвристику снимают. -->
+      <input type="search" id="q" placeholder="Найти: планету, звезду, созвездие"
+             spellcheck="false" autocomplete="off" autocapitalize="none"
+             autocorrect="off" enterkeyhint="search" aria-autocomplete="none">
       <ul id="qres" hidden></ul>
     </div>
     <div class="row">
       <span class="lab">Место</span>
       <div class="pair find">
         <button class="num place" id="place" title="Сейчас и здесь">55.833, 37.617</button>
-        <input type="text" id="city" placeholder="Город, обсерватория, место на Луне"
-               spellcheck="false" autocomplete="off">
+        <input type="search" id="city" placeholder="Город, обсерватория, место на Луне"
+               spellcheck="false" autocomplete="off" autocapitalize="none"
+               autocorrect="off" enterkeyhint="search" aria-autocomplete="none">
         <ul id="cityres" hidden></ul>
       </div>
     </div>

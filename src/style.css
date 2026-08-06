@@ -217,7 +217,7 @@
     width:11px;height:11px;border:0;border-radius:50%;background:var(--ink);cursor:pointer;
   }
 
-  input[type=text],input[type=datetime-local]{
+  input[type=text],input[type=search],input[type=datetime-local]{
     width:100%;background:transparent;border:0;border-bottom:1px solid var(--rule);
     color:var(--ink);font:inherit;font-size:12px;padding:3px 0;outline:none;
   }
@@ -230,6 +230,10 @@
     color:var(--ink);font:inherit;font-size:12px;padding:4px 0;outline:none;
   }
   .find input:focus-visible{border-bottom-color:var(--spec-A)}
+  /* K1: поля поиска объявлены type=search — снимаем родное оформление,
+     чтобы вид не зависел от браузера. Крестик очистки оставлен: он
+     полезен и рисуется поверх нашей рамки, ничего не ломая. */
+  .find input[type=search]{-webkit-appearance:none;appearance:none}
   .find input::placeholder{color:var(--ink-dim)}
   #qres,#cityres{
     position:absolute;left:-6px;right:-6px;top:100%;margin-top:5px;z-index:5;
