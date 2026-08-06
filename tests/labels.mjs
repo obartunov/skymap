@@ -48,14 +48,16 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},боксы:()=>labelHitBoxes,очередь:()=>_labels,flushLabels,setLabelViewport,normalizeMark,enqueueMarks,layoutLabels,deriveHorizonMarks,deriveLuminaryMarks,derivePlanetMarks,deriveClusterMarks,deriveDsoMarks,deriveHoleMarks,deriveSupernovaMarks,deriveFigureMarks};`;
+src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},боксы:()=>labelHitBoxes,очередь:()=>_labels,flushLabels,setLabelViewport,normalizeMark,enqueueMarks,layoutLabels,drawLabels,currentLabelPalette,layoutLabels,deriveHorizonMarks,deriveLuminaryMarks,derivePlanetMarks,deriveClusterMarks,deriveDsoMarks,deriveHoleMarks,deriveSupernovaMarks,deriveFigureMarks};`;
 /* Журнал холста заводится ДО сборки. Приложение оборачивает холст в
    Proxy, который кэширует связанные методы при первом обращении
    (render.js): подмена после загрузки уже не видна — первый кадр
    рисуется при boot, и strokeText связывается с прежней заглушкой. */
 let журнал = [];
-FakeCtx.prototype.fillText   = function(t,x,y){ журнал.push(['f',t,Math.round(x),Math.round(y),this._font,this._f]); };
-FakeCtx.prototype.strokeText = function(t,x,y){ журнал.push(['s',t,Math.round(x),Math.round(y),this._font]); };
+FakeCtx.prototype.fillText   = function(t,x,y){
+  журнал.push(['f',t,Math.round(x),Math.round(y),this._font,this._f,this.globalAlpha]); };
+FakeCtx.prototype.strokeText = function(t,x,y){
+  журнал.push(['s',t,Math.round(x),Math.round(y),this._font,this._s,this.lineWidth,this.lineJoin]); };
 new Function(src)();
 
 const P=globalThis.__p;
@@ -94,6 +96,10 @@ function снять(имя){
     размещено: ст.placed.slice(),
     отброшено: ст.cand.map(c=>c[0]).filter(t => !ст.placed.includes(t)),
     рисунок: подписи.map(z => `${z[1]}|${z[2]},${z[3]}|${z[4]}`),
+    /* полный журнал текстовых команд: цвета, обводка, толщина, стык и
+       прозрачность — чтобы перенос рисования сверялся не только по
+       координатам */
+    команды: журнал.map(z => z.join('|')),
     /* заливок всего: подписи движка плюс тексты, которые слои рисуют
        сами (шкала величин, показания). Число прибито: подпись в обход
        движка увеличит его, а сторож strokeText её не заметит — она
@@ -404,6 +410,94 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
   must(боксы.length > 0 && боксы.every(б => ст.placed.includes(б.text)),
        'опубликована зона подписи, которой нет среди размещённых');
   console.log('  ok    L2b: обёртка только зовёт раскладку, рисует и публикует зоны');
+}
+
+/* 10. L3a: renderer тупой. Синтетические размещённые подписи — по одной
+   на роль — и точная последовательность команд на каждую. */
+{
+  const палитра = P.currentLabelPalette();
+  const П = (id, роль, x, y, о = {}) => ({ id, kind: 'проба', text: о.text || id,
+    font: о.font || '20px ui-sans-serif,system-ui,sans-serif', colorRole: роль,
+    position: { x, y }, priority: 4, sourceOrder: 0,
+    box: { x0: 0, y0: 0, x1: 1, y1: 1 }, hitBox: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    offsetPx: { x: 100, y: 100 }, anchor: { x: -999, y: -999 } });
+  const набор = [
+    П('обычная', 'figure-mark', 100, 100),
+    П('тусклая сторона', 'horizon-mark-dim', 200, 150),
+    П('светило', 'moon-mark', 300, 200, { font: '13px ui-sans-serif,system-ui,sans-serif' }),
+    П('эклиптика', 'ecliptic-mark', 400, 250),
+    П('поток', 'shower-mark', 500, 300),
+  ];
+  журнал = [];
+  P.drawLabels(main, набор, палитра);
+  const текстовые = журнал;
+  /* 1: на каждую подпись — обводка, затем заливка, ровно по одной */
+  must(текстовые.length === набор.length*2,
+       `команд ${текстовые.length} на ${набор.length} подписей`);
+  for (let i = 0; i < набор.length; i++){
+    const п = набор[i], о = текстовые[i*2], з = текстовые[i*2+1];
+    const стиль = палитра.roles[п.colorRole];
+    must(о[0] === 's' && з[0] === 'f', `${п.id}: порядок обводки и заливки нарушен`);
+    /* 2: координаты — ровно position, а не anchor и не anchor+offset */
+    must(о[2] === п.position.x && о[3] === п.position.y &&
+         з[2] === п.position.x && з[3] === п.position.y,
+         `${п.id}: координаты ${з[2]},${з[3]} против position ${п.position.x},${п.position.y}`);
+    /* 3: шрифт — ровно свой */
+    must(о[4] === п.font && з[4] === п.font, `${п.id}: чужой шрифт ${з[4]}`);
+    /* 4: цвет и обводка — только из палитры по роли */
+    must(з[5] === стиль.fillStyle, `${п.id}: заливка ${з[5]} против палитры ${стиль.fillStyle}`);
+    must(о[5] === стиль.strokeStyle && о[6] === стиль.lineWidth && о[7] === стиль.lineJoin,
+         `${п.id}: обводка не из палитры`);
+    /* 5: порядок рисования — входной */
+    must(з[1] === п.text, `${п.id}: порядок рисования переставлен (нарисовано «${з[1]}»)`);
+  }
+  /* 6: пустой список — ни одной текстовой команды */
+  журнал = [];
+  P.drawLabels(main, [], палитра);
+  must(журнал.length === 0, `пустой список дал ${журнал.length} команд`);
+  /* 8: renderer не меняет ни размещённые, ни палитру */
+  const снимокН = JSON.stringify(набор), снимокП = JSON.stringify(палитра);
+  журнал = [];
+  P.drawLabels(main, набор, палитра);
+  must(JSON.stringify(набор) === снимокН, 'renderer изменил размещённые подписи');
+  must(JSON.stringify(палитра) === снимокП, 'renderer изменил палитру');
+  журнал = [];
+  console.log('  ok    L3a: renderer исполняет — координаты, шрифт, палитра, порядок');
+}
+
+/* 11. L3b: разделение владения. Текстовые команды — только в renderer,
+   геометрия — только в раскладке, обёртка лишь координирует. */
+{
+  const src4 = (blocks[0] + blocks[1]);
+  const безКомм = src4.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  /* срез по балансу скобок, а не по имени следующей функции */
+  const тело = (имя) => {
+    const н = безКомм.indexOf('function ' + имя);
+    if (н < 0) return '';
+    let i = безКомм.indexOf('{', н), ур = 0, j = i;
+    while (j < безКомм.length){
+      if (безКомм[j] === '{') ур++;
+      else if (безКомм[j] === '}'){ ур--; if (!ур) break; }
+      j++;
+    }
+    return безКомм.slice(н, j+1);
+  };
+  const тDraw = тело('drawLabels'), тFlush = тело('flushLabels'), тLayout = тело('layoutLabels');
+  must(тDraw.length > 100 && тFlush.length > 100 && тLayout.length > 500,
+       'живость: тела функций не срезались');
+  for (const запрет of ['sort', 'measureText', 'clamp', 'Math.min(Math.max', 'viewport',
+                        'policy', 'box =', 'hitBox', '_labels', 'labelHitBoxes',
+                        'labelViewport', 'frame', 'state', 'presented', 'document'])
+    must(!тDraw.includes(запрет), `renderer содержит «${запрет}»`);
+  for (const запрет of ['fillText', 'strokeText', 'ctx.font', 'fillStyle', 'strokeStyle',
+                        'globalAlpha', 'lineWidth'])
+    must(!тFlush.includes(запрет), `обёртка сама отдаёт холсту «${запрет}»`);
+  /* текстовые команды подписей живут только в renderer: в сборке
+     strokeText встречается лишь там */
+  const обводок = (безКомм.match(/\.strokeText\(/g) || []).length;
+  must(обводок === 1 && тDraw.includes('.strokeText('),
+       `strokeText в сборке ${обводок} раз — рисование подписей не одно`);
+  console.log('  ok    L3b: текстовые команды только в renderer, обёртка координирует');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nподписи: эталон снят');

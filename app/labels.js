@@ -170,30 +170,53 @@ function currentLabelPolicy(){
 }
 /* Рисование размещённых подписей. Ничего не решает: порядок, места и
    рамки уже посчитаны раскладкой. В L3 станет публичным drawLabels. */
-function drawLegacyPlacedLabels(c, placed){
+/* L3a: палитра готовится СНАРУЖИ. Роль называет производитель, цвет по
+   роли выбирается здесь, и renderer уже ничего не выбирает. Обводка у
+   всех ролей одна и та же — это прежнее поведение, а не новая система:
+   цвета взяты из старого тела рисования дословно. Ночной режим на
+   подписи влияет через тот же холст, что и раньше (пересчёт цвета
+   живёт в обёртке холста), поэтому здесь его читать не нужно. */
+function currentLabelPalette(){
+  const обводка = { strokeStyle: "rgba(0,0,0,.72)",
+                    lineWidth: px(1.3*labelScale, 0), lineJoin: "round" };
+  const roles = {};
+  for (const роль of Object.keys(LUMINARY_MARK_STYLE))
+    roles[роль] = { fillStyle: LUMINARY_MARK_STYLE[роль], ...обводка };
+  return { roles };
+}
+
+/* L3a: ТУПОЙ renderer. Читает только text, font, colorRole, position и
+   палитру; порядок берёт как есть. Ничего не сортирует, не измеряет, не
+   двигает и не считает рамок — всё решено раскладкой.
+   save/restore и textAlign оставлены ровно там, где они были в старом
+   теле: изоляция состояния холста — отдельный разговор после гейта. */
+function drawLabels(c, placed, palette){
   c.save();
   c.textAlign = "center";
   for (const п of placed){
+    const стиль = palette.roles[п.colorRole];
     c.font = п.font;
-    c.lineWidth = px(1.3*labelScale, 0);
-    c.strokeStyle = "rgba(0,0,0,.72)";
-    c.lineJoin = "round";
+    c.lineWidth = стиль.lineWidth;
+    c.strokeStyle = стиль.strokeStyle;
+    c.lineJoin = стиль.lineJoin;
     c.strokeText(п.text, п.position.x, п.position.y);
-    c.fillStyle = LUMINARY_MARK_STYLE[п.colorRole];
+    c.fillStyle = стиль.fillStyle;
     c.fillText(п.text, п.position.x, п.position.y);
   }
   c.restore();
 }
 
-/* L2b: тонкая обёртка. Сама она не сортирует, не измеряет, не зажимает,
-   не считает рамок и не решает, кто лёг: всё это в layoutLabels. */
+/* L3b: обёртка координирует три готовые части — раскладку, рисование и
+   публикацию зон. Сама она не сортирует, не измеряет, не зажимает, не
+   считает рамок, не решает, кто лёг, и не отдаёт холсту ни одной
+   текстовой команды. */
 function flushLabels(){
   if (_labelDebug) _labelStats = {cand: _labels.map(l=>[l.text,l.priority]), placed: []};
   labelHitBoxes = [];
   if (!_labels.length) return;
   const layout = layoutLabels(_labels.slice(), labelViewport, currentLabelPolicy(),
                               createCanvasLabelMeasure(ctx));
-  drawLegacyPlacedLabels(ctx, layout.placed);
+  drawLabels(ctx, layout.placed, currentLabelPalette());
   /* публикуется прежняя форма зоны: указатель считает по ней сам
      (starinfo.js). Переход на layout.hitBox — отдельное изменение
      поведения, не этот перенос. */
