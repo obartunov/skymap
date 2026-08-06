@@ -1238,17 +1238,48 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'радиус или добавка цели уплыли от легаси-формул');
   must(по.venus.labelOffsetPx.y === -(по.venus.glyphRadiusPx + к.xf.px(4.5, 0.2)),
        'отступ подписи уплыл от легаси');
-  /* планета в поле под горизонтом: перебор азимутов до живого случая */
-  let подГор = null;
-  for (const az of [200, 230, 260, 290, 320, 350, 20, 50]){
-    P.state.camera.azimuthNorthDeg = az;
-    const кп = P.deriveFrame(P.state, окно);
-    подГор = кп.scene.planets.find(p => p.glyph === "disc" && !p.aboveHorizon);
-    if (подГор) break;
+  /* Планета под горизонтом. В Карте небо уложено в круг, край которого и
+     есть горизонт: там её место — вне круга, поэтому она скрыта с
+     причиной. В Горизонте она законно видна ниже линии, приглушённой. */
+  {
+    let вКарте = null;
+    for (const az of [200, 230, 260, 290, 320, 350, 20, 50]){
+      P.state.camera.azimuthNorthDeg = az;
+      const кп = P.deriveFrame(P.state, окно);
+      вКарте = кп.scene.planets.find(p => p.hiddenReason === "below-horizon");
+      if (вКарте) break;
+    }
+    must(вКарте, 'живость: в Карте не нашлось планеты под горизонтом');
+    must(!вКарте || вКарте.glyph === "hidden",
+         'в Карте подгоризонтная планета осталась нарисованной за кругом');
+    /* и ни одной нарисованной планеты вне круга: в Карте край круга —
+       горизонт, так что все живые обязаны быть над ним */
+    for (const az of [0, 45, 90, 135, 180, 225, 270, 315]){
+      P.state.camera.azimuthNorthDeg = az;
+      const кп = P.deriveFrame(P.state, окно);
+      const беглец = кп.scene.planets.find(p => p.glyph === "disc" && !p.aboveHorizon);
+      must(!беглец, `в Карте ${беглец && беглец.name} нарисована под горизонтом, за кругом`);
+    }
+    const былРежим = P.state.camera.mode, былаВысота = P.state.camera.altitudeDeg;
+    P.state.camera.mode = "horizon";
+    let подГор = null;
+    /* в Горизонте видно лишь 110° от центра взгляда, поэтому перебираем и
+       наклон камеры: подгоризонтная планета должна попасть в поле */
+    for (const alt of [0, -15, -30]){
+      P.state.camera.altitudeDeg = alt;
+      for (const az of [200, 230, 260, 290, 320, 350, 20, 50]){
+        P.state.camera.azimuthNorthDeg = az;
+        const кп = P.deriveFrame(P.state, окно);
+        подГор = кп.scene.planets.find(p => p.glyph === "disc" && !p.aboveHorizon);
+        if (подГор) break;
+      }
+      if (подГор) break;
+    }
+    P.state.camera.mode = былРежим; P.state.camera.altitudeDeg = былаВысота;
+    P.state.camera.azimuthNorthDeg = 202;
+    must(подГор && подГор.alpha === 0.4,
+         'живость: в Горизонте не нашлось планеты под горизонтом с alpha 0.4');
   }
-  P.state.camera.azimuthNorthDeg = 202;
-  must(подГор && подГор.alpha === 0.4,
-       'живость: не нашлось планеты в поле под горизонтом с alpha 0.4');
   /* светлый кадр 16UT: Венера проходит, все прочие too-dim */
   P.state.display.layers.day = true;
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 16, 0));
@@ -1385,14 +1416,24 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.display.layers.pl = былПл;
   must(целиБез.some(ц => ц.id === "venus"),
        'pl=false погасил кликабельность — легаси её сохранял');
-  /* планета под горизонтом с диском есть в сцене — цели не имеет */
+  /* планета под горизонтом с диском есть в сцене — цели не имеет.
+     Диск под горизонтом бывает в Горизонте; в Карте её вовсе нет. */
   let низ = null;
-  for (const az of [200, 230, 260, 290, 320, 350, 20, 50]){
-    P.state.camera.azimuthNorthDeg = az;
-    const кп = P.deriveFrame(P.state, окно);
-    низ = кп.scene.planets.find(p => p.glyph === "disc" && !p.aboveHorizon);
-    if (низ){ must(!P.derivePlanetObjectTargets(кп.scene.planets).some(ц => ц.id === низ.id),
-                   'подгоризонтная планета получила цель'); break; }
+  {
+    const былРежим = P.state.camera.mode, былаВысота = P.state.camera.altitudeDeg;
+    P.state.camera.mode = "horizon";
+    for (const alt of [0, -15, -30]){
+      P.state.camera.altitudeDeg = alt;
+      for (const az of [200, 230, 260, 290, 320, 350, 20, 50]){
+        P.state.camera.azimuthNorthDeg = az;
+        const кп = P.deriveFrame(P.state, окно);
+        низ = кп.scene.planets.find(p => p.glyph === "disc" && !p.aboveHorizon);
+        if (низ){ must(!P.derivePlanetObjectTargets(кп.scene.planets).some(ц => ц.id === низ.id),
+                       'подгоризонтная планета получила цель'); break; }
+      }
+      if (низ) break;
+    }
+    P.state.camera.mode = былРежим; P.state.camera.altitudeDeg = былаВысота;
   }
   P.state.camera.azimuthNorthDeg = 202;
   must(!!низ, 'живость: не нашлось планеты под горизонтом для пробы целей');
