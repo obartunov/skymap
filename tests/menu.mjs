@@ -127,7 +127,7 @@ global.cancelAnimationFrame=()=>{};
 let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
           .replace('window.SKYDATA','globalThis.SKYDATA')
               .replace('window.BSCDATA','globalThis.BSCDATA');
-src += `\nglobalThis.__p={кадр:()=>frame,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,opt,draw,rebuildFrame,trailEngine,magLimit:()=>state.display.magnitudeLimit,
+src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,opt,draw,rebuildFrame,trailEngine,magLimit:()=>state.display.magnitudeLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>state.playback.running,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,syncT:syncToggles,
@@ -1803,6 +1803,23 @@ check("плавность на больших промежутках", "шаго
     must(r.доля > 0.9, `${имя}: время меняется лишь в ${(r.доля*100).toFixed(0)}% кадров — карта дёргается`);
     must(r.всего !== 0, `${имя}: время вовсе не идёт`);
   }
+  /* То же требование на МЕДЛЕННО вращающемся теле. На Луне сутки длиной в
+     месяц, и шаг в целый оборот при промежутке в месяц выпадал раз в
+     тысячу кадров: карта стояла восемнадцать секунд из двадцати, а потом
+     прыгала — это и выглядело как «звёзды застыли, планеты вдруг
+     появляются». Там квант снимается, и небо идёт плавно. */
+  const землянин = { ...P.state.observer };
+  Object.assign(P.state.observer, P.createMoonObserver({ latitudeDeg: -43.3,
+                                                         longitudeEastDeg: -11.4 }));
+  for (const [имя, span] of [["Луна, месяц", 2592000], ["Луна, год", 31557600],
+                             ["Луна, век", 3155760000]]){
+    const r = проба(span);
+    итоги.push(`${имя}: ${(r.доля*100).toFixed(0)}% кадров`);
+    must(r.доля > 0.9,
+         `${имя}: время меняется лишь в ${(r.доля*100).toFixed(0)}% кадров — карта стоит`);
+    must(r.всего !== 0, `${имя}: время вовсе не идёт`);
+  }
+  Object.assign(P.state.observer, землянин);
   setSpan(3600);
   return итоги.join("; ");
 });

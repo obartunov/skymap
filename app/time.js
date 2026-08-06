@@ -208,12 +208,30 @@ function step(ts){
     const bodyDay  = state.observer.rotationPeriodMs || SID_DAY;
     const bodyYear = Math.max(1, Math.round(YEAR_Q/bodyDay))*bodyDay;
     const мигалоБы = opt.day && state.observer.air && perFrameDays > 15;
-    const q = (perFrameDays*86400000 > bodyYear || мигалоБы) ? bodyYear : bodyDay;
-    accumulatedMs += dt*playRate*state.playback.direction;
-    const n = Math.trunc(accumulatedMs/q);
-    if (n){
-      accumulatedMs -= n*q;
-      cam.date = new Date(cam.date.getTime() + n*q);
+    let q = (perFrameDays*86400000 > bodyYear || мигалоБы) ? bodyYear : bodyDay;
+    /* Квант годится, лишь пока шаги идут ЧАСТО. На Земле звёздные сутки
+       при промежутке в месяц дают шаг раз в сорок кадров: Солнце ползёт
+       по градусу, глаз видит движение. На Луне сутки длиной в месяц, и
+       тот же промежуток даёт один шаг за тысячу кадров — карта стоит
+       восемнадцать секунд из двадцати, а потом разом прыгает. Именно это
+       и выглядит как «звёзды застыли, планеты вдруг появляются».
+       На медленно вращающемся теле выбор неизбежен: удержать звёзды
+       можно только шагом в целый оборот, а он там редкий. Мы выбираем
+       движение — ниже порога квант снимается вовсе, и небо вращается
+       плавно, как на Земле при малых промежутках. Порог: не реже одного
+       шага в секунду. Земля этой правкой не затронута — у неё шаги и так
+       чаще. */
+    const квантВСекунду = playRate*1000/q;      // сколько шагов даёт секунда
+    if (квантВСекунду < 1) q = 0;
+    if (q){
+      accumulatedMs += dt*playRate*state.playback.direction;
+      const n = Math.trunc(accumulatedMs/q);
+      if (n){
+        accumulatedMs -= n*q;
+        cam.date = new Date(cam.date.getTime() + n*q);
+      }
+    } else {
+      cam.date = new Date(cam.date.getTime() + dt*playRate*state.playback.direction);
     }
   } else {
     cam.date = new Date(cam.date.getTime() + dt*playRate*state.playback.direction);
