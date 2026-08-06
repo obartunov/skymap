@@ -48,7 +48,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},боксы:()=>(presented?presented.labelBoxes:[]),renderLabelsFor,currentLabelPolicy,normalizeMark,collectLabelMarks,appendLabelMarks,layoutLabels,drawLabels,currentLabelPalette,deriveHorizonMarks,deriveLuminaryMarks,derivePlanetMarks,deriveClusterMarks,deriveDsoMarks,deriveHoleMarks,deriveSupernovaMarks,deriveFigureMarks};`;
+src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},боксы:()=>(presented?presented.labelBoxes:[]),презентация:()=>presented,renderLabelsFor,currentLabelPolicy,normalizeMark,collectLabelMarks,appendLabelMarks,layoutLabels,drawLabels,currentLabelPalette,deriveHorizonMarks,deriveLuminaryMarks,derivePlanetMarks,deriveClusterMarks,deriveDsoMarks,deriveHoleMarks,deriveSupernovaMarks,deriveFigureMarks};`;
 /* Журнал холста заводится ДО сборки. Приложение оборачивает холст в
    Proxy, который кэширует связанные методы при первом обращении
    (render.js): подмена после загрузки уже не видна — первый кадр
@@ -499,6 +499,100 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
   must(обводок === 1 && тDraw.includes('.strokeText('),
        `strokeText в сборке ${обводок} раз — рисование подписей не одно`);
   console.log('  ok    L3b: текстовые команды только в renderer, обёртка координирует');
+}
+
+/* 12. L4: ошибка кадра ничего не оставляет следующему. Марки, раскладка
+   и зоны локальны вызову, поэтому упавший кадр не может ни подмешать
+   свои подписи в следующий, ни подменить показанные зоны. */
+{
+  const эталонB = снять('B');
+  const целB = JSON.stringify(эталонB);
+
+  /* а) падение производителя посреди сбора */
+  {
+    сцены.B();
+    const целый = P.collectLabelMarks(P.кадр(),
+      { layers: { ...P.state.display.layers }, magnitudeLimit: P.state.display.magnitudeLimit },
+      { fastPlay: false });
+    must(целый.length > 10, 'живость: сбор марок пуст');
+    let упало = false;
+    try {
+      P.collectLabelMarks(P.кадр(), { get layers(){ throw new Error('производитель упал'); } },
+                          { fastPlay: false });
+    } catch(e){ упало = /упал/.test(e.message); }
+    must(упало, 'подмена не уронила сбор');
+    const после = снять('B');
+    must(строкой(после) === целB, 'после падения сбора кадр B изменился');
+  }
+
+  /* б) падение раскладки: измеритель отравлен после нескольких вызовов */
+  {
+    сцены.B();
+    const марки = P.collectLabelMarks(P.кадр(),
+      { layers: { ...P.state.display.layers }, magnitudeLimit: P.state.display.magnitudeLimit },
+      { fastPlay: false });
+    let n = 0;
+    const ядовитый = (text, font) => {
+      if (++n > 3) throw new Error('измеритель упал');
+      return { width: text.length*10, height: parseFloat(font) };
+    };
+    let упало = false;
+    try { P.layoutLabels(марки, P.кадр().viewport, P.currentLabelPolicy(), ядовитый); }
+    catch(e){ упало = /упал/.test(e.message); }
+    must(упало, 'отравленный измеритель не уронил раскладку');
+    const после = снять('B');
+    must(строкой(после) === целB, 'после падения раскладки кадр B изменился');
+  }
+
+  /* в) падение рисования: презентация не подменяется получастичной */
+  {
+    снять('A');
+    const былаПрезентация = P.презентация();
+    const былиЗоны = JSON.stringify(былаПрезентация.labelBoxes);
+    const целыйId = былаПрезентация.id;
+    const битый = { save(){}, restore(){}, measureText: () => ({ width: 40 }),
+                    strokeText(){}, fillText(){ throw new Error('холст упал'); },
+                    font: '', textAlign: '', lineWidth: 0, strokeStyle: '',
+                    fillStyle: '', lineJoin: '' };
+    сцены.B();
+    const марки = P.collectLabelMarks(P.кадр(),
+      { layers: { ...P.state.display.layers }, magnitudeLimit: P.state.display.magnitudeLimit },
+      { fastPlay: false });
+    let упало = false;
+    try { P.renderLabelsFor(битый, марки, P.кадр().viewport,
+                            P.currentLabelPolicy(), P.currentLabelPalette()); }
+    catch(e){ упало = /упал/.test(e.message); }
+    must(упало, 'битый холст не уронил рисование');
+    must(P.презентация().id === целыйId, 'упавший кадр опубликовал презентацию');
+    must(JSON.stringify(P.презентация().labelBoxes) === былиЗоны,
+         'зоны упавшего кадра подменили показанные');
+    const после = снять('B');
+    must(строкой(после) === целB, 'после падения рисования кадр B изменился');
+  }
+  console.log('  ok    L4: падение сбора, раскладки или рисования не течёт в следующий кадр');
+}
+
+/* 13. L4: зоны происходят из той же раскладки, что нарисована. */
+{
+  сцены.A();
+  P.draw();
+  const пр = P.презентация();
+  const зоны = пр.labelBoxes;
+  must(зоны.length > 10, 'живость: зон нет');
+  /* отброшенные зон не создают: зон не больше, чем размещённых */
+  P.labelDebug(true); P.draw(); const ст = P.labelDebug(true);
+  must(P.презентация().labelBoxes.length <= ст.placed.length,
+       'зон больше, чем размещённых подписей');
+  must(P.презентация().labelBoxes.every(б => ст.placed.includes(б.text)),
+       'опубликована зона подписи, которой нет среди размещённых');
+  /* публикация — копия: правка опубликованного не достаёт до движка */
+  const было = зоны[0].x;
+  зоны[0].x = -12345;
+  P.draw();
+  must(P.презентация().labelBoxes[0].x !== -12345, 'опубликованные зоны — общий изменяемый массив');
+  зоны[0].x = было;
+  P.labelDebug(false);
+  console.log('  ok    L4: зоны — из нарисованной раскладки, копиями');
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nподписи: эталон снят');
