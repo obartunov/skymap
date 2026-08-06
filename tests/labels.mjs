@@ -439,9 +439,10 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
     const стиль = палитра.roles[п.colorRole];
     must(о[0] === 's' && з[0] === 'f', `${п.id}: порядок обводки и заливки нарушен`);
     /* 2: координаты — ровно position, а не anchor и не anchor+offset */
-    must(о[2] === п.position.x && о[3] === п.position.y &&
-         з[2] === п.position.x && з[3] === п.position.y,
-         `${п.id}: координаты ${з[2]},${з[3]} против position ${п.position.x},${п.position.y}`);
+    must(о[2] === п.position.x && о[3] === п.position.y,
+         `${п.id}: обводка в ${о[2]},${о[3]} против position ${п.position.x},${п.position.y}`);
+    must(з[2] === п.position.x && з[3] === п.position.y,
+         `${п.id}: заливка в ${з[2]},${з[3]} против position ${п.position.x},${п.position.y}`);
     /* 3: шрифт — ровно свой */
     must(о[4] === п.font && з[4] === п.font, `${п.id}: чужой шрифт ${з[4]}`);
     /* 4: цвет и обводка — только из палитры по роли */
