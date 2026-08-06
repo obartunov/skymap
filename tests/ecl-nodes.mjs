@@ -79,8 +79,15 @@ function наклон(lam){
        'в рецепте опорного положения прибит азимут — он зависит от широты');
 }
 
-const рецепты = P.события().filter(e => e.find.kind === 'ecliptic-node');
+/* Геометрические сценарии — без привязки к календарю; наблюдательные
+   (Меркурий и Венера) — с привязкой: у них задана долгота Солнца. */
+const рецепты = P.события().filter(e => e.find.kind === 'ecliptic-node'
+                                     && e.find.sunLambda === undefined);
+const наблюдательные = P.события().filter(e => e.find.kind === 'ecliptic-node'
+                                            && e.find.sunLambda !== undefined);
 must(рецепты.length === 4, `рецептов опорных положений ${рецепты.length}, а не 4`);
+must(наблюдательные.length === 4,
+     `наблюдательных сценариев ${наблюдательные.length}, а не 4`);
 
 for (const [место, φ] of [['Москва', 55.75], ['экватор', 0]]){
   console.log(`\n${место}, широта ${φ}°`);
@@ -120,6 +127,63 @@ for (const [место, φ] of [['Москва', 55.75], ['экватор', 0]])
       must(Math.abs(н - ждать) < 0.5,
            `${ev.name}: наклон ${н.toFixed(1)}° против ожидаемого ${ждать.toFixed(1)}°`);
     }
+  }
+}
+
+/* Уровень Inner planets: узел выходит на горизонт ВМЕСТЕ с Солнцем.
+   Проверяется то, ради чего сценарий существует: срок приходится на
+   равноденствие, Солнце в этот миг на горизонте, и наклон эклиптики
+   тот, что обещан — крутой весенним вечером и осенним утром, пологий в
+   зеркальных случаях. */
+for (const [место, φ, ждатьКруто, ждатьПолого] of
+     [['Москва', 55.75, 90 - 55.75 + 23.4392911, 90 - 55.75 - 23.4392911],
+      ['экватор', 0, 90 - 23.4392911, 90 - 23.4392911]]){
+  console.log(`\n${место}: Меркурий и Венера`);
+  P.state.observer.body = 'earth';
+  P.state.observer.latitudeDeg = φ; P.state.observer.longitudeEastDeg = 0;
+  for (const ev of наблюдательные){
+    P.state.time.instant = new Date(Date.UTC(2026, 0, 5, 0, 0));
+    P.cam.date = P.state.time.instant; P.rebuildFrame();
+    const срок = P.eventDate(ev, P.cam.date);
+    must(срок && срок.when, `${ev.name}: срок не найден`);
+    if (!срок) continue;
+    P.state.time.instant = срок.when; P.cam.date = срок.when; P.rebuildFrame();
+    /* Солнце на горизонте — это и делает сценарий закатом или восходом */
+    const с = P.sunPos(P.julianDay(срок.when));
+    const сг = P.horizontal(с.ra, с.dec, true);
+    const н = наклон(ev.find.lambda);
+    /* Ожидание берётся из ИМЕНИ сценария, а не из его же полей: иначе
+       перепутанные в рецепте сторона или точка подстроили бы под себя и
+       проверку. Таблица — независимая запись того, что каждый сценарий
+       обещает показать. */
+    const ОБЕЩАНО = {
+      'inner-spring-evening': { side: 'setting', lambda: 0,   az: 270, круто: true  },
+      'inner-spring-morning': { side: 'rising',  lambda: 0,   az: 90,  круто: false },
+      'inner-autumn-morning': { side: 'rising',  lambda: 180, az: 90,  круто: true  },
+      'inner-autumn-evening': { side: 'setting', lambda: 180, az: 270, круто: false },
+    }[ev.id];
+    must(ОБЕЩАНО, `сценарий ${ev.id} не описан в таблице обещаний`);
+    if (!ОБЕЩАНО) continue;
+    must(ev.find.side === ОБЕЩАНО.side && ev.find.lambda === ОБЕЩАНО.lambda,
+         `${ev.name}: рецепт ищет ${ev.find.side} λ=${ev.find.lambda}, `
+         + `а обещает ${ОБЕЩАНО.side} λ=${ОБЕЩАНО.lambda}`);
+    const ждать = ОБЕЩАНО.круто ? ждатьКруто : ждатьПолого;
+    const ждатьAz = ОБЕЩАНО.az;
+    console.log(`  ${ev.name.padEnd(24)} ${срок.when.toISOString().slice(0,10)}`
+              + `  Солнце ${сг.alt.toFixed(1)}°  узел ${срок.узел.азимут.toFixed(1)}°`
+              + `  наклон ${н.toFixed(1)}° (ждали ${Math.min(ждать,180-ждать).toFixed(1)}°)`);
+    /* полградуса — это примерно поперечник самого Солнца; допуск шире
+       скрыл бы промах в дате равноденствия на целые сутки */
+    must(Math.abs(сг.alt) < 0.5,
+         `${ev.name}: Солнце в ${сг.alt.toFixed(1)}° от горизонта — это не закат и не восход`);
+    must(Math.abs(срок.узел.азимут - ждатьAz) < 0.5,
+         `${ev.name}: узел на ${срок.узел.азимут.toFixed(1)}°, ждали ${ждатьAz}°`);
+    must(Math.abs(н - Math.min(ждать, 180 - ждать)) < 0.5,
+         `${ev.name}: наклон ${н.toFixed(1)}° против ожидаемого `
+         + `${Math.min(ждать,180-ждать).toFixed(1)}°`);
+    const месяц = срок.when.getUTCMonth() + 1;
+    must(ОБЕЩАНО.lambda === 0 ? месяц === 3 : месяц === 9,
+         `${ev.name}: срок пришёлся на месяц ${месяц}, а равноденствие в марте и сентябре`);
   }
 }
 

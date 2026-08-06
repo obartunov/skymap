@@ -68,11 +68,48 @@ function eclipticNodeMoment(lambdaDeg, side, from){
   return null;
 }
 
+/* Дата, когда Солнце приходит в заданную долготу эклиптики. Нужна для
+   наблюдательных сценариев: их смысл не в положении узла самом по себе,
+   а в том, что узел выходит на горизонт ВМЕСТЕ с Солнцем — тогда это
+   и есть закат или восход, и видно, куда от Солнца уходит планета.
+   Ищем по суткам, переход уточняем делением пополам: за сутки долгота
+   меняется примерно на градус, и без уточнения промах в дате дал бы
+   промах в несколько градусов. */
+function solarLongitudeDate(целевая, from){
+  const рас = (t) => { let d = solarLon(t) - целевая; while (d > 180) d -= 360;
+                       while (d < -180) d += 360; return d; };
+  let t0 = new Date(from), d0 = рас(t0);
+  for (let i = 1; i <= 400; i++){
+    const t1 = new Date(from.getTime() + i*86400000), d1 = рас(t1);
+    if (d0 < 0 && d1 >= 0){
+      let л = t0.getTime(), п = t1.getTime();
+      for (let k = 0; k < 24; k++){
+        const с = (л + п)/2;
+        if (рас(new Date(с)) < 0) л = с; else п = с;
+      }
+      return new Date((л + п)/2);
+    }
+    t0 = t1; d0 = d1;
+  }
+  return null;
+}
+
 /* Найти срок явления по его правилу. Ничего не меняет — только считает. */
 function eventDate(ev, from = cam.date){
   if (ev.find.kind === "now") return { when: new Date(from), станция: new Date(from) };
   if (ev.find.kind === "ecliptic-node"){
-    const у = eclipticNodeMoment(ev.find.lambda, ev.find.side, new Date(from));
+    /* Наблюдательные сценарии привязаны к календарю: сперва дата, когда
+       Солнце приходит в нужную долготу, потом момент выхода узла на
+       горизонт в эти сутки. Тогда узел встречает горизонт вместе с
+       Солнцем — это и есть закат или восход. Геометрические сценарии
+       календаря не требуют: им годится ближайшие сутки. */
+    let начало = new Date(from);
+    if (ev.find.sunLambda !== undefined){
+      const д = solarLongitudeDate(ev.find.sunLambda, начало);
+      if (!д) return null;
+      начало = new Date(д.getTime() - 12*3600000);   // сутки вокруг срока
+    }
+    const у = eclipticNodeMoment(ev.find.lambda, ev.find.side, начало);
     if (!у) return null;
     return { when: у.when, узел: у };
   }
