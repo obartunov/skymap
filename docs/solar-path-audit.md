@@ -19,7 +19,7 @@ computeSkyState(...)             app/sky_bright.js:23
    frame.sky.sun = { ra, dec, alt, up, angRadiusDeg }
    высота считается через xf.ofDateToCamera — то есть уже кадром
         ↓
-deriveLuminaryScene(...)         lib/sunmoon.js:322
+deriveLuminaryScene(...)         lib/sunmoon.js:328
    frame.scene.luminaries.sun = { screen, aboveHorizon, altitudeDeg,
                                   glyph, glyphRadiusPx, trailEligible }
         ↓
