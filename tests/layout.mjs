@@ -29,7 +29,11 @@ function mkEl(id){return{id,dataset:{},style:{width:'',height:'',setProperty(){}
  getBoundingClientRect:()=>({left:0,top:0}),closest(){return null}, appendChild(){},querySelectorAll(){return[]}};}
 const els={}; const cvs=mkEl('sky'); cvs.getContext=()=>main; els['sky']=cvs;
 global.document={getElementById:id=>id==='sky'?cvs:(els[id]||=mkEl(id)),createElement:()=>mkEl('x'),
-  body:mkEl('b'),addEventListener(){},querySelectorAll:()=>[]};
+  body:mkEl('b'),addEventListener(){},querySelectorAll:()=>[],
+  /* LAYOUT viewport — та же система координат, в которой стоит вся
+     оболочка (position:fixed; inset:0). Приложение спрашивает размер
+     окна именно здесь. */
+  documentElement:{ get clientWidth(){return cssW}, get clientHeight(){return cssH} }};
 let DPR=3;
 /* Ключевое: стенд задаёт размер ОКНА, как это делает браузер, а холст
    получает его сам. Прежний стенд подменял clientWidth напрямую и потому
@@ -245,5 +249,31 @@ setScreen(390,760,3); P.rebuildFrame(); const c=К().projection.K;
 console.log(`  K: ${a.toFixed(0)} -> ${b.toFixed(0)} -> ${c.toFixed(0)}`);
 must(Math.abs(a-c)<1, "после возврата в портрет масштаб не восстановился");
 must(Math.abs(a-b)>1, "поворот не изменил вписывание вовсе");
+/* Размер берётся из LAYOUT viewport, а не из visual. Так и было
+   измерено на телефоне: при клавиатуре visual падал до 555 при layout
+   832, и холст ужимался, а органы управления оставались по layout —
+   начало прямоугольника из одной системы, размер из другой. */
+console.log("\nвиртуальная клавиатура: размер идёт от layout viewport");
+{
+  setScreen(390, 760, 3);
+  const доW = К().viewport.width, доH = К().viewport.height;
+  /* visual viewport ужат, как это делает клавиатура; layout прежний */
+  global.window.visualViewport = { width: 390, height: 460,
+                                   offsetLeft: 0, offsetTop: 0,
+                                   addEventListener(){} };
+  P.resize();
+  const после = К().viewport;
+  console.log(`  visual 390x460 при layout 390x760 -> холст `
+            + `${после.width}x${после.height} css ${после.cssWidth}x${после.cssHeight}`);
+  must(после.height === доH && после.width === доW,
+       `холст пошёл за visual viewport: ${после.width}x${после.height} вместо ${доW}x${доH}`);
+  must(после.cssHeight === 760, `css-высота ${после.cssHeight} вместо 760`);
+  /* и когда клавиатура ужимает САМ layout (interactive-widget), холст
+     обязан пойти за ним */
+  setScreen(390, 460, 3);
+  must(К().viewport.cssHeight === 460, 'холст не пошёл за ужатым layout viewport');
+  global.window.visualViewport = null;
+  setScreen(390, 760, 3);
+}
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : "\nитог: все проверки прошли");
 process.exit(fails?1:0);

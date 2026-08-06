@@ -244,10 +244,30 @@ function insetsFor(cssHeight, dpr){
    вместе с областью под полосой приложения, а видно меньше — карта уезжает
    под неё. visualViewport сообщает именно видимую часть, поэтому он в
    приоритете; innerWidth/Height остаются запасным вариантом. */
+/* Размер окна берётся из LAYOUT viewport — из того же, по которому
+   расставлена вся оболочка (всё на position:fixed; inset:0). Раньше
+   ширина и высота читались у visual viewport, и получалось, что начало
+   прямоугольника из одной системы координат, а размер из другой. При
+   открытой клавиатуре измерено на телефоне: vv 880→555 при client 832,
+   то есть холст ужимался, а органы управления оставались по layout и
+   уезжали под клавиатуру. Клавиатуру теперь ужимает сам layout viewport
+   (interactive-widget=resizes-content), поэтому спрашивать visual
+   больше незачем.
+   Цена названа вслух: там, где interactive-widget не поддержан (iOS
+   Safari), клавиатура не ужмёт карту, а просто накроет её низ — это
+   принятая граница, а не недосмотр. Гадать по приметам, «клавиатура ли
+   это», мы отказались сознательно.
+   Остаток от visual viewport — только запасной путь для сред, где
+   documentElement ещё не измерен. */
 function viewportSize(){
+  /* documentElement может отсутствовать в безоконных средах и стендах —
+     тогда работают прежние запасные пути */
+  const de = document.documentElement || {};
   const vv = window.visualViewport;
-  const w = Math.round((vv && vv.width  > 0 ? vv.width  : 0) || window.innerWidth  || cvs.clientWidth  || 800);
-  const h = Math.round((vv && vv.height > 0 ? vv.height : 0) || window.innerHeight || cvs.clientHeight || 600);
+  const w = Math.round(de.clientWidth  || window.innerWidth  ||
+                       (vv && vv.width  > 0 ? vv.width  : 0) || cvs.clientWidth  || 800);
+  const h = Math.round(de.clientHeight || window.innerHeight ||
+                       (vv && vv.height > 0 ? vv.height : 0) || cvs.clientHeight || 600);
   return {w, h};
 }
 let inputViewport = { cssW: 0, cssH: 0, dpr: 1, w: 0, h: 0 };
