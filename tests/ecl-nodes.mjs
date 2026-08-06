@@ -233,5 +233,72 @@ for (const [место, φ, ждатьКруто, ждатьПолого] of
             + ` солнцестояния ${э[90].toFixed(1)}°`);
 }
 
+/* Закат и восход: сценарий обязан привести карту к самому событию, а
+   не «примерно в тот вечер». Проверяем миг касания, направление взгляда
+   и то, что показ начинается ЗАРАНЕЕ — иначе зритель увидит уже
+   случившееся. Ожидания берутся из таблицы по имени сценария, а не из
+   полей рецепта. */
+console.log('\nзакат и восход');
+{
+  const ОБЕЩАНО = { sunset:  { side: 'setting', запад: true },
+                    sunrise: { side: 'rising',  запад: false } };
+  P.state.observer.body = 'earth';
+  P.state.observer.latitudeDeg = 55.75; P.state.observer.longitudeEastDeg = 37.6;
+  const сценарии = P.события().filter(e => e.find.kind === 'sun-horizon');
+  must(сценарии.length === 2, `сценариев заката и восхода ${сценарии.length}, а не 2`);
+  for (const ev of сценарии){
+    const о = ОБЕЩАНО[ev.id];
+    must(о, `сценарий ${ev.id} не описан в таблице обещаний`);
+    if (!о) continue;
+    must(ev.find.side === о.side,
+         `${ev.name}: рецепт ищет ${ev.find.side}, а обещает ${о.side}`);
+    must(ev.find.before > 0, `${ev.name}: показ начинается в сам миг события`);
+    for (const ключ of ['dome', 'fov', 'zoom', 'alt', 'span', 'day', 'layers'])
+      must(ev.set[ключ] !== undefined, `${ev.name}: в рецепте не задан «${ключ}»`);
+    must(ev.set.day === true, `${ev.name}: заре нужно честное освещение`);
+
+    P.state.time.instant = new Date(Date.UTC(2026, 7, 6, 0, 0));
+    P.cam.date = P.state.time.instant; P.rebuildFrame();
+    const срок = P.eventDate(ev, P.cam.date);
+    must(срок && срок.событие, `${ev.name}: срок не найден`);
+    if (!срок) continue;
+    /* в сам миг события Солнце на горизонте */
+    P.state.time.instant = срок.событие; P.cam.date = срок.событие; P.rebuildFrame();
+    const с = P.sunPos(P.julianDay(срок.событие));
+    const г = P.horizontal(с.ra, с.dec, true);
+    must(Math.abs(г.alt) < 0.02,
+         `${ev.name}: в найденный миг Солнце в ${г.alt.toFixed(2)}° от горизонта`);
+    must(Math.abs(г.az - срок.узел.азимут) < 0.5,
+         `${ev.name}: взгляд на ${срок.узел.азимут.toFixed(1)}°, а Солнце на ${г.az.toFixed(1)}°`);
+    must(о.запад === (г.az > 180),
+         `${ev.name}: Солнце касается горизонта на азимуте ${г.az.toFixed(1)}° — не с той стороны`);
+    /* показ начинается раньше события, и тогда Солнце ещё по ту сторону */
+    const заранее = (срок.событие - срок.when)/1000;
+    must(Math.abs(заранее - ev.find.before) < 1,
+         `${ev.name}: показ начинается за ${заранее} с вместо ${ev.find.before}`);
+    P.state.time.instant = срок.when; P.cam.date = срок.when; P.rebuildFrame();
+    const с2 = P.sunPos(P.julianDay(срок.when));
+    const г2 = P.horizontal(с2.ra, с2.dec, true);
+    must(о.запад ? г2.alt > 0 : г2.alt < 0,
+         `${ev.name}: в начале показа Солнце уже ${г2.alt.toFixed(1)}° — событие прошло`);
+    console.log(`  ${ev.name.padEnd(8)} ${срок.событие.toISOString().slice(11,16)} UT`
+              + `  азимут ${г.az.toFixed(1)}°  начало показа за ${Math.round(заранее/60)} мин,`
+              + ` Солнце ${г2.alt.toFixed(1)}°`);
+  }
+  /* точки восхода и захода одного дня симметричны относительно
+     линии север — юг: это независимая от рецепта проверка */
+  const пары = {};
+  for (const ev of сценарии){
+    P.state.time.instant = new Date(Date.UTC(2026, 7, 6, 0, 0));
+    P.cam.date = P.state.time.instant; P.rebuildFrame();
+    пары[ev.id] = P.eventDate(ev, P.cam.date).узел.азимут;
+  }
+  const откл = Math.abs((360 - пары.sunset) - пары.sunrise);
+  must(откл < 1.5,
+       `восход ${пары.sunrise.toFixed(1)}° и заход ${пары.sunset.toFixed(1)}° `
+       + `несимметричны: расхождение ${откл.toFixed(1)}°`);
+  console.log(`  симметрия: восход ${пары.sunrise.toFixed(1)}°, заход ${пары.sunset.toFixed(1)}°`);
+}
+
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nопорные положения эклиптики: сходится');
 if (fails) process.exit(1);
