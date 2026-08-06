@@ -201,42 +201,53 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
            п.box.y0 >= 0 && п.box.y1 <= вид2.height,
            `${имя}: рамка «${п.text}» вылезла за кадр`);
   }
-  /* четыре опорные точки эклиптики — марки одного рода: равноденствия
+  /* Четыре опорные точки эклиптики — марки одного рода: равноденствия
      и солнцестояния приходят из одного производителя, с одним кеглем и
-     приоритетом. В кадре видны те, что над горизонтом. */
+     приоритетом. В одной сцене видны только те, что над горизонтом,
+     поэтому проходим сутки: за них каждая из четырёх обязана хоть раз
+     попасть в кадр. Прежняя проверка смотрела одну сцену A и ни разу не
+     трогала Козерога. */
   {
+    сцены.A();
+    const покрыты = new Set();
+    let проверено = 0;
+    for (let час = 0; час < 24; час += 2){
+      P.state.time.instant = new Date(Date.UTC(2026, 0, 15, час, 0));
+      P.cam.date = P.state.time.instant;
+      P.state.camera.altitudeDeg = 45; P.cam.fov = 160;
+      P.draw();
+      const дисплей = { layers: { ...P.state.display.layers },
+                        magnitudeLimit: P.state.display.magnitudeLimit };
+      const все = P.collectLabelMarks(P.кадр(), дисплей, { fastPlay: false })
+                   .filter(m => m.kind === 'ecliptic-label');
+      const кадр = P.кадр();
+      const eps = P.obliq((кадр.precession.jd - 2451545)/36525);
+      const точка = {x:0, y:0};
+      for (const m of все){
+        must(/^ecliptic-(0|90|180|270)$/.test(m.id), `чужой id опорной точки: ${m.id}`);
+        must(m.priority === 3 && m.colorRole === 'ecliptic-mark',
+             `${m.text}: приоритет ${m.priority}, роль ${m.colorRole}`);
+        must(/^\d+px /.test(m.font), `${m.text}: неразбираемый шрифт ${m.font}`);
+        /* Марка стоит там, где ей положено по геометрии. Экваториальные
+           координаты считаются НЕЗАВИСИМО от производителя и проецируются
+           тем же кадром: равноденствия на нуле склонения, солнцестояния
+           на ±ε. Сверять формулу с самой собой бессмысленно —
+           сравнивается результат производителя. */
+        const лямбда = +m.id.split('-')[1], л = лямбда*Math.PI/180;
+        const ra = ((Math.atan2(Math.sin(л)*Math.cos(eps), Math.cos(л))*12/Math.PI)%24+24)%24;
+        const dec = Math.asin(Math.sin(л)*Math.sin(eps))*180/Math.PI;
+        кадр.xf.project(кадр.xf.ofDateToCamera(ra, dec), точка);
+        const промах = Math.hypot(m.anchor.x - точка.x, m.anchor.y - точка.y);
+        must(промах < 1, `${m.text}: марка в ${промах.toFixed(1)} px от истинной точки `
+                       + `(ожидалось ra ${ra.toFixed(3)}h, dec ${dec.toFixed(2)}°)`);
+        покрыты.add(лямбда); проверено++;
+      }
+    }
+    must(проверено > 8, `живость: за сутки проверено всего ${проверено} марок`);
+    for (const л of [0, 90, 180, 270])
+      must(покрыты.has(л), `опорная точка λ=${л}° не попала в кадр ни разу за сутки`);
+    console.log(`  ok    опорные точки эклиптики: все четыре, ${проверено} проверок за сутки`);
     сцены.A(); P.draw();
-    const дисплей = { layers: { ...P.state.display.layers },
-                      magnitudeLimit: P.state.display.magnitudeLimit };
-    const все = P.collectLabelMarks(P.кадр(), дисплей, { fastPlay: false })
-                 .filter(m => m.kind === 'ecliptic-label');
-    must(все.length >= 1, 'производитель эклиптики не дал ни одной марки');
-    for (const m of все){
-      must(/^ecliptic-(0|90|180|270)$/.test(m.id), `чужой id опорной точки: ${m.id}`);
-      must(m.priority === 3 && m.colorRole === 'ecliptic-mark',
-           `${m.text}: приоритет ${m.priority}, роль ${m.colorRole}`);
-    }
-    const тексты = все.map(m => m.text);
-    must(тексты.includes('точка Рака') || тексты.includes('точка Козерога'),
-         `в сцене A нет ни одной точки солнцестояния: ${JSON.stringify(тексты)}`);
-    /* И каждая марка стоит там, где ей положено по геометрии. Считаем
-       экваториальные координаты опорной точки НЕЗАВИСИМО от
-       производителя и проецируем тем же кадром: равноденствия на нуле
-       склонения, солнцестояния на ±ε. Сверять формулу с самой собой
-       бессмысленно — сравнивается результат производителя. */
-    const кадр = P.кадр();
-    const eps = P.obliq((кадр.precession.jd - 2451545)/36525);
-    const точка = {x:0, y:0};
-    for (const m of все){
-      const лямбда = +m.id.split('-')[1], л = лямбда*Math.PI/180;
-      const ra = ((Math.atan2(Math.sin(л)*Math.cos(eps), Math.cos(л))*12/Math.PI)%24+24)%24;
-      const dec = Math.asin(Math.sin(л)*Math.sin(eps))*180/Math.PI;
-      кадр.xf.project(кадр.xf.ofDateToCamera(ra, dec), точка);
-      const промах = Math.hypot(m.anchor.x - точка.x, m.anchor.y - точка.y);
-      must(промах < 1, `${m.text}: марка в ${промах.toFixed(1)} px от истинной точки `
-                     + `(ожидалось ra ${ra.toFixed(3)}h, dec ${dec.toFixed(2)}°)`);
-    }
-    console.log(`  ok    опорные точки эклиптики: ${все.length} марок на своих местах`);
   }
   console.log('  ok    L5: подписи у нижней кромки сохранены (ЮВ, ЮЗ, З)');
 }
