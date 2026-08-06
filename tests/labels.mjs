@@ -48,7 +48,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},боксы:()=>labelHitBoxes,flushLabels,setLabelViewport,normalizeMark,collectLabelMarks,appendLabelMarks,layoutLabels,drawLabels,currentLabelPalette,deriveHorizonMarks,deriveLuminaryMarks,derivePlanetMarks,deriveClusterMarks,deriveDsoMarks,deriveHoleMarks,deriveSupernovaMarks,deriveFigureMarks};`;
+src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},боксы:()=>(presented?presented.labelBoxes:[]),renderLabelsFor,currentLabelPolicy,normalizeMark,collectLabelMarks,appendLabelMarks,layoutLabels,drawLabels,currentLabelPalette,deriveHorizonMarks,deriveLuminaryMarks,derivePlanetMarks,deriveClusterMarks,deriveDsoMarks,deriveHoleMarks,deriveSupernovaMarks,deriveFigureMarks};`;
 /* Журнал холста заводится ДО сборки. Приложение оборачивает холст в
    Proxy, который кэширует связанные методы при первом обращении
    (render.js): подмена после загрузки уже не видна — первый кадр
@@ -262,8 +262,9 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
        /appendLabelMarks\(marks, deriveMeteorStreamMarks/.test(безКомм),
        'эклиптика или потоки не идут через марки');
   /* L4a: глобального накопителя нет ни под старым именем, ни под новым */
-  for (const имя of ['_labels', 'enqueueMarks', 'pendingMarks', 'currentMarks',
-                     'activeLabelLayout', 'currentLabelBoxes'])
+  for (const имя of ['_labels', 'enqueueMarks', 'flushLabels', 'labelViewport',
+                     'setLabelViewport', 'labelHitBoxes', 'pendingMarks',
+                     'currentMarks', 'activeLabelLayout', 'currentLabelBoxes'])
     must(!new RegExp(`\\b${имя}\\b`).test(безКомм), `в сборке живёт ${имя}`);
   must(!/таблица кеглей|РОД\[/.test(безКомм), 'таблица кеглей вернулась внутрь движка');
   console.log('  ok    вход движка: только марки, публичного label() нет');
@@ -387,9 +388,9 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
 {
   const src3 = (blocks[0] + blocks[1]);
   const безКомм = src3.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-  const тело = безКомм.slice(безКомм.indexOf('function flushLabels'),
+  const тело = безКомм.slice(безКомм.indexOf('function renderLabelsFor'),
                              безКомм.indexOf('function insetsFor'));
-  must(тело.length > 100, 'живость: тело flushLabels не найдено');
+  must(тело.length > 100, 'живость: тело renderLabelsFor не найдено');
   must(/layoutLabels\(/.test(тело), 'обёртка не зовёт раскладку');
   for (const [что, образец] of [['сортирует', /\.sort\(/], ['измеряет', /measureText\(/],
                                 ['зажимает', /Math\.min\(Math\.max/], ['считает рамки', /x0\s*[=:]/],
@@ -397,10 +398,10 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
     must(!образец.test(тело), `обёртка всё ещё ${что}`);
   /* раскладка не трогает ни холст, ни накопитель, ни общий вид */
   const телоL = безКомм.slice(безКомм.indexOf('function layoutLabels'),
-                              безКомм.indexOf('let labelHitBoxes'));
+                              безКомм.indexOf('let _labelStats'));
   must(телоL.length > 500, 'живость: тело раскладки не найдено');
   for (const имя of ['ctx', '_labels', 'labelHitBoxes', 'labelViewport', 'document',
-                     'presented', 'frame', 'state'])
+                     'presented', 'frame', 'state'])  // раскладка чиста
     must(!new RegExp(`\\b${имя}\\b`).test(телоL), `раскладка читает ${имя}`);
   /* публикуемые зоны — из того же layout, что нарисован */
   P.labelDebug(true); P.draw();
@@ -482,7 +483,7 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
     }
     return безКомм.slice(н, j+1);
   };
-  const тDraw = тело('drawLabels'), тFlush = тело('flushLabels'), тLayout = тело('layoutLabels');
+  const тDraw = тело('drawLabels'), тFlush = тело('renderLabelsFor'), тLayout = тело('layoutLabels');
   must(тDraw.length > 100 && тFlush.length > 100 && тLayout.length > 500,
        'живость: тела функций не срезались');
   for (const запрет of ['sort', 'measureText', 'clamp', 'Math.min(Math.max', 'viewport',

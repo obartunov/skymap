@@ -37,7 +37,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,cam,rebuildFrame,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,normalizeMark,collectLabelMarks,appendLabelMarks,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,setLabelViewport,flushLabels,insetsFor,labelBoxes:()=>labelHitBoxes,labelViewport:()=>labelViewport,resize,setInputViewport,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
+src += `\nglobalThis.__p={state,cam,rebuildFrame,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,normalizeMark,collectLabelMarks,appendLabelMarks,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,renderLabelsFor,currentLabelPolicy,currentLabelPalette,insetsFor,resize,setInputViewport,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
 new Function(src)();
 const P = globalThis.__p;
 
@@ -106,6 +106,14 @@ P.deriveFrame(P.state, { w: 777, h: 555, topInset: 3, botInset: 7 });
 must(слепок(P.state) === state0, 'deriveFrame изменил state');
 must(слепок(P.state) === state0, 'deriveFrame изменил state вторым заходом');
 console.log('  ok    чистота: state и view нетронуты, чужое окно не просочилось');
+
+/* холст для раскладки подписей в стенде: команды нам не нужны, важны
+   решения раскладки */
+function холстПодписей(){
+  return { save(){}, restore(){}, measureText: () => ({ width: 40 }),
+           strokeText(){}, fillText(){}, font: '', textAlign: '',
+           lineWidth: 0, strokeStyle: '', fillStyle: '', lineJoin: '' };
+}
 
 /* 3. Зеркала нет: адаптер больше ничего никуда не переписывает.
    Проверка «view совпадает с кадром поле в поле» умерла вместе с view
@@ -2248,12 +2256,12 @@ console.log('  ok    отступы: NaN гибнет на границе comput
      журнал размещённых меток (штатный отладочный счётчик движка) */
   const разложить = (viewport, x, y) => {
     P.labelDebug(true);
-    P.setLabelViewport(viewport);
-    /* L1b: вход движка — только марка */
-    P.flushLabels([P.normalizeMark({ id: "проба", kind: "проба", text: "проба",
-      anchor: { x, y }, offsetPx: { x: 0, y: 0 },
+    /* L4b: окно приходит аргументом кадра, а не глобальной установкой */
+    P.renderLabelsFor(холстПодписей(), [P.normalizeMark({ id: "проба", kind: "проба",
+      text: "проба", anchor: { x, y }, offsetPx: { x: 0, y: 0 },
       font: "20px ui-sans-serif,system-ui,sans-serif",
-      priority: 4, colorRole: "figure-mark", action: null, sourceOrder: 0 })]);
+      priority: 4, colorRole: "figure-mark", action: null, sourceOrder: 0 })],
+      viewport, P.currentLabelPolicy(), P.currentLabelPalette());
     const st = P.labelDebug(true);
     return st ? st.placed.length : -1;
   };
@@ -2310,7 +2318,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
     for (const alt of [25, 15, 35]){
       P.cam.azimuthNorthDeg = az; P.cam.altitudeDeg = alt;
       P.rebuildFrame(); P.draw();
-      боксы = P.labelBoxes();
+      боксы = P.presented().labelBoxes;   // L4b: зоны — из презентации
       туман = боксы.find(b => b.text === "Туманность Ориона");
       верх  = боксы.find(b => b.text === "Верх Меча");
       if (туман && верх) break;
@@ -2443,18 +2451,23 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.display.magnitudeLimit = былПредел;
   /* labels получают viewport ТОГО ЖЕ кадра: A → B → A даёт прежний A */
   const разложить = (viewport, x, y) => {
-    P.labelDebug(true); P.setLabelViewport(viewport);
-    P.flushLabels([P.normalizeMark({ id: "проба", kind: "проба", text: "проба",
-      anchor: { x, y }, offsetPx: { x: 0, y: 0 },
+    P.labelDebug(true);
+    P.renderLabelsFor(холстПодписей(), [P.normalizeMark({ id: "проба", kind: "проба",
+      text: "проба", anchor: { x, y }, offsetPx: { x: 0, y: 0 },
       font: "20px ui-sans-serif,system-ui,sans-serif",
-      priority: 4, colorRole: "figure-mark", action: null, sourceOrder: 0 })]);
+      priority: 4, colorRole: "figure-mark", action: null, sourceOrder: 0 })],
+      viewport, P.currentLabelPolicy(), P.currentLabelPalette());
     const st = P.labelDebug(true); return st ? st.placed.length : -1;
   };
   const A = { width: 2000, height: 1400 }, B = { width: 320, height: 240 };
-  /* презентация обязана отдать движку viewport СВОЕГО кадра */
-  const кп = P.renderState().frame;
-  must(P.labelViewport() === кп.viewport,
-       'подписи разложены не по viewport этого кадра');
+  /* L4b: презентация раскладывает подписи по viewport СВОЕГО кадра —
+     теперь это видно по опубликованным зонам, а не по глобальной
+     установке: зоны кадра лежат в его же пределах */
+  const пр = P.renderState();
+  must(пр.labelBoxes.length > 0 &&
+       пр.labelBoxes.every(б => б.x >= 0 && б.x <= пр.frame.viewport.width &&
+                                б.y >= 0 && б.y <= пр.frame.viewport.height),
+       'зоны подписей вышли за viewport своего кадра');
   const a1 = разложить(A, 700, 500);
   разложить(B, 700, 500);
   const a2 = разложить(A, 700, 500);

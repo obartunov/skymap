@@ -220,7 +220,7 @@ function pickObjectAt(x, y, показ){
   /* V4d: указатель работает только со снимком показанной сцены —
      кадром, снимком display и зонами надписей той же презентации. */
   const frame = показ.frame, display = показ.display;
-  const labelHitBoxes = показ.labelBoxes;
+  const зоныПодписей = показ.labelBoxes;
   const dpr = frame.viewport.dpr;
   const lim = px(18, 0.16);
   let best = null, bd = lim*lim, bestExtra = 0;
@@ -328,7 +328,7 @@ function pickObjectAt(x, y, показ){
      объект был недостижим вовсе. Если человек попал в саму надпись —
      отдаём её объект: он целился в слово. Пятна проверены выше и уже не
      подошли. */
-  for (const б of labelHitBoxes){
+  for (const б of зоныПодписей){
     if (Math.abs(x - б.x) > б.w/2 + 4 || Math.abs(y - б.y) > б.h*0.8) continue;
     const вид = ОБЪЕКТ_ПО_ПРЕФИКСУ[б.entityId.split(":")[0]];
     if (вид) return { kind: вид, entityId: б.entityId, name: б.text };

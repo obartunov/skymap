@@ -51,7 +51,7 @@ function normalizeMark(mark){
            offsetPx: { x: mark.offsetPx.x, y: mark.offsetPx.y },
            font: mark.font, priority: mark.priority, colorRole: mark.colorRole,
            /* entityId остаётся частью марки: по нему клик по надписи
-              находит объект (см. labelHitBoxes ниже) */
+              находит объект (см. labelBoxesFromPlaced ниже) */
            entityId: mark.entityId || null,
            action: mark.action || null, sourceOrder: mark.sourceOrder };
 }
@@ -129,16 +129,7 @@ function layoutLabels(marks, viewport, policy, measure){
   return { placed, rejected };
 }
 
-/* Зоны РАЗМЕЩЁННЫХ подписей объектов: заполняются раскладкой, потому
-   что клик обязан попадать туда, где надпись оказалась на самом деле —
-   с учётом сдвигов и отбраковки, а не в расчётное место. */
-let labelHitBoxes = [];
 let _labelStats = null, _labelDebug = false;
-/* V1: движок меток раскладывает по границам КАДРА. Владелец кадра
-   объявляет их перед раскладкой; сам движок в общий view не лезет.
-   Полный перенос движка — шаг 9, здесь только источник размеров. */
-let labelViewport = { width: 0, height: 0 };
-function setLabelViewport(viewport){ labelViewport = viewport; }
 
 /* Измеритель поверх холста: единственное место, где раскладке нужен
    Canvas. Высота берётся из шрифта — как и прежде; ascent/descent
@@ -196,25 +187,34 @@ function drawLabels(c, placed, palette){
   c.restore();
 }
 
-/* L3b: обёртка координирует три готовые части — раскладку, рисование и
-   публикацию зон. Сама она не сортирует, не измеряет, не зажимает, не
-   считает рамок, не решает, кто лёг, и не отдаёт холсту ни одной
-   текстовой команды. */
-function flushLabels(marks){
-  if (_labelDebug) _labelStats = {cand: marks.map(l=>[l.text,l.priority]), placed: []};
-  labelHitBoxes = [];
-  if (!marks.length) return;
-  const layout = layoutLabels(marks, labelViewport, currentLabelPolicy(),
-                              createCanvasLabelMeasure(ctx));
-  drawLabels(ctx, layout.placed, currentLabelPalette());
-  /* публикуется прежняя форма зоны: указатель считает по ней сам
-     (starinfo.js). Переход на layout.hitBox — отдельное изменение
-     поведения, не этот перенос. */
-  labelHitBoxes = layout.placed.filter(п => п.entityId).map(п => ({
-    entityId: п.entityId, text: п.text, x: п.position.x, y: п.position.y,
+/* Зоны РАЗМЕЩЁННЫХ подписей: клик обязан попадать туда, где надпись
+   оказалась на самом деле — с учётом сдвигов и отбраковки, а не в
+   расчётное место. Форма прежняя (по ней считает указатель), но берётся
+   она из hitBox той же раскладки, что нарисована: заново прямоугольник
+   не считается. Копии — чтобы опубликованное нельзя было доломать
+   правкой layout после снимка. */
+function labelBoxesFromPlaced(placed){
+  return placed.filter(п => п.entityId).map(п => ({
+    entityId: п.entityId, text: п.text,
+    /* середина зоны — она же место подписи; размеры прежней формы
+       берутся из метрик той же подписи. Указатель пока добавляет свои
+       поля сам (starinfo.js): переход на прямоугольник hitBox — решение
+       о поведении, не этот перенос. */
+    x: (п.hitBox.x0 + п.hitBox.x1)/2, y: (п.hitBox.y0 + п.hitBox.y1)/2,
     w: п.metrics.width, h: п.metrics.height }));
+}
+
+/* L4b: подписи кадра — раскладка, рисование, зоны. Ни общего вида, ни
+   накопителей: окно, обстановка и палитра приходят аргументами, а
+   результат возвращается вызывающему, который и решает, публиковать ли
+   его. Сама функция не сортирует, не измеряет, не зажимает, не считает
+   рамок и не отдаёт холсту текстовых команд. */
+function renderLabelsFor(c, marks, viewport, policy, palette){
+  if (_labelDebug) _labelStats = {cand: marks.map(l => [l.text, l.priority]), placed: []};
+  const layout = layoutLabels(marks, viewport, policy, createCanvasLabelMeasure(c));
+  drawLabels(c, layout.placed, palette);
   if (_labelDebug) _labelStats.placed = layout.placed.map(п => п.text);
-  return layout;
+  return { layout, labelBoxes: labelBoxesFromPlaced(layout.placed) };
 }
 
 /* Запас под шапку сверху и под полосу азимута со шкалой снизу.

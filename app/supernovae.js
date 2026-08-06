@@ -175,10 +175,7 @@ function drawBoundariesLayer(c, frame, display){
    deriveFrame зовётся РОВНО один раз, и один и тот же объект уходит на
    холст, в подписи и в интерфейс: побитно похожий, но другой кадр —
    это уже рассинхронизация изображения и показаний. */
-function renderLabelsFor(frame, display, marks){
-  setLabelViewport(frame.viewport);       // границы раскладки — этого кадра
-  flushLabels(marks);
-}
+
 /* L4a: ВЕСЬ сбор подписей кадра — в одном месте и в локальный массив.
    Прежде каждый слой добавлял свои марки побочным действием в общий
    накопитель, и порядок подписей был рассыпан по renderCanvas. Порядок
@@ -250,13 +247,16 @@ function renderState(){
   const цели = buildHitTargets(кадр, display);
   const марки = collectLabelMarks(кадр, display, { fastPlay: fastPlay() });
   renderCanvas(кадр, display);
-  renderLabelsFor(кадр, display, марки);
+  /* подписи кадра: окно, обстановка и палитра — аргументами; результат
+     возвращается сюда и публикуется вместе с остальной презентацией */
+  const подписи = renderLabelsFor(ctx, марки, кадр.viewport,
+                                  currentLabelPolicy(), currentLabelPalette());
   renderUI(state, кадр);
   /* публикация — одним присваиванием и ТОЛЬКО после того, как холст,
      подписи и показания дошли до конца: иначе указатель увидел бы
      смесь двух презентаций, а при ошибке — полусобранную */
   presented = { frame: кадр, display, hitTargets: цели,
-                labelBoxes: labelHitBoxes.slice(), id: ++presentationSeq };
+                labelBoxes: подписи.labelBoxes, id: ++presentationSeq };
   return presented;
 }
 function draw(){ return renderState(); }
