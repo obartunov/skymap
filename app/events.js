@@ -30,9 +30,52 @@ function findStation(planetName, from, limitDays = 365*3){
   return null;
 }
 
+/* Опорная точка эклиптики на горизонте. Точек четыре: равноденствия
+   (склонение ноль) и солнцестояния (склонение ±ε). Момент их встречи с
+   горизонтом — и есть сценарий: при равноденственных точках эклиптика
+   пересекает горизонт ровно на востоке и западе, а её наклон к нему
+   крайний; при солнцестоятельных увод от востока-запада наибольший, а
+   наклон промежуточный. Числа зависят от широты, поэтому в рецепте их
+   нет — они считаются здесь.
+   Ищем перебором суток: высота точки меняет знак дважды, восход и
+   заход разводятся направлением перехода. Найденный переход уточняем
+   делением пополам — до секунд, иначе азимут узла плывёт на градусы. */
+function eclipticNodeMoment(lambdaDeg, side, from){
+  const L = lambdaDeg*D2R;
+  const место = (t) => withDate(t, (д, ctx) => {
+    const eps = obliq((julianDay(д) - 2451545)/36525);
+    const ra = ((Math.atan2(Math.sin(L)*Math.cos(eps), Math.cos(L))/D2R/15)%24+24)%24;
+    const dec = Math.asin(Math.sin(L)*Math.sin(eps))/D2R;
+    return horizontalIn(ctx, ra, dec, true);
+  });
+  const восход = side !== "setting";
+  const шаг = 4*60000;
+  let t0 = new Date(from), a0 = место(t0).alt;
+  for (let i = 1; i <= 24*60/4; i++){
+    const t1 = new Date(from.getTime() + i*шаг), a1 = место(t1).alt;
+    const переход = восход ? (a0 < 0 && a1 >= 0) : (a0 >= 0 && a1 < 0);
+    if (переход){
+      let л = t0.getTime(), п = t1.getTime();
+      for (let k = 0; k < 24; k++){
+        const с = (л + п)/2, a = место(new Date(с)).alt;
+        if ((a < 0) === (место(new Date(л)).alt < 0)) л = с; else п = с;
+      }
+      const t = new Date((л + п)/2), г = место(t);
+      return { when: t, азимут: г.az, высота: г.alt };
+    }
+    t0 = t1; a0 = a1;
+  }
+  return null;
+}
+
 /* Найти срок явления по его правилу. Ничего не меняет — только считает. */
 function eventDate(ev, from = cam.date){
   if (ev.find.kind === "now") return { when: new Date(from), станция: new Date(from) };
+  if (ev.find.kind === "ecliptic-node"){
+    const у = eclipticNodeMoment(ev.find.lambda, ev.find.side, new Date(from));
+    if (!у) return null;
+    return { when: у.when, узел: у };
+  }
   if (ev.find.kind === "retrograde"){
     const st = findStation(ev.find.planet, from);
     if (!st) return null;
@@ -170,7 +213,7 @@ function showEvent(ev){
        его и петля ушла бы из кадра; метка на теле остаётся. */
     if (s.aim === false){ applyGaze(s); target = цель; syncAim(); }
     else aimAt(цель);
-  } else applyGaze(s);
+  } else applyGaze(срок.узел ? { ...s, az: срок.узел.азимут } : s);
   /* Отметка эпохи — и сразу сравнение: показ ставит сцену целиком, а не
      оставляет полдела. Прежде отметка была молчаливой (только cmpDate),
      и «Пуск» перетирал её при выключенном сравнении — начало петли
