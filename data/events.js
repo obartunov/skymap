@@ -121,7 +121,8 @@ window.EVENTS = [
         + "Именно поэтому весенние утренние явления Меркурия и Венеры плохи: "
         + "планета отходит от Солнца вдоль горизонта, в зарю, а не вверх.",
     find: { kind: "ecliptic-node", lambda: 0, side: "rising" },
-    set:  { dome: true, fov: 120, alt: 12, aim: false,
+    set:  { dome: true, fov: 120, zoom: 1, alt: 12, aim: false,
+            span: 3600, day: false,
             layers: { stars: true, fig: true, nam: true, ecl: true,
                       sun: true, moon: true, pl: true } },
     hint: "Горизонт, взгляд на узел эклиптики. Точка Овна на востоке, эклиптика лежит полого."
@@ -136,7 +137,8 @@ window.EVENTS = [
         + "внутренних планет хороши осенью: отход от Солнца идёт вверх, в "
         + "тёмное небо.",
     find: { kind: "ecliptic-node", lambda: 180, side: "rising" },
-    set:  { dome: true, fov: 120, alt: 12, aim: false,
+    set:  { dome: true, fov: 120, zoom: 1, alt: 12, aim: false,
+            span: 3600, day: false,
             layers: { stars: true, fig: true, nam: true, ecl: true,
                       sun: true, moon: true, pl: true } },
     hint: "Горизонт, взгляд на узел эклиптики. Точка Весов на востоке, эклиптика стоит круто."
@@ -151,7 +153,8 @@ window.EVENTS = [
         + "азимут около 45°, то есть северо-восток. Наклон эклиптики при этом "
         + "промежуточный, около 26°.",
     find: { kind: "ecliptic-node", lambda: 90, side: "rising" },
-    set:  { dome: true, fov: 120, alt: 12, aim: false,
+    set:  { dome: true, fov: 120, zoom: 1, alt: 12, aim: false,
+            span: 3600, day: false,
             layers: { stars: true, fig: true, nam: true, ecl: true,
                       sun: true, moon: true, pl: true } },
     hint: "Горизонт, взгляд на узел эклиптики. Точка Рака выходит на северо-востоке."
@@ -166,7 +169,8 @@ window.EVENTS = [
         + "суточное качание эклиптики целиком: равноденствия задают крайние "
         + "наклоны, солнцестояния — крайний увод от востока и запада.",
     find: { kind: "ecliptic-node", lambda: 270, side: "rising" },
-    set:  { dome: true, fov: 120, alt: 12, aim: false,
+    set:  { dome: true, fov: 120, zoom: 1, alt: 12, aim: false,
+            span: 3600, day: false,
             layers: { stars: true, fig: true, nam: true, ecl: true,
                       sun: true, moon: true, pl: true } },
     hint: "Горизонт, взгляд на узел эклиптики. Точка Козерога выходит на юго-востоке."
@@ -190,7 +194,8 @@ window.EVENTS = [
         + "внутренних планет в северном полушарии приходятся именно на весну, "
         + "и причина не в самих планетах, а в наклоне эклиптики.",
     find: { kind: "ecliptic-node", lambda: 0, side: "setting", sunLambda: 0 },
-    set:  { dome: true, fov: 110, alt: 15, aim: false, day: true,
+    set:  { dome: true, fov: 110, zoom: 1, alt: 15, aim: false,
+            span: 3600, day: true,
             layers: { stars: true, nam: true, ecl: true, sun: true,
                       moon: true, pl: true } },
     hint: "Закат в день весеннего равноденствия. Эклиптика встаёт над западом почти отвесно — планетам есть куда подняться."
@@ -205,7 +210,8 @@ window.EVENTS = [
         + "внутренних планет поэтому неудачны — при той же элонгации, что и "
         + "вечером, планета вдвое-втрое ниже.",
     find: { kind: "ecliptic-node", lambda: 0, side: "rising", sunLambda: 0 },
-    set:  { dome: true, fov: 110, alt: 15, aim: false, day: true,
+    set:  { dome: true, fov: 110, zoom: 1, alt: 15, aim: false,
+            span: 3600, day: true,
             layers: { stars: true, nam: true, ecl: true, sun: true,
                       moon: true, pl: true } },
     hint: "Восход в тот же день. Эклиптика лежит полого — планета не выходит из зари."
@@ -219,7 +225,8 @@ window.EVENTS = [
         + "видны перед рассветом. Одно и то же небо, одна и та же элонгация — "
         + "разница только в том, каким углом эклиптика встречает горизонт.",
     find: { kind: "ecliptic-node", lambda: 180, side: "rising", sunLambda: 180 },
-    set:  { dome: true, fov: 110, alt: 15, aim: false, day: true,
+    set:  { dome: true, fov: 110, zoom: 1, alt: 15, aim: false,
+            span: 3600, day: true,
             layers: { stars: true, nam: true, ecl: true, sun: true,
                       moon: true, pl: true } },
     hint: "Восход в день осеннего равноденствия. Эклиптика встаёт над востоком круто — лучшие утренние явления."
@@ -234,7 +241,8 @@ window.EVENTS = [
         + "там все четыре случая дают один и тот же наклон около 67°, а "
         + "сезонного преимущества нет вовсе.",
     find: { kind: "ecliptic-node", lambda: 180, side: "setting", sunLambda: 180 },
-    set:  { dome: true, fov: 110, alt: 15, aim: false, day: true,
+    set:  { dome: true, fov: 110, zoom: 1, alt: 15, aim: false,
+            span: 3600, day: true,
             layers: { stars: true, nam: true, ecl: true, sun: true,
                       moon: true, pl: true } },
     hint: "Закат в тот же день. Эклиптика ложится полого — вечерние явления осенью неудачны."
