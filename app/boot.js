@@ -11,7 +11,13 @@ magOut.innerHTML=`${state.display.magnitudeLimit.toFixed(1)}<sup>m</sup>`;
    с задержкой, поэтому пересчитываем ещё и после orientationchange, и по
    visualViewport, если он есть. */
 addEventListener("resize", resize);
-addEventListener("orientationchange", ()=>{ resize(); setTimeout(resize, 250); });
+addEventListener("orientationchange", ()=>{ resize();
+/* Встроенный шрифт знаков грузится асинхронно, а первый кадр рисуется
+   сразу: без этой строки знаки эклиптики в нём вышли бы запасным
+   шрифтом или пустыми прямоугольниками, и остались бы такими до
+   следующей перерисовки. */
+if (document.fonts && document.fonts.load)
+  document.fonts.load('16px zodiac').then(renderNow, () => {}); setTimeout(resize, 250); });
 if (window.visualViewport) visualViewport.addEventListener("resize", resize);
 /* ResizeObserver ловит любое изменение размера, в том числе то, о котором
    события окна не сообщают: сворачивание панели браузера, поворот в

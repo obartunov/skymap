@@ -239,6 +239,10 @@ function appendHitTargets(hitIndex, marks){
    Метчик приходит параметром: движок меток — шаг 9, но глобалей слой не
    читает уже сейчас. */
 const ECLIPTIC_SYSTEM = "ofDateToCamera";   // координаты ДАТЫ; эклиптика в них определена
+/* Опорные точки эклиптики и их знаки. Имена исторические: две тысячи
+   лет назад точки лежали в этих созвездиях. */
+const ЗНАКИ_ЭКЛИПТИКИ = [[0, "\u2648"], [90, "\u264B"], [180, "\u264E"], [270, "\u2651"]];
+
 function drawEclipticLayer(c, frame, display){
   if (!display.layers.ecl) return;
   const jd = frame.precession.jd;
@@ -253,31 +257,26 @@ function drawEclipticLayer(c, frame, display){
   const poly = { ra: [], dec: [] };
   for (let l = 0; l <= 360; l += 2){ const t = точка(l); poly.ra.push(t.ra); poly.dec.push(t.dec); }
   drawPolysWith(c, frame.xf, [poly], "rgba(232,196,110,.55)", frame.xf.hair(0.9), xfT);
-  /* Отметки опорных точек. Прежде подпись висела над пустой линией, и
-     где именно стоит точка равноденствия, приходилось угадывать: сама
-     линия ничем не отличается в этом месте от любого другого. Крест
-     ставится поперёк эклиптики, а не по осям экрана: так видно, что
-     точка лежит НА линии, а не рядом с ней. */
-  const p = {x:0, y:0}, q = {x:0, y:0};
+  /* Отметки опорных точек — их знаки. Прежде подпись висела над линией,
+     которая в этом месте ничем не отличается от любого другого, и где
+     именно стоит точка, приходилось угадывать. Знак ставится прямо на
+     линию: он говорит то же, что подпись, но без слов — и потому
+     понятен независимо от языка.
+     Шрифт свой, встроенный (см. style.css): системные шрифты на части
+     устройств этих знаков не содержат вовсе и рисуют пустой
+     прямоугольник. */
+  const p = {x:0, y:0};
   c.save();
-  c.strokeStyle = "rgba(232,196,110,.85)";
-  c.lineWidth = frame.xf.hair(1.1);
-  for (const l of [0, 90, 180, 270]){
+  c.fillStyle = "rgba(232,196,110,.95)";
+  c.textAlign = "center"; c.textBaseline = "middle";
+  /* Размер знака идёт за ползунком подписей, как и сами подписи: знак
+     здесь такая же надпись, только без слов. */
+  c.font = `${Math.round(labelPx(11))}px zodiac, serif`;
+  for (const [l, знак] of ЗНАКИ_ЭКЛИПТИКИ){
     const t = точка(l), v = xfT(t.ra, t.dec);
     if (v.alt < 0 || v.y <= frame.xf.cut) continue;
     frame.xf.project(v, p);
-    /* направление эклиптики в этой точке — по соседней точке линии */
-    const t2 = точка(l + 1), v2 = xfT(t2.ra, t2.dec);
-    if (v2.alt < 0 || v2.y <= frame.xf.cut) continue;
-    frame.xf.project(v2, q);
-    const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1;
-    const r = frame.xf.px(4.5, 0.2);
-    c.beginPath();
-    c.moveTo(p.x - dy/d*r, p.y + dx/d*r);
-    c.lineTo(p.x + dy/d*r, p.y - dx/d*r);
-    c.moveTo(p.x - dx/d*r*0.6, p.y - dy/d*r*0.6);
-    c.lineTo(p.x + dx/d*r*0.6, p.y + dy/d*r*0.6);
-    c.stroke();
+    c.fillText(знак, p.x, p.y);
   }
   c.restore();
 }
@@ -309,7 +308,10 @@ function deriveEclipticMarks(frame, display){
     frame.xf.project(v, p);
     out.push({ id: "ecliptic-" + l, kind: "ecliptic-label", text: имя,
                anchor: { x: p.x, y: p.y },
-               offsetPx: { x: 0, y: -frame.xf.px(5, 0.2) },
+               /* подпись поднята над знаком: он стоит на самой точке, и
+                  прежнего отступа в пять пикселей не хватало — слово
+                  налезало на знак */
+               offsetPx: { x: 0, y: -frame.xf.px(12, 0.2) },
                font: labelFont(13), priority: 3,
                colorRole: "ecliptic-mark",
                /* по entityId клик по надписи находит карточку точки:

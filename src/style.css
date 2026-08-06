@@ -502,3 +502,121 @@
     .hint{display:none}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ── Знаки опорных точек эклиптики ──────────────────────────────────
+   Четыре глифа ♈ ♋ ♎ ♑ и больше ничего: подмножество шрифта Noto Sans
+   Symbols, 1164 байта. Своим шрифтом, а не системным, потому что на
+   части устройств этих знаков в системных шрифтах нет вовсе и вместо
+   символа выходит пустой прямоугольник. Своими штрихами рисовать тоже
+   можно, но начертание вышло бы кустарным: у Козерога петля, которая в
+   мелком размере превращается в кляксу.
+
+   Шрифт под SIL Open Font License 1.1, полный текст лицензии — в конце
+   этого файла; зарезервированного имени у него нет, поэтому семейство
+   названо своим именем. */
+  /* знак в заголовке карточки — тем же шрифтом, что на карте */
+  #card .zn{font-family:"zodiac",serif}
+
+@font-face{
+  font-family: "zodiac";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url(data:font/woff2;base64,d09GMgABAAAAAASMABEAAAAACCAAAAQvAAIAxQAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbIBw8BmA/U1RBVC4ATBEICoVEhQYBNgIkAxQLDAAEIAWDfAcgFyQYDBuzBlFUUTogPhKq214xx6QjTCgTgtGkcLzzTTzUr6Fv998FoUiSQBKhb2Vso6I7FYqFIVW2PB7IEQ7plpc3kRDU8mhwfTMfq2pA69vL1A5jhy6nf/b0fPhjKr/IaqwNNNYATDCgtcEfPCuwLIswEEi3IdYzJOTG5UuL8wcQaAOkQCUEWoyRBVq2Qm0GISr4/x8QaLEQRyBkVc7R4Z42AB+rH6AoPNlT3wrPVfd19FsK4FXpjqEd5GDaAWt1+TiAEksYtsjJlRt1MvBw2qoiQ+DLv/epPyc5gIAckY8xgZ8QmgT6QBjD7/zJpj4oAKkgZQyRt0CioI+/QJ8ACwEtmqSctqpIVaQtMvz/j/tSr259v/H9+vfLIAAQ4v9/nQg1aEEzvhHbAFABQiXlWHJaRkSEILIoINJ/2he24vGAAa83HKz4fND016/hq14LVXnBgMcTBq0OE4RUWgZk4wrKq3qD8CjAi8jTgmtYsyNAyMeAijQSL4qvx5JvQv7S07AqX0qq6XrXUh1+HfW8D/KfvkzY+tBjISDMz/OlHf4cBu0h5MBX25ccfuqSF+SUN/VJ2NVhKz70osdTu/oBmn5f21/eRU55bVDk7cxKq2FFggjoxocrXX9MTS+9o4OqiAXnN816lwKRwsVyIq5QLCgu4aFVdEYFKmbW1rPESpcwSTY9g1uoENexWLVilFFRSS/jlQqKC8Q4YrFCUopX6N2mTRD8ys5qA51sgOGj6T2SLYmrRXbMDn9DmgpnaQtMFdvQWd3KZ/RGdSRXZGVj9pIvhPaSOf8+lprDoOjcSFkEnEbWp6dno+NcjE+na5TLlzy61pJbAUqjiVGU/h0pCiR3mXhVvkj9Z0dsPS+BWL71VyXOUlKVVx6vTvmItZYFOkY3HpEEmANFFtr8Z4sryeUI9sae8DdOmJlPDpFs2W1AyJgJQ6VujQEnSenaqdfVwg03qOeLssJKUv3f1iZhuYCyiYWpESci4De08IXCZj7aIMDBjo4wrFeTpvuTT4QVCphIVOBgBSH/nzZM07OJiTFaAHABhHRvwsVruspo3temUt7B069PX8ObS8Vff336+6TxVv0ADRIEP5ir8RMA/f1sgWDr6tylohw2p9wUcB+58iYQ6rimDyZgmbXUSJMTTkvVjMt0Jkyyl0kd7jDFMm+ZyuzoYmqjYgndYHrsk0QbbTFoqU5dhvVo1qhJnxwUJBQUOcwE1Au1OvXpDOn1lAIt6tXC1wv169OkU49ehiWaXOvTpRcHEVGjZtC9fjUIanVqR9QR9JsNOnXo04uo17B2NTq16VWaON+kWodepxeWbVSvUb+uUa0HBQFpElJxyeiSMtxAeu7Hc/A0atp5OT1qVX98a/NhpnI2Ms7kSZv6z+D1Z6L/95rtQ9EF+vKvrbxD84/S+BfBsoP8l59FYk/pAgAA) format("woff2");
+}
+
+/* ── Лицензия встроенного шрифта ────────────────────────────────────
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/symbols)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+*/

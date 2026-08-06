@@ -359,7 +359,10 @@ function objectInfo(o){
     const ra = ((Math.atan2(sl*Math.cos(eps), cl)/D2R/15)%24+24)%24;
     const dec = Math.asin(sl*Math.sin(eps))/D2R;
     const РАВНО = l === 0 || l === 180;
-    const rows = [{ head: o.name,
+    /* Знак в заголовке — тем же встроенным шрифтом, что и на карте:
+       карточка и карта должны говорить одним значком. */
+    const знак = { 0: "\u2648", 90: "\u264B", 180: "\u264E", 270: "\u2651" }[l];
+    const rows = [{ head: `<span class="zn">${знак}</span> ${o.name}`,
                     sub: РАВНО ? "точка равноденствия" : "точка солнцестояния" }];
     rows.push({ k: "долгота", v: l + "°" });
     rows.push({ k: "склонение", v: (dec >= 0 ? "+" : "−")
