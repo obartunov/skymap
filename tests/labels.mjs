@@ -128,7 +128,7 @@ for (const [имя, с] of [['A',A],['B',B],['C',C]]){
      плюс тексты слоёв (шкала, показания). Подпись в обход движка
      рисуется одной заливкой, обводки у неё нет — только это число её и
      поймает. */
-  const заливокЭталон = { A: 59, B: 41, C: 58 }[имя];
+  const заливокЭталон = { A: 59, B: 43, C: 60 }[имя];
   must(с.заливок === заливокЭталон,
        `${имя}: заливок ${с.заливок} против эталонных ${заливокЭталон} — `
        + `кто-то рисует текст мимо движка`);
@@ -166,15 +166,42 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
   console.log('  ok    шрифт приходит аргументом: ctx.font в движке не читается');
 }
 
-/* 4. P1 намеренно жив: прижатые к кромке подписи всё ещё теряются.
-   Сторож против смешивания структурного переноса с правкой картинки. */
+/* 4. L5: подписи у нижней кромки сохраняются. Прежде вертикальный
+   зажим ставил центр в height − descent, а рамка добавляла ещё pad и
+   вылезала — прижатая к кромке подпись обязательно терялась, хотя
+   зажим существовал ровно затем, чтобы её сохранить. Здесь прибито
+   изменившееся изображение: что спасено и что рамка целиком внутри. */
 {
-  const пропали = ['ЮВ','ЮЗ'].filter(t => B.отброшено.includes(t));
-  must(пропали.length === 2,
-       `P1 исчез сам собой: у нижней кромки B осталось ${JSON.stringify(B.отброшено)}`);
-  must(C.отброшено.includes('З') || C.отброшено.includes('ЮЗ'),
-       `P1 исчез в C: отброшено ${JSON.stringify(C.отброшено)}`);
-  console.log('  ok    P1 жив и зафиксирован: нижние подписи пока теряются (правка — L5)');
+  const низ = (с, окно) => с.рисунок
+    .map(строка => { const [t, xy] = строка.split('|'); return { t, y: +xy.split(',')[1] }; })
+    .filter(п => п.y > окно*0.8).map(п => п.t);
+  for (const [имя, с, тексты] of [['B', B, ['ЮВ','ЮЗ']], ['C', C, ['З','ЮЗ']]]){
+    for (const t of тексты){
+      must(!с.отброшено.includes(t), `${имя}: подпись «${t}» у кромки снова теряется`);
+      must(с.размещено.includes(t), `${имя}: подпись «${t}» не размещена`);
+    }
+  }
+  /* рамка каждой размещённой подписи целиком внутри кадра — это и есть
+     условие, из которого выведен предел зажима; проверяем по раскладке
+     живого кадра, а не по журналу холста */
+  for (const имя of ['A','B','C']){
+    сцены[имя](); P.draw();
+    const дисплей = { layers: { ...P.state.display.layers },
+                      magnitudeLimit: P.state.display.magnitudeLimit };
+    const марки = P.collectLabelMarks(P.кадр(), дисплей, { fastPlay: false });
+    const вид2 = P.кадр().viewport;
+    const тихо = { save(){}, restore(){}, measureText: () => ({ width: 10 }),
+      strokeText(){}, fillText(){}, font: '', textAlign: '', lineWidth: 0,
+      strokeStyle: '', fillStyle: '', lineJoin: '' };
+    const р = P.renderLabelsFor(тихо, марки, вид2, P.currentLabelPolicy(),
+                                P.currentLabelPalette());
+    must(р.layout.placed.length > 15, `${имя}: живость — размещено ${р.layout.placed.length}`);
+    for (const п of р.layout.placed)
+      must(п.box.x0 >= 0 && п.box.x1 <= вид2.width &&
+           п.box.y0 >= 0 && п.box.y1 <= вид2.height,
+           `${имя}: рамка «${п.text}» вылезла за кадр`);
+  }
+  console.log('  ok    L5: подписи у нижней кромки сохранены (ЮВ, ЮЗ, З)');
 }
 
 /* 5. L1a: договор марок. Всё, что входит в движок, — одной формы, с
@@ -328,20 +355,26 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
     must(д1.rejected[0].reason === 'outside-viewport',
          `далёкая метка приоритета 1: ${JSON.stringify(д1.rejected.map(r=>r.reason))}`);
   }
-  /* верхний зажим — тот же дефект, что и нижний: рамка вылезает на pad */
+  /* L5: верхний и нижний зажим сохраняют подпись, а не теряют её.
+     Пределы выведены из рамки: верх — ascent + pad, низ — height −
+     descent − pad; рамка при этом касается кромки ровно, без выхода. */
   {
+    const asc = 20*0.85, desc = 20*0.35, pad = 2;
     const в = разложить([М('в', 200, -1, {priority:0})]);
-    must(в.placed.length === 0 && в.rejected[0].reason === 'clamped-outside',
-         `верхний зажим: ${JSON.stringify(в.rejected.map(r=>r.reason))}`);
-  }
-  /* P1 живой: нижний зажим ставит центр в height − descent, рамка
-     добавляет pad и вылезает — метка теряется. Возврат правильного
-     −pad покраснит этот сторож. */
-  {
+    must(в.placed.length === 1 && в.placed[0].position.y === asc + pad,
+         `верхний зажим: ${JSON.stringify(в.placed.map(p=>p.position))} / `
+         + JSON.stringify(в.rejected.map(r=>r.reason)));
+    must(в.placed[0].box.y0 === 0, `верхняя рамка не легла на кромку: ${в.placed[0].box.y0}`);
     const н = разложить([М('н', 200, 301, {priority:0})]);
-    must(н.placed.length === 0 && н.rejected.length === 1 &&
-         н.rejected[0].reason === 'clamped-outside',
-         `P1 у нижней кромки исчез: ${JSON.stringify(н.rejected.map(r=>r.reason))}`);
+    must(н.placed.length === 1 && н.placed[0].position.y === 300 - desc - pad,
+         `нижний зажим: ${JSON.stringify(н.placed.map(p=>p.position))} / `
+         + JSON.stringify(н.rejected.map(r=>r.reason)));
+    must(н.placed[0].box.y1 === 300, `нижняя рамка не легла на кромку: ${н.placed[0].box.y1}`);
+    /* правило отбраковки живо: подпись, которую зажим не спасает
+       (кадр ниже её собственной рамки), по-прежнему отбрасывается */
+    const узкое = разложить([М('у', 100, 10, {priority:0})], { width: 400, height: 20 });
+    must(узкое.placed.length === 0 && узкое.rejected[0].reason === 'clamped-outside',
+         `в кадре ниже рамки подпись всё же легла: ${JSON.stringify(узкое.placed)}`);
   }
   /* offsetPx участвует в положении */
   {
