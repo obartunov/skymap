@@ -48,7 +48,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},боксы:()=>(presented?presented.labelBoxes:[]),презентация:()=>presented,renderLabelsFor,currentLabelPolicy,normalizeMark,collectLabelMarks,appendLabelMarks,obliq,layoutLabels,drawLabels,currentLabelPalette,deriveHorizonMarks,deriveLuminaryMarks,derivePlanetMarks,deriveClusterMarks,deriveDsoMarks,deriveHoleMarks,deriveSupernovaMarks,deriveFigureMarks};`;
+src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},objectInfo,pickObjectAt,боксы:()=>(presented?presented.labelBoxes:[]),презентация:()=>presented,renderLabelsFor,currentLabelPolicy,normalizeMark,collectLabelMarks,appendLabelMarks,obliq,layoutLabels,drawLabels,currentLabelPalette,deriveHorizonMarks,deriveLuminaryMarks,derivePlanetMarks,deriveClusterMarks,deriveDsoMarks,deriveHoleMarks,deriveSupernovaMarks,deriveFigureMarks};`;
 /* Журнал холста заводится ДО сборки. Приложение оборачивает холст в
    Proxy, который кэширует связанные методы при первом обращении
    (render.js): подмена после загрузки уже не видна — первый кадр
@@ -60,6 +60,9 @@ let журнал = [];
 let ядХолста = null;
 FakeCtx.prototype.fillText   = function(t,x,y){
   журнал.push(['f',t,Math.round(x),Math.round(y),this._font,this._f,this.globalAlpha]); };
+/* отрезки — чтобы видеть отметки опорных точек на линии эклиптики */
+let отрезки = [];
+FakeCtx.prototype.moveTo = function(x,y){ отрезки.push([Math.round(x), Math.round(y)]); };
 FakeCtx.prototype.strokeText = function(t,x,y){
   if (ядХолста) ядХолста(t);
   журнал.push(['s',t,Math.round(x),Math.round(y),this._font,this._s,this.lineWidth,this.lineJoin]); };
@@ -240,13 +243,89 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
         const промах = Math.hypot(m.anchor.x - точка.x, m.anchor.y - точка.y);
         must(промах < 1, `${m.text}: марка в ${промах.toFixed(1)} px от истинной точки `
                        + `(ожидалось ra ${ra.toFixed(3)}h, dec ${dec.toFixed(2)}°)`);
+        /* Клик по надписи обязан находить объект: без entityId зона
+           попадания не публикуется вовсе, и точка остаётся немой. */
+        must(m.entityId === 'ecliptic:' + лямбда,
+             `${m.text}: entityId «${m.entityId}» — карточка не откроется`);
         покрыты.add(лямбда); проверено++;
       }
     }
     must(проверено > 8, `живость: за сутки проверено всего ${проверено} марок`);
+    /* и карточка действительно собирается — по каждому из четырёх id */
+    for (const л of [0, 90, 180, 270]){
+      const строки = P.objectInfo({ kind: 'точка эклиптики', entityId: 'ecliptic:' + л,
+                                    name: 'проба' });
+      must(Array.isArray(строки) && строки.length >= 4,
+           `λ=${л}: карточка из ${строки && строки.length} строк`);
+      must(строки[0].head === 'проба' && /равноденств|солнцестоян/.test(строки[0].sub),
+           `λ=${л}: заголовок карточки «${JSON.stringify(строки[0])}»`);
+      const склонение = строки.find(р => р.k === 'склонение');
+      must(склонение, `λ=${л}: в карточке нет склонения`);
+      const число = склонение && parseFloat(склонение.v.replace(',', '.').replace('−','-'));
+      const ждать = (л === 0 || л === 180) ? 0 : 23.4;
+      must(Math.abs(Math.abs(число) - ждать) < 0.2,
+           `λ=${л}: склонение в карточке ${склонение && склонение.v}, ждали ${ждать}°`);
+    }
     for (const л of [0, 90, 180, 270])
       must(покрыты.has(л), `опорная точка λ=${л}° не попала в кадр ни разу за сутки`);
-    console.log(`  ok    опорные точки эклиптики: все четыре, ${проверено} проверок за сутки`);
+    /* Отметка на линии: подпись обязана стоять НАД крестом, а не над
+       пустой линией — иначе где точка, приходится угадывать. Ищем
+       начала отрезков рядом с истинным положением каждой видимой точки. */
+    {
+      сцены.A();
+      отрезки = [];
+      P.draw();
+      const кадр2 = P.кадр();
+      const eps2 = P.obliq((кадр2.precession.jd - 2451545)/36525);
+      const т = {x:0, y:0};
+      let сотметкой = 0, видимых = 0;
+      for (const л of [0, 90, 180, 270]){
+        const L = л*Math.PI/180;
+        const ra = ((Math.atan2(Math.sin(L)*Math.cos(eps2), Math.cos(L))*12/Math.PI)%24+24)%24;
+        const dec = Math.asin(Math.sin(L)*Math.sin(eps2))*180/Math.PI;
+        const v = кадр2.xf.ofDateToCamera(ra, dec);
+        if (!v || v.alt < 0 || v.y <= кадр2.xf.cut) continue;
+        видимых++;
+        кадр2.xf.project(v, т);
+        const рядом = отрезки.filter(о => Math.hypot(о[0] - т.x, о[1] - т.y) < 40).length;
+        if (рядом >= 2) сотметкой++;
+      }
+      must(видимых > 0, 'живость: в сцене A ни одной опорной точки над горизонтом');
+      must(сотметкой === видимых,
+           `отметок на линии ${сотметкой} при ${видимых} видимых точках — `
+           + `подпись висит над пустой линией`);
+    }
+
+    /* Клик по надписи в живом кадре доходит до карточки. Требовать
+       победы над ВСЕМИ соседями нельзя: указатель сперва разбирает
+       точечные объекты и лишь потом надписи (V4), поэтому звезда рядом с
+       подписью выигрывает по праву. Проверяем, что механизм работает
+       хоть в одном кадре суток: зона опубликована, клик по ней даёт
+       точку эклиптики, карточка собирается. */
+    {
+      let сработало = null, опубликовано = 0;
+      for (let час = 0; час < 24 && !сработало; час += 2){
+        сцены.A();
+        P.state.time.instant = new Date(Date.UTC(2026, 0, 15, час, 0));
+        P.cam.date = P.state.time.instant;
+        P.draw();
+        const пр = P.презентация();
+        for (const б of пр.labelBoxes.filter(б => /^ecliptic:/.test(б.entityId))){
+          опубликовано++;
+          const о = P.pickObjectAt(б.x, б.y, пр);
+          if (о && о.kind === 'точка эклиптики'){
+            const строки = P.objectInfo(о);
+            must(строки && строки.length >= 4, `карточка «${б.text}» пуста`);
+            сработало = б.text; break;
+          }
+        }
+      }
+      must(опубликовано > 0, 'зоны попадания опорных точек не публикуются вовсе');
+      must(сработало, `за сутки ни один клик по опорной точке не дал карточки `
+                    + `(зон было ${опубликовано})`);
+    }
+    console.log(`  ok    опорные точки эклиптики: все четыре, ${проверено} проверок за сутки,`
+              + ` надпись кликается`);
     сцены.A(); P.draw();
   }
   console.log('  ok    L5: подписи у нижней кромки сохранены (ЮВ, ЮЗ, З)');
