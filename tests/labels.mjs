@@ -48,7 +48,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},боксы:()=>(presented?presented.labelBoxes:[]),презентация:()=>presented,renderLabelsFor,currentLabelPolicy,normalizeMark,collectLabelMarks,appendLabelMarks,layoutLabels,drawLabels,currentLabelPalette,deriveHorizonMarks,deriveLuminaryMarks,derivePlanetMarks,deriveClusterMarks,deriveDsoMarks,deriveHoleMarks,deriveSupernovaMarks,deriveFigureMarks};`;
+src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},боксы:()=>(presented?presented.labelBoxes:[]),презентация:()=>presented,renderLabelsFor,currentLabelPolicy,normalizeMark,collectLabelMarks,appendLabelMarks,obliq,layoutLabels,drawLabels,currentLabelPalette,deriveHorizonMarks,deriveLuminaryMarks,derivePlanetMarks,deriveClusterMarks,deriveDsoMarks,deriveHoleMarks,deriveSupernovaMarks,deriveFigureMarks};`;
 /* Журнал холста заводится ДО сборки. Приложение оборачивает холст в
    Proxy, который кэширует связанные методы при первом обращении
    (render.js): подмена после загрузки уже не видна — первый кадр
@@ -219,6 +219,24 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
     const тексты = все.map(m => m.text);
     must(тексты.includes('точка Рака') || тексты.includes('точка Козерога'),
          `в сцене A нет ни одной точки солнцестояния: ${JSON.stringify(тексты)}`);
+    /* И каждая марка стоит там, где ей положено по геометрии. Считаем
+       экваториальные координаты опорной точки НЕЗАВИСИМО от
+       производителя и проецируем тем же кадром: равноденствия на нуле
+       склонения, солнцестояния на ±ε. Сверять формулу с самой собой
+       бессмысленно — сравнивается результат производителя. */
+    const кадр = P.кадр();
+    const eps = P.obliq((кадр.precession.jd - 2451545)/36525);
+    const точка = {x:0, y:0};
+    for (const m of все){
+      const лямбда = +m.id.split('-')[1], л = лямбда*Math.PI/180;
+      const ra = ((Math.atan2(Math.sin(л)*Math.cos(eps), Math.cos(л))*12/Math.PI)%24+24)%24;
+      const dec = Math.asin(Math.sin(л)*Math.sin(eps))*180/Math.PI;
+      кадр.xf.project(кадр.xf.ofDateToCamera(ra, dec), точка);
+      const промах = Math.hypot(m.anchor.x - точка.x, m.anchor.y - точка.y);
+      must(промах < 1, `${m.text}: марка в ${промах.toFixed(1)} px от истинной точки `
+                     + `(ожидалось ra ${ra.toFixed(3)}h, dec ${dec.toFixed(2)}°)`);
+    }
+    console.log(`  ok    опорные точки эклиптики: ${все.length} марок на своих местах`);
   }
   console.log('  ok    L5: подписи у нижней кромки сохранены (ЮВ, ЮЗ, З)');
 }
