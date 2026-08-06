@@ -2,7 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<!-- interactive-widget=resizes-content: виртуальная клавиатура должна
+     ужимать LAYOUT viewport, а не только visual. Без этого ключа
+     измерено на телефоне: при открытии клавиатуры vv 880→555, а client
+     остаётся 832 — холст берёт высоту visual viewport, вся вёрстка на
+     position:fixed живёт по layout, и нижние органы уезжают под
+     клавиатуру. Смещения при этом нет (vvOffset 0,0), поэтому
+     достаточно свести обе высоты в одну систему. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Карта неба — прототип</title>
 @@STYLE@@
 </head>
