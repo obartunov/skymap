@@ -131,7 +131,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>state.playback.running,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,syncT:syncToggles,
-        EVENTS:window.EVENTS,showEvent,placeMatch,путиЯвления,
+        EVENTS:window.EVENTS,showEvent,placeMatch,путиЯвления,setPhenomenon,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state};`;
 new Function(src)();
@@ -1971,7 +1971,22 @@ check("явление показывается общим каналом", "ре
   must(n1 === 1, `«Солнце за день» дало ${n1} путей`);
   P.showEvent(чужое); const n0 = пути().length;
   must(n0 === 0, `рецепт без явления оставил ${n0} путей на небе`);
-  return `год ${n4}, день ${n1}, чужой рецепт гасит канал`;
+  /* И канал доходит до холста: при том же кадре четвёрка дуг обязана
+     добавить штрихов. Без этого проверка молчала бы, даже если бы слой
+     перестали звать вовсе — а такая правка однажды и прошла незамеченной. */
+  P.showEvent(год);
+  const сЯвлением = frame().strokes;
+  P.setPhenomenon(null);
+  const без = frame().strokes;
+  must(сЯвлением - без === 4, `четвёрка дуг дала ${сЯвлением - без} штрихов вместо 4`);
+  /* Стенд не оставляет за собой чужую сцену: рецепты меняют время, слои,
+     камеру и посуточную выборку, и следующие проверки не должны это
+     разгребать. */
+  for (const k in opt0) P.opt[k] = opt0[k];
+  P.state.playback.sampleStepSec = 0;
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  P.syncT(); P.rebuildFrame();
+  return `год ${n4}, день ${n1}, чужой рецепт гасит канал; на холсте +${сЯвлением - без} штрихов`;
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны
