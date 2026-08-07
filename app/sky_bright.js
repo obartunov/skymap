@@ -339,6 +339,45 @@ function deriveEclipticMarks(frame, display){
 /* Ядро полилиний (шаг 8): холст и кадр — параметры, глобалей нет.
    Старый drawPolys — обёртка над глобальными ctx/view для
    непереведённых вызовов. */
+/* Политика показа: роль → цвет и толщина. Явление о них не знает. */
+function currentPathPalette(frame){
+  return { roles: {
+    "current-path": { strokeStyle: "rgba(255,214,110,.9)",
+                      lineWidth: frame.xf.hair(1.4) },
+    /* Роли, а не даты: равноденственных путей два, но роль у них одна —
+       их геометрия и должна совпасть, и раздвигать линии ради «видно
+       обе» значило бы врать о самом явлении. */
+    "summer-path":   { strokeStyle: "rgba(255,196,90,.85)",
+                       lineWidth: frame.xf.hair(1.2) },
+    "equinox-path":  { strokeStyle: "rgba(225,228,238,.7)",
+                       lineWidth: frame.xf.hair(1.2) },
+    "winter-path":   { strokeStyle: "rgba(150,200,255,.85)",
+                       lineWidth: frame.xf.hair(1.2) },
+  } };
+}
+
+
+/* Слой: явление → существующая проекция → существующий renderer. */
+function drawSunSeasonsLayer(c, frame, state, display){
+  if (!display.layers.seasons) return;
+  const палитра = currentPathPalette(frame);
+  for (const п of солнечныеПутиКадра(state.observer, frame.time.instant,
+                                     СОЛНЦЕ_ЗА_ГОД)){
+    const стиль = палитра.roles[п.value.styleRole];
+    drawPolysWith(c, frame.xf, tracePolys(п.value.trace), стиль.strokeStyle,
+                  стиль.lineWidth, horizontalPolyTransform(frame.xf));
+  }
+}
+
+function drawSunDayLayer(c, frame, state, display){
+  if (!display.layers.solar) return;
+  const дуга = солнечнаяДугаКадра(frame, state.observer, frame.time.instant,
+                                  СОЛНЦЕ_ЗА_ДЕНЬ);
+  const стиль = currentPathPalette(frame).roles[СОЛНЦЕ_ЗА_ДЕНЬ.styleRole];
+  drawPolysWith(c, frame.xf, tracePolys(дуга), стиль.strokeStyle, стиль.lineWidth,
+                horizontalPolyTransform(frame.xf));
+}
+
 /* ── Траектория на экран (P1d) ───────────────────────────────────────
    Семантическая траектория (buildTrace) отдаётся ТОЙ ЖЕ механике, что
    рисует эклиптику, фигуры и границы созвездий. Нового renderer нет и

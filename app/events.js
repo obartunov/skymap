@@ -219,7 +219,11 @@ function withDate(d, fn){
 function applyFrame(s){
   if (s.dome !== undefined && cam.dome !== s.dome) setDome(s.dome);
   if (s.fov)  setFov(s.fov === "sky" ? fovWholeSky() : s.fov);
-  if (s.zoom) setZoom(s.zoom);
+  /* «floor» — не число, а требование: столько, чтобы в кадр вошло всё
+     видимое небо. Мера зависит от формы окна (в портрете около 0.4, в
+     ландшафте почти единица), поэтому рецепт и не может записать число.
+     Явлению, которое показывает дугу целиком, нужно именно это. */
+  if (s.zoom) setZoom(s.zoom === "floor" ? zoomFloor() : s.zoom);
 }
 
 /* Ход. При выборке промежуток всё равно ставим: шаг задаёт выборка, но
@@ -305,6 +309,141 @@ function showEvent(ev){
   note(`${ev.name}: ${ev.hint||""}${хвост}`
      + (низко ? " Тело низко над горизонтом — в эти дни иначе не выходит." : ""), 5000);
   return срок;
+}
+
+/* ── Явление «Солнце за день» ─────────────────────────────────────────
+   Первая пользовательская сцена поверх готового движка явлений. Здесь
+   НЕТ ни новой астрономии, ни своей выборки, ни своей траектории, ни
+   своего renderer: всё это уже есть, и ниже — только описание явления и
+   тонкий переходник к нему.
+
+   Описание — данные: что варьируется, с каким шагом, где границы, какой
+   ролью показывать. Ни цветов, ни толщин: они принадлежат политике
+   показа.
+
+   Полярный день и полярную ночь решает ПОТРЕБИТЕЛЬ, а не решатель
+   границ: тот честно отвечает «пересечения нет», а что это значит —
+   Солнце не заходит или не восходит — видно по высоте. */
+const СОЛНЦЕ_ЗА_ДЕНЬ = {
+  id: "sun-today",
+  styleRole: "current-path",
+  stepSec: 600,            // десять минут: полторы сотни точек на сутки
+  bracketSec: 240,         // грубый проход для границ, как у прежних искателей
+  horizonLevelDeg: 0,      // канонический горизонт карты: центр диска, без рефракции
+};
+
+/* Переходник к астрономии: высота Солнца в миг, заданный числом. */
+function солнечнаяВысота(observer){
+  return (мс) => {
+    const t = new Date(мс);
+    const ctx = deriveSkyContext(t, observer);
+    const с = sunSeen(julianDay(t), observer);
+    return horizontalIn(ctx, с.ra, с.dec, true).alt;
+  };
+}
+
+/* Значения параметра: от восхода до заката, концами — сами границы.
+   Если пересечений нет, потребитель решает сам: в полярный день берём
+   полные сутки, в полярную ночь показывать нечего. */
+function значенияСолнечногоДня(observer, instant, оп){
+  const высота = солнечнаяВысота(observer);
+  const сдвиг = (observer.longitudeEastDeg/360)*86400000;
+  const полночь = Math.floor((instant.getTime() + сдвиг)/86400000)*86400000 - сдвиг;
+  const общее = { from: полночь, to: полночь + 86400000, step: оп.bracketSec*1000,
+                  evaluate: высота, level: оп.horizonLevelDeg };
+  const восход = findCrossing({ ...общее, direction: "rising" });
+  const закат  = findCrossing({ ...общее, direction: "falling" });
+  const шаг = оп.stepSec*1000;
+  if (!восход.found || !закат.found){
+    if (высота(полночь + 43200000) <= оп.horizonLevelDeg) return [];   // полярная ночь
+    const сутки = [];                                                  // полярный день
+    for (let t = полночь; t <= полночь + 86400000; t += шаг) сутки.push(t);
+    return сутки;
+  }
+  const от = Math.min(восход.parameter, закат.parameter);
+  const до = Math.max(восход.parameter, закат.parameter);
+  const out = [от];
+  for (let t = от + шаг; t < до; t += шаг) out.push(t);
+  out.push(до);
+  return out;
+}
+
+/* Само явление: выборка → траектория. Ни одной строки движка. */
+function солнечныйДеньЯвление(observer, instant, оп){
+  const высота = солнечнаяВысота(observer);
+  const значения = значенияСолнечногоДня(observer, instant, оп);
+  return buildTrace(sampleValues(значения, мс => {
+    const t = new Date(мс);
+    const ctx = deriveSkyContext(t, observer);
+    const с = sunSeen(julianDay(t), observer);
+    return horizontalIn(ctx, с.ra, с.dec, true);
+  }), s => ({
+    position: { altitude: s.value.alt, azimuth: s.value.az },
+    /* допуск — точность решателя границ: конец дуги найден делением
+       пополам и отличается от уровня на доли угловой секунды */
+    status: s.value.alt >= оп.horizonLevelDeg - 1e-4 ? "visible" : "hidden",
+    reason: s.value.alt >= оп.horizonLevelDeg - 1e-4 ? null : "below-horizon",
+  }));
+}
+
+/* Дуга зависит от наблюдателя и суток, а не от камеры: держим последний
+   ответ, чтобы полторы сотни горизонтальных координат не считались на
+   каждый кадр. Ключ включает наблюдателя — иначе смена места молча
+   отдавала бы чужую дугу. */
+let _дуга = null;
+function солнечнаяДугаКадра(frame, observer, instant, оп){
+  const ключ = [observer.body, observer.latitudeDeg, observer.longitudeEastDeg,
+                оп.stepSec, Math.floor((instant.getTime() +
+                  (observer.longitudeEastDeg/360)*86400000)/86400000)].join("|");
+  if (!_дуга || _дуга.ключ !== ключ)
+    _дуга = { ключ, trace: солнечныйДеньЯвление(observer, instant, оп) };
+  return _дуга.trace;
+}
+
+/* ── Явление «Солнце за год»: четыре пути ────────────────────────────
+   Не четыре новых явления, а четыре значения внешнего параметра над тем
+   же суточным путём. Даты не прибиты числами: они находятся тем же
+   общим решателем по эклиптической долготе Солнца — 0°, 90°, 180°,
+   270°, — поэтому меняется год, и даты пересчитываются сами. */
+const СОЛНЦЕ_ЗА_ГОД = {
+  id: "sun-seasons",
+  день: СОЛНЦЕ_ЗА_ДЕНЬ,
+  даты: [
+    { ключ: "spring", solarLongitudeDeg: 0,   styleRole: "equinox-path" },
+    { ключ: "summer", solarLongitudeDeg: 90,  styleRole: "summer-path"  },
+    { ключ: "autumn", solarLongitudeDeg: 180, styleRole: "equinox-path" },
+    { ключ: "winter", solarLongitudeDeg: 270, styleRole: "winter-path"  },
+  ],
+};
+
+/* Композиция: внешняя выборка по датам, внутри — тот же суточный путь.
+   Ни новой машины состояний, ни своей астрономии. */
+function солнечныеПутиГода(observer, instant, оп){
+  const год = Date.UTC(new Date(instant.getTime()).getUTCFullYear(), 0, 1);
+  return sampleValues(оп.даты, д => {
+    const срок = findCrossing({
+      from: год, to: год + 400*86400000, step: 86400000,
+      evaluate: (мс) => {
+        let р = solarLon(new Date(мс)) - д.solarLongitudeDeg;
+        while (р > 180) р -= 360;
+        while (р < -180) р += 360;
+        return р;                    // обёртка вокруг 0/360 — дело величины
+      },
+      level: 0, direction: "rising" });
+    return { styleRole: д.styleRole,
+             trace: солнечныйДеньЯвление(observer, new Date(срок.parameter), оп.день) };
+  });
+}
+
+/* Четвёрка зависит от наблюдателя и года, но не от камеры. */
+let _пути = null;
+function солнечныеПутиКадра(observer, instant, оп){
+  const ключ = [observer.body, observer.latitudeDeg, observer.longitudeEastDeg,
+                оп.день.stepSec,
+                new Date(instant.getTime()).getUTCFullYear()].join("|");
+  if (!_пути || _пути.ключ !== ключ)
+    _пути = { ключ, пути: солнечныеПутиГода(observer, instant, оп) };
+  return _пути.пути;
 }
 
 /* Список явлений в панели: собирается из данных, а не пишется в разметке
