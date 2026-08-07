@@ -448,12 +448,7 @@ const layersN = document.getElementById("layersN");
 /* Список задан явно, а не выведен из разметки: строй панели меняется
    чаще, чем состав слоёв, и счётчик, зависящий от вёрстки, однажды
    молча обнулился бы. */
-/* «solar» — внутренний провод: им пользуются рецепты явлений и стенды,
-   но кнопки у него нет. Путь Солнца не слой, а явление: оно само решает,
-   что вычислить, что показать и куда поставить камеру. Будь у него ещё
-   и кнопка, появилась бы вторая дверь — с правильной дугой в случайном
-   кадре. */
-const LAYER_KEYS = ["stars","fig","bnd","ecl","trail","nam","sun","moon","pl","mw","cl","dso","met","bh","sn","solar","seasons"];
+const LAYER_KEYS = ["stars","fig","bnd","ecl","trail","nam","sun","moon","pl","mw","cl","dso","met","bh","sn"];
 function syncLayersN(){
   const on = LAYER_KEYS.filter(k => opt[k]).length;
   layersN.textContent = `${on} из ${LAYER_KEYS.length}`;
@@ -500,6 +495,7 @@ bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tSun","sun"); bi
   сброс.addEventListener("click", ()=>{
     for (const k in OPT0) opt[k] = OPT0[k];
     state.playback.sampleStepSec = 0;                      // и посуточная выборка снимается
+    setPhenomenon(null);                                   // и показанное явление: «Сброс» возвращает небо
     syncToggles(); renderNow();
     note("Слои возвращены к умолчаниям", 2000);
   });

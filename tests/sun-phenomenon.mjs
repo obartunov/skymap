@@ -34,7 +34,7 @@ global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
 src+=`\nglobalThis.__p={state,cam,СОЛНЦЕ_ЗА_ДЕНЬ,СОЛНЦЕ_ЗА_ГОД,значенияСолнечногоДня,солнечныйДеньЯвление,
-        солнечныеПутиГода,солнечныеПутиКадра,местныйГод,солнечнаяВысота,createEarthObserver,solarLon};`;
+        солнечныеПутиГода,солнечныеПутиКадра,местныйГод,ЯВЛЕНИЯ,setPhenomenon,путиЯвления,EVENTS:window.EVENTS,солнечнаяВысота,createEarthObserver,solarLon};`;
 new Function(src)();
 const P=globalThis.__p;
 let fails=0;
@@ -161,6 +161,69 @@ const дуга  = (observer, d) => P.солнечныйДеньЯвление(ob
              .find(x => x.value.styleRole === 'summer-path').value.trace.samples[0].parameter;
   must(a !== b, 'кэш отдал прежнюю четвёрку после наступления местного нового года');
   console.log(`  кэш сброшен на местной полуночи 1 января, а не на гринвичской`);
+}
+
+/* ── PH2c3: один общий канал предъявления ────────────────────────────
+   Канал принимает массив {trace, styleRole} и ничего больше. Имена
+   явлений знает реестр; ни слой, ни renderCanvas, ни список слоёв. */
+{
+  const м = место(55.75, 37.6), миг = new Date(Date.UTC(2026,5,21,12));
+  P.setPhenomenon(null);
+  must(P.путиЯвления(м, миг).length === 0, 'без явления канал что-то отдаёт');
+  P.setPhenomenon('sun-today');
+  const день = P.путиЯвления(м, миг);
+  must(день.length === 1, `«Солнце за день» дало ${день.length} путей, ждали 1`);
+  P.setPhenomenon('sun-seasons');
+  const год = P.путиЯвления(м, миг);
+  must(год.length === 4, `«Солнце за год» дало ${год.length} путей, ждали 4`);
+  const форма = п => п.trace && Array.isArray(п.trace.segments) && typeof п.styleRole === 'string'
+                     && Object.keys(п).length === 2;
+  must([...день, ...год].every(форма), 'в канале едет не {trace, styleRole}');
+  must(new Set(год.map(п => п.styleRole)).size === 3,
+       'у четвёрки не три роли — равноденственные пути обязаны делить одну');
+  P.setPhenomenon('такого-нет');
+  must(P.путиЯвления(м, миг).length === 0, 'незнакомое имя не погасило канал');
+  P.setPhenomenon(null);
+  console.log(`  канал: 0 / 1 / 4 путей, роли ${[...new Set(год.map(п => п.styleRole))].join(", ")}`);
+}
+
+/* Рецепты называют явление словом, а не ключом слоя; каждое такое слово
+   описано в реестре. */
+{
+  const рецепты = (P.EVENTS || []).filter(e => e.set && e.set.phenomenon);
+  must(рецепты.length === 2, `рецептов с явлением ${рецепты.length}, ждали 2`);
+  for (const р of рецепты){
+    must(!!P.ЯВЛЕНИЯ[р.set.phenomenon], `рецепт «${р.id}» зовёт неописанное «${р.set.phenomenon}»`);
+    must(!/solar|seasons/.test(Object.keys(р.set.layers || {}).join()),
+         `рецепт «${р.id}» всё ещё включает явление ключом слоя`);
+  }
+  console.log(`  рецепты зовут явления по имени: ${рецепты.map(р => р.set.phenomenon).join(", ")}`);
+}
+
+/* Сторожа: ни слоя solar/seasons, ни отдельных рисующих функций, а сам
+   слой предъявления не знает ни одного явления по имени. */
+{
+  const тело = blocks[0] + blocks[1];
+  for (const запрет of ['drawSunDayLayer', 'drawSunSeasonsLayer',
+                        'layers.solar', 'layers.seasons', '"solar"', '"seasons"'])
+    must(!тело.includes(запрет), `в сборке остался провод «${запрет}»`);
+  const н = тело.indexOf('function drawPhenomenonLayer');
+  must(н > 0, 'общего слоя предъявления нет');
+  let i = тело.indexOf('{', тело.indexOf(')', н)), ур = 0, j = i;
+  while (j < тело.length){
+    if (тело[j] === '{') ур++;
+    else if (тело[j] === '}'){ ур--; if (!ур) break; }
+    j++;
+  }
+  const телоФ = тело.slice(н, j+1);
+  must(телоФ.split('\n').length > 5, 'срез тела слоя подозрительно короток');
+  for (const запрет of ['sun', 'СОЛНЦЕ', 'seasons', 'today', 'solarLon', 'if (display'])
+    must(!телоФ.includes(запрет), `слой предъявления узнал про «${запрет}»`);
+  /* renderCanvas зовёт слой один раз и тоже без имён */
+  const р = тело.slice(тело.indexOf('function renderCanvas'));
+  const зовы = (р.match(/drawPhenomenonLayer\(/g) || []).length;
+  must(зовы === 1, `renderCanvas зовёт слой явления ${зовы} раз(а)`);
+  console.log(`  слой предъявления: ${телоФ.split('\n').length} строк, ни одного имени явления`);
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nявление «Солнце за день»: сходится');

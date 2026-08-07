@@ -131,7 +131,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>state.playback.running,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,syncT:syncToggles,
-        EVENTS:window.EVENTS,showEvent,placeMatch,
+        EVENTS:window.EVENTS,showEvent,placeMatch,путиЯвления,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state};`;
 new Function(src)();
@@ -1953,6 +1953,25 @@ check("угол зрения в шапке", "«поле» — только в �
   }
   P.cam.zoom = 1; P.rebuildFrame();
   return итоги.join(", ") + `; в Горизонте поля нет вплоть до предела отдаления ×${предел.toFixed(2)}`;
+});
+check("явление показывается общим каналом", "рецепт называет явление, слоёв solar/seasons нет", () => {
+  /* Явление больше не слой: рецепт говорит phenomenon, канал отдаёт пути,
+     а список слоёв снова только про звёзды, эклиптику и светила. Рецепт
+     без этого слова гасит показанное прежде — иначе дуга Солнца пережила
+     бы переход к чужой сцене. */
+  const пути = () => P.путиЯвления(P.state.observer, К().time.instant);
+  const рецепт = id => (P.EVENTS || []).find(e => e.id === id);
+  must(!("solar" in P.opt) && !("seasons" in P.opt),
+       `в списке слоёв остались ключи явлений: ${Object.keys(P.opt).filter(k=>/solar|seasons/.test(k))}`);
+  const год = рецепт("sun-seasons"), день = рецепт("sun-day-path"), чужое = рецепт("sun-arcs");
+  must(год && день && чужое, "рецепты не найдены");
+  P.showEvent(год);   const n4 = пути().length;
+  must(n4 === 4, `«Солнце за год» дало ${n4} путей`);
+  P.showEvent(день);  const n1 = пути().length;
+  must(n1 === 1, `«Солнце за день» дало ${n1} путей`);
+  P.showEvent(чужое); const n0 = пути().length;
+  must(n0 === 0, `рецепт без явления оставил ${n0} путей на небе`);
+  return `год ${n4}, день ${n1}, чужой рецепт гасит канал`;
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны

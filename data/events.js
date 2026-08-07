@@ -344,8 +344,8 @@ window.EVENTS = [
         + "горизонту.",
     find: { kind: "now", planet: "Солнце" },
     set:  { dome: true, fov: "sky", zoom: "floor", alt: 90, az: 180, aim: false,
-            span: 86400, day: false,
-            layers: { solar: true, sun: true, nam: true } },
+            span: 86400, day: false, phenomenon: "sun-today",
+            layers: { sun: true, nam: true } },
     hint: "Взгляд в зенит, всё небо в кадре: дуга целиком, от восхода до заката. Пуск — и Солнце пройдёт по ней свой день."
   },
   /* ── Солнце за год ─────────────────────────────────────────────────
@@ -368,8 +368,8 @@ window.EVENTS = [
         + "будет около двенадцати часов круглый год.",
     find: { kind: "now", planet: "Солнце" },
     set:  { dome: true, fov: "sky", zoom: "floor", alt: 90, az: 180, aim: false,
-            span: 86400, day: false,
-            layers: { seasons: true, sun: true, nam: true } },
+            span: 86400, day: false, phenomenon: "sun-seasons",
+            layers: { sun: true, nam: true } },
     hint: "Взгляд в зенит, всё небо в кадре: четыре дневных пути Солнца — лето, равноденствия, зима."
   },
 ];

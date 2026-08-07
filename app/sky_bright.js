@@ -357,25 +357,19 @@ function currentPathPalette(frame){
 }
 
 
-/* Слой: явление → существующая проекция → существующий renderer. */
-function drawSunSeasonsLayer(c, frame, state, display){
-  if (!display.layers.seasons) return;
+/* Слой явления: канал → существующая проекция → существующий renderer.
+   Единственное место, где пути становятся пикселями, и оно не знает ни
+   одного явления по имени: только роль стиля. */
+function drawPhenomenonLayer(c, frame, state){
+  const пути = путиЯвления(state.observer, frame.time.instant);
+  if (!пути.length) return;
   const палитра = currentPathPalette(frame);
-  for (const п of солнечныеПутиКадра(state.observer, frame.time.instant,
-                                     СОЛНЦЕ_ЗА_ГОД)){
-    const стиль = палитра.roles[п.value.styleRole];
-    drawPolysWith(c, frame.xf, tracePolys(п.value.trace), стиль.strokeStyle,
-                  стиль.lineWidth, horizontalPolyTransform(frame.xf));
+  const преобразование = horizontalPolyTransform(frame.xf);
+  for (const { trace, styleRole } of пути){
+    const стиль = палитра.roles[styleRole];
+    drawPolysWith(c, frame.xf, tracePolys(trace), стиль.strokeStyle,
+                  стиль.lineWidth, преобразование);
   }
-}
-
-function drawSunDayLayer(c, frame, state, display){
-  if (!display.layers.solar) return;
-  const дуга = солнечнаяДугаКадра(frame, state.observer, frame.time.instant,
-                                  СОЛНЦЕ_ЗА_ДЕНЬ);
-  const стиль = currentPathPalette(frame).roles[СОЛНЦЕ_ЗА_ДЕНЬ.styleRole];
-  drawPolysWith(c, frame.xf, tracePolys(дуга), стиль.strokeStyle, стиль.lineWidth,
-                horizontalPolyTransform(frame.xf));
 }
 
 /* ── Траектория на экран (P1d) ───────────────────────────────────────

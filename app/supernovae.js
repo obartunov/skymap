@@ -315,8 +315,7 @@ function renderCanvas(frame, display){
   drawBoundariesLayer(ctx, frame, display);
   /* фигуры — тот же образец, что границы */
   drawEclipticLayer(ctx, frame, display);
-  drawSunDayLayer(ctx, frame, state, display);
-  drawSunSeasonsLayer(ctx, frame, state, display);
+  drawPhenomenonLayer(ctx, frame, state);
   /* Линии фигур идут по каталожным местам без собственных движений: к
      1000 году они отстают от звёзд не больше чем на 2.5 угловой минуты,
      это меньше пикселя при обычном поле. На десятках тысяч лет разрыв
