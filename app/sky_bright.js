@@ -353,6 +353,10 @@ function currentPathPalette(frame){
                        lineWidth: frame.xf.hair(1.2) },
     "winter-path":   { strokeStyle: "rgba(150,200,255,.85)",
                        lineWidth: frame.xf.hair(1.2) },
+    /* Восьмёрка — сама по себе, не суточный путь и не сезонный: свой
+       цвет, чтобы её не читали как «ещё одну дугу». */
+    "analemma-path": { strokeStyle: "rgba(190,235,180,.85)",
+                       lineWidth: frame.xf.hair(1.2) },
   } };
 }
 
