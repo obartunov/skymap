@@ -32,6 +32,8 @@ function updateHud(frame){
      Ю/ЮЗ/ЮЮЗ и на переходе 99°/100°. Шрифт моноширинный, пробелы
      держит white-space:pre. */
   hudDir.textContent = `${c.name.padEnd(3)} ${c.deg.toFixed(0).padStart(3)}°`;
+  /* и карточка исследования — она про то же: что на карте сейчас */
+  syncStudy();
   hudSub.textContent =
     `высота ${cam.altitudeDeg.toFixed(0)}°   ·   `+
     /* «Поле» — честная величина только в Карте: там его задаёт ползунок,
