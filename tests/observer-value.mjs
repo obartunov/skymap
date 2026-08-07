@@ -163,7 +163,11 @@ const C = наблюдатель(70, 20);
   for (const lat of [0, 30, 55.75, 70]){
     const д = P.deriveSolarDay(наблюдатель(lat, 37.6), МИГ, { stepSec: 1800 });
     const макс = д.samples.reduce((a,b) => b.altitude > a.altitude ? b : a).altitude;
-    const день = д.samples.filter(s => s.visible).length/2;
+    /* Не «продолжительность дня»: точек в выборке на одну больше, чем
+       промежутков между ними (обе полуночи включены), поэтому считаем
+       промежутки. Иначе полярный день выходил 24.5 ч, чего не бывает. */
+    const промежутков = Math.max(0, д.samples.filter(s => s.visible).length - 1);
+    const день = промежутков*1800/3600;
     строки.push(`${lat}°: ${макс.toFixed(1)}°, ${день.toFixed(1)} ч (${д.status})`);
   }
   must(JSON.stringify(P.state.observer) === былоСост,

@@ -112,7 +112,10 @@ function дуга(наб, дата){ return P.deriveSolarDay(наб, дата, �
   const лето = дуга(наб, new Date(Date.UTC(2026, 5, 21, 12, 0)));
   const зима = дуга(наб, new Date(Date.UTC(2026, 11, 21, 12, 0)));
   const макс = (д) => д.samples.reduce((a,b) => b.altitude > a.altitude ? b : a).altitude;
-  const день = (д) => д.samples.filter(s => s.visible).length*выборка.stepSec/3600;
+  /* светлое время ПО ВЫБОРКЕ: промежутков на один меньше, чем точек —
+     включены обе полуночи */
+  const день = (д) => Math.max(0, д.samples.filter(s => s.visible).length - 1)
+                      *выборка.stepSec/3600;
   must(макс(лето) > макс(зима) + 30,
        `летняя кульминация ${макс(лето).toFixed(1)}° против зимней ${макс(зима).toFixed(1)}°`);
   must(день(лето) > день(зима) + 6,
@@ -135,6 +138,16 @@ function дуга(наб, дата){ return P.deriveSolarDay(наб, дата, �
        `восход на экваторе в равноденствие на азимуте ${восход.azimuth.toFixed(1)}°`);
   const день = д.samples.filter(s => s.visible).length*выборка.stepSec/3600;
   must(Math.abs(день - 12) < 0.6, `день на экваторе ${день.toFixed(1)} ч вместо 12`);
+  /* Полярный день не может длиться дольше суток: точек в выборке на одну
+     больше, чем промежутков (включены обе полуночи), и счёт по точкам
+     давал 24.5 ч. Величина здесь — светлое время ПО ВЫБОРКЕ. */
+  {
+    const п = дуга(земля(78, 15), new Date(Date.UTC(2026, 5, 21, 12, 0)));
+    const светлых = Math.max(0, п.samples.filter(s => s.visible).length - 1)
+                    *выборка.stepSec/3600;
+    must(п.status === 'polar-day' && Math.abs(светлых - 24) < 0.01,
+         `полярный день по выборке ${светлых.toFixed(1)} ч — сутки столько не длятся`);
+  }
   console.log(`  экватор: кульминация ${макс.altitude.toFixed(1)}°, восход `
             + `${восход.azimuth.toFixed(1)}°, день ${день.toFixed(1)} ч`);
 }
