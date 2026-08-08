@@ -1,0 +1,777 @@
+{
+  "schema": "skymap.phenomena/v0",
+  "semantics": {
+    "timeBasis": "observer-local-mean-solar",
+    "semanticCoordinates": "horizontal-altitude-azimuth",
+    "hiddenSamples": "preserve",
+    "projection": "outside-phenomenon",
+    "cache": "derived-by-interpreter",
+    "codeInData": "forbidden",
+    "references": "field references only: $context, $sample and named sweep bindings"
+  },
+  "vocabulary": {
+    "operators": [
+      "snapshot",
+      "trace",
+      "locus",
+      "sweep",
+      "group"
+    ],
+    "targets": [
+      "body",
+      "planet",
+      "selected-star",
+      "ecliptic-point"
+    ],
+    "domains": [
+      "range",
+      "local-day",
+      "local-year-days",
+      "local-month-days",
+      "local-day-hours",
+      "solar-longitude-crossings",
+      "observer-latitudes",
+      "event-series"
+    ],
+    "events": [
+      "crossing",
+      "extremum"
+    ],
+    "quantities": [
+      "altitude",
+      "solar-longitude"
+    ],
+    "missingEventPolicies": [
+      "full-domain",
+      "skip"
+    ]
+  },
+  "phenomena": [
+    {
+      "id": "sun.day",
+      "aliases": [
+        "sun-today"
+      ],
+      "name": "Солнце за день",
+      "note": "Суточный путь Солнца от восхода до заката; при отсутствии пересечений исследуются полные сутки.",
+      "presentation": {
+        "view": "horizon",
+        "altitudeDeg": 90,
+        "zoom": "floor"
+      },
+      "geometry": {
+        "op": "trace",
+        "target": {
+          "kind": "body",
+          "name": "sun"
+        },
+        "domain": {
+          "kind": "local-day",
+          "anchor": "$context.instant",
+          "stepSec": 600,
+          "bounds": {
+            "kind": "crossing-pair",
+            "quantity": {
+              "kind": "altitude",
+              "target": {
+                "kind": "body",
+                "name": "sun"
+              }
+            },
+            "levelDeg": 0,
+            "bracketSec": 240,
+            "noCrossing": "full-domain"
+          }
+        },
+        "visibility": {
+          "kind": "altitude",
+          "minDeg": 0,
+          "toleranceDeg": 0.0001
+        },
+        "styleRole": "primary"
+      }
+    },
+    {
+      "id": "sun.seasons",
+      "aliases": [
+        "sun-seasons"
+      ],
+      "name": "Солнце за год — четыре сезона",
+      "note": "Тот же суточный путь на равноденствиях и солнцестояниях; даты находятся по солнечной долготе.",
+      "presentation": {
+        "view": "horizon",
+        "altitudeDeg": 90,
+        "zoom": "floor"
+      },
+      "geometry": {
+        "op": "sweep",
+        "over": {
+          "kind": "solar-longitude-crossings",
+          "year": "observer-local",
+          "values": [
+            {
+              "deg": 0,
+              "label": "spring",
+              "styleRole": "season-equinox"
+            },
+            {
+              "deg": 90,
+              "label": "summer",
+              "styleRole": "season-summer"
+            },
+            {
+              "deg": 180,
+              "label": "autumn",
+              "styleRole": "season-equinox"
+            },
+            {
+              "deg": 270,
+              "label": "winter",
+              "styleRole": "season-winter"
+            }
+          ]
+        },
+        "as": "season",
+        "emit": {
+          "op": "trace",
+          "target": {
+            "kind": "body",
+            "name": "sun"
+          },
+          "domain": {
+            "kind": "local-day",
+            "anchor": "$season.instant",
+            "stepSec": 600,
+            "bounds": {
+              "kind": "crossing-pair",
+              "quantity": {
+                "kind": "altitude",
+                "target": {
+                  "kind": "body",
+                  "name": "sun"
+                }
+              },
+              "levelDeg": 0,
+              "bracketSec": 240,
+              "noCrossing": "full-domain"
+            }
+          },
+          "visibility": {
+            "kind": "altitude",
+            "minDeg": 0,
+            "toleranceDeg": 0.0001
+          },
+          "styleRole": "$season.styleRole"
+        }
+      }
+    },
+    {
+      "id": "sun.year-fan",
+      "name": "Солнце за год — веер",
+      "note": "Двенадцать суточных путей через каждые 30° солнечной долготы.",
+      "presentation": {
+        "view": "horizon",
+        "altitudeDeg": 90,
+        "zoom": "floor"
+      },
+      "geometry": {
+        "op": "sweep",
+        "over": {
+          "kind": "solar-longitude-crossings",
+          "year": "observer-local",
+          "values": [
+            {
+              "deg": 0,
+              "label": "lambda-0",
+              "styleRole": "comparison"
+            },
+            {
+              "deg": 30,
+              "label": "lambda-30",
+              "styleRole": "comparison"
+            },
+            {
+              "deg": 60,
+              "label": "lambda-60",
+              "styleRole": "comparison"
+            },
+            {
+              "deg": 90,
+              "label": "lambda-90",
+              "styleRole": "comparison"
+            },
+            {
+              "deg": 120,
+              "label": "lambda-120",
+              "styleRole": "comparison"
+            },
+            {
+              "deg": 150,
+              "label": "lambda-150",
+              "styleRole": "comparison"
+            },
+            {
+              "deg": 180,
+              "label": "lambda-180",
+              "styleRole": "comparison"
+            },
+            {
+              "deg": 210,
+              "label": "lambda-210",
+              "styleRole": "comparison"
+            },
+            {
+              "deg": 240,
+              "label": "lambda-240",
+              "styleRole": "comparison"
+            },
+            {
+              "deg": 270,
+              "label": "lambda-270",
+              "styleRole": "comparison"
+            },
+            {
+              "deg": 300,
+              "label": "lambda-300",
+              "styleRole": "comparison"
+            },
+            {
+              "deg": 330,
+              "label": "lambda-330",
+              "styleRole": "comparison"
+            }
+          ]
+        },
+        "as": "season",
+        "emit": {
+          "op": "trace",
+          "target": {
+            "kind": "body",
+            "name": "sun"
+          },
+          "domain": {
+            "kind": "local-day",
+            "anchor": "$season.instant",
+            "stepSec": 600,
+            "bounds": {
+              "kind": "crossing-pair",
+              "quantity": {
+                "kind": "altitude",
+                "target": {
+                  "kind": "body",
+                  "name": "sun"
+                }
+              },
+              "levelDeg": 0,
+              "bracketSec": 240,
+              "noCrossing": "full-domain"
+            }
+          },
+          "visibility": {
+            "kind": "altitude",
+            "minDeg": 0,
+            "toleranceDeg": 0.0001
+          },
+          "styleRole": "comparison"
+        }
+      }
+    },
+    {
+      "id": "sun.analemma",
+      "aliases": [
+        "sun-analemma"
+      ],
+      "name": "Аналемма",
+      "note": "Положение Солнца в один и тот же местный средний солнечный час каждый день года.",
+      "presentation": {
+        "view": "horizon",
+        "altitudeDeg": 90,
+        "zoom": "floor"
+      },
+      "geometry": {
+        "op": "locus",
+        "target": {
+          "kind": "body",
+          "name": "sun"
+        },
+        "domain": {
+          "kind": "local-year-days",
+          "anchor": "$context.instant",
+          "atLocalMeanHour": 12,
+          "stepDays": 1
+        },
+        "visibility": {
+          "kind": "altitude",
+          "minDeg": 0
+        },
+        "styleRole": "primary"
+      }
+    },
+    {
+      "id": "sun.sunrise-year",
+      "name": "Где восходит Солнце в течение года",
+      "note": "След точек восхода: для каждых местных суток находится восход, затем берётся положение Солнца в этот миг.",
+      "presentation": {
+        "view": "horizon",
+        "altitudeDeg": 35,
+        "zoom": "floor"
+      },
+      "geometry": {
+        "op": "locus",
+        "target": {
+          "kind": "body",
+          "name": "sun"
+        },
+        "domain": {
+          "kind": "event-series",
+          "over": {
+            "kind": "local-year-days",
+            "anchor": "$context.instant",
+            "atLocalMeanHour": 12,
+            "stepDays": 1
+          },
+          "event": {
+            "kind": "crossing",
+            "quantity": {
+              "kind": "altitude",
+              "target": {
+                "kind": "body",
+                "name": "sun"
+              }
+            },
+            "levelDeg": 0,
+            "direction": "rising",
+            "within": "local-day",
+            "bracketSec": 240
+          },
+          "offsetSec": 0,
+          "onMissing": "skip"
+        },
+        "visibility": {
+          "kind": "always"
+        },
+        "styleRole": "primary"
+      }
+    },
+    {
+      "id": "sun.latitude-ladder",
+      "name": "Солнечные пути на разных широтах",
+      "note": "Один и тот же день, одна долгота, но разные широты наблюдателя.",
+      "presentation": {
+        "view": "horizon",
+        "altitudeDeg": 90,
+        "zoom": "floor"
+      },
+      "geometry": {
+        "op": "sweep",
+        "over": {
+          "kind": "observer-latitudes",
+          "values": [
+            {
+              "deg": 0,
+              "label": "equator"
+            },
+            {
+              "deg": 23.44,
+              "label": "tropic"
+            },
+            {
+              "deg": 45,
+              "label": "mid"
+            },
+            {
+              "deg": 66.56,
+              "label": "polar-circle"
+            },
+            {
+              "deg": 75,
+              "label": "arctic"
+            }
+          ]
+        },
+        "as": "latitude",
+        "with": {
+          "observer.latitudeDeg": "$latitude.deg"
+        },
+        "emit": {
+          "op": "trace",
+          "target": {
+            "kind": "body",
+            "name": "sun"
+          },
+          "domain": {
+            "kind": "local-day",
+            "anchor": "$context.instant",
+            "stepSec": 600,
+            "bounds": {
+              "kind": "crossing-pair",
+              "quantity": {
+                "kind": "altitude",
+                "target": {
+                  "kind": "body",
+                  "name": "sun"
+                }
+              },
+              "levelDeg": 0,
+              "bracketSec": 240,
+              "noCrossing": "full-domain"
+            }
+          },
+          "visibility": {
+            "kind": "altitude",
+            "minDeg": 0,
+            "toleranceDeg": 0.0001
+          },
+          "styleRole": "comparison"
+        }
+      }
+    },
+    {
+      "id": "ecliptic.day-swing",
+      "name": "Как эклиптика поворачивается за сутки",
+      "note": "Эклиптика в четыре местных средних солнечных часа одного дня.",
+      "presentation": {
+        "view": "horizon",
+        "altitudeDeg": 90,
+        "zoom": "floor"
+      },
+      "geometry": {
+        "op": "sweep",
+        "over": {
+          "kind": "local-day-hours",
+          "anchor": "$context.instant",
+          "hours": [
+            0,
+            6,
+            12,
+            18
+          ]
+        },
+        "as": "hour",
+        "with": {
+          "instant": "$hour.instant"
+        },
+        "emit": {
+          "op": "trace",
+          "target": {
+            "kind": "ecliptic-point",
+            "longitudeDeg": "$sample"
+          },
+          "domain": {
+            "kind": "range",
+            "start": 0,
+            "stop": 360,
+            "step": 2,
+            "unit": "deg"
+          },
+          "visibility": {
+            "kind": "altitude",
+            "minDeg": 0
+          },
+          "styleRole": "comparison"
+        }
+      }
+    },
+    {
+      "id": "ecliptic.latitude-compare",
+      "name": "Эклиптика на разных широтах",
+      "note": "Одна и та же эклиптика и один миг, но разные широты наблюдателя.",
+      "presentation": {
+        "view": "horizon",
+        "altitudeDeg": 90,
+        "zoom": "floor"
+      },
+      "geometry": {
+        "op": "sweep",
+        "over": {
+          "kind": "observer-latitudes",
+          "values": [
+            {
+              "deg": 0,
+              "label": "equator"
+            },
+            {
+              "deg": 45,
+              "label": "mid"
+            },
+            {
+              "deg": 66.56,
+              "label": "polar-circle"
+            },
+            {
+              "deg": 75,
+              "label": "arctic"
+            }
+          ]
+        },
+        "as": "latitude",
+        "with": {
+          "observer.latitudeDeg": "$latitude.deg"
+        },
+        "emit": {
+          "op": "trace",
+          "target": {
+            "kind": "ecliptic-point",
+            "longitudeDeg": "$sample"
+          },
+          "domain": {
+            "kind": "range",
+            "start": 0,
+            "stop": 360,
+            "step": 2,
+            "unit": "deg"
+          },
+          "visibility": {
+            "kind": "altitude",
+            "minDeg": 0
+          },
+          "styleRole": "comparison"
+        }
+      }
+    },
+    {
+      "id": "venus.after-sunset",
+      "name": "Венера после заката",
+      "note": "Положение Венеры через 30 минут после геометрического захода Солнца на протяжении местного года.",
+      "presentation": {
+        "view": "horizon",
+        "altitudeDeg": 30,
+        "zoom": "floor"
+      },
+      "geometry": {
+        "op": "locus",
+        "target": {
+          "kind": "planet",
+          "name": "venus"
+        },
+        "domain": {
+          "kind": "event-series",
+          "over": {
+            "kind": "local-year-days",
+            "anchor": "$context.instant",
+            "atLocalMeanHour": 12,
+            "stepDays": 3
+          },
+          "event": {
+            "kind": "crossing",
+            "quantity": {
+              "kind": "altitude",
+              "target": {
+                "kind": "body",
+                "name": "sun"
+              }
+            },
+            "levelDeg": 0,
+            "direction": "falling",
+            "within": "local-day",
+            "bracketSec": 240
+          },
+          "offsetSec": 1800,
+          "onMissing": "skip"
+        },
+        "visibility": {
+          "kind": "altitude",
+          "minDeg": 0
+        },
+        "styleRole": "primary"
+      }
+    },
+    {
+      "id": "mercury.after-sunset",
+      "name": "Меркурий после заката",
+      "note": "Положение Меркурия через 30 минут после геометрического захода Солнца на протяжении местного года.",
+      "presentation": {
+        "view": "horizon",
+        "altitudeDeg": 25,
+        "zoom": "floor"
+      },
+      "geometry": {
+        "op": "locus",
+        "target": {
+          "kind": "planet",
+          "name": "mercury"
+        },
+        "domain": {
+          "kind": "event-series",
+          "over": {
+            "kind": "local-year-days",
+            "anchor": "$context.instant",
+            "atLocalMeanHour": 12,
+            "stepDays": 2
+          },
+          "event": {
+            "kind": "crossing",
+            "quantity": {
+              "kind": "altitude",
+              "target": {
+                "kind": "body",
+                "name": "sun"
+              }
+            },
+            "levelDeg": 0,
+            "direction": "falling",
+            "within": "local-day",
+            "bracketSec": 240
+          },
+          "offsetSec": 1800,
+          "onMissing": "skip"
+        },
+        "visibility": {
+          "kind": "altitude",
+          "minDeg": 0
+        },
+        "styleRole": "primary"
+      }
+    },
+    {
+      "id": "moon.month-at-21",
+      "name": "Луна в 21:00 в течение месяца",
+      "note": "Положение Луны каждый день текущего местного солнечного месяца в один и тот же час.",
+      "presentation": {
+        "view": "horizon",
+        "altitudeDeg": 60,
+        "zoom": "floor"
+      },
+      "geometry": {
+        "op": "locus",
+        "target": {
+          "kind": "body",
+          "name": "moon"
+        },
+        "domain": {
+          "kind": "local-month-days",
+          "anchor": "$context.instant",
+          "atLocalMeanHour": 21,
+          "stepDays": 1
+        },
+        "visibility": {
+          "kind": "altitude",
+          "minDeg": 0
+        },
+        "styleRole": "primary"
+      }
+    },
+    {
+      "id": "sun-moon.same-day",
+      "name": "Солнце и Луна в одни сутки",
+      "note": "Два независимых суточных пути одного дня через один общий presentation channel.",
+      "presentation": {
+        "view": "horizon",
+        "altitudeDeg": 90,
+        "zoom": "floor"
+      },
+      "geometry": {
+        "op": "group",
+        "items": [
+          {
+            "op": "trace",
+            "target": {
+              "kind": "body",
+              "name": "sun"
+            },
+            "domain": {
+              "kind": "local-day",
+              "anchor": "$context.instant",
+              "stepSec": 600,
+              "bounds": {
+                "kind": "crossing-pair",
+                "quantity": {
+                  "kind": "altitude",
+                  "target": {
+                    "kind": "body",
+                    "name": "sun"
+                  }
+                },
+                "levelDeg": 0,
+                "bracketSec": 240,
+                "noCrossing": "full-domain"
+              }
+            },
+            "visibility": {
+              "kind": "altitude",
+              "minDeg": 0,
+              "toleranceDeg": 0.0001
+            },
+            "styleRole": "primary"
+          },
+          {
+            "op": "trace",
+            "target": {
+              "kind": "body",
+              "name": "moon"
+            },
+            "domain": {
+              "kind": "local-day",
+              "anchor": "$context.instant",
+              "stepSec": 600,
+              "bounds": {
+                "kind": "crossing-pair",
+                "quantity": {
+                  "kind": "altitude",
+                  "target": {
+                    "kind": "body",
+                    "name": "moon"
+                  }
+                },
+                "levelDeg": 0,
+                "bracketSec": 240,
+                "noCrossing": "full-domain"
+              }
+            },
+            "visibility": {
+              "kind": "altitude",
+              "minDeg": 0,
+              "toleranceDeg": 0.0001
+            },
+            "styleRole": "secondary"
+          }
+        ]
+      }
+    },
+    {
+      "id": "star.one-night",
+      "name": "Одна звезда за ночь",
+      "note": "Суточный путь выбранной пользователем звезды; имя звезды не зашито в явление.",
+      "requires": [
+        {
+          "kind": "selection",
+          "type": "star"
+        }
+      ],
+      "presentation": {
+        "view": "horizon",
+        "altitudeDeg": 90,
+        "zoom": "floor"
+      },
+      "geometry": {
+        "op": "trace",
+        "target": {
+          "kind": "selected-star"
+        },
+        "domain": {
+          "kind": "local-day",
+          "anchor": "$context.instant",
+          "stepSec": 600,
+          "bounds": {
+            "kind": "crossing-pair",
+            "quantity": {
+              "kind": "altitude",
+              "target": {
+                "kind": "selected-star"
+              }
+            },
+            "levelDeg": 0,
+            "bracketSec": 240,
+            "noCrossing": "full-domain"
+          }
+        },
+        "visibility": {
+          "kind": "altitude",
+          "minDeg": 0,
+          "toleranceDeg": 0.0001
+        },
+        "styleRole": "primary"
+      }
+    }
+  ]
+}

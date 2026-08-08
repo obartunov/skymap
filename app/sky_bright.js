@@ -339,27 +339,32 @@ function deriveEclipticMarks(frame, display){
 /* Ядро полилиний (шаг 8): холст и кадр — параметры, глобалей нет.
    Старый drawPolys — обёртка над глобальными ctx/view для
    непереведённых вызовов. */
-/* Политика показа: роль → цвет и толщина. Явление о них не знает. */
+/* Политика показа: роль → цвет и толщина. Роли называют описания
+   явлений, а какие они на вид — решается здесь и только здесь. Список
+   ролей закрыт: описание, назвавшее неизвестную роль, отвергается при
+   разборе, а не рисуется наугад. */
 function currentPathPalette(frame){
   return { roles: {
-    "current-path": { strokeStyle: "rgba(255,214,110,.9)",
-                      lineWidth: frame.xf.hair(1.4) },
+    /* главное в явлении */
+    "primary":        { strokeStyle: "rgba(255,214,110,.9)",
+                        lineWidth: frame.xf.hair(1.4) },
+    /* второе тело рядом с главным: Луна при Солнце */
+    "secondary":      { strokeStyle: "rgba(200,220,245,.85)",
+                        lineWidth: frame.xf.hair(1.2) },
+    /* один из многих однородных путей: веер, лестница широт, часы */
+    "comparison":     { strokeStyle: "rgba(225,228,238,.55)",
+                        lineWidth: frame.xf.hair(1.0) },
     /* Роли, а не даты: равноденственных путей два, но роль у них одна —
        их геометрия и должна совпасть, и раздвигать линии ради «видно
        обе» значило бы врать о самом явлении. */
-    "summer-path":   { strokeStyle: "rgba(255,196,90,.85)",
-                       lineWidth: frame.xf.hair(1.2) },
-    "equinox-path":  { strokeStyle: "rgba(225,228,238,.7)",
-                       lineWidth: frame.xf.hair(1.2) },
-    "winter-path":   { strokeStyle: "rgba(150,200,255,.85)",
-                       lineWidth: frame.xf.hair(1.2) },
-    /* Восьмёрка — сама по себе, не суточный путь и не сезонный: свой
-       цвет, чтобы её не читали как «ещё одну дугу». */
-    "analemma-path": { strokeStyle: "rgba(190,235,180,.85)",
-                       lineWidth: frame.xf.hair(1.2) },
+    "season-summer":  { strokeStyle: "rgba(255,196,90,.85)",
+                        lineWidth: frame.xf.hair(1.2) },
+    "season-equinox": { strokeStyle: "rgba(225,228,238,.7)",
+                        lineWidth: frame.xf.hair(1.2) },
+    "season-winter":  { strokeStyle: "rgba(150,200,255,.85)",
+                        lineWidth: frame.xf.hair(1.2) },
   } };
 }
-
 
 /* Слой явления: канал → существующая проекция → существующий renderer.
    Единственное место, где пути становятся пикселями, и оно не знает ни
@@ -370,7 +375,7 @@ function drawPhenomenonLayer(c, frame, state){
   const палитра = currentPathPalette(frame);
   const преобразование = horizontalPolyTransform(frame.xf);
   for (const { trace, styleRole } of пути){
-    const стиль = палитра.roles[styleRole];
+    const стиль = палитра.roles[styleRole] || палитра.roles["comparison"];
     drawPolysWith(c, frame.xf, tracePolys(trace), стиль.strokeStyle,
                   стиль.lineWidth, преобразование);
   }

@@ -53,6 +53,9 @@ function j2000ToHorizontal(raH, decDeg){ return _j2000ToHorizontal(raH, decDeg, 
 /* положение записи каталога на текущий момент */
 /* Возвращает координаты и систему, в которой они даны: движущиеся тела
    считаются на дату, каталоги хранятся в J2000. */
+/* На что наведено — одной дверью: явления спрашивают выбранную цель, но
+   писать её им нельзя, и глобаль они не видят. */
+function выбраннаяЦель(){ return target; }
 function resolve(e){
   if (e.kind==="планета"){
     const q = planetPos(PLANETS[e.i], julianDay(cam.date)-2451543.5, state.observer);

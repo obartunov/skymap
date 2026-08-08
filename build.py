@@ -44,6 +44,7 @@ ORDER = [
  ("lib/planets.js",    "Планеты. Метод Шлютера"),
  ("app/search.js",     "Поиск ярких объектов."),
  ("app/events.js",     "Библиотека явлений: рецепты и поиск сроков."),
+ ("app/phenomena.js",  "Толкователь описаний явлений"),
  ("app/study.js",      "Ход исследования"),
  ("app/clusters.js",   "Звёздные скопления."),
  ("app/dso.js",        "Галактики и туманности."),
@@ -128,6 +129,9 @@ def build(outdir="dist"):
     markup = open(T("src/index.html"), encoding="utf-8").read()
     style  = open(T("src/style.css"),  encoding="utf-8").read()
     parts  = [open(T("data/embedded.js"), encoding="utf-8").read()]
+    # явления описаны данными: json остаётся json и в дереве, и в сборке
+    описания = open(T("data/phenomena.json"), encoding="utf-8").read()
+    parts.append("window.PHENOMENA = " + описания.strip() + ";\n")
     for f, _ in ORDER:
         parts.append(open(T(f), encoding="utf-8").read())
     # Отметка сборки — видимая, в панели. Без неё нельзя отличить свежий
