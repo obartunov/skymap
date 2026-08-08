@@ -12,35 +12,80 @@ const MONTHS_GEN = ["января","февраля","марта","апреля",
 const WEEKDAYS = ["воскресенье","понедельник","вторник","среда","четверг",
                   "пятница","суббота"];
 const runBox = document.getElementById("run");
+/* ── Часы показа ──────────────────────────────────────────────────────
+   Одно место, где миг превращается в число на экране и обратно. Без
+   сцены со своими часами всё идёт как прежде — по часам устройства;
+   со сценой — по её сдвигу, кем бы и где бы карта ни была открыта.
+
+   Никакой базы поясов и никакого перевода часов: мы храним ровно то,
+   чем пользовался автор сцены, и не притворяемся, что знаем гражданский
+   пояс места. Это разные задачи, и вторая тут не решается. */
+function displayOffsetMin(){
+  const z = state.time.displayOffsetMin;
+  return (z === null || z === undefined) ? null : z;
+}
+/* Сдвиг, которым карта показывает время ПРЯМО СЕЙЧАС: свой или
+   устройства. Им и записывается сцена. */
+function currentDisplayOffsetMin(){
+  const z = displayOffsetMin();
+  return z === null ? -cam.date.getTimezoneOffset() : z;
+}
+/* Разложение мига на показания. */
+function показания(d){
+  const z = displayOffsetMin();
+  if (z === null)
+    return { y: d.getFullYear(), mo: d.getMonth(), dd: d.getDate(),
+             h: d.getHours(), mi: d.getMinutes(), wd: d.getDay() };
+  const s = new Date(d.getTime() + z*60000);
+  return { y: s.getUTCFullYear(), mo: s.getUTCMonth(), dd: s.getUTCDate(),
+           h: s.getUTCHours(), mi: s.getUTCMinutes(), wd: s.getUTCDay() };
+}
+/* Обратно: поставить час и минуту показаний, оставив день показаний. */
+function сВременем(d, h, mi, sec){
+  const z = displayOffsetMin();
+  if (z === null){ const n = new Date(d); n.setHours(h, mi, sec|0, 0); return n; }
+  const s = new Date(d.getTime() + z*60000);
+  s.setUTCHours(h, mi, sec|0, 0);
+  return new Date(s.getTime() - z*60000);
+}
+/* Обратно: поставить дату показаний, оставив время суток. */
+function сДатой(d, y, mo, dd){
+  const z = displayOffsetMin();
+  if (z === null){ const n = new Date(d); n.setFullYear(y, mo, dd); return n; }
+  const s = new Date(d.getTime() + z*60000);
+  s.setUTCFullYear(y, mo, dd);
+  return new Date(s.getTime() - z*60000);
+}
+
 const runDate = document.getElementById("runDate");
 const runTime = document.getElementById("runTime");
 const runBar = document.getElementById("runBar");
 function syncRun(){
-  const d = cam.date;
+  const п = показания(cam.date);
   /* год и день недели — в span: на узком экране их прячет CSS, чтобы
      шапка не упёрлась в кнопку полного экрана */
-  runDate.innerHTML = `${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`
-    + `<span class="yr"> ${d.getFullYear()}</span>`
-    + `<span class="wd">, ${WEEKDAYS[d.getDay()]}</span>`;
+  runDate.innerHTML = `${п.dd} ${MONTHS_GEN[п.mo]}`
+    + `<span class="yr"> ${п.y}</span>`
+    + `<span class="wd">, ${WEEKDAYS[п.wd]}</span>`;
   /* без секунд: на глаз они только мельтешат, а минут для чтения хватает */
-  runTime.textContent = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
-  runBar.value = d.getHours()*60 + d.getMinutes();
+  runTime.textContent = `${p2(п.h)}:${p2(п.mi)}`;
+  runBar.value = п.h*60 + п.mi;
 }
 function syncTimeInputs(){
-  const d = cam.date;
+  const п = показания(cam.date);
   /* Показания на одном маршруте пишутся при каждом кадре — но не в поле,
      которое человек сейчас набирает: затирать набор на полуслове хуже,
      чем показать секунду устаревшее. Отпустит поле — следующий кадр
      догонит. */
   const занято = document.activeElement;
-  if (занято !== timeEl) timeEl.value = d.getHours()*60 + d.getMinutes();
-  timeOut.textContent = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  if (занято !== timeEl) timeEl.value = п.h*60 + п.mi;
+  timeOut.textContent = `${p2(п.h)}:${p2(п.mi)}`;
   /* день-месяц-год, как пишут по-русски. Родное поле type=date сюда не
      годится: формат в нём задаёт локаль браузера, а не страница, и на
      чужой локали выходило год-месяц-день. Ценой стал родной календарик;
      разбор терпит точки, дроби, дефисы и пробелы. */
   if (занято !== dateEl)
-    dateEl.value = `${p2(d.getDate())}.${p2(d.getMonth()+1)}.${d.getFullYear()}`;
+    dateEl.value = `${p2(п.dd)}.${p2(п.mo+1)}.${п.y}`;
   /* до нашей эры показываем так же, как принимаем: со знаком */
   syncRun();
 }
@@ -49,9 +94,7 @@ function syncTimeInputs(){
 runBar.addEventListener("input", ()=>{
   stopPlay();
   const m = +runBar.value;
-  const d = new Date(cam.date);
-  d.setHours(Math.floor(m/60), m%60, 0, 0);
-  cam.date = d;
+  cam.date = сВременем(cam.date, Math.floor(m/60), m%60, 0);
   renderNow();
 });
 
@@ -59,10 +102,8 @@ runBar.addEventListener("input", ()=>{
 timeEl.addEventListener("input", ()=>{
   stopPlay();
   const m = +timeEl.value;
-  const d = new Date(cam.date);
-  d.setHours(Math.floor(m/60), m%60, 0, 0);
-  cam.date = d;
-  timeOut.textContent = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  cam.date = сВременем(cam.date, Math.floor(m/60), m%60, 0);
+  timeOut.textContent = `${p2(Math.floor(m/60))}:${p2(m%60)}`;
   draw();
 });
 
@@ -88,11 +129,9 @@ dateEl.addEventListener("change", ()=>{
   const v = parseDMY(dateEl.value);
   if (!v){ syncTimeInputs(); note("Дата пишется как дд.мм.гггг", 2400); return; }
   stopPlay();
-  const d = new Date(cam.date);
-  d.setFullYear(v.y, v.mo-1, v.dd);
   /* месяц с чужим числом дней переносит дату: 31 февраля стало бы 3 марта.
      Возвращаем поле к тому, что вышло, чтобы человек видел правду. */
-  cam.date = d;
+  cam.date = сДатой(cam.date, v.y, v.mo-1, v.dd);
   renderNow();
 });
 
@@ -247,16 +286,14 @@ playBackBtn.addEventListener("click", ()=> runClick(-1));
    нет, а искать нынешний момент через календарь неудобно. */
 document.getElementById("today").addEventListener("click", ()=>{
   stopPlay();
-  const n = new Date(), d = new Date(cam.date);
-  d.setFullYear(n.getFullYear(), n.getMonth(), n.getDate());
-  cam.date = d; renderNow();
+  const п = показания(new Date());
+  cam.date = сДатой(cam.date, п.y, п.mo, п.dd); renderNow();
   note("Сегодняшняя дата", 1400);
 });
 document.getElementById("nowTime").addEventListener("click", ()=>{
   stopPlay();
-  const n = new Date(), d = new Date(cam.date);
-  d.setHours(n.getHours(), n.getMinutes(), n.getSeconds(), 0);
-  cam.date = d; renderNow();
+  const n = new Date(), п = показания(n);
+  cam.date = сВременем(cam.date, п.h, п.mi, n.getSeconds()); renderNow();
   note("Текущее время", 1400);
 });
 /* Нажатие на кнопку хода: та же сторона — пауза, соседняя — разворот.

@@ -47,8 +47,9 @@ function snapshotCanvas(){
 
 function shotName(){
   const d = cam.date, п = n => String(n).padStart(2, "0");
-  return `skymap_${d.getFullYear()}-${п(d.getMonth()+1)}-${п(d.getDate())}` +
-         `_${п(d.getHours())}${п(d.getMinutes())}.png`;
+  const пк = показания(d);
+  return `skymap_${пк.y}-${п(пк.mo+1)}-${п(пк.dd)}` +
+         `_${п(пк.h)}${п(пк.mi)}.png`;
 }
 
 async function shareShot(){

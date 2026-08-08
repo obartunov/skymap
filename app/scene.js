@@ -47,6 +47,10 @@ function currentScene(){
                 lat: округл(о.latitudeDeg, 4),
                 lon: округл(о.longitudeEastDeg, 4) },
     instant: Math.round(cam.date.getTime()/1000)*1000,   // до секунды
+    /* Часы автора: миг переносит НЕБО, а этот сдвиг — инструкцию. Без
+       него «9 августа в 04:57» у читателя в другом поясе показалось бы
+       другим числом, и, поправив его руками, он сдвинул бы небо. */
+    displayOffsetMin: currentDisplayOffsetMin(),
     view: { dome: !!cam.dome,
             alt: округл(cam.altitudeDeg, 2),
             az:  округл(norm360(cam.azimuthNorthDeg), 2),
@@ -72,6 +76,7 @@ function encodeScene(sc){
     `o=${о.lat},${о.lon},${о.body}`,
     `v=${в.dome ? "h" : "m"},${в.alt},${в.az},${в.zoom},${в.fov}`,
     `p=${п.light},${п.grid},${п.layers.join(".") || "-"}`,
+    `z=${sc.displayOffsetMin}`,
   ];
   if (п.phenomenon) части.push(`f=${п.phenomenon}`);
   return "scene=" + части.join(";");
@@ -94,8 +99,10 @@ function decodeScene(текст){
     return x;
   };
   try {
+    /* Часы у ссылки могут и не быть: ссылки первой поры их не писали, и
+       такие открываются по-прежнему — часами устройства. */
     const sc = { v: 1, observer: null, instant: null, view: null,
-                 presentation: null };
+                 presentation: null, displayOffsetMin: null };
     for (const поле of поля.slice(1)){
       const знак = поле.indexOf("=");
       const ключ = знак < 0 ? поле : поле.slice(0, знак);
@@ -126,6 +133,8 @@ function decodeScene(текст){
                             layers: список, phenomenon: null };
       } else if (ключ === "f"){
         sc.phenomenonRaw = зн;
+      } else if (ключ === "z"){
+        sc.displayOffsetMin = число(зн, "сдвиг часов", -1080, 1080);
       }
       /* неизвестное поле молча пропускаем — см. договор выше */
     }
@@ -149,6 +158,11 @@ function applyScene(sc){
       sc.observer.body === "moon" ? createMoonObserver(место) : createEarthObserver(место));
     setPlaceLabel(место.latitudeDeg, место.longitudeEastDeg);
   }
+  /* Часы ставим ПЕРЕД мигом: показания пишутся тут же, и поставь мы их
+     после, поле даты успело бы показать чужое число. */
+  state.time.displayOffsetMin =
+    (sc.displayOffsetMin === null || sc.displayOffsetMin === undefined)
+      ? null : sc.displayOffsetMin;
   if (sc.instant !== null && sc.instant !== undefined){
     stopPlay();
     cam.date = new Date(sc.instant);

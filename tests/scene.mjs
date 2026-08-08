@@ -6,7 +6,8 @@ const blocks = [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
    открытии файла, — со своим документом, своими обработчиками и своим
    адресом. Ссылку проверяем не разбором строки в отрыве, а вторым,
    чистым экземпляром, которому дан только адрес. */
-function поднять(hash){
+function поднять(hash, пояс){
+  if (пояс !== undefined) process.env.TZ = пояс;
   const L = {};
   class FakeCtx {
     constructor(){ this._f="#000"; this._s="#000"; this.canvas={}; this._font="12px x"; }
@@ -52,6 +53,7 @@ function поднять(hash){
               .replace('window.SKYDATA','globalThis.SKYDATA');
   src += `\nglobalThis.__p={state,cam,opt,currentScene,encodeScene,decodeScene,applyScene,
           currentSceneUrl,applySceneFromLocation,setPhenomenon,путиЯвления,ОПИСАНИЯ,кадр:()=>frame,
+          syncTimeInputs,показания,
           rebuildFrame,draw,note:(t)=>t,последняяЗаметка:()=>_заметка,EVENTS:window.EVENTS,
           showEvent,SCENE_LAYER_KEYS};`;
   new Function(src)();
@@ -179,6 +181,10 @@ const слепок = (v) => JSON.stringify(v, (k, зн) =>
 {
   const обычный = поднять();
   const схвостом = поднять("#что-то-своё");
+  /* миг у двух запусков — «сейчас», и он у них разный на миллисекунды;
+     сравниваем всё остальное, поставив обоим один и тот же */
+  const т = new Date(Date.UTC(2026, 7, 9, 1, 57));
+  обычный.P.cam.date = new Date(т); схвостом.P.cam.date = new Date(т);
   must(слепок(обычный.P.currentScene()) === слепок(схвостом.P.currentScene()),
        'чужой хвост в адресе изменил карту');
   must(обычный.P.applySceneFromLocation() === null, 'без адреса сцена всё же применилась');
@@ -232,6 +238,71 @@ function tailIndex(t, имя){
   console.log(`  9 августа над КГО: Луна ${f.sky.moon.alt.toFixed(0)}°, Солнце `
             + `${f.sky.sun.alt.toFixed(0)}°, все четыре подписи на месте`);
   console.log(`  ссылка: ${url}`);
+}
+
+/* ── 8. Часы автора едут вместе с небом (SCENE-0.1) ───────────────────
+   Ссылка переносит миг — небо у всех одно. Но инструкция «9 августа в
+   04:57» — про ЧАСЫ, и без них читатель в другом поясе увидел бы другое
+   число, а поправив его руками, сдвинул бы само небо. Поэтому в сцене
+   едет и сдвиг часов автора. Никакой базы поясов: сохраняется ровно то,
+   чем пользовался автор. */
+{
+  /* автор в поясе UTC+3 ставит время органами карты */
+  const A = поднять(undefined, "Europe/Moscow");
+  A.els["date"].value = "09.08.2026"; A.L["date"].change({ target: A.els["date"] });
+  A.els["time"].value = String(4*60 + 57); A.L["time"].input({ target: A.els["time"] });
+  must(A.P.cam.date.getTime() === Date.UTC(2026, 7, 9, 1, 57),
+       `автор: миг ${A.P.cam.date.toISOString()}, ждали 01:57Z`);
+  const url = A.P.currentSceneUrl();
+  must(/;z=180(;|$)/.test(url), `сдвиг часов автора не попал в ссылку: ${url}`);
+
+  /* читатель в поясе UTC+2 открывает ту же ссылку */
+  const B = поднять(url.slice(url.indexOf("#")), "Europe/Amsterdam");
+  must(B.P.cam.date.getTime() === A.P.cam.date.getTime(), 'небо у читателя другое');
+  must(B.els["date"].value === "09.08.2026",
+       `читатель видит дату «${B.els["date"].value}»`);
+  must(B.els["timeOut"].textContent === "04:57",
+       `читатель видит время «${B.els["timeOut"].textContent}», а не 04:57`);
+  must(+B.els["time"].value === 4*60 + 57, `ползунок у читателя на ${B.els["time"].value}`);
+
+  /* и когда он ставит 05:57, небо сдвигается ровно на час, а не на
+     разницу поясов */
+  const до = B.P.cam.date.getTime();
+  B.els["time"].value = String(5*60 + 57); B.L["time"].input({ target: B.els["time"] });
+  must(B.P.cam.date.getTime() - до === 3600000,
+       `час прибавил ${(B.P.cam.date.getTime() - до)/60000} минут`);
+  must(B.els["timeOut"].textContent === "05:57",
+       `после правки показано «${B.els["timeOut"].textContent}»`);
+
+  /* граница суток: у читателя далеко на западе полночь по часам сцены
+     всё равно остаётся полуночью того же дня */
+  const C = поднять(url.slice(url.indexOf("#")), "America/Los_Angeles");
+  C.els["time"].value = String(0*60 + 30); C.L["time"].input({ target: C.els["time"] });
+  C.P.syncTimeInputs();
+  must(C.els["timeOut"].textContent === "00:30" && C.els["date"].value === "09.08.2026",
+       `за границей суток показано «${C.els["date"].value} ${C.els["timeOut"].textContent}»`);
+  must(C.P.cam.date.getTime() === Date.UTC(2026, 7, 8, 21, 30),
+       `полночь по часам сцены — это ${C.P.cam.date.toISOString()}, ждали 08T21:30Z`);
+  /* обратно через полночь: 23:30 того же дня показаний */
+  C.els["time"].value = String(23*60 + 30); C.L["time"].input({ target: C.els["time"] });
+  C.P.syncTimeInputs();
+  must(C.els["date"].value === "09.08.2026" && C.els["timeOut"].textContent === "23:30",
+       `после 23:30 показано «${C.els["date"].value} ${C.els["timeOut"].textContent}»`);
+  must(C.P.cam.date.getTime() === Date.UTC(2026, 7, 9, 20, 30),
+       `23:30 по часам сцены — это ${C.P.cam.date.toISOString()}`);
+
+  /* старая ссылка без часов открывается как прежде — по часам устройства */
+  const без = url.replace(/;z=-?\d+/, "");
+  const D = поднять(без.slice(без.indexOf("#")), "Europe/Moscow");
+  must(D.P.state.time.displayOffsetMin === null, 'ссылка без часов навязала свои часы');
+  must(D.els["timeOut"].textContent === "04:57",
+       `старая ссылка в поясе автора показала «${D.els["timeOut"].textContent}»`);
+  const E = поднять(без.slice(без.indexOf("#")), "Europe/Amsterdam");
+  must(E.els["timeOut"].textContent === "03:57",
+       `старая ссылка обязана идти по часам устройства, а показала «${E.els["timeOut"].textContent}»`);
+  process.env.TZ = "UTC";
+  console.log(`  часы автора: UTC+3 → читатель в UTC+2 видит 09.08.2026 04:57, `
+            + `час прибавляет ровно час, через полночь считает верно; ссылка без z — как прежде`);
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nсцена: доезжает');
