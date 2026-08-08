@@ -52,7 +52,7 @@ const Д = new Date(Date.UTC(2026,5,21,12));
 /* 1. Все описания из файла разбираются и материализуются */
 {
   const всего = (P.PHENOMENA.phenomena || []).length;
-  must(всего === 13, `в файле описаний ${всего}, ждали 13`);
+  must(всего >= 13, `в файле описаний ${всего}, ждали не меньше 13`);
   must(P.ОПИСАНИЯ_ОТВЕРГНУТЫЕ.length === 0,
        `отвергнуты описания: ${JSON.stringify(P.ОПИСАНИЯ_ОТВЕРГНУТЫЕ)}`);
   /* звезду выбирает человек: для star.one-night наводимся на Вегу */
@@ -183,6 +183,27 @@ const Д = new Date(Date.UTC(2026,5,21,12));
   must(!/оп\.id\s*===|узел\.id\s*===|definition\.id\s*===/.test(кусок),
        "в толкователе есть ветка по имени описания");
   console.log(`  толкователь: ${кусок.split("\n").length} строк, ни одного имени явления`);
+}
+
+/* 8. Четырнадцатое явление: добавлено ТОЛЬКО правкой data/phenomena.json.
+   Ни строки js, ни строки html — и оно доходит до смысловой траектории
+   тем же путём, что и первые тринадцать. */
+{
+  const оп = P.ОПИСАНИЯ.get("moon.rise-points-month");
+  must(оп, "четырнадцатое явление не разобралось");
+  const т = P.путиОписания("moon.rise-points-month", { observer: М, instant: Д })[0].trace;
+  must(т.samples.length >= 27 && т.samples.length <= 31,
+       `восходов Луны за месяц ${т.samples.length}, ждали около тридцати`);
+  const высоты = т.samples.map(s => s.position.altitude);
+  must(Math.max(...высоты.map(Math.abs)) < 0.02,
+       `точки восхода не на горизонте: до ${Math.max(...высоты.map(Math.abs)).toFixed(3)}°`);
+  const аз = т.samples.map(s => s.position.azimuth);
+  const размах = Math.max(...аз) - Math.min(...аз);
+  must(размах > 40, `точки восхода Луны разбежались всего на ${размах.toFixed(0)}° за месяц`);
+  must(т.segments.length >= 1 && т.samples.every(s => s.status === "visible"),
+       "видимость always не сработала: часть точек скрыта");
+  console.log(`  четырнадцатое (только json): ${т.samples.length} восходов Луны, `
+            + `размах азимута ${размах.toFixed(0)}°`);
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nописания явлений: исполняются');

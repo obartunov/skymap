@@ -772,6 +772,52 @@
         },
         "styleRole": "primary"
       }
+    },
+    {
+      "id": "moon.rise-points-month",
+      "name": "Где восходит Луна за месяц",
+      "note": "Место восхода Луны за месяц пробегает весь размах, который Солнце проходит за год: точка восхода находится решателем по высоте самой Луны.",
+      "presentation": {
+        "view": "horizon",
+        "altitudeDeg": 20,
+        "zoom": "floor"
+      },
+      "geometry": {
+        "op": "locus",
+        "target": {
+          "kind": "body",
+          "name": "moon"
+        },
+        "domain": {
+          "kind": "event-series",
+          "over": {
+            "kind": "local-month-days",
+            "anchor": "$context.instant",
+            "atLocalMeanHour": 12,
+            "stepDays": 1
+          },
+          "event": {
+            "kind": "crossing",
+            "quantity": {
+              "kind": "altitude",
+              "target": {
+                "kind": "body",
+                "name": "moon"
+              }
+            },
+            "levelDeg": 0,
+            "direction": "rising",
+            "within": "local-day",
+            "bracketSec": 240
+          },
+          "offsetSec": 0,
+          "onMissing": "skip"
+        },
+        "visibility": {
+          "kind": "always"
+        },
+        "styleRole": "primary"
+      }
     }
   ]
 }
