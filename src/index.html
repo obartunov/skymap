@@ -253,5 +253,24 @@
   </div>
 </div>
 <!-- дата и время над картой, под ними полупрозрачный ползунок суток -->
+<!-- Ось времени: нижний орган, работает всегда — идёт ход или нет.
+     Окно навигации (что видно на оси) и скорость хода — величины
+     разные, и путать их нельзя. -->
+<div id="timedock" hidden>
+  <div class="row">
+    <button class="nb" id="navPrev" aria-label="Предыдущая страница времени">&#10094;</button>
+    <button class="nb" id="navPlay" aria-label="Пуск или пауза">&#9654;</button>
+    <button class="nb wide" id="navRate" aria-label="Скорость хода">1 ч/с</button>
+    <details class="drop nav" id="navSpan">
+      <summary id="navSpanNow">сутки</summary>
+      <div class="toggles col" id="navSpanList"></div>
+      <input id="navFree" placeholder="своё: 500 лет" inputmode="text">
+    </details>
+    <button class="nb" id="navNext" aria-label="Следующая страница времени">&#10095;</button>
+  </div>
+  <input type="range" id="navBar" min="-2000" max="12000" step="1" value="0"
+         aria-label="Время внутри окна">
+  <div class="ends"><span id="navFrom"></span><span id="navHere"></span><span id="navTo"></span></div>
+</div>
 <div class="hint" id="hint">тяни — поворот · тап — что это · колесо — приблизить</div>
 

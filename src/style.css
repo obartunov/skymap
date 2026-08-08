@@ -473,6 +473,42 @@
   #card .r span:last-child{text-align:right}
   /* вторая строка ячейки: народное имя под каталожным */
   #card .v2{display:block;color:var(--ink-dim);font-size:10px;margin-top:1px}
+  /* ось времени: нижняя полоса во всю ширину, под большим пальцем */
+  #timedock{
+    position:fixed;z-index:8;left:0;right:0;
+    bottom:max(0px,env(safe-area-inset-bottom));
+    background:var(--panel);backdrop-filter:blur(14px);
+    border-top:1px solid var(--rule);padding:6px 10px 8px;
+  }
+  #timedock[hidden]{display:none}
+  #timedock .row{display:flex;gap:6px;align-items:center}
+  #timedock .nb{
+    background:none;border:1px solid var(--rule);border-radius:3px;
+    color:var(--ink);font-size:13px;line-height:1;padding:7px 10px;cursor:pointer;
+  }
+  #timedock .nb.wide{min-width:74px;font-size:11px;color:var(--ink-dim)}
+  #timedock .drop.nav{margin-left:auto;position:relative}
+  #timedock .drop.nav>summary{
+    list-style:none;border:1px solid var(--rule);border-radius:3px;
+    padding:7px 10px;font-size:12px;cursor:pointer;
+  }
+  #timedock .drop.nav>summary::-webkit-details-marker{display:none}
+  #timedock .drop.nav[open]>.toggles{
+    position:absolute;bottom:100%;right:0;margin-bottom:6px;
+    background:var(--panel);border:1px solid var(--rule);border-radius:3px;
+    padding:6px;display:flex;flex-direction:column;gap:4px;min-width:120px;
+  }
+  #timedock .drop.nav[open] #navFree{
+    position:absolute;bottom:100%;right:0;margin-bottom:6px;
+    transform:translateY(-100%);width:120px;
+  }
+  #timedock #navBar{width:100%;margin:8px 0 2px}
+  #timedock .ends{
+    display:flex;justify-content:space-between;gap:8px;
+    font-size:10px;letter-spacing:.04em;color:var(--ink-dim);
+  }
+  #timedock #navHere{color:var(--ink);font-size:11px}
+
   /* карточка исследования: снизу по центру, шире карточки объекта —
      в ней читают текст, а не смотрят одну строку показаний */
   #study{

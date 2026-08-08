@@ -12,6 +12,12 @@ const MONTHS_GEN = ["января","февраля","марта","апреля",
 const WEEKDAYS = ["воскресенье","понедельник","вторник","среда","четверг",
                   "пятница","суббота"];
 const runBox = document.getElementById("run");
+/* Ось времени внизу — идиомом setSpan: объявлена здесь, хозяин в
+   app/timenav.js. Кто бы ни двинул миг, рука или ход, ось обновляется
+   тем же тактом, что и шапка. Объявление стоит ДО первого показания:
+   let в TDZ роняет загрузку, и это уже случалось. */
+let syncNav = ()=>{};
+
 /* ── Часы показа ──────────────────────────────────────────────────────
    Одно место, где миг превращается в число на экране и обратно. Без
    сцены со своими часами всё идёт как прежде — по часам устройства;
@@ -92,6 +98,10 @@ function syncTimeInputs(){
 /* ползунок под крупным временем: ведёт себя как в панели — ставит часы и
    минуты, календарный день не трогает, и ход при этом останавливается */
 runBar.addEventListener("input", ()=>{
+  /* Проба TIME-NAV: время тянут внизу, а этот ползунок оставлен
+     показанием. Ручных скрубберов должно быть ровно столько, сколько
+     мест, откуда время берётся, — то есть один. */
+  if (runBar.disabled) { syncRun(); return; }
   stopPlay();
   const m = +runBar.value;
   cam.date = сВременем(cam.date, Math.floor(m/60), m%60, 0);
@@ -320,7 +330,15 @@ const SPAN_WORDS = [
   [/^тыс/, 31557600*1000], [/^лет|^год|^г$/, 31557600], [/^мес/, 2629800],
   [/^нед/, 604800], [/^сут|^д(ен|н|$)/, 86400], [/^ч/, 3600], [/^м/, 60], [/^с/, 1],
 ];
-function parseSpan(text){
+/* Мера словом — рядом с множителем: ходу довольно секунд, а оси времени
+   нужна именно мера, иначе «17 месяцев» превратятся в фиксированное
+   число суток и страницы поедут по календарю. Разборщик один на обоих. */
+const SPAN_UNIT_NAMES = [
+  [/^тыс/, "year", 1000], [/^лет|^год|^г$/, "year", 1], [/^мес/, "month", 1],
+  [/^нед/, "day", 7], [/^сут|^д(ен|н|$)/, "day", 1], [/^ч/, "hour", 1],
+  [/^м/, "minute", 1], [/^с/, "second", 1],
+];
+function parseTimeSpan(text){
   const m = /^\s*(-?[\d.,]+)\s*([а-яa-z.\s]*)$/i.exec(String(text||"").trim());
   if (!m) return null;
   const n = parseFloat(m[1].replace(",", "."));
@@ -328,8 +346,19 @@ function parseSpan(text){
   const слово = m[2].trim().toLowerCase().replace(/[.\s]+/g, "");
   if (!слово) return null;                       // без меры не угадаешь
   /* «тыс лет» и «тысяча лет» — тысячи лет; проверяем до одиночного «т» */
-  for (const [re, mul] of SPAN_WORDS) if (re.test(слово)) return n*mul;
+  for (const [re, unit, k] of SPAN_UNIT_NAMES)
+    if (re.test(слово)){
+      const value = n*k;
+      const сек = value * { second:1, minute:60, hour:3600, day:86400,
+                            month:2629800, year:31557600 }[unit];
+      return { value, unit, sec: сек };
+    }
   return null;
+}
+/* Ходу нужны секунды — та же дверь, тот же разбор. */
+function parseSpan(text){
+  const п = parseTimeSpan(text);
+  return п ? п.sec : null;
 }
 function spanLabel(sec){
   for (const [u, name] of SPAN_UNITS){

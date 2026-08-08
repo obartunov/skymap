@@ -132,7 +132,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,syncT:syncToggles,
         EVENTS:window.EVENTS,showEvent,placeMatch,путиЯвления,setPhenomenon,deriveLuminaryMarks,
-        currentSceneUrl,decodeScene,currentScene,
+        currentSceneUrl,decodeScene,currentScene,показания,syncTimeInputs,
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state};`;
@@ -528,15 +528,23 @@ check("run", "показ даты и времени над картой", () => 
   return `${d}, ${t}`;
 });
 checked.add("runBar");
-check("runBar", "ползунок под крупным временем", () => {
+check("runBar", "ползунок под крупным временем — показание, а не орган", () => {
+  /* Проба TIME-NAV: время тянут внизу. Здесь проверяется, что верхний
+     ползунок ход не трогает, времени не двигает и при этом ЧЕСТЕН —
+     стоит там, где нынешнее время суток. */
   fire("play", "click");
   const bar = document.getElementById("runBar");
+  const было = P.cam.date.getTime();
   bar.value = 6*60 + 30;
   fire("runBar", "input");
-  must(!P.playing(), "ход не остановился при перетаскивании");
-  must(P.cam.date.getHours() === 6 && P.cam.date.getMinutes() === 30,
-       `время стало ${P.cam.date.getHours()}:${P.cam.date.getMinutes()}`);
-  return "ставит время суток и останавливает ход";
+  must(P.playing(), "показание остановило ход");
+  must(P.cam.date.getTime() === было, "показание сдвинуло время");
+  fire("play", "click");
+  P.cam.date = new Date(Date.UTC(2026,7,9,10,17)); P.syncTimeInputs(); P.rebuildFrame(); P.draw();
+  const ч = P.показания(P.cam.date);
+  must(+bar.value === ч.h*60 + ч.mi,
+       `ползунок показывает ${bar.value}, а время ${ч.h}:${ч.mi}`);
+  return "не двигает время и не трогает ход, но показывает верно";
 });
 checked.add("span");
 for (const r of rateChips){
@@ -2161,6 +2169,36 @@ check("share", "ссылка на это небо: хвост адреса, а �
   P.opt.grid = 0; P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180; P.rebuildFrame();
   return `${хвост.length} знаков хвоста, сцена читается обратно`;
+});
+check("navBar", "ось времени: одна ручка на всё время карты", () => {
+  /* Проба нижней оси. Здесь — что органы живые и что ручного скруббера
+     ровно один: верхний ползунок стал показанием. Правила страниц,
+     окон и краёв проверяет отдельный стенд timenav. */
+  checked.add("navPrev"); checked.add("navNext"); checked.add("navPlay");
+  checked.add("navRate"); checked.add("navFree");
+  P.cam.date = new Date(Date.UTC(2026,7,9,10,0)); P.rebuildFrame(); P.draw();
+  const было = P.cam.date.getTime();
+  els["navBar"].value = "7500"; fire("navBar","input");
+  const после = P.cam.date.getTime();
+  must(после !== было, "ось не двигает время");
+  must(els["navHere"].textContent.length > 8, `подпись оси пуста: «${els["navHere"].textContent}»`);
+  fire("navNext","click");
+  must(P.cam.date.getTime() - после === 86400000,
+       `«вперёд» сдвинуло на ${(P.cam.date.getTime()-после)/3600000} ч вместо суток`);
+  fire("navPrev","click");
+  must(P.cam.date.getTime() === после, "«назад» не вернуло туда же");
+  /* ход: та же ручка, тот же миг */
+  fire("navPlay","click");
+  must(P.state.playback.running, "«Пуск» на оси не запустил ход");
+  els["navBar"].value = "5000"; fire("navBar","input");
+  must(!P.state.playback.running, "рука не остановила ход");
+  fire("navRate","click");
+  /* верхний ползунок больше не орган: он показывает, но не тянет */
+  const т = P.cam.date.getTime();
+  els["runBar"].value = "0"; fire("runBar","input");
+  must(P.cam.date.getTime() === т, "верхний ползунок всё ещё двигает время — два скруббера");
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.rebuildFrame();
+  return "ось тянет, страницы ходят, рука гасит ход, верхний ползунок молчит";
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны
