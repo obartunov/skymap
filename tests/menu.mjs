@@ -131,7 +131,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>state.playback.running,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,syncT:syncToggles,
-        EVENTS:window.EVENTS,showEvent,placeMatch,путиЯвления,setPhenomenon,
+        EVENTS:window.EVENTS,showEvent,placeMatch,путиЯвления,setPhenomenon,deriveLuminaryMarks,
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state};`;
@@ -976,9 +976,12 @@ check("следСветила", "точка следа — только над �
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.cam.azimuthNorthDeg = 180; P.rebuildFrame(); P.draw();
   must(ночью < -5, "проба не годится: Солнце не под горизонтом");
   must(точкиНочью === 0, `под горизонтом в буфер легло ${точкиНочью} точек — дуга не оборвётся заходом`);
-  must(кольцаНочью >= 1, "служебное кольцо под горизонтом пропало — оно живое и разрешено");
+  /* И самого Солнца под горизонтом на холсте нет: прежде там рисовалось
+     служебное кольцо-призрак радиусом 0.8·px(9) — при стендовом dpr 2 это
+     около пятнадцати пикселей. */
+  must(кольцаНочью === 0, `под горизонтом нарисовано ${кольцаНочью} колец Солнца`);
   must(точкиДнём >= 1, "над горизонтом точка следа не ставится — линии не будет");
-  return `ночью точек 0 (кольцо на месте), днём ${точкиДнём}`;
+  return `ночью ни точек, ни колец, днём ${точкиДнём} точек`;
 });
 check("только светила", "звёзды гасятся, движение видно чисто", () => {
   /* Ради этого выключатель и заведён: погасив звёзды, видно чистое
@@ -2081,6 +2084,58 @@ check("studyClose", "исследование: «Закончить» убира
   P.state.observer = { ...P.state.observer, latitudeDeg: 55.8333, longitudeEastDeg: 37.6167 };
   P.syncT(); P.rebuildFrame();
   return "карточка убрана, небо чистое";
+});
+check("sky", "под горизонтом светила нет ни на холсте, ни в подписях", () => {
+  /* Договор границы: alt = −ε — светила нет вовсе; alt = +ε — есть диск и
+     подпись. Раньше между ними была третья возможность: приглушённый
+     призрак ниже линии горизонта, кольцо у Солнца и тусклый диск у
+     планет. Проверяем сам переход, а не «где-то днём есть, где-то ночью
+     нет»: миг восхода находится делением пополам, и от него отступаем на
+     сотые доли градуса в обе стороны. */
+  P.setBodyEarth(); P.state.observer.offset = null;
+  P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62;
+  P.cam.dome = true; P.cam.altitudeDeg = 10; P.cam.azimuthNorthDeg = 60;
+  P.opt.sun = true; P.opt.nam = true; P.opt.trail = false;
+  const высотаВ = (d) => { P.cam.date = d; P.rebuildFrame();
+                           return К().sky.sun.alt; };
+  /* восход 29 июля в Москве — между 00 и 04 UT */
+  let низ = new Date(Date.UTC(2026,6,29,0,0)), верх = new Date(Date.UTC(2026,6,29,4,0));
+  must(высотаВ(низ) < 0 && высотаВ(верх) > 0, "проба не годится: восход не в вилке");
+  for (let i = 0; i < 40; i++){
+    const сер = new Date((низ.getTime() + верх.getTime())/2);
+    if (высотаВ(сер) < 0) низ = сер; else верх = сер;
+  }
+  /* сотая доля градуса высоты — это около двух секунд времени */
+  /* «Нарисовано Солнце» меряем разностью: тот же кадр со слоем Солнца и
+     без него. Так в счёт не попадут ни планеты, ни стороны света, ни
+     что угодно ещё того же размера. */
+  const кадр = (сдвигСек) => {
+    const alt = высотаВ(new Date(верх.getTime() + сдвигСек*1000));
+    radii = []; texts = []; P.draw();
+    const сДугами = radii.length, сТекстами = texts.filter(s => /Солнце/.test(s)).length;
+    P.opt.sun = false; radii = []; texts = []; P.draw(); P.opt.sun = true;
+    const диски = сДугами - radii.length;
+    const подписи = сТекстами - texts.filter(s => /Солнце/.test(s)).length;
+    const марки = К().scene.luminaries.sun;
+    return { alt, диски, подписи, glyph: марки.glyph, hiddenReason: марки.hiddenReason,
+             метки: P.deriveLuminaryMarks(К().scene.luminaries, P.state.display)
+                     .filter(m => m.entityId === "sun").length };
+  };
+  const под = кадр(-20), над = кадр(+20);
+  must(под.alt < 0 && под.alt > -0.2, `под горизонтом высота ${под.alt.toFixed(3)}° — не ε`);
+  must(над.alt > 0 && над.alt < 0.2, `над горизонтом высота ${над.alt.toFixed(3)}° — не ε`);
+  must(под.диски === 0, `при ${под.alt.toFixed(3)}° на холсте ${под.диски} дуг Солнца`);
+  must(под.подписи === 0, `при ${под.alt.toFixed(3)}° на холсте подпись Солнца`);
+  must(под.метки === 0, `при ${под.alt.toFixed(3)}° марка Солнца в списке подписей`);
+  must(под.glyph === "hidden" && под.hiddenReason === "below-horizon",
+       `при ${под.alt.toFixed(3)}° сцена дала «${под.glyph}»`);
+  must(над.диски >= 1, `при ${над.alt.toFixed(3)}° Солнце не нарисовано`);
+  must(над.подписи >= 1, `при ${над.alt.toFixed(3)}° нет подписи Солнца`);
+  must(над.метки === 1, `при ${над.alt.toFixed(3)}° марок Солнца ${над.метки}`);
+  must(над.glyph === "disc", `при ${над.alt.toFixed(3)}° сцена дала «${над.glyph}»`);
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180; P.rebuildFrame();
+  return `${под.alt.toFixed(3)}° — пусто, ${над.alt.toFixed(3)}° — диск и подпись`;
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны

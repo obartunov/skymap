@@ -558,14 +558,31 @@ console.log('  ok    отступы: NaN гибнет на границе comput
    27.08 20UT — ореол в режиме «как видно». */
 {
   P.state.camera.azimuthNorthDeg = 330;
+  const кз = P.deriveFrame(P.state, окно);
+  const сцз = кз.scene.luminaries;
+  /* Оба светила под горизонтом (−14.3° и −5.7°) и оба перед cut, то есть
+     проекция их место знает. Всё равно на карте их нет: под горизонтом
+     светила не видно, а приглушённый призрак показывал бы то, чего в этом
+     месте неба не увидеть. Причина названа — по ней видно, что это не
+     обрезка камерой. */
+  for (const [имя, с] of [["Солнце", сцз.sun], ["Луна", сцз.moon]]){
+    must(с.glyph === "hidden" && с.alpha === 0 && с.screen === null,
+         `${имя} под горизонтом обязано отсутствовать, а не гаснуть до ${с.alpha}`);
+    must(с.hiddenReason === "below-horizon" && с.aboveHorizon === false,
+         `${имя}: причина отсутствия «${с.hiddenReason}», ждали below-horizon`);
+    must(с.trailEligible === false, `${имя}: под горизонтом просится в след`);
+  }
+  /* 03.08 06UT: Солнце 41.4°, Луна 8.9° — оба над горизонтом, и вот
+     тогда сцена ставит их полностью. */
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 6, 0));
   const к = P.deriveFrame(P.state, окно);
   const сц = к.scene.luminaries;
   must(сц.sun.inProjection && сц.moon.inProjection,
        'живость: светила не в поле якорной камеры');
-  must(сц.sun.glyph === "below-horizon-ring" && сц.sun.alpha === 0.42,
-       'Солнце под горизонтом перед cut обязано быть кольцом, не hidden');
-  must(сц.moon.glyph === "disc" && сц.moon.alpha === 0.42,
-       'Луна под горизонтом гасится до 0.42, а не прячется');
+  must(сц.sun.glyph === "disc" && сц.sun.alpha === 1 && сц.sun.aboveHorizon,
+       'Солнце над горизонтом обязано быть полным диском');
+  must(сц.moon.glyph === "disc" && сц.moon.alpha === 1 && сц.moon.aboveHorizon,
+       'Луна над горизонтом обязана быть полным диском');
   must(Number.isFinite(сц.moon.limbAngleScreenRad), 'угол лимба не число');
   /* экраны сцены — проекция ИМЕННО frame.sky (Луна топоцентрическая):
      геоцентрическая подмена сдвинула бы точку на десятки пикселей */
@@ -577,13 +594,18 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'экран сцены не из frame.sky');
   must(сц.moon.phaseFraction === к.sky.moon.k && сц.sun.glyphRadiusPx === к.xf.px(9, 0.3),
        'фаза или условный радиус разошлись с договором');
-  /* за cut — hidden: камера смотрит в противоположную сторону */
-  P.state.camera.azimuthNorthDeg = 150;
+  /* за cut — тоже hidden, но причина другая: Луна над горизонтом (8.9°),
+     а камера смотрит в противоположную сторону. Причины различимы, и по
+     ним видно, что правило горизонта не подменило обрезку камерой. */
+  P.state.camera.azimuthNorthDeg = 90;
   const кс = P.deriveFrame(P.state, окно);
   P.state.camera.azimuthNorthDeg = 330;
-  must(кс.scene.luminaries.sun.glyph === "hidden" &&
-       кс.scene.luminaries.sun.screen === null,
-       'Солнце за cut не спряталось');
+  must(кс.scene.luminaries.moon.glyph === "hidden" &&
+       кс.scene.luminaries.moon.screen === null,
+       'Луна за cut не спряталась');
+  must(кс.scene.luminaries.moon.hiddenReason === "behind-camera" &&
+       кс.scene.luminaries.moon.aboveHorizon === true,
+       `за cut причина «${кс.scene.luminaries.moon.hiddenReason}», а не behind-camera`);
   /* одна физика — разные экраны: два кадра разных камер */
   must(слепок(кс.sky.sun) === слепок(к.sky.sun) &&
        слепок(кс.sky.moon) === слепок(к.sky.moon),
@@ -598,7 +620,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const кл = P.deriveFrame(P.state, окно);
   P.state.display.layers.day = false;
   P.state.camera.azimuthNorthDeg = 330;
-  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 6, 0));   // якорь блока
   must(кл.sky.moon.loss > 1 && кл.scene.luminaries.moon.aboveHorizon,
        'живость: полнолунный якорь без Луны в небе');
   must(кл.scene.luminaries.moon.halo.visible === false,
@@ -670,14 +692,15 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        ж1.оп.filter(o=>o==='stroke').length === 1 && ж1.баланс === 0,
        'диск: не один fill + один stroke или save/restore разбалансированы');
   must(ж1.оп.includes('alpha 1'), 'диск не взял alpha сцены');
-  /* вечер: кольцо из блока 15-го якоря */
+  /* вечер: Солнце под горизонтом — сцена прячет, renderer молчит.
+     Прежде здесь рисовалось кольцо-призрак с alpha 0.42; ни сцена его
+     больше не назначает, ни renderer не умеет. */
   const кв = P.deriveFrame(P.state, окно);
   const св = кв.scene.luminaries.sun;
-  must(св.glyph === "below-horizon-ring", 'живость: вечерний якорь без кольца');
+  must(св.glyph === "hidden" && св.hiddenReason === "below-horizon",
+       `живость: вечерний якорь дал «${св.glyph}»`);
   const ж2 = журнал(); P.drawSunLayer(строго(ж2), св, P.state.display);
-  must(!ж2.оп.includes('fill') && ж2.оп.filter(o=>o==='stroke').length === 1,
-       'кольцо: есть fill или не один stroke');
-  must(ж2.оп.includes('alpha 0.42'), 'кольцо не взяло alpha сцены');
+  must(ж2.оп.length === 0, `под горизонтом нарисовано: ${ж2.оп.join(",")}`);
   /* hidden и погашенный слой — ни одной команды */
   const ж3 = журнал();
   P.drawSunLayer(ж3, { glyph:"hidden" }, P.state.display);
@@ -729,13 +752,16 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'alpha или поворот не из сцены');
   const дугаОреола = 'arc 0.0,0.0,'+сл.halo.radiusPx.toFixed(1);
   must(ж1.оп.includes(дугаОреола), 'радиус ореола не дословно из сцены');
-  /* Луна под горизонтом: alpha 0.42, ореола нет */
+  /* Луна под горизонтом: сцена её прячет, renderer молчит. Прежде она
+     рисовалась тусклым диском с alpha 0.42 ниже линии горизонта. */
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 12, 0));   // Луна −39.6°
   const кп = P.deriveFrame(P.state, окно);
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   const сп = кп.scene.luminaries.moon;
-  must(сп.glyph === "disc" && !сп.aboveHorizon, 'живость: якорь Луны под горизонтом мёртв');
+  must(сп.glyph === "hidden" && сп.hiddenReason === "below-horizon" && !сп.aboveHorizon,
+       `живость: якорь Луны под горизонтом дал «${сп.glyph}»`);
   const ж2 = журнал(); P.drawMoonLayer(строго(ж2), сп, P.state.display);
-  must(ж2.гр === 0 && ж2.оп.includes('alpha 0.42'),
-       'под горизонтом: ореол нарисован или alpha не 0.42');
+  must(ж2.оп.length === 0, `под горизонтом нарисовано: ${ж2.оп.join(",")}`);
   /* синтетика: фазы 0, 0.5, 1 конечны; hidden и слой — пусто;
      renderer не мутирует сцену */
   for (const k of [0, 0.5, 1]){
@@ -895,8 +921,9 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.camera.azimuthNorthDeg = 330;
   const кв = P.deriveFrame(P.state, окно);
   P.state.camera.azimuthNorthDeg = 202;
-  must(кв.scene.luminaries.sun.inProjection && кв.scene.luminaries.moon.inProjection,
-       'живость: вечерний якорь без светил в поле');
+  must(кв.scene.luminaries.sun.hiddenReason === "below-horizon" &&
+       кв.scene.luminaries.moon.hiddenReason === "below-horizon",
+       'живость: вечерний якорь без светил под горизонтом');
   must(P.deriveSolarSystemTrailSamples(кв, кв.scene, дн).length === 0,
        'под горизонтом родились точки следа');
   /* выключатели: след, слой Солнца, слой Луны */
@@ -1016,16 +1043,23 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const сд = мд.find(m => m.entityId === "sun");
   must(сд && сд.text === "Солнце" && Number.isFinite(сд.anchor.x),
        `полдень: подпись «${сд && сд.text}» вместо замороженной «Солнце»`);
-  /* вечер: оба перед cut под горизонтом — высоты, дословно легаси */
+  /* вечер: оба под горизонтом и оба перед cut — подписей нет ни одной.
+     Прежде здесь висели «Солнце -14°» и «Луна -6°» тусклой ролью: карта
+     подписывала место, где ничего не увидеть. */
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   P.state.camera.azimuthNorthDeg = 330;
   const кв = P.deriveFrame(P.state, окно);
   P.state.camera.azimuthNorthDeg = 202;
   const мв = P.deriveLuminaryMarks(кв.scene.luminaries, дн);
-  must(мв.length === 2, 'вечер: не две метки');
-  must(мв.find(m => m.entityId === "sun").text === "Солнце -14°" &&
-       мв.find(m => m.entityId === "moon").text === "Луна -6°",
-       `вечер: «${мв.map(m=>m.text).join('», «')}» — формат уплыл от легаси`);
+  must(мв.length === 0, `вечер: под горизонтом ${мв.length} подпис(и): ${мв.map(m=>m.text).join(", ")}`);
+  /* а над горизонтом подписи те же, что и были: формат не тронут */
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 6, 0));
+  const кву = P.deriveFrame(P.state, окно);
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+  const мву = P.deriveLuminaryMarks(кву.scene.luminaries, дн);
+  must(мву.length === 2 && мву.find(m => m.entityId === "sun").text === "Солнце" &&
+       мву.find(m => m.entityId === "moon").text.startsWith("Луна"),
+       `утро: «${мву.map(m=>m.text).join('», «')}» — формат уплыл от легаси`);
   /* полнолуние: процент фазы */
   P.state.time.instant = new Date(Date.UTC(2026, 7, 27, 20, 0));
   P.state.camera.azimuthNorthDeg = 202;
@@ -1041,24 +1075,24 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(!P.deriveLuminaryMarks(кс.scene.luminaries, дн).some(m => m.entityId === "sun"),
        'hidden за cut дал метку');
   /* выключатели: nam гасит всё, sun/moon — только своё */
-  must(P.deriveLuminaryMarks(кв.scene.luminaries,
+  must(P.deriveLuminaryMarks(кву.scene.luminaries,
         { layers: { ...дн.layers, nam: false } }).length === 0, 'nam=false не пуст');
-  must(P.deriveLuminaryMarks(кв.scene.luminaries,
+  must(P.deriveLuminaryMarks(кву.scene.luminaries,
         { layers: { ...дн.layers, sun: false } }).map(m=>m.entityId).join() === "moon",
        'sun=false убрал не только Солнце');
-  must(P.deriveLuminaryMarks(кв.scene.luminaries,
+  must(P.deriveLuminaryMarks(кву.scene.luminaries,
         { layers: { ...дн.layers, moon: false } }).map(m=>m.entityId).join() === "sun",
        'moon=false убрал не только Луну');
   /* якорь = точка сцены; отступ прежний; action везде null; побитно;
      входы не тронуты */
-  const л = кв.scene.luminaries;
-  must(мв.every(m => m.action === null), 'у светил появился action');
-  must(мв.find(m=>m.entityId==="sun").anchor.x === л.sun.screen.x &&
-       мв.find(m=>m.entityId==="moon").anchor.y === л.moon.screen.y &&
-       мв.find(m=>m.entityId==="sun").offsetPx.y === -л.sun.glyphRadiusPx*2.1,
+  const л = кву.scene.luminaries;
+  must(мву.every(m => m.action === null), 'у светил появился action');
+  must(мву.find(m=>m.entityId==="sun").anchor.x === л.sun.screen.x &&
+       мву.find(m=>m.entityId==="moon").anchor.y === л.moon.screen.y &&
+       мву.find(m=>m.entityId==="sun").offsetPx.y === -л.sun.glyphRadiusPx*2.1,
        'якорь или отступ не из сцены');
   const до = слепок(л);
-  must(слепок(P.deriveLuminaryMarks(кв.scene.luminaries, дн)) === слепок(мв),
+  must(слепок(P.deriveLuminaryMarks(кву.scene.luminaries, дн)) === слепок(мву),
        'два вызова разошлись');
   must(слепок(л) === до, 'модель меток изменила сцену');
   /* ключевая: сдвиг ТОЛЬКО scene.moon.screen двигает якорь ровно с ним */
@@ -1077,9 +1111,13 @@ console.log('  ok    отступы: NaN гибнет на границе comput
    целей; интеграция границы четырёх движков на одном кадре. */
 {
   const дн = { layers: { ...P.state.display.layers, nam: true, sun: true, moon: true, trail: true } };
+  /* 06UT: оба светила над горизонтом — иначе сцена их прячет, и меток,
+     целей и точек следа не бывает вовсе, а этот блок про них. */
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 6, 0));
   P.state.camera.azimuthNorthDeg = 330;
   const к = P.deriveFrame(P.state, окно);
   P.state.camera.azimuthNorthDeg = 202;
+  P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   const метки = P.deriveLuminaryMarks(к.scene.luminaries, дн);
   must(метки.length === 2, 'живость: интеграционный кадр без двух меток');
   /* L4a: сбор берёт марки в порядке подачи и не трогает модель */
@@ -1094,7 +1132,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const стороны = P.deriveHorizonMarks2(к, дн);
   P.appendHitTargets(инд, [...стороны, ...метки]);
   const n1 = инд.length;
-  must(n1 === 1 + стороны.length && инд.every(h => h.lab !== "Солнце -14°"),
+  must(n1 === 1 + стороны.length && инд.every(h => h.lab !== "Солнце"),
        'action:null породил цель или стороны потерялись');
   P.appendHitTargets(инд, [...стороны, ...метки]);
   must(инд.length === n1 + стороны.length, 'append не чисто добавляющий');
@@ -1238,9 +1276,11 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'радиус или добавка цели уплыли от легаси-формул');
   must(по.venus.labelOffsetPx.y === -(по.venus.glyphRadiusPx + к.xf.px(4.5, 0.2)),
        'отступ подписи уплыл от легаси');
-  /* Планета под горизонтом. В Карте небо уложено в круг, край которого и
-     есть горизонт: там её место — вне круга, поэтому она скрыта с
-     причиной. В Горизонте она законно видна ниже линии, приглушённой. */
+  /* Планета под горизонтом. Её нет на небе — значит нет и на карте, в
+     обоих видах. В Карте так было и прежде: небо уложено в круг, край
+     которого и есть горизонт, и место планеты под ним — вне круга. В
+     Горизонте она рисовалась приглушённой ниже линии; теперь и там
+     скрыта с той же причиной. */
   {
     let вКарте = null;
     for (const az of [200, 230, 260, 290, 320, 350, 20, 50]){
@@ -1260,25 +1300,29 @@ console.log('  ok    отступы: NaN гибнет на границе comput
       const беглец = кп.scene.planets.find(p => p.glyph === "disc" && !p.aboveHorizon);
       must(!беглец, `в Карте ${беглец && беглец.name} нарисована под горизонтом, за кругом`);
     }
+    /* В Горизонте — то же самое, и это главная перемена: раньше здесь
+       находилась планета с диском и alpha 0.4 ниже линии горизонта.
+       Перебираем наклон камеры (в Горизонте видно лишь 110° от центра
+       взгляда), чтобы подгоризонтная планета заведомо попала в поле. */
     const былРежим = P.state.camera.mode, былаВысота = P.state.camera.altitudeDeg;
     P.state.camera.mode = "horizon";
-    let подГор = null;
-    /* в Горизонте видно лишь 110° от центра взгляда, поэтому перебираем и
-       наклон камеры: подгоризонтная планета должна попасть в поле */
+    let подГор = null, скрытая = null;
     for (const alt of [0, -15, -30]){
       P.state.camera.altitudeDeg = alt;
       for (const az of [200, 230, 260, 290, 320, 350, 20, 50]){
         P.state.camera.azimuthNorthDeg = az;
         const кп = P.deriveFrame(P.state, окно);
-        подГор = кп.scene.planets.find(p => p.glyph === "disc" && !p.aboveHorizon);
-        if (подГор) break;
+        подГор = подГор || кп.scene.planets.find(p => p.glyph === "disc" && !p.aboveHorizon);
+        скрытая = скрытая || кп.scene.planets.find(p => p.hiddenReason === "below-horizon");
       }
-      if (подГор) break;
     }
     P.state.camera.mode = былРежим; P.state.camera.altitudeDeg = былаВысота;
     P.state.camera.azimuthNorthDeg = 202;
-    must(подГор && подГор.alpha === 0.4,
-         'живость: в Горизонте не нашлось планеты под горизонтом с alpha 0.4');
+    must(скрытая, 'живость: в Горизонте не нашлось планеты под горизонтом');
+    must(!подГор, `в Горизонте ${подГор && подГор.name} нарисована под горизонтом`);
+    must(!скрытая || (скрытая.alpha === 0 && скрытая.screen === null &&
+                      скрытая.glyphRadiusPx === 0 && !скрытая.trailEligible),
+         'скрытая планета всё ещё несёт экран, радиус или право на след');
   }
   /* светлый кадр 16UT: Венера проходит, все прочие too-dim */
   P.state.display.layers.day = true;
@@ -1416,8 +1460,8 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.display.layers.pl = былПл;
   must(целиБез.some(ц => ц.id === "venus"),
        'pl=false погасил кликабельность — легаси её сохранял');
-  /* планета под горизонтом с диском есть в сцене — цели не имеет.
-     Диск под горизонтом бывает в Горизонте; в Карте её вовсе нет. */
+  /* планета под горизонтом целей не имеет — теперь потому, что её нет в
+     сцене вовсе, ни в Горизонте, ни в Карте */
   let низ = null;
   {
     const былРежим = P.state.camera.mode, былаВысота = P.state.camera.altitudeDeg;
@@ -1427,11 +1471,10 @@ console.log('  ok    отступы: NaN гибнет на границе comput
       for (const az of [200, 230, 260, 290, 320, 350, 20, 50]){
         P.state.camera.azimuthNorthDeg = az;
         const кп = P.deriveFrame(P.state, окно);
-        низ = кп.scene.planets.find(p => p.glyph === "disc" && !p.aboveHorizon);
-        if (низ){ must(!P.derivePlanetObjectTargets(кп.scene.planets).some(ц => ц.id === низ.id),
-                       'подгоризонтная планета получила цель'); break; }
+        низ = низ || кп.scene.planets.find(p => p.hiddenReason === "below-horizon");
+        if (низ) must(!P.derivePlanetObjectTargets(кп.scene.planets).some(ц => ц.id === низ.id),
+                      'подгоризонтная планета получила цель');
       }
-      if (низ) break;
     }
     P.state.camera.mode = былРежим; P.state.camera.altitudeDeg = былаВысота;
   }
