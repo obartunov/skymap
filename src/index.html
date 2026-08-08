@@ -232,15 +232,8 @@
 </div>
 -->
 
-<!-- Пауза на карте: ход останавливали тапом по небу, но тап отдан
-     карточке объекта. Кнопка видна ровно пока время идёт. -->
-<!-- Пуск идёт — управление скоростью под рукой, на самой карте: «<» и «>»
-     по бокам от паузы, каждое нажатие меняет скорость на десятую часть. -->
-<div id="runbar" hidden>
-  <button class="runbtn" id="slower" aria-label="Медленнее">&#10094;</button>
-  <button class="runbtn" id="pauseHere" aria-label="Остановить ход времени">&#8214; <span id="runSpan">1 час</span></button>
-  <button class="runbtn" id="faster" aria-label="Быстрее">&#10095;</button>
-</div>
+<!-- Плавающей полосы паузы больше нет: пуск, пауза и скорость живут на
+     оси времени внизу, и второго места для них не бывает. -->
 <div id="card" hidden></div>
 <!-- Карточка исследования: вопрос сверху, объяснение закрыто до попытки. -->
 <div id="study" hidden>
@@ -261,9 +254,17 @@
      разные, и путать их нельзя. -->
 <div id="timedock" hidden>
   <div class="row">
+    <!-- Листание окна и ход времени — разные вещи, и стоят они порознь:
+         ‹ › по краям листают страницы, ◀ ▶ посередине пускают время. -->
     <button class="nb" id="navPrev" aria-label="Предыдущая страница времени">&#10094;</button>
-    <button class="nb" id="navPlay" aria-label="Пуск или пауза">&#9654;</button>
-    <button class="nb wide" id="navRate" aria-label="Скорость хода">1 ч/с</button>
+    <span class="mid">
+      <button class="nb" id="navBack" aria-label="Пуск назад">&#9664;</button>
+      <button class="nb" id="navPlay" aria-label="Пуск вперёд или пауза">&#9654;</button>
+      <details class="drop nav" id="navRate">
+        <summary id="navRateNow">1 ч/с</summary>
+        <div class="toggles col" id="navRateList"></div>
+      </details>
+    </span>
     <details class="drop nav" id="navSpan">
       <summary id="navSpanNow">сутки</summary>
       <div class="toggles col" id="navSpanList"></div>
@@ -271,8 +272,13 @@
     </details>
     <button class="nb" id="navNext" aria-label="Следующая страница времени">&#10095;</button>
   </div>
-  <input type="range" id="navBar" min="-2000" max="12000" step="1" value="0"
-         aria-label="Время внутри окна">
+  <!-- Своя дорожка, а не input[type=range]: родной ползунок пересчитывает
+       значение от пальца при каждом движении, и удержать непрерывность
+       при переходе через край страницы им нельзя. Зона захвата шире
+       видимой линии — палец толще пикселя. -->
+  <div id="navTrack" role="slider" tabindex="0" aria-label="Время внутри окна">
+    <div id="navLine"></div><div id="navThumb"></div>
+  </div>
   <div class="ends"><span id="navFrom"></span><span id="navHere"></span><span id="navTo"></span></div>
 </div>
 <div class="hint" id="hint">тяни — поворот · тап — что это · колесо — приблизить</div>

@@ -302,9 +302,8 @@ function resize(){
      времени выше, и горизонт вместе со сторонами света ушёл под неё —
      подписи «С», «Ю», «В», «З» просто перестали быть видны. Меряем саму
      полосу и берём большее из двух: правило и её высота с зазором. */
-  const полоса = document.getElementById("timedock");
-  const низ = (полоса && !полоса.hidden && полоса.offsetHeight)
-    ? Math.round((полоса.offsetHeight + 6)*dpr) : undefined;
+  const полосаCss = dockHeightPx();
+  const низ = полосаCss ? Math.round((полосаCss + 6)*dpr) : undefined;
   inputViewport = setInputViewport({ cssW: vp.w, cssH: vp.h, dpr,
     ...(низ === undefined ? {} : { topInset: insetsFor(vp.h, dpr).top,
                                    botInset: Math.max(insetsFor(vp.h, dpr).bot, низ) }) });

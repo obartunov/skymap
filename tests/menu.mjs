@@ -135,7 +135,8 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         currentSceneUrl,decodeScene,currentScene,показания,syncTimeInputs,
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
-        setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks};`;
+        setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx};`;
 new Function(src)();
 const P = globalThis.__p;
 /* V5c7: стенд читает КАДР, а не зеркало view */
@@ -439,12 +440,15 @@ check("navBar-один", "скруббер времени во всём приб
   const неВремя = /id="(az|alt|fov|zoom|mag|lbl|dim)"/;
   const все = [...html.matchAll(/<input[^>]*type="range"[^>]*>/g)];
   const времени = все.filter(m => !неВремя.test(m[0]));
-  must(времени.length === 1,
+  must(времени.length === 0,
        `ползунков времени ${времени.length}: ${времени.map(m=>/id="([^"]+)"/.exec(m[0])[1]).join(", ")}`);
-  const свой = html.indexOf(времени[0][0]);
-  must(свой > дока && свой < докаКонец, "единственный ползунок времени лежит вне оси");
-  must(/id="navBar"/.test(времени[0][0]), `это не ось, а ${времени[0][0]}`);
-  return "один ползунок времени, и он внутри timedock";
+  /* Дорожка времени своя, а не input[type=range]: родной ползунок
+     пересчитывает значение от пальца и не даёт удержать непрерывность
+     при переходе через край страницы. */
+  const свой = html.indexOf('id="navTrack"');
+  must(свой > дока && свой < докаКонец, "дорожка времени лежит вне оси");
+  must(/id="navTrack"[^>]*role="slider"/.test(html), "у дорожки нет роли ползунка");
+  return "ни одного range для времени, дорожка внутри timedock";
 });
 
 /* ── ход ── */
@@ -519,9 +523,15 @@ check("navBar-вид", "ось времени видна и не лежит на
        `ось не прибита к низу: ${dock[1]}`);
   must(/background:/.test(dock[1]) && /border-top:/.test(dock[1]),
        "у оси нет ни фона, ни границы — она сольётся с небом");
-  const bar = /#timedock #navBar\{([^}]*)\}/.exec(html);
-  must(bar && /width:100%/.test(bar[1]), "ползунок оси не во всю ширину полосы");
-  return "полоса внизу с фоном и границей, ползунок во всю ширину";
+  const track = /#timedock #navTrack\{([^}]*)\}/.exec(html);
+  must(track, "правил для дорожки времени нет");
+  const высота = track && /height:(\d+)px/.exec(track[1]);
+  must(высота && +высота[1] >= 36,
+       `зона захвата дорожки ${высота ? высота[1] : "?"} px — под палец мало`);
+  const thumb = /#timedock #navThumb\{([^}]*)\}/.exec(html);
+  const размер = thumb && /width:(\d+)px/.exec(thumb[1]);
+  must(размер && +размер[1] >= 20, `ручка ${размер ? размер[1] : "?"} px — мала для пальца`);
+  return `полоса внизу с фоном и границей, захват ${высота[1]} px, ручка ${размер[1]} px`;
 });
 check("today", "кнопка «Дата»", () => {
   P.cam.date = new Date(Date.UTC(2020,0,1,12,0));
@@ -676,55 +686,32 @@ try {
 } catch(e){ console.log(`  ПРОВАЛ двойной тап: ${e.message}`); fails++; }
 
 checked.add("pauseHere");
-try {
-  /* Тап отдан карточке объекта, и паузе понадобился свой дом: кнопка
-     поверх карты, видимая ровно пока время идёт. Прежней паузы тапом
-     больше нет — тап по пустому небу не должен трогать ход. */
-  if (P.playing()) fire("play","click");
-  must(els["runbar"].hidden === true, "кнопка паузы видна при остановленном ходе");
-  timers.clear();
-  tapSky(1); flushTimers();
-  must(!P.playing(), "тап при выключенном ходе запустил время");
-  fire("play","click");
-  must(P.playing(), "кнопка не запустила ход");
-  must(els["runbar"].hidden === false, "кнопка паузы не появилась на ходу");
-  tapSky(1); flushTimers();
-  must(P.playing(), "тап по небу остановил ход — он отдан карточке");
-  fire("pauseHere","click");
-  must(!P.playing(), "кнопка на карте не остановила ход");
-  must(els["runbar"].hidden === true, "кнопка паузы осталась после остановки");
-  /* Скорость меняется прямо на карте: «медленнее» и «быстрее» по бокам от
-     паузы, шаг — десятая доля от нынешнего значения. Готовых названий на
-     все значения нет, поэтому подпись собирается словами. */
-  checked.add("slower"); checked.add("faster");
-  fire("play","click");
-  const rate0 = P.playRate();
-  fire("faster","click");
-  must(Math.abs(P.playRate()/rate0 - 1.1) < 0.01, `быстрее дало ${(P.playRate()/rate0).toFixed(3)}`);
-  fire("slower","click");
-  must(Math.abs(P.playRate() - rate0) < 1e-6, "медленнее не вернуло прежнюю скорость");
-  // предел — сто тысяч лет: сколько ни жми, дальше не уйдёт
-  for (let i=0;i<400;i++) fire("faster","click");
-  must(Math.abs(P.playRate() - 31557600*100000/20) < 1, `предел ${P.playRate()}`);
-  // и снизу предел есть
-  for (let i=0;i<400;i++) fire("slower","click");
-  must(P.playRate() >= 60/20 - 1e-6, `нижний предел ${P.playRate()}`);
-  // подпись на карте говорит, что выбрано
-  /* На карте подпись короткая — полоса тесная; в меню остаётся полное
-     название, там место есть */
-  setSpan(3600);
-  must(els["runSpan"].textContent === "1 ч", `на карте «${els["runSpan"].textContent}»`);
-  must(els["spanNow"].textContent === "1 час", `в меню «${els["spanNow"].textContent}»`);
-  /* до предела добираемся кнопкой: в списке такого промежутка нет, он
-     набирается десятыми долями */
-  for (let i=0;i<400;i++) fire("faster","click");
-  must(/100 тыс/.test(els["runSpan"].textContent), `предел подписан «${els["runSpan"].textContent}»`);
-  fire("faster","click");
-  must(els["runSpan"].textContent !== "1 час", "подпись не изменилась после «быстрее»");
-  setSpan(3600);
-  fire("pauseHere","click");
-  console.log("  ok    полоса хода: пауза, «медленнее» и «быстрее» с шагом в десятую долю");
-} catch(e){ console.log(`  ПРОВАЛ пауза на карте: ${e.message}`); fails++; }
+check("navRate", "скорость хода задаётся на самой оси", () => {
+  /* Прежде скорость меняли двумя местами: плавающей полосой на карте и
+     списком в панели. Полосы больше нет — пуск, пауза, направление и
+     скорость живут на оси. Прежняя кнопка «1 ч/с» только отсылала в
+     панель, то есть обещала орган, которым не была. */
+  checked.add("navBack");
+  if (P.playing()) fire("navPlay","click");
+  fire("navPlay","click");
+  must(P.playing() && P.state.playback.direction > 0, "▶ не пустил время вперёд");
+  fire("navBack","click");
+  must(P.playing() && P.state.playback.direction < 0, "◀ не развернул время");
+  fire("navBack","click");
+  must(!P.playing(), "второе нажатие ◀ не остановило ход");
+  /* Список скоростей стоит здесь же — и подпись на оси говорит
+     выбранное, а не прошлое. */
+  const подпись = (сек) => { setSpan(сек); P.rebuildFrame(); P.draw();
+                             return els["navRateNow"].textContent; };
+  const час = подпись(3600);
+  must(/1 ч/.test(час), `после выбора часа подпись «${час}»`);
+  must(Math.abs(P.playRate() - 3600/20) < 1, `скорость ${P.playRate()}`);
+  const год = подпись(31557600);
+  must(/год|лет/.test(год), `после выбора года подпись «${год}»`);
+  must(/\/с$/.test(год), `подпись не говорит «за секунду»: «${год}»`);
+  подпись(3600);
+  return "▶ и ◀ пускают и разворачивают, скорость подписана на оси";
+});
 
 check("build", "отметка сборки видна", () => {
   /* Половина разбирательства уходила на то, что открыт вчерашний файл:
@@ -786,8 +773,8 @@ check("рецепт ставит всё, что обещал", "и панель 
        "показ не очистил историю следа — старый рисунок остался под новым");
   /* И полоса хода обязана говорить правду: шаг задан выборкой, а
      показывала она прежний «1 ч». */
-  must(/сут/.test(els["runSpan"].textContent) || /сут/.test(els["spanNow"].textContent),
-       `ход показывает «${els["runSpan"].textContent}», а идёт сутками`);
+  must(/сут/.test(els["navRateNow"].textContent) || /сут/.test(els["spanNow"].textContent),
+       `ход показывает «${els["navRateNow"].textContent}», а идёт сутками`);
   /* и кнопки обязаны совпасть с делом */
   for (const [id, key] of [["tStars","stars"], ["tTrail","trail"], ["tSun","sun"], ["tBh","bh"]])
     must(els[id].getAttribute("aria-pressed") === String(P.opt[key]),
@@ -2201,7 +2188,7 @@ check("navBar", "ось времени: одна ручка на всё врем
   checked.add("navRate"); checked.add("navFree");
   P.cam.date = new Date(Date.UTC(2026,7,9,10,0)); P.rebuildFrame(); P.draw();
   const было = P.cam.date.getTime();
-  els["navBar"].value = "7500"; fire("navBar","input");
+  P.navGrab(); P.navScrub(0.75); P.navRelease();
   const после = P.cam.date.getTime();
   must(после !== было, "ось не двигает время");
   must(els["navHere"].textContent.length > 8, `подпись оси пуста: «${els["navHere"].textContent}»`);
@@ -2213,9 +2200,8 @@ check("navBar", "ось времени: одна ручка на всё врем
   /* ход: та же ручка, тот же миг */
   fire("navPlay","click");
   must(P.state.playback.running, "«Пуск» на оси не запустил ход");
-  els["navBar"].value = "5000"; fire("navBar","input");
+  P.navGrab(); P.navScrub(0.5); P.navRelease();
   must(!P.state.playback.running, "рука не остановила ход");
-  fire("navRate","click");
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.rebuildFrame();
   return "ось тянет, страницы ходят, рука гасит ход";
 });
@@ -2246,6 +2232,39 @@ check("timedock", "стороны света остаются над осью в
   /* стенд не оставляет за собой чужую раскладку */
   els["timedock"].offsetHeight = 0; P.resize(); P.rebuildFrame();
   return `отступ ${К().flat.botInset} px под полосу ${высотаПолосы*dpr}, ${метки.length} сторон света видны`;
+});
+check("timedock-низ", "низ экрана — одна область, а не россыпь отступов", () => {
+  /* Ось стоит внизу и отъедает полосу. Всё, что живёт внизу, обязано
+     считать своё место от ТОЙ ЖЕ величины — иначе один орган накрывает
+     другой. Величина объявляется осью как --dock-h; прибитых bottom у
+     нижних органов быть не должно. */
+  /* Ищем ОБЪЯВЛЯЮЩЕЕ правило — то, где у селектора задан bottom; тот же
+     селектор встречается и в других (ночной режим, низкий экран). */
+  const правило = (сел) => {
+    for (let н = html.indexOf(сел); н >= 0; н = html.indexOf(сел, н + 1)){
+      const о = html.indexOf("{", н), з = html.indexOf("}", о);
+      if (о < 0 || з < 0) break;
+      const тело = html.slice(о + 1, з);
+      if (/bottom:/.test(тело)) return тело;
+    }
+    return null;
+  };
+  for (const сел of ["#study", ".hint", "#azbar"]){
+    const п = правило(сел);
+    must(п, `правил для ${сел} нет`);
+    if (!п) continue;
+    const bottom = /bottom:([^;]+)/.exec(п);
+    must(bottom, `${сел} не прибит к низу вовсе`);
+    must(bottom && /var\(--dock-h/.test(bottom[1]),
+         `${сел} считает низ сам по себе: bottom:${bottom && bottom[1]}`);
+  }
+  must(!/#runbar\{/.test(html), "плавающая полоса хода вернулась вниз");
+  /* и величина не выдумана: её объявляет сама ось по своей высоте */
+  els["timedock"].offsetHeight = 88;
+  P.rebuildFrame(); P.draw();
+  must(P.dockHeightPx() === 88, `ось меряет себя как ${P.dockHeightPx()}`);
+  els["timedock"].offsetHeight = 0; P.resize(); P.rebuildFrame();
+  return "study, hint и azbar считают низ от --dock-h";
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны

@@ -39,9 +39,51 @@ const NAV_PRESETS = [
   { label: "100 лет",   value: 100,  unit: "year"  },
   { label: "1000 лет",  value: 1000, unit: "year"  },
 ];
+/* Скорости хода — те же, что были в панели: за экранную секунду проходит
+   названный промежуток. Величина эта своя и с окном оси не связана. */
+const NAV_RATES = [["15 мин", 900], ["1 час", 3600], ["сутки", 86400],
+                   ["месяц", 2629800], ["год", 31557600], ["век", 3155760000]];
+
+/* Своё окно нормализуется: календарные меры считаются целыми, иначе
+   «полтора месяца» пришлось бы делить календарь пополам — арифметики
+   дробного календаря мы не заводим. Дробное в мелких мерах законно и
+   переводится в часы. Предел — сто тысяч лет: дальше Date врёт. */
+function normalizeNavSpan(п){
+  if (!п) return null;
+  let { value, unit } = п;
+  if (["month","year","day"].includes(unit)){
+    if (!Number.isInteger(value)){
+      const часы = value * { day: 24, month: 24*30, year: 24*365 }[unit];
+      if (unit === "day"){ value = Math.round(часы); unit = "hour"; }
+      else value = Math.max(1, Math.round(value));
+    }
+  }
+  if (value <= 0) return null;
+  const сек = value * { second:1, minute:60, hour:3600, day:86400,
+                        month:2629800, year:31557600 }[unit];
+  if (!(сек >= 60 && сек <= 31557600*100000)) return null;
+  return { value, unit };
+}
+
 const NAV_UNIT_MS = { second: 1000, minute: 60000, hour: 3600000, day: 86400000 };
 
 function navSpan(){ return state.time.navSpan; }
+
+/* ── Нижняя область: один источник геометрии ──────────────────────────
+   Ось стоит внизу и отъедает свою полосу. Кто ещё живёт внизу — карточка
+   исследования, подсказка, а вернётся азимут, — обязан считать своё
+   место от ТОЙ ЖЕ величины, иначе один орган накроет другой. Поэтому
+   высота меряется здесь один раз, отдаётся раскладке холста (insetsFor
+   в resize) и объявляется стилям как --dock-h. */
+function dockHeightPx(){
+  const п = document.getElementById("timedock");
+  return (п && !п.hidden && п.offsetHeight) ? п.offsetHeight : 0;
+}
+function publishDockHeight(){
+  const el = document.documentElement;
+  if (el && el.style && el.style.setProperty)
+    el.style.setProperty("--dock-h", dockHeightPx() + "px");
+}
 
 /* Год и месяц у Date считаются с оговорками (двузначный год уезжает в
    девятнадцатый век), поэтому собираем миг явно. */
@@ -100,14 +142,38 @@ function navPosition(instant, span){
   return (instant - p.start)/(p.end - p.start);
 }
 
-/* Ручное движение: доля внутри страницы. За краем нарочно есть запас —
-   потянув дальше конца, попадаешь в начало следующей страницы, и лента
-   ощущается непрерывной, хотя внутри это страницы. Рука останавливает
-   ход: иначе миг тянут двое. */
+/* Ручное движение. Доля считается от страницы, ЗАФИКСИРОВАННОЙ на время
+   жеста, а не от нынешней: страница вычисляется из мига, и, пересчитывая
+   её на каждом движении пальца, мы бы после первого же перехода через
+   край мерили следующий шаг от новой страницы — палец сдвинулся на
+   минуту, а карта прыгала на сутки. Именно так и было в первой пробе.
+
+   Поэтому при пересечении края страница пересаживается, а доля
+   уменьшается на единицу — жест продолжается непрерывно, и лента
+   ощущается лентой, хотя внутри это страницы.
+
+   Рука останавливает ход: иначе миг тянут двое. */
+let жест = null;                                  // {page} на время касания
+
+function navGrab(){
+  жест = { page: navPage(cam.date) };
+  return жест.page;
+}
+function navRelease(){ жест = null; }
+
 function navScrub(доля){
-  const p = navPage(cam.date);
+  const своя = жест || { page: navPage(cam.date) };
+  let p = своя.page, д = доля;
+  /* пересадка страницы: столько раз, сколько краёв перешли */
+  for (let i = 0; i < 4096 && д > 1; i++){ p = navPage(new Date(p.end)); д -= 1; }
+  for (let i = 0; i < 4096 && д < 0; i++){ p = navPage(new Date(p.start - 1)); д += 1; }
+  /* Закреплённую страницу НЕ пересаживаем: доля жеста считается от места,
+     где палец лёг, и от начала до конца жеста мерится одной и той же
+     страницей. Пересади её здесь — и следующее движение отмерялось бы
+     уже от новой, то есть после каждого края палец прыгал бы на целые
+     сутки. Ровно это и было в первой пробе. */
   stopPlay();
-  cam.date = new Date(Math.round(p.start + доля*(p.end - p.start)));
+  cam.date = new Date(Math.round(p.start + д*(p.end - p.start)));
   syncTimeInputs();
   renderNow();
   return cam.date;
@@ -159,35 +225,46 @@ function navEdgeLabels(p, span){
 
 {
   const dock  = document.getElementById("timedock");
-  const bar   = document.getElementById("navBar");
+  const track = document.getElementById("navTrack");
+  const thumb = document.getElementById("navThumb");
   const from  = document.getElementById("navFrom");
   const to    = document.getElementById("navTo");
   const here  = document.getElementById("navHere");
   const prev  = document.getElementById("navPrev");
   const next  = document.getElementById("navNext");
   const play  = document.getElementById("navPlay");
+  const back  = document.getElementById("navBack");
   const pick  = document.getElementById("navSpan");
-  const list  = document.getElementById("navSpanList");
   const now   = document.getElementById("navSpanNow");
+  const list  = document.getElementById("navSpanList");
   const free  = document.getElementById("navFree");
-  const rate  = document.getElementById("navRate");
+  const rate     = document.getElementById("navRate");
+  const rateNow  = document.getElementById("navRateNow");
+  const rateList = document.getElementById("navRateList");
 
   /* Список окон — из данных, чтобы кнопка и подпись не разошлись. */
   for (const п of NAV_PRESETS){
     const b = document.createElement("button");
     b.className = "t"; b.id = "nav-" + п.unit + "-" + п.value;
     b.textContent = п.label;
-    b.addEventListener("click", ()=>{
-      setNavSpan(п);
-      pick.removeAttribute("open");
-    });
+    b.addEventListener("click", ()=>{ setNavSpan(п); pick.removeAttribute("open"); });
     list.appendChild(b);
+  }
+  /* Скорость хода — здесь же и по-настоящему: прежняя кнопка только
+     отсылала в панель, то есть обещала орган, которым не была. */
+  for (const [подпись, сек] of NAV_RATES){
+    const b = document.createElement("button");
+    b.className = "t"; b.id = "rate-" + сек;
+    b.textContent = подпись;
+    b.addEventListener("click", ()=>{ setSpan(сек); rate.removeAttribute("open"); syncNav(); });
+    rateList.appendChild(b);
   }
   free.addEventListener("keydown", e => e.stopPropagation());
   free.addEventListener("change", ()=>{
-    const п = parseTimeSpan(free.value);
+    const п = normalizeNavSpan(parseTimeSpan(free.value));
     if (!п){
-      if (free.value.trim()) note("Напиши, например: 500 лет, 17 месяцев, 90 минут", 3000);
+      if (free.value.trim())
+        note("Напиши, например: 500 лет, 17 месяцев, 90 минут", 3000);
       return;
     }
     setNavSpan(п);
@@ -195,32 +272,74 @@ function navEdgeLabels(p, span){
     pick.removeAttribute("open");
   });
 
-  bar.addEventListener("input", ()=>{
-    navScrub(+bar.value/10000);
+  /* Своя дорожка. Родной input[type=range] пересчитывает значение от
+     положения пальца при каждом движении, поэтому пересадить страницу
+     посреди жеста им нельзя — значение тут же вернётся. Здесь считается
+     СМЕЩЕНИЕ пальца от места касания, и непрерывность держится сама. */
+  let тянем = null;                       // {x0, доля0}
+  const ширина = () => track.clientWidth || 1;
+  const доляСобытия = (e) => {
+    const r = track.getBoundingClientRect ? track.getBoundingClientRect() : { left: 0 };
+    return (e.clientX - r.left)/ширина();
+  };
+  track.addEventListener("pointerdown", (e)=>{
+    navGrab();
+    тянем = { x0: e.clientX, доля0: navPosition(cam.date, null) };
+    /* Касание мимо ручки — переход прямо туда: так тапом попадают в час,
+       а не только тянут. */
+    const д = доляСобытия(e);
+    if (isFinite(д) && Math.abs(д - тянем.доля0) > 0.02){
+      navScrub(д);
+      тянем.доля0 = navPosition(cam.date, null);
+    }
+    if (track.setPointerCapture) track.setPointerCapture(e.pointerId);
+    e.preventDefault();
   });
+  track.addEventListener("pointermove", (e)=>{
+    if (!тянем) return;
+    navScrub(тянем.доля0 + (e.clientX - тянем.x0)/ширина());
+    e.preventDefault();
+  });
+  const отпустить = ()=>{ тянем = null; navRelease(); syncNav(); };
+  track.addEventListener("pointerup", отпустить);
+  track.addEventListener("pointercancel", отпустить);
+  /* С клавиатуры — тот же жест по одному шагу в сотую долю окна. */
+  track.addEventListener("keydown", (e)=>{
+    const шаг = e.key === "ArrowLeft" ? -0.01 : e.key === "ArrowRight" ? 0.01 : 0;
+    if (!шаг) return;
+    navGrab(); navScrub(navPosition(cam.date, null) + шаг); navRelease();
+    e.preventDefault(); e.stopPropagation();
+  });
+
   prev.addEventListener("click", ()=> navPageStep(-1));
   next.addEventListener("click", ()=> navPageStep(+1));
-  play.addEventListener("click", ()=> state.playback.running ? stopPlay() : startPlay());
-  /* Скорость хода — своя величина и свой хозяин (список «Ход» в панели).
-     Здесь она только показана: два хозяина одной величины однажды
-     разошлись бы. */
-  rate.addEventListener("click", ()=>
-    note("Скорость хода задаётся в панели, строка «Ход» — окно оси и скорость независимы", 3500));
+  play.addEventListener("click", ()=>{
+    if (state.playback.running && state.playback.direction > 0) return stopPlay();
+    state.playback.direction = 1;
+    if (!state.playback.running) startPlay(); else syncNav();
+  });
+  back.addEventListener("click", ()=>{
+    if (state.playback.running && state.playback.direction < 0) return stopPlay();
+    state.playback.direction = -1;
+    if (!state.playback.running) startPlay(); else syncNav();
+  });
 
-  /* Показания оси обновляются тем же тактом, что и остальные: ось
-     показывает нынешний миг, кто бы его ни двигал — рука или ход. */
   syncNav = function(){
     const p = navPage(cam.date);
-    const доля = (cam.date - p.start)/(p.end - p.start);
-    if (document.activeElement !== bar) bar.value = String(Math.round(доля*10000));
+    const доля = Math.max(0, Math.min(1, (cam.date - p.start)/(p.end - p.start)));
+    /* Положение ручки — через style.left строкой: setProperty есть не во
+       всякой облегчённой среде, а свойство есть везде. */
+    thumb.style.left = (доля*100).toFixed(3) + "%";
     const [a, b] = navEdgeLabels(p);
     from.textContent = a; to.textContent = b;
     const ч = показания(cam.date);
     here.textContent = `${ч.dd} ${MONTHS_GEN[ч.mo]} ${ч.y}, ${p2(ч.h)}:${p2(ч.mi)}`;
     now.textContent = navSpanLabel();
-    play.textContent = state.playback.running ? "❚❚" : "▶";
-    rate.textContent = spanLabel(state.playback.spanSec) + "/с";
+    rateNow.textContent = spanLabel(state.playback.spanSec) + "/с";
+    play.textContent = (state.playback.running && state.playback.direction > 0) ? "\u275A\u275A" : "\u25B6";
+    back.textContent = (state.playback.running && state.playback.direction < 0) ? "\u275A\u275A" : "\u25C0";
     dock.hidden = false;
+    publishDockHeight();
   };
   syncNav();
 }

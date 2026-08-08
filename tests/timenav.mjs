@@ -54,6 +54,7 @@ function поднять(hash, пояс){
   src += `\nglobalThis.__p={state,cam,opt,currentScene,encodeScene,decodeScene,applyScene,
           currentSceneUrl,applySceneFromLocation,кадр:()=>frame,syncTimeInputs,показания,
           navPage,navPosition,navScrub,navPageStep,setNavSpan,navSpan,navSpanLabel,NAV_PRESETS,
+          navGrab,navRelease,normalizeNavSpan,
           parseTimeSpan,parseSpan,startPlay,stopPlay,setSpan,playing:()=>state.playback.running,
           rebuildFrame,draw,note:(t)=>t,последняяЗаметка:()=>_заметка,EVENTS:window.EVENTS,
           showEvent,SCENE_LAYER_KEYS};`;
@@ -221,6 +222,54 @@ const ISO = (t) => new Date(+t).toISOString().replace(".000Z","Z");
   must(Math.abs(P.navPosition(P.cam.date, null) - 0.25) < 0.02,
        "ось показывает не тот миг, что у карты");
   console.log(`  один миг: рука гасит ход, ось и карта показывают одно`);
+}
+
+/* 10. Непрерывный жест через край — тот случай, ради которого ось и
+   затевалась. Прежде страница пересчитывалась из уже сдвинутого мига, и
+   каждое следующее движение пальца после перехода прыгало ещё на сутки:
+   0.999 → 23:58, 1.0000 → 00:00, 1.0001 → следующие сутки, 1.0010 → ещё
+   одни. Проверяется РЯД значений, а не один вызов: одиночный вызов эту
+   беду не ловил. */
+{
+  const { P } = поднять(undefined, "Europe/Moscow");
+  P.cam.date = new Date(Date.UTC(2026, 7, 9, 12, 0));
+  P.setNavSpan({ value: 1, unit: "day" });
+  P.navGrab();                                   // палец лёг: страница закреплена
+  const ряд = [0.999, 1.0000, 1.0001, 1.0010, 1.0100];
+  const вышло = ряд.map(д => { P.navScrub(д); const ч = P.показания(P.cam.date);
+                               return `${ч.dd} ${p2(ч.h)}:${p2(ч.mi)}`; });
+  P.navRelease();
+  const ждём = ["9 23:58", "10 00:00", "10 00:00", "10 00:01", "10 00:14"];
+  must(вышло.join(" | ") === ждём.join(" | "),
+       `жест через край: ${вышло.join(" | ")}\n       ждали: ${ждём.join(" | ")}`);
+  /* и обратно тем же жестом — назад через ту же границу */
+  P.navGrab();
+  P.navScrub(-0.0001);
+  const н = P.показания(P.cam.date);
+  P.navRelease();
+  must(н.dd === 9 && н.h === 23 && н.mi === 59, `назад вышло ${н.dd} ${н.h}:${н.mi}`);
+  /* новый жест начинается от новой страницы — палец отпустили */
+  P.navGrab(); P.navScrub(0.5); P.navRelease();
+  const п = P.показания(P.cam.date);
+  must(п.dd === 9 && п.h === 12, `новый жест дал ${п.dd} ${п.h}:${п.mi}`);
+  console.log(`  жест через край: ${вышло.join(", ")} — без прыжков на сутки`);
+}
+function p2(n){ return String(n).padStart(2, "0"); }
+
+/* 11. Своё окно нормализуется: календарные меры целые, дробное уходит в
+   часы, а окно длиной с историю Вселенной не принимается. */
+{
+  const { P } = поднять(undefined, "UTC");
+  const н = (текст) => P.normalizeNavSpan(P.parseTimeSpan(текст));
+  must(н("1.5 суток").unit === "hour" && н("1.5 суток").value === 36,
+       `«1.5 суток» вышло ${JSON.stringify(н("1.5 суток"))}`);
+  must(н("1.5 месяца").unit === "month" && Number.isInteger(н("1.5 месяца").value),
+       `«1.5 месяца» вышло ${JSON.stringify(н("1.5 месяца"))}`);
+  must(н("90 минут").unit === "minute" && н("90 минут").value === 90, "минуты испортились");
+  must(н("500 лет").unit === "year" && н("500 лет").value === 500, "годы испортились");
+  must(!н("1000000 лет"), "миллион лет принят — Date столько не держит");
+  must(!н("10 секунд"), "десять секунд приняты — окно короче минуты бессмысленно");
+  console.log(`  своё окно: 1.5 суток → 36 часов, календарные меры целые, пределы держатся`);
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nось времени: слушается');

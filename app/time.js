@@ -373,20 +373,11 @@ let setSpan = ()=>{};
 /* хозяин освещения; наружу тем же идиомом, что setSpan: им пользуется
    и показ явлений — иначе селектор в панели врал бы после показа */
 let setLight = ()=>{};
-{
-  const bar = document.getElementById("runbar");
-  const b   = document.getElementById("pauseHere");
-  const out = document.getElementById("runSpan");
-  b.addEventListener("click", ()=> stopPlay());
-  /* Шаг — десятая доля от нынешнего значения, а не переход к следующему
-     готовому промежутку: так скорость подбирается на ощупь, а частые
-     нажатия быстро уносят далеко. Сотня тысяч лет — предел: дальше
-     собственные движения звёзд врут сильнее, чем видно на глаз. */
-  document.getElementById("slower").addEventListener("click", ()=> setSpan(state.playback.spanSec/1.1));
-  document.getElementById("faster").addEventListener("click", ()=> setSpan(state.playback.spanSec*1.1));
-  syncPauseBtn = ()=>{ bar.hidden = !state.playback.running; out.textContent = spanLabel(state.playback.spanSec); };
-  syncPauseBtn();
-}
+/* Плавающей полосы паузы больше нет: пуск, пауза и скорость живут на оси
+   времени внизу. Показывать одно и то же двумя органами — тот же грех,
+   от которого мы избавились у ползунков времени. */
+syncPauseBtn = ()=>{};
+
 /* За сколько проходит экранная секунда. Раньше это была россыпь чипов в
    отдельной строке, да ещё с кнопкой «ещё», прятавшей век и тысячу лет:
    шесть кнопок ради одного значения. Теперь список, и стоит он рядом с
