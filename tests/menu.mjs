@@ -135,7 +135,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         currentSceneUrl,decodeScene,currentScene,показания,syncTimeInputs,
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
-        setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state};`;
+        setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks};`;
 new Function(src)();
 const P = globalThis.__p;
 /* V5c7: стенд читает КАДР, а не зеркало view */
@@ -2218,6 +2218,34 @@ check("navBar", "ось времени: одна ручка на всё врем
   fire("navRate","click");
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.rebuildFrame();
   return "ось тянет, страницы ходят, рука гасит ход";
+});
+check("timedock", "стороны света остаются над осью времени", () => {
+  /* Ось занимает низ экрана, а горизонт лежит на строке h − botInset.
+     Отступ считался старым правилом, писанным под прежние мелкие органы,
+     и линия горизонта вместе с «С», «Ю», «В», «З» ушла ПОД полосу: с
+     карты пропали стороны света. Отступ обязан считаться по той самой
+     полосе, которая внизу стоит. */
+  P.cam.dome = true; P.opt.nam = true; P.rebuildFrame();
+  const высотаПолосы = 96;
+  els["timedock"].offsetHeight = высотаПолосы;
+  P.resize();
+  const к = К();
+  const dpr = К().flat.h/К().flat.cssH;
+  must(к.flat.botInset >= высотаПолосы*dpr,
+       `нижний отступ ${к.flat.botInset} меньше полосы ${высотаПолосы*dpr}`);
+  const метки = P.deriveHorizonMarks(к, P.state.display);
+  must(метки.length >= 3, `сторон света на экране ${метки.length}`);
+  const верхПолосы = к.flat.h - высотаПолосы*dpr;
+  for (const м of метки)
+    must(м.anchor.y + м.offsetPx.y < верхПолосы,
+         `«${м.text}» на ${Math.round(м.anchor.y)} — под полосой (её верх ${Math.round(верхПолосы)})`);
+  /* а без полосы отступ остаётся прежним — правило не раздуто напрасно */
+  els["timedock"].offsetHeight = 0;
+  P.resize();
+  must(К().flat.botInset < высотаПолосы*dpr, "отступ остался раздутым без полосы");
+  /* стенд не оставляет за собой чужую раскладку */
+  els["timedock"].offsetHeight = 0; P.resize(); P.rebuildFrame();
+  return `отступ ${К().flat.botInset} px под полосу ${высотаПолосы*dpr}, ${метки.length} сторон света видны`;
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны

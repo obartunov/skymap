@@ -297,7 +297,17 @@ function resize(){
   forgetPresentation();
   /* V5c2: размеры уходят в кадр через единственный вход; во view их
      пишет переходное зеркало внутри setInputViewport, не resize. */
-  inputViewport = setInputViewport({ cssW: vp.w, cssH: vp.h, dpr });
+  /* Нижний отступ обязан считаться по ТОЙ ЖЕ полосе, которая внизу
+     стоит. Правило из insetsFor писалось под прежние мелкие органы; ось
+     времени выше, и горизонт вместе со сторонами света ушёл под неё —
+     подписи «С», «Ю», «В», «З» просто перестали быть видны. Меряем саму
+     полосу и берём большее из двух: правило и её высота с зазором. */
+  const полоса = document.getElementById("timedock");
+  const низ = (полоса && !полоса.hidden && полоса.offsetHeight)
+    ? Math.round((полоса.offsetHeight + 6)*dpr) : undefined;
+  inputViewport = setInputViewport({ cssW: vp.w, cssH: vp.h, dpr,
+    ...(низ === undefined ? {} : { topInset: insetsFor(vp.h, dpr).top,
+                                   botInset: Math.max(insetsFor(vp.h, dpr).bot, низ) }) });
   cvs.width = inputViewport.w; cvs.height = inputViewport.h;
   /* Низкий холст: вёрстка сжимается по тому же числу, что и карта.
      Раньше это решал медиазапрос CSS — другой источник, который мог
