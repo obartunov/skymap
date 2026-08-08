@@ -222,13 +222,5 @@ function navEdgeLabels(p, span){
     rate.textContent = spanLabel(state.playback.spanSec) + "/с";
     dock.hidden = false;
   };
-  /* Двух ручных скрубберов быть не должно: верхний ползунок остаётся
-     показанием — он движется вместе со временем, но времени не двигает.
-     Проба ради того и затеяна, чтобы понять, нужен ли он вообще. */
-  const верхний = document.getElementById("runBar");
-  if (верхний){
-    верхний.disabled = true;
-    верхний.setAttribute("aria-disabled", "true");
-  }
   syncNav();
 }

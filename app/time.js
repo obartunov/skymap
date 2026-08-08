@@ -65,7 +65,6 @@ function сДатой(d, y, mo, dd){
 
 const runDate = document.getElementById("runDate");
 const runTime = document.getElementById("runTime");
-const runBar = document.getElementById("runBar");
 function syncRun(){
   const п = показания(cam.date);
   /* год и день недели — в span: на узком экране их прячет CSS, чтобы
@@ -75,7 +74,6 @@ function syncRun(){
     + `<span class="wd">, ${WEEKDAYS[п.wd]}</span>`;
   /* без секунд: на глаз они только мельтешат, а минут для чтения хватает */
   runTime.textContent = `${p2(п.h)}:${p2(п.mi)}`;
-  runBar.value = п.h*60 + п.mi;
 }
 function syncTimeInputs(){
   const п = показания(cam.date);
@@ -95,19 +93,6 @@ function syncTimeInputs(){
   /* до нашей эры показываем так же, как принимаем: со знаком */
   syncRun();
 }
-/* ползунок под крупным временем: ведёт себя как в панели — ставит часы и
-   минуты, календарный день не трогает, и ход при этом останавливается */
-runBar.addEventListener("input", ()=>{
-  /* Проба TIME-NAV: время тянут внизу, а этот ползунок оставлен
-     показанием. Ручных скрубберов должно быть ровно столько, сколько
-     мест, откуда время берётся, — то есть один. */
-  if (runBar.disabled) { syncRun(); return; }
-  stopPlay();
-  const m = +runBar.value;
-  cam.date = сВременем(cam.date, Math.floor(m/60), m%60, 0);
-  renderNow();
-});
-
 /* ползунок: меняем только часы и минуты, календарный день остаётся */
 timeEl.addEventListener("input", ()=>{
   stopPlay();
