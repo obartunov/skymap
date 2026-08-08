@@ -68,10 +68,12 @@
     </div>
     <div class="row">
       <button class="runlab" id="nowTime" title="Поставить текущее время">Время</button>
-      <div class="pair">
-        <input type="range" id="time" min="0" max="1439" step="1" value="720">
-        <output class="num" id="timeOut">—</output>
-      </div>
+      <!-- Точный ввод, а не ползунок: непрерывно двигать время можно
+           только на нижней оси, а сюда пишут конкретный час. Ползунок
+           точности не даёт — её даёт число. -->
+      <input type="text" id="time" class="num" inputmode="numeric"
+             placeholder="чч:мм" spellcheck="false" autocomplete="off"
+             pattern="[0-9.: ]*" maxlength="5">
     </div>
     <div class="row runrow">
       <span class="seg"

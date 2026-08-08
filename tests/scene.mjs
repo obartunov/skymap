@@ -250,7 +250,7 @@ function tailIndex(t, имя){
   /* автор в поясе UTC+3 ставит время органами карты */
   const A = поднять(undefined, "Europe/Moscow");
   A.els["date"].value = "09.08.2026"; A.L["date"].change({ target: A.els["date"] });
-  A.els["time"].value = String(4*60 + 57); A.L["time"].input({ target: A.els["time"] });
+  A.els["time"].value = "04:57"; A.L["time"].change({ target: A.els["time"] });
   must(A.P.cam.date.getTime() === Date.UTC(2026, 7, 9, 1, 57),
        `автор: миг ${A.P.cam.date.toISOString()}, ждали 01:57Z`);
   const url = A.P.currentSceneUrl();
@@ -261,33 +261,32 @@ function tailIndex(t, имя){
   must(B.P.cam.date.getTime() === A.P.cam.date.getTime(), 'небо у читателя другое');
   must(B.els["date"].value === "09.08.2026",
        `читатель видит дату «${B.els["date"].value}»`);
-  must(B.els["timeOut"].textContent === "04:57",
-       `читатель видит время «${B.els["timeOut"].textContent}», а не 04:57`);
-  must(+B.els["time"].value === 4*60 + 57, `ползунок у читателя на ${B.els["time"].value}`);
+  must(B.els["time"].value === "04:57",
+       `читатель видит время «${B.els["time"].value}», а не 04:57`);
 
   /* и когда он ставит 05:57, небо сдвигается ровно на час, а не на
      разницу поясов */
   const до = B.P.cam.date.getTime();
-  B.els["time"].value = String(5*60 + 57); B.L["time"].input({ target: B.els["time"] });
+  B.els["time"].value = "05:57"; B.L["time"].change({ target: B.els["time"] });
   must(B.P.cam.date.getTime() - до === 3600000,
        `час прибавил ${(B.P.cam.date.getTime() - до)/60000} минут`);
-  must(B.els["timeOut"].textContent === "05:57",
-       `после правки показано «${B.els["timeOut"].textContent}»`);
+  must(B.els["time"].value === "05:57",
+       `после правки показано «${B.els["time"].value}»`);
 
   /* граница суток: у читателя далеко на западе полночь по часам сцены
      всё равно остаётся полуночью того же дня */
   const C = поднять(url.slice(url.indexOf("#")), "America/Los_Angeles");
-  C.els["time"].value = String(0*60 + 30); C.L["time"].input({ target: C.els["time"] });
+  C.els["time"].value = "00:30"; C.L["time"].change({ target: C.els["time"] });
   C.P.syncTimeInputs();
-  must(C.els["timeOut"].textContent === "00:30" && C.els["date"].value === "09.08.2026",
-       `за границей суток показано «${C.els["date"].value} ${C.els["timeOut"].textContent}»`);
+  must(C.els["time"].value === "00:30" && C.els["date"].value === "09.08.2026",
+       `за границей суток показано «${C.els["date"].value} ${C.els["time"].value}»`);
   must(C.P.cam.date.getTime() === Date.UTC(2026, 7, 8, 21, 30),
        `полночь по часам сцены — это ${C.P.cam.date.toISOString()}, ждали 08T21:30Z`);
   /* обратно через полночь: 23:30 того же дня показаний */
-  C.els["time"].value = String(23*60 + 30); C.L["time"].input({ target: C.els["time"] });
+  C.els["time"].value = "23:30"; C.L["time"].change({ target: C.els["time"] });
   C.P.syncTimeInputs();
-  must(C.els["date"].value === "09.08.2026" && C.els["timeOut"].textContent === "23:30",
-       `после 23:30 показано «${C.els["date"].value} ${C.els["timeOut"].textContent}»`);
+  must(C.els["date"].value === "09.08.2026" && C.els["time"].value === "23:30",
+       `после 23:30 показано «${C.els["date"].value} ${C.els["time"].value}»`);
   must(C.P.cam.date.getTime() === Date.UTC(2026, 7, 9, 20, 30),
        `23:30 по часам сцены — это ${C.P.cam.date.toISOString()}`);
 
@@ -295,11 +294,11 @@ function tailIndex(t, имя){
   const без = url.replace(/;z=-?\d+/, "");
   const D = поднять(без.slice(без.indexOf("#")), "Europe/Moscow");
   must(D.P.state.time.displayOffsetMin === null, 'ссылка без часов навязала свои часы');
-  must(D.els["timeOut"].textContent === "04:57",
-       `старая ссылка в поясе автора показала «${D.els["timeOut"].textContent}»`);
+  must(D.els["time"].value === "04:57",
+       `старая ссылка в поясе автора показала «${D.els["time"].value}»`);
   const E = поднять(без.slice(без.indexOf("#")), "Europe/Amsterdam");
-  must(E.els["timeOut"].textContent === "03:57",
-       `старая ссылка обязана идти по часам устройства, а показала «${E.els["timeOut"].textContent}»`);
+  must(E.els["time"].value === "03:57",
+       `старая ссылка обязана идти по часам устройства, а показала «${E.els["time"].value}»`);
   process.env.TZ = "UTC";
   console.log(`  часы автора: UTC+3 → читатель в UTC+2 видит 09.08.2026 04:57, `
             + `час прибавляет ровно час, через полночь считает верно; ссылка без z — как прежде`);

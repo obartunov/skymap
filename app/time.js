@@ -82,8 +82,7 @@ function syncTimeInputs(){
      чем показать секунду устаревшее. Отпустит поле — следующий кадр
      догонит. */
   const занято = document.activeElement;
-  if (занято !== timeEl) timeEl.value = п.h*60 + п.mi;
-  timeOut.textContent = `${p2(п.h)}:${p2(п.mi)}`;
+  if (занято !== timeEl) timeEl.value = `${p2(п.h)}:${p2(п.mi)}`;
   /* день-месяц-год, как пишут по-русски. Родное поле type=date сюда не
      годится: формат в нём задаёт локаль браузера, а не страница, и на
      чужой локали выходило год-месяц-день. Ценой стал родной календарик;
@@ -93,14 +92,25 @@ function syncTimeInputs(){
   /* до нашей эры показываем так же, как принимаем: со знаком */
   syncRun();
 }
-/* ползунок: меняем только часы и минуты, календарный день остаётся */
-timeEl.addEventListener("input", ()=>{
+/* Поле времени: меняем только часы и минуты, календарный день остаётся.
+   Принимаем и «4:57», и «04:57», и «0457», и «4.57» — разделитель тут
+   такая же мелочь, как в дате, а вот молчаливое враньё недопустимо:
+   непонятое поле возвращается к тому, что на карте, и говорит формат. */
+function parseHM(text){
+  const m = /^\s*(\d{1,2})\s*[.:\s]?\s*(\d{2})\s*$/.exec(String(text||""));
+  if (!m) return null;
+  const h = +m[1], mi = +m[2];
+  if (h > 23 || mi > 59) return null;
+  return { h, mi };
+}
+timeEl.addEventListener("change", ()=>{
+  const v = parseHM(timeEl.value);
+  if (!v){ syncTimeInputs(); note("Время пишется как чч:мм", 2400); return; }
   stopPlay();
-  const m = +timeEl.value;
-  cam.date = сВременем(cam.date, Math.floor(m/60), m%60, 0);
-  timeOut.textContent = `${p2(Math.floor(m/60))}:${p2(m%60)}`;
-  draw();
+  cam.date = сВременем(cam.date, v.h, v.mi, 0);
+  renderNow();
 });
+timeEl.addEventListener("keydown", e => e.stopPropagation());
 
 /* поле даты: меняем только день, время суток остаётся */
 /* Разбор даты. Ждём день-месяц-год, но не придираемся к разделителю:

@@ -52,7 +52,7 @@ function applyCoords(lat, lon){
   renderNow();
 }
 const dateEl=document.getElementById("date"), timeEl=document.getElementById("time"),
-      timeOut=document.getElementById("timeOut"), playBtn=document.getElementById("play"),
+      playBtn=document.getElementById("play"),
       playBackBtn=document.getElementById("playBack");
 
 
