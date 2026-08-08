@@ -1,0 +1,236 @@
+import fs from 'fs';
+const h = fs.readFileSync(new URL('../dist/skymap.html', import.meta.url), 'utf8');
+const blocks = [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+
+/* Стенд уровня браузера: карта поднимается ЦЕЛИКОМ и с нуля, как при
+   открытии файла, — со своим документом, своими обработчиками и своим
+   адресом. Ссылку проверяем не разбором строки в отрыве, а вторым,
+   чистым экземпляром, которому дан только адрес. */
+function поднять(hash){
+  const L = {};
+  class FakeCtx {
+    constructor(){ this._f="#000"; this._s="#000"; this.canvas={}; this._font="12px x"; }
+    get fillStyle(){return this._f} set fillStyle(v){this._f=v}
+    get strokeStyle(){return this._s} set strokeStyle(v){this._s=v}
+    get font(){return this._font} set font(v){this._font=v}
+    measureText(t){ return {width:String(t).length*7}; }
+    createRadialGradient(){ return {addColorStop(){}}; }
+  }
+  FakeCtx.prototype.strokeText = function(){};
+  /* подписи ловим прямо с холста: «читаемо» значит нарисовано */
+  FakeCtx.prototype.fillText = function(t){ (globalThis.__тексты ||= []).push(String(t)); };
+  for (const m of ["save","restore","beginPath","closePath","moveTo","lineTo","arc","ellipse",
+                   "rect","fill","stroke","fillRect","clip","translate","rotate",
+                   "drawImage","clearRect","setLineDash","radii"])
+    FakeCtx.prototype[m] = function(){};
+  const main = new FakeCtx();
+  const els = {};
+  const mkEl = (id) => ({ id, dataset:{}, style:{setProperty(){},removeProperty(){}},
+    value:'', textContent:'', innerHTML:'', children:[], hidden:false,
+    classList:{add(){},remove(){},toggle(){},contains(){return false}},
+    clientWidth:1000, clientHeight:700, width:0, height:0, disabled:false,
+    addEventListener(ev,f){ (L[id] ||= {})[ev] = f; }, removeEventListener(){},
+    setAttribute(){}, removeAttribute(){}, getAttribute(){return null},
+    getContext:()=>new FakeCtx(), setPointerCapture(){}, blur(){}, focus(){},
+    closest(){return null}, appendChild(){}, querySelectorAll(){return[]} });
+  const cvs = mkEl('sky'); cvs.getContext = () => main;
+  global.document = { getElementById: id => id==='sky' ? cvs : (els[id] ||= mkEl(id)),
+    createElement: () => mkEl('x'), body: mkEl('b'), addEventListener(){},
+    querySelectorAll: () => [], documentElement:{clientWidth:1000, clientHeight:700} };
+  global.window = { devicePixelRatio:2, DeviceOrientationEvent:null };
+  Object.defineProperty(global, "navigator", { value:{geolocation:null}, configurable:true });
+  Object.defineProperty(global, "isSecureContext", { value:true, configurable:true });
+  Object.defineProperty(global, "location", {
+    value: { href: "https://astronet.ru/db/map/skymap.html" + (hash || ""), hash: hash || "" },
+    configurable: true, writable: true });
+  global.addEventListener = () => {}; global.removeEventListener = () => {};
+  global.matchMedia = () => ({matches:false});
+  global.atob = s => Buffer.from(s,'base64').toString('binary');
+  global.setTimeout = () => 0; global.clearTimeout = () => {};
+  global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
+  let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m,'')
+              .replace('window.SKYDATA','globalThis.SKYDATA');
+  src += `\nglobalThis.__p={state,cam,opt,currentScene,encodeScene,decodeScene,applyScene,
+          currentSceneUrl,applySceneFromLocation,setPhenomenon,путиЯвления,ОПИСАНИЯ,кадр:()=>frame,
+          rebuildFrame,draw,note:(t)=>t,последняяЗаметка:()=>_заметка,EVENTS:window.EVENTS,
+          showEvent,SCENE_LAYER_KEYS};`;
+  new Function(src)();
+  return { P: globalThis.__p, els, L };
+}
+
+let fails = 0;
+const must = (c, m) => { if (!c){ fails++; console.log('  ПРОВАЛ ' + m); } };
+/* Сравниваем СМЫСЛ, а не порядок полей: запись и разбор вправе
+   раскладывать ключи по-своему. */
+const слепок = (v) => JSON.stringify(v, (k, зн) =>
+  (зн && typeof зн === "object" && !Array.isArray(зн))
+    ? Object.fromEntries(Object.keys(зн).sort().map(k2 => [k2, зн[k2]]))
+    : зн);
+
+/* ── 1. Запись и разбор: смысл переживает дорогу ──────────────────── */
+{
+  const { P } = поднять();
+  /* ставим сцену руками, как это делает человек органами карты */
+  Object.assign(P.state.observer, { latitudeDeg: 43.7364, longitudeEastDeg: 42.6675 });
+  P.cam.date = new Date(Date.UTC(2026, 7, 9, 1, 57));
+  P.cam.dome = true; P.cam.altitudeDeg = 22.5; P.cam.azimuthNorthDeg = 78.25;
+  P.cam.zoom = 1.25; P.cam.fov = 92;
+  P.opt.stars = true; P.opt.nam = true; P.opt.pl = true; P.opt.moon = true;
+  P.opt.grid = 2; P.opt.trail = false;
+  P.state.display.lighting = "night";
+  const A = P.currentScene();
+  const строка = P.encodeScene(A);
+  const итог = P.decodeScene(строка);
+  must(!итог.error, `разбор своей же записи не удался: ${итог.error}`);
+  must(итог.scene && слепок(итог.scene) === слепок(A),
+       `сцена не пережила дорогу:\n    было ${слепок(A)}\n    стало ${слепок(итог.scene)}`);
+  must(!/[(){}$`]|=>|function|javascript:/.test(строка),
+       `в записи сцены код или выражение: ${строка}`);
+  must(!/screen|anchor|alt(itude)?Px|ra=|dec=/.test(строка),
+       `в записи сцены вычисленное или экранное: ${строка}`);
+  console.log(`  запись: ${строка.length} знаков, разбор возвращает то же`);
+}
+
+/* ── 2. Чужая и негодная ссылка карту не роняют ───────────────────── */
+{
+  const { P } = поднять();
+  const было = слепок(P.currentScene());
+  const плохие = [
+    ["scene=v2;t=0", "версия"],
+    ["scene=v1;t=нет;o=0,0,earth;v=h,0,0,1,90;p=night,0,stars", "миг"],
+    ["scene=v1;t=0;o=99,0,earth;v=h,0,0,1,90;p=night,0,stars", "широта"],
+    ["scene=v1;t=0;o=0,0,марс;v=h,0,0,1,90;p=night,0,stars", "тело"],
+    ["scene=v1;t=0;o=0,0,earth;v=x,0,0,1,90;p=night,0,stars", "вид"],
+    ["scene=v1;t=0;o=0,0,earth;v=h,0,0,1,90;p=фонарь,0,stars", "освещение"],
+    ["scene=v1;t=0;o=0,0,earth;v=h,0,0,1,90;p=night,0,квазары", "слой"],
+    ["scene=v1;t=0", "не хватает"],
+    ["мусор", "нет сцены"],
+  ];
+  for (const [строка, что] of плохие){
+    const итог = P.decodeScene(строка);
+    must(итог.error, `негодная ссылка принята: ${строка}`);
+    must(итог.error && итог.error.length > 3, `причина отказа пуста: ${строка}`);
+    must(слепок(P.currentScene()) === было, `разбор «${что}» тронул карту`);
+  }
+  /* неизвестное ПОЛЕ — не беда: ссылка из будущей версии открывается тем,
+     что нынешняя понимает */
+  const свои = P.encodeScene(P.currentScene());
+  const сбудущим = P.decodeScene(свои + ";q=42;мода=яркая");
+  must(!сбудущим.error && слепок(сбудущим.scene) === слепок(P.decodeScene(свои).scene),
+       `неизвестное поле сломало разбор: ${сбудущим.error}`);
+  console.log(`  негодные ссылки: ${плохие.length} отвергнуты с причиной, карта цела; лишнее поле пропущено`);
+}
+
+/* ── 3. Второй, чистый экземпляр открывает ту же сцену ────────────── */
+{
+  const A = поднять();
+  Object.assign(A.P.state.observer, { latitudeDeg: 43.7364, longitudeEastDeg: 42.6675 });
+  A.P.cam.date = new Date(Date.UTC(2026, 7, 9, 1, 57));
+  A.P.cam.dome = true; A.P.cam.altitudeDeg = 22.5; A.P.cam.azimuthNorthDeg = 78.25;
+  A.P.cam.zoom = 1.25; A.P.cam.fov = 92; A.P.opt.grid = 1;
+  A.P.opt.mw = false; A.P.opt.dso = false;
+  A.P.state.display.lighting = "realistic";
+  const сценаA = A.P.currentScene();
+  const url = A.P.currentSceneUrl();
+  must(url.includes("#scene=v1;"), `ссылка не та: ${url}`);
+
+  const B = поднять(url.slice(url.indexOf("#")));
+  const сценаB = B.P.currentScene();
+  must(слепок(сценаB) === слепок(сценаA),
+       `второй экземпляр открыл не ту сцену:\n    ждали ${слепок(сценаA)}\n    вышло ${слепок(сценаB)}`);
+  /* и это именно ЗАГРУЗКА: адрес — единственное, что было дано */
+  must(B.P.state.observer.latitudeDeg === 43.7364 &&
+       B.P.cam.date.getTime() === Date.UTC(2026, 7, 9, 1, 57),
+       'место или миг не восстановились');
+  must(B.P.cam.dome === true && Math.abs(B.P.cam.azimuthNorthDeg - 78.25) < 1e-9 &&
+       Math.abs(B.P.cam.zoom - 1.25) < 1e-9,
+       'взгляд не восстановился');
+  must(B.P.opt.grid === 1 && B.P.opt.mw === false && B.P.opt.dso === false &&
+       B.P.state.display.lighting === "realistic",
+       'показ не восстановился');
+  /* ссылка — начальное состояние, а не замок: время после неё двигается */
+  const до = B.P.cam.date.getTime();
+  B.P.cam.date = new Date(до + 3600000); B.P.rebuildFrame(); B.P.draw();
+  must(B.P.cam.date.getTime() === до + 3600000, 'после ссылки время не двигается');
+  console.log(`  чистый экземпляр по адресу: место, миг, взгляд и показ те же; время двигается`);
+}
+
+/* ── 4. Явление восстанавливается обычным каналом ─────────────────── */
+{
+  const A = поднять();
+  A.P.setPhenomenon("sun.analemma");
+  const url = A.P.currentSceneUrl();
+  must(url.includes("f=sun.analemma"), `явление не попало в ссылку: ${url}`);
+  const B = поднять(url.slice(url.indexOf("#")));
+  const пути = B.P.путиЯвления(B.P.state.observer, B.P.cam.date);
+  must(пути.length === 1 && пути[0].trace && typeof пути[0].styleRole === "string",
+       `по ссылке явление пришло не общим каналом: ${JSON.stringify(пути.length)}`);
+  /* и ссылка без явления его гасит, а не тащит из прежней сессии */
+  const C = поднять(A.P.currentSceneUrl().replace(";f=sun.analemma", "").slice(
+                      A.P.currentSceneUrl().indexOf("#")));
+  must(C.P.путиЯвления(C.P.state.observer, C.P.cam.date).length === 0,
+       'ссылка без явления оставила явление на небе');
+  console.log(`  явление: sun.analemma уехало и вернулось общим каналом`);
+}
+
+/* ── 5. Адрес без сцены — прежнее поведение ───────────────────────── */
+{
+  const обычный = поднять();
+  const схвостом = поднять("#что-то-своё");
+  must(слепок(обычный.P.currentScene()) === слепок(схвостом.P.currentScene()),
+       'чужой хвост в адресе изменил карту');
+  must(обычный.P.applySceneFromLocation() === null, 'без адреса сцена всё же применилась');
+  console.log(`  адрес без сцены: карта открывается как прежде`);
+}
+
+/* ── 6. Одна дверь: рецепт явления ставит сцену тем же applyScene ─── */
+{
+  const тело = blocks[0] + blocks[1];
+  const н = тело.indexOf("function applyScene");
+  must(н > 0, 'applyScene не найдена');
+  const срез = тело.slice(н, тело.indexOf("\nfunction ", н + 10));
+  for (const фаза of ["applyFrame(", "applyGaze(", "applyLayers("])
+    must(срез.includes(фаза), `applyScene не зовёт ${фаза} — установка разошлась надвое`);
+  const шоу = тело.slice(тело.indexOf("function showEvent"),
+                         tailIndex(тело, "function showEvent"));
+  must(!/cam\.dome\s*=|cam\.zoom\s*=|cam\.fov\s*=/.test(шоу),
+       'showEvent ставит камеру мимо общих фаз');
+  console.log(`  установка сцены одна на ссылку и на рецепт`);
+}
+function tailIndex(t, имя){
+  const н = t.indexOf(имя);
+  const к = t.indexOf("\n}", н);
+  return к < 0 ? t.length : к;
+}
+
+/* ── 7. Настоящий случай: утро 9 августа 2026 над КГО ─────────────────
+   Луна, Марс, Плеяды и Телец в одном поле. Никакого нового явления для
+   этого не нужно — это обычное небо, и вся ценность в том, что его можно
+   передать ссылкой. Миг 01:57 UTC: в московском поясе он и показывается
+   как 04:57. */
+{
+  const A = поднять();
+  Object.assign(A.P.state.observer, { latitudeDeg: 43.7364, longitudeEastDeg: 42.6675 });
+  A.P.cam.date = new Date(Date.UTC(2026, 7, 9, 1, 57));
+  A.P.cam.dome = true; A.P.cam.altitudeDeg = 25; A.P.cam.azimuthNorthDeg = 75;
+  A.P.cam.zoom = 1;
+  const url = A.P.currentSceneUrl();
+
+  const B = поднять(url.slice(url.indexOf("#")));
+  globalThis.__тексты = [];
+  B.P.rebuildFrame(); B.P.draw();
+  const тексты = globalThis.__тексты || [];
+  for (const [что, чем] of [["Луна", /Луна/], ["Марс", /Марс/],
+                            ["Плеяды", /Плеяд/], ["Телец", /Тел[ье]ц/]])
+    must(тексты.some(t => чем.test(t)),
+         `9 августа: на карте по ссылке не читается ${что} (подписей ${тексты.length})`);
+  const f = B.P.кадр();
+  must(f.sky.sun.alt < 0, `9 августа: Солнце уже взошло (${f.sky.sun.alt.toFixed(1)}°)`);
+  must(f.sky.moon.alt > 20, `9 августа: Луна низко (${f.sky.moon.alt.toFixed(1)}°)`);
+  console.log(`  9 августа над КГО: Луна ${f.sky.moon.alt.toFixed(0)}°, Солнце `
+            + `${f.sky.sun.alt.toFixed(0)}°, все четыре подписи на месте`);
+  console.log(`  ссылка: ${url}`);
+}
+
+console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nсцена: доезжает');
+if (fails) process.exit(1);

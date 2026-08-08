@@ -132,6 +132,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,syncT:syncToggles,
         EVENTS:window.EVENTS,showEvent,placeMatch,путиЯвления,setPhenomenon,deriveLuminaryMarks,
+        currentSceneUrl,decodeScene,currentScene,
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state};`;
@@ -2136,6 +2137,30 @@ check("sky", "под горизонтом светила нет ни на хол
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180; P.rebuildFrame();
   return `${под.alt.toFixed(3)}° — пусто, ${над.alt.toFixed(3)}° — диск и подпись`;
+});
+check("share", "ссылка на это небо: хвост адреса, а не новый прибор", () => {
+  /* Кнопка отдаёт адрес с хвостом после решётки. Проверяем, что хвост
+     описывает именно ту сцену, которая сейчас на карте, и что в нём нет
+     ничего сиюминутного: ни открытой панели, ни набранного в поиске, ни
+     хода времени. Само восстановление проверяет стенд scene — там карта
+     поднимается заново по одному адресу. */
+  P.cam.dome = true; P.cam.altitudeDeg = 22.5; P.cam.azimuthNorthDeg = 78.25;
+  P.cam.date = new Date(Date.UTC(2026,7,9,1,57));
+  P.opt.grid = 2; P.rebuildFrame();
+  fire("share","click");
+  const url = P.currentSceneUrl();
+  must(url.includes("#scene=v1;"), `ссылка без версии сцены: ${url}`);
+  const хвост = url.slice(url.indexOf("#"));
+  const итог = P.decodeScene(хвост);
+  must(!итог.error, `свой же хвост не разобрался: ${итог.error}`);
+  must(итог.scene.instant === Date.UTC(2026,7,9,1,57) &&
+       итог.scene.view.dome === true && итог.scene.presentation.grid === 2,
+       `хвост описывает не нынешнюю сцену: ${хвост}`);
+  must(!/menu|search|hover|card|study|play|cache/i.test(хвост),
+       `в ссылку попало сиюминутное: ${хвост}`);
+  P.opt.grid = 0; P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180; P.rebuildFrame();
+  return `${хвост.length} знаков хвоста, сцена читается обратно`;
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны

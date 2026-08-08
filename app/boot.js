@@ -27,3 +27,8 @@ if (window.ResizeObserver) new ResizeObserver(()=>{
   if (vp.w !== inputViewport.cssW || vp.h !== inputViewport.cssH) resize();
 }).observe(document.body);
 resize();
+
+/* Сцена из ссылки — последним делом загрузки: всё остальное уже
+   поставлено, и ей достаточно переставить. Ссылки нет — карта
+   открывается ровно как прежде. */
+applySceneFromLocation();
