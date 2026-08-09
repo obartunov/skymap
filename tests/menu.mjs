@@ -2164,8 +2164,12 @@ check("timedock", "стороны света остаются над осью в
      полосе, которая внизу стоит. */
   P.cam.dome = true; P.opt.nam = true; P.rebuildFrame();
   const высотаПолосы = 96;
+  /* Полоса появляется ПОСЛЕ первого показа, и её высота становится
+     известна не при загрузке. Раскладка обязана пересчитаться сама, на
+     ближайшем кадре: без этого на телефоне горизонт со сторонами света
+     остался под полосой. Поэтому resize здесь НЕ зовём. */
   els["timedock"].offsetHeight = высотаПолосы;
-  P.resize();
+  P.rebuildFrame(); P.draw();
   const к = К();
   const dpr = К().flat.h/К().flat.cssH;
   must(к.flat.botInset >= высотаПолосы*dpr,
@@ -2173,12 +2177,17 @@ check("timedock", "стороны света остаются над осью в
   const метки = P.deriveHorizonMarks(к, P.state.display);
   must(метки.length >= 3, `сторон света на экране ${метки.length}`);
   const верхПолосы = к.flat.h - высотаПолосы*dpr;
+  /* плашка величин и цветов — там же: она рисуется у нижнего края и
+     первой уходит под полосу */
+  for (const ц of P.hitSpots().filter(ц => /^legend-/.test(ц.id)))
+    must(ц.y + ц.r <= верхПолосы,
+         `плашка на ${Math.round(ц.y)} — под полосой (её верх ${Math.round(верхПолосы)})`);
   for (const м of метки)
     must(м.anchor.y + м.offsetPx.y < верхПолосы,
          `«${м.text}» на ${Math.round(м.anchor.y)} — под полосой (её верх ${Math.round(верхПолосы)})`);
   /* а без полосы отступ остаётся прежним — правило не раздуто напрасно */
   els["timedock"].offsetHeight = 0;
-  P.resize();
+  P.rebuildFrame(); P.draw();
   must(К().flat.botInset < высотаПолосы*dpr, "отступ остался раздутым без полосы");
   /* стенд не оставляет за собой чужую раскладку */
   els["timedock"].offsetHeight = 0; P.resize(); P.rebuildFrame();

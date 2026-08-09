@@ -120,7 +120,15 @@ const LEGEND_MAX_MAG = 6;
    палец попадал бы мимо нарисованного. */
 function legendGeometry(frame){
   const u = frame.xf.px(15, 0);
-  const x0 = frame.viewport.width - u*0.9, y0 = frame.viewport.height - u*2.6;
+  /* Плашка живёт над нижней областью органов, а не у самого края холста:
+     низ экрана занят осью времени, и написанное там просто не видно.
+     Отступ приходит кадром — той же величиной, которой считается
+     горизонт, и второй раз мерить нечего. */
+  const x0 = frame.viewport.width - u*0.9;
+  /* Отступ считается от НИЗА ОБЛАСТИ ОРГАНОВ и с запасом на подписи под
+     кружками и на радиус цели: плашкой теперь работают пальцем, и она
+     обязана лежать целиком над полосой, а не касаться её краем. */
+  const y0 = frame.viewport.height - frame.viewport.insets.bottom - u*2.4;
   const цвета = [];
   for (let i = 6; i >= 0; i--) цвета.push({ i, x: x0 - (6 - i)*u, y: y0 });
   const xm = x0 - 7*u - u*0.6;
@@ -168,13 +176,12 @@ function deriveLegendTargets(frame, display){
     id: "legend-mag-" + т.m, kind: "legend-mag", text: `${т.m}\u1d50`,
     x: т.x, y: т.y, r,
     action: { type: "SET_MAGNITUDE_LIMIT", magnitudeLimit: т.m } }));
-  /* Ряд цветов — одна цель на весь ряд: попадать в отдельный спектральный
-     класс незачем, а промахиваться мимо узкой полоски легко. */
-  const xs = g.цвета.map(т => т.x);
-  цели.push({ id: "legend-color", kind: "legend-color", text: "цвет звёзд",
-    x: (Math.min(...xs) + Math.max(...xs))/2, y: g.цвета[0].y,
-    r: (Math.max(...xs) - Math.min(...xs))/2 + r,
-    action: { type: "TOGGLE_STAR_COLORS" } });
+  /* Ряд цветов делает одно дело, но целей у него столько же, сколько
+     кружков: одна широкая цель — это круг, и вниз он полез бы на всю
+     свою ширину, ловя нажатия далеко под плашкой. */
+  for (const т of g.цвета)
+    цели.push({ id: "legend-color-" + т.i, kind: "legend-color", text: "цвет звёзд",
+      x: т.x, y: т.y, r, action: { type: "TOGGLE_STAR_COLORS" } });
   return цели;
 }
 

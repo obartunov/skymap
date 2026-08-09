@@ -79,10 +79,24 @@ function dockHeightPx(){
   const п = document.getElementById("timedock");
   return (п && !п.hidden && п.offsetHeight) ? п.offsetHeight : 0;
 }
+/* Высота полосы становится известна ПОСЛЕ первого показа: до него полоса
+   спрятана и меряется нулём. Раскладка холста считается в resize, и, не
+   пересчитав её при появлении полосы, мы оставляли горизонт со сторонами
+   света под ней — ровно то, что и вышло на телефоне: линия горизонта
+   есть, а «С», «Ю», «В», «З» не видно. Поэтому при ЛЮБОМ изменении
+   высоты полосы раскладка пересчитывается заново. Условие обязательно:
+   без него resize звал бы отрисовку, отрисовка — эту проверку, и кадр
+   считался бы без конца. */
+let ростПолосы = null;
 function publishDockHeight(){
+  const h = dockHeightPx();
   const el = document.documentElement;
   if (el && el.style && el.style.setProperty)
-    el.style.setProperty("--dock-h", dockHeightPx() + "px");
+    el.style.setProperty("--dock-h", h + "px");
+  if (h !== ростПолосы){
+    ростПолосы = h;
+    resize();
+  }
 }
 
 /* Календарные границы. Часы бывают двух родов, и путать их нельзя:
