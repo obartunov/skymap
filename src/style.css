@@ -419,12 +419,14 @@
      времени есть справка, и нажатие до неё обязано доходить: возвращаем
      указатель ровно этой кнопке, а не всей шапке. Без этого нажатие
      уходило в карту, и справка не показывалась. */
+  /* Звёздное время — такое же показание, как час: тот же кегль, тот же
+     цвет, никакой рамки. Кнопкой оно не является — просто по нему можно
+     нажать и прочитать, что это. Указатель возвращаем ему одному: шапка
+     прозрачна для пальца, иначе нажатие уходит в карту. */
   #hudSt{
     pointer-events:auto;cursor:pointer;font:inherit;color:inherit;
-    background:none;border:1px solid var(--rule);border-radius:3px;
-    padding:2px 6px;letter-spacing:.04em;
+    background:none;border:0;padding:0;
   }
-  #hudSt:hover{border-color:var(--ink-dim)}
   #run .rd{font-size:10px;letter-spacing:.06em;color:var(--ink-dim);white-space:nowrap}
   /* Узкий экран: шапка не должна упираться в кнопку полного экрана
      справа, поэтому день недели и год прячем — дата и так узнаётся,

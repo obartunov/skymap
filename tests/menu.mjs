@@ -111,6 +111,8 @@ global.addEventListener=(ev,f)=>{ (winL[ev] ||= []).push(f); };
 global.removeEventListener=()=>{};
 globalThis.__win = winL;
 global.matchMedia=()=>({matches:true});
+/* карточка объекта держится в пределах окна — значит окно ей нужно */
+global.innerWidth=1000; global.innerHeight=700;
 global.atob = s => Buffer.from(s,'base64').toString('binary');
 global.TextDecoder = (await import('util')).TextDecoder;
 /* таймеры собираются, а не глотаются: тап по небу выполняет действие
@@ -136,7 +138,8 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo};`;
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,
+        cardShown:()=>globalThis.__card.shown(),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
 /* V5c7: стенд читает КАДР, а не зеркало view */
@@ -2297,9 +2300,13 @@ check("hudSt", "звёздное время в шапке и справка по
        `звёздное время осталось и в подстрочнике: «${els["hudSub"].textContent}»`);
   must(!/·\s*$/.test(els["hudSub"].textContent.trim()),
        `подстрочник кончается разделителем: «${els["hudSub"].textContent}»`);
-  els["note"].textContent = "";
-  fire("hudSt","click");
-  const с = els["note"].textContent;
+  /* Справка показывается ТОЙ ЖЕ карточкой, что и объекты: показание —
+     такой же предмет, у него есть значение и объяснение, и второго рода
+     всплывающих подсказок мы не заводим. */
+  const карточка = P.objectInfo({ kind: "звёздное время" });
+  must(карточка.length > 2, "карточки звёздного времени нет");
+  const с = карточка.map(r => [r.head, r.sub, r.k, r.v, r.v2, r.note]
+                              .filter(Boolean).join(" ")).join(" ");
   /* Справка объясняет ПРИМЕНЕНИЕ, а не определение, и обходится без
      слова «кульминация»: оно само требует объяснения. Обязаны быть:
      что это за часы, связь с α из карточки объекта и то, что время
@@ -2308,11 +2315,25 @@ check("hudSt", "звёздное время в шапке и справка по
     must(new RegExp(слово, "i").test(с), `в справке нет «${слово}»: ${с}`);
   must(!/кульминац/i.test(с), "в справке осталась «кульминация» — слово само требует справки");
   must(с.length > 200, `справка в ${с.length} знаков — это не объяснение`);
+  must(/Звёздное время/.test(карточка[0].head || ""), "у карточки нет заголовка");
+  /* и по нажатию она открывается — тем же путём, что объектная */
+  const было = P.cardShown();
+  fire("hudSt","click");
+  must(P.cardShown() && P.cardShown() !== было, "нажатие не открыло карточку");
+  must(P.cardShown().kind === "звёздное время",
+       `открылась карточка «${P.cardShown().kind}»`);
+  P.cardHide();
   /* Нажатие обязано ДОХОДИТЬ до кнопки: шапка прозрачна для пальца, и
      без явного указателя нажатие уходило в карту, а справка молчала. */
   const правило = html.slice(html.indexOf("#hudSt{"), html.indexOf("}", html.indexOf("#hudSt{")));
   must(/pointer-events:auto/.test(правило),
-       "шапка прозрачна для пальца, а кнопке указатель не возвращён — справка не откроется");
+       "шапка прозрачна для пальца, а показанию указатель не возвращён — справка не откроется");
+  /* И выглядит оно как показание, а не как кнопка: тот же класс, что у
+     часа и направления, никакой рамки и своего кегля. */
+  must(/id="hudSt"[^>]*class="dir num"|class="dir num"[^>]*id="hudSt"/.test(html),
+       "звёздное время не тем же классом, что час и направление");
+  must(/border:0/.test(правило) && !/border:1px/.test(правило),
+       `у показания рамка, как у кнопки: ${правило}`);
   /* дата и день недели стоят внизу, у оси */
   must(/воскресенье/.test(els["navHere"].textContent),
        `на оси нет дня недели: «${els["navHere"].textContent}»`);
