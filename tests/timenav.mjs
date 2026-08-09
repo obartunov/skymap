@@ -57,7 +57,7 @@ function поднять(hash, пояс){
           navPage,navPosition,navScrub,navPageStep,setNavSpan,navSpan,navSpanLabel,NAV_PRESETS,
           navGrab,navRelease,normalizeNavSpan,
           parseTimeSpan,parseSpan,startPlay,stopPlay,setSpan,playing:()=>state.playback.running,
-          планРежим,планСпособ,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,setWatchScale,setEpochStep,stepEpoch,
+          планРежим,планСпособ,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,
           EVENTS:window.EVENTS,opt,cmpDate:()=>cmpDate,
           кадр:()=>frame,
           rebuildFrame,draw,note:(t)=>t,последняяЗаметка:()=>_заметка,EVENTS:window.EVENTS,
@@ -500,6 +500,50 @@ function прокрутить(P, кадры){
   must(P.cam.date.getUTCFullYear() === 2126, "шаг назад не вернул");
   P.opt.cmp = false;
   console.log(`  прибор: ход без конца по масштабу, эпоха — 2026 → 2126 → 2226 → 2126`);
+}
+
+/* 21. Компаратор эпох: снимки обязаны быть сопоставимы. Прибавь ровно
+   тысячу календарных лет — и Земля повёрнута иначе; всё небо прыгает
+   разом, и за этим общим сдвигом не разглядеть ни собственных движений,
+   ни изменения самой картины. Второй снимок приводится к той же местной
+   звёздной фазе, что и первый. */
+{
+  const { P } = поднять(undefined, "UTC");
+  Object.assign(P.state.observer, { latitudeDeg: 55.75, longitudeEastDeg: 37.6 });
+  const фаза = (d) => ((P.lst(d, -P.state.observer.longitudeEastDeg)%24)+24)%24;
+  const разница = (a, b) => { const δ = Math.abs(фаза(a) - фаза(b));
+                              return Math.min(δ, 24 - δ); };
+  for (const шаг of [100, 1000, 10000]){
+    P.cam.date = new Date(Date.UTC(2026, 7, 9, 17, 30));
+    P.setEpochStep(шаг);
+    const было = new Date(P.cam.date);
+    P.stepEpoch(+1);
+    must(разница(P.cam.date, было) < 0.02,
+         `${шаг} лет: фазы разошлись на ${(разница(P.cam.date, было)*60).toFixed(1)} мин`);
+    /* Шаг календарный: разницу считаем по годам календаря, а не делением
+       на юлианский год — иначе високосные правила сами дают неделю
+       расхождения на тысяче лет, и приведение тут ни при чём.
+       Приведение уводит не больше чем на полсуток. */
+    must(P.cam.date.getUTCFullYear() - было.getUTCFullYear() === шаг,
+         `${шаг} лет: пришли в ${P.cam.date.getUTCFullYear()} из ${было.getUTCFullYear()}`);
+    const сутокОтКалендаря = Math.abs(
+      P.cam.date.getTime() - Date.UTC(было.getUTCFullYear() + шаг, 7, 9, 17, 30))/86400000;
+    must(сутокОтКалендаря < 0.51,
+         `${шаг} лет: приведение увело на ${сутокОтКалендаря.toFixed(2)} суток`);
+    must(P.cmpDate() && P.cmpDate().getTime() === было.getTime(),
+         `${шаг} лет: образцом стала не прежняя эпоха`);
+    P.opt.cmp = false;
+  }
+  /* И каждый следующий шаг делает прежнюю эпоху образцом: мигаем всегда
+     между двумя соседними. */
+  P.cam.date = new Date(Date.UTC(2026, 7, 9, 17, 30));
+  P.setEpochStep(100);
+  P.stepEpoch(+1); const б1 = new Date(P.cam.date);
+  P.stepEpoch(+1);
+  must(P.cmpDate().getTime() === б1.getTime(), "образцом осталась позапрошлая эпоха");
+  must(P.cam.date.getUTCFullYear() === 2226, `второй шаг привёл в ${P.cam.date.getUTCFullYear()}`);
+  P.opt.cmp = false;
+  console.log(`  компаратор: 100, 1000 и 10 000 лет — фаза сходится, образец соседний`);
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nось времени: слушается');

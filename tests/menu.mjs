@@ -148,7 +148,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,deriveMeridianMarks,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,lst,привестиКФазе,deriveMeridianMarks,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -2549,8 +2549,17 @@ check("epochBlink", "блинк-компаратор: две эпохи попе
   must(/Отметить|отметьте/i.test(els["note"].textContent),
        `сказано «${els["note"].textContent}»`);
 
-  /* Шаг эпохи отмечает прежний миг — вот и вторая. */
+  /* Шаг эпохи отмечает прежний миг — вот и вторая. И второй снимок
+     приводится к той же местной звёздной фазе: иначе Земля окажется
+     повёрнута иначе, всё небо прыгнет разом и за общим сдвигом пропадёт
+     то, ради чего сравнивают. */
   P.setEpochStep(100); fire("epochFwd","click");
+  const фаза = (d) => ((P.lst(d, -P.state.observer.longitudeEastDeg)%24)+24)%24;
+  const δ = Math.abs(фаза(P.cam.date) - фаза(P.cmpDate()));
+  must(Math.min(δ, 24-δ) < 0.02,
+       `звёздная фаза снимков разошлась на ${(Math.min(δ,24-δ)*60).toFixed(1)} мин`);
+  must(Math.abs(P.cam.date.getTime() - Date.UTC(2126, 0, 1)) < 12*3600*1000,
+       `приведение увело больше чем на полсуток: ${P.cam.date.toISOString()}`);
   fire("epochBlink","click");
   const м = P.state.time.blink;
   must(м, "мигание не пошло");
@@ -2575,6 +2584,14 @@ check("epochBlink", "блинк-компаратор: две эпохи попе
   /* Рука главнее прибора: тронул ось — мигание встало. */
   P.navGrab(); P.navScrub(0.5); P.navRelease();
   must(!P.state.time.blink, "рука не остановила мигание");
+
+  /* И смена наблюдения гасит: сравнивать два разных наблюдения нельзя. */
+  P.setEpochStep(100); fire("epochFwd","click");
+  fire("epochBlink","click");
+  must(P.state.time.blink, "мигание не пошло перед пробой камеры");
+  P.cam.azimuthNorthDeg = P.cam.azimuthNorthDeg + 30;
+  const f2 = frames.pop(); if (f2) f2(9000);
+  must(!P.state.time.blink, "поворот камеры не остановил мигание");
 
   /* И повторное нажатие возвращает туда, откуда начали. */
   P.cam.date = new Date(Date.UTC(2126, 0, 1)); P.syncTimeInputs();

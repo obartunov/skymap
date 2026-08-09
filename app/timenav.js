@@ -75,16 +75,37 @@ function setEpochStep(лет){
   syncNav();
   return state.time.epochStepYears;
 }
+/* Приведение двух снимков к одной системе сравнения. Прибавь к мигу
+   ровно сто календарных лет — и Земля окажется повёрнутой чуть иначе:
+   всё небо прыгнет разом, и за этим общим сдвигом пропадёт то, ради чего
+   сравнение и затевалось. Поэтому второй снимок сдвигается на неполные
+   сутки так, чтобы местное звёздное время совпало с первым: наблюдатель,
+   камера и поле те же, а эпоха другая.
+
+   Это НЕ выборка для анимации: приведение делается один раз, для пары
+   кадров компаратора. Сдвиг не больше половины звёздных суток — берём
+   ближайшую сторону. */
+function привестиКФазе(миг, образец){
+  const час = (t) => ((lst(new Date(t), -state.observer.longitudeEastDeg) % 24) + 24) % 24;
+  let δ = час(образец) - час(миг);
+  while (δ > 12) δ -= 24;
+  while (δ < -12) δ += 24;
+  const оборот = state.observer.rotationPeriodMs || 86164090.5;
+  return миг + δ*(оборот/24);
+}
+
 function stepEpoch(dir){
   stopPlay();
+  stopBlink();
   const было = new Date(cam.date);
-  markEpoch(true);
+  markEpoch(true);                          // прежняя эпоха становится образцом
   const d = new Date(cam.date);
   d.setUTCFullYear(d.getUTCFullYear() + dir*state.time.epochStepYears);
-  cam.date = d;
+  cam.date = new Date(Math.round(привестиКФазе(d.getTime(), было.getTime())));
   syncTimeInputs();
   renderNow();
-  note(`Сравнение: ${было.getUTCFullYear()} → ${d.getUTCFullYear()}`, 4000);
+  note(`Сравнение: ${было.getUTCFullYear()} → ${cam.date.getUTCFullYear()}. `
+     + `Нажми ⇄, чтобы мигать между ними`, 4500);
   return cam.date;
 }
 
@@ -108,7 +129,8 @@ function startBlink(){
     note("Сначала отметьте вторую эпоху: «Отметить» или шаг эпохи «+»", 4000);
     return null;
   }
-  state.time.blink = { a, b, показан: "b", сменёно: null, наложение: opt.cmp };
+  state.time.blink = { a, b, показан: "b", сменёно: null, наложение: opt.cmp,
+                       обстановка: блинкОбстановка() };
   opt.cmp = false;                       // одно из двух: либо мигание, либо наложение
   document.getElementById("tCmp").setAttribute("aria-pressed", "false");
   note(`Мигаю: ${new Date(a).getUTCFullYear()} ⇄ ${new Date(b).getUTCFullYear()}. `
@@ -131,9 +153,18 @@ function stopBlink(){
   syncNav();
 }
 let blinkRaf = 0;
+/* Снимок того, что обязано быть у обоих кадров одинаковым. Сменилось —
+   сравнивать больше нечего: прибор гаснет, и отметка сбрасывается, чтобы
+   никто не сравнивал два разных наблюдения. */
+function блинкОбстановка(){
+  return [state.observer.body, state.observer.latitudeDeg, state.observer.longitudeEastDeg,
+          cam.dome, Math.round(cam.altitudeDeg*10), Math.round(cam.azimuthNorthDeg*10),
+          Math.round(cam.fov*10), Math.round(cam.zoom*1000)].join("|");
+}
 function blinkStep(ts){
   const м = state.time.blink;
   if (!м) return;
+  if (м.обстановка !== блинкОбстановка()){ stopBlink(); return; }
   if (м.сменёно === null) м.сменёно = ts;
   if (ts - м.сменёно >= БЛИНК_МС){
     м.сменёно = ts;
