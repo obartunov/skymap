@@ -138,6 +138,14 @@ function eventDate(ev, from = cam.date){
     return { when: new Date(у.when.getTime() - (ev.find.before||0)*1000),
              узел: у, событие: у.when };
   }
+  if (ev.find.kind === "solar-longitude"){
+    /* Сам миг равноденствия или солнцестояния: Солнце приходит в нужную
+       долготу эклиптики. Это не про восход и не про место на небе — это
+       мгновение, одно на всю Землю, и показывать надо именно его. */
+    const д = solarLongitudeDate(ev.find.lambda, new Date(from));
+    if (!д) return null;
+    return { when: д, событие: д };
+  }
   if (ev.find.kind === "ecliptic-node"){
     /* Наблюдательные сценарии привязаны к календарю: сперва дата, когда
        Солнце приходит в нужную долготу, потом момент выхода узла на

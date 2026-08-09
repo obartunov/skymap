@@ -148,7 +148,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -2832,6 +2832,44 @@ check("явления названы понятно", "в списке — ра�
   must(!четыре.some(я => /восходит/.test(я.name)),
        `в названиях осталось «восходит»: ${четыре.map(я => я.name).join(", ")}`);
   return четыре.map(я => я.name).join(", ");
+});
+check("мгновения равноденствий", "срок вычисляется, небо показывается", () => {
+  /* Равноденствие и солнцестояние — не место на небе, а миг: Солнце
+     приходит в нужную долготу эклиптики. Явление обязано этот миг
+     вычислить и показать небо в эту минуту. */
+  const мгновения = (P.EVENTS || []).filter(e => e.find && e.find.kind === "solar-longitude");
+  must(мгновения.length === 4, `мгновений ${мгновения.length}, ждали четыре`);
+  const итоги = [];
+  for (const я of мгновения){
+    P.cam.date = new Date(Date.UTC(2026, 0, 1)); P.syncTimeInputs();
+    P.showEvent(я);
+    const λ = P.solarLon(P.cam.date);
+    let δ = λ - я.find.lambda;
+    while (δ > 180) δ -= 360;
+    while (δ < -180) δ += 360;
+    must(Math.abs(δ) < 0.02,
+         `«${я.name}»: долгота Солнца ${λ.toFixed(2)}°, а надо ${я.find.lambda}°`);
+    /* Миг один на всю Землю, и у наблюдателя в эту минуту может быть
+       ночь — тогда Солнце под горизонтом, и это правда, а не сбой. Но
+       НЕБО показано: кадр строится, и в полдень тех же суток Солнце на
+       месте. Подсказка явления про это и говорит. */
+    P.rebuildFrame(); P.draw();
+    must(/полудню/.test(я.hint || ""), `«${я.name}»: подсказка молчит про ночь`);
+    const было = new Date(P.cam.date);
+    P.cam.date = new Date(Date.UTC(было.getUTCFullYear(), было.getUTCMonth(),
+                                   было.getUTCDate(), 12 - Math.round(37.6/15), 0));
+    P.rebuildFrame(); P.draw();
+    must(К().sky.sun.alt > 0,
+         `«${я.name}»: в местный полдень Солнце на ${К().sky.sun.alt.toFixed(0)}°`);
+    P.cam.date = было;
+    итоги.push(`${я.name}: ${P.cam.date.toISOString().slice(0,10)}`);
+  }
+  /* Сроки должны идти по календарю в правильные месяцы. */
+  const месяцы = мгновения.map(я => { P.cam.date = new Date(Date.UTC(2026,0,1));
+    P.showEvent(я); return P.cam.date.getUTCMonth() + 1; });
+  must(месяцы.join() === "3,6,9,12", `месяцы вышли ${месяцы.join(", ")}`);
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.syncTimeInputs(); P.rebuildFrame();
+  return итоги.join("; ");
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны
