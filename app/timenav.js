@@ -515,7 +515,9 @@ function шагХодаПодпись(мс){
        Внутреннего шага вычисления тут нет: он не его дело. */
     const идётПлан = state.playback.running && !!state.playback.plan;
     шагЛинии.hidden = !идётПлан;
-    if (идётПлан) шагЛинии.textContent = планПодпись(state.playback.plan);
+    if (идётПлан) шагЛинии.textContent = планПодпись(state.playback.plan)
+      + (state.playback.fastHidden
+           ? "  ·  быстрые движения скрыты на этом масштабе" : "");
     dock.hidden = false;
     publishDockHeight();
   };

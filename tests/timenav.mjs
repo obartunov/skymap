@@ -58,6 +58,7 @@ function поднять(hash, пояс){
           navGrab,navRelease,normalizeNavSpan,
           parseTimeSpan,parseSpan,startPlay,stopPlay,setSpan,playing:()=>state.playback.running,
           планРежим,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,EVENTS:window.EVENTS,
+          кадр:()=>frame,
           rebuildFrame,draw,note:(t)=>t,последняяЗаметка:()=>_заметка,EVENTS:window.EVENTS,
           showEvent,SCENE_LAYER_KEYS};`;
   new Function(src)();
@@ -465,6 +466,49 @@ function прокрутить(P, кадры){
   must(Math.abs(прошло - 50) < 2,
        `за половину показа прошло ${прошло.toFixed(1)} лет, ждали около пятидесяти`);
   console.log(`  умолчание: половина показа — ${прошло.toFixed(0)} лет из ста`);
+}
+
+/* 20. Быстрые движения. Мерило — не «сутки за кадр», а сколько ЭКРАННЫХ
+   пикселей тело проходит между кадрами: при двадцати кадрах в секунду
+   небо плавно, если объект сдвигается на пиксель, и мельтешит, если Луна
+   прыгает через полэкрана. На ста годах за полминуты кадров шестьсот, а
+   Луна обходит Землю больше тысячи раз — показать её движение нечем.
+   Правило общее и без имён: ушло далеко несколько кадров подряд — не
+   рисуем, пока не успокоится. */
+{
+  const { P, прокрутить: крутить } = поднять(undefined, "UTC");
+  Object.assign(P.state.observer, { latitudeDeg: 55.75, longitudeEastDeg: 37.6 });
+  P.cam.dome = false; P.cam.fov = 170; P.cam.altitudeDeg = 40;
+  P.cam.date = new Date(Date.UTC(2026, 0, 1));
+  P.setPlayPlan(100*31557600, 30);
+  P.startPlay();
+  крутить([0, 100, 200, 300, 400, 500]);
+  must(P.state.playback.fastHidden > 0,
+       "на ста годах за полминуты не скрыто ни одного быстрого тела");
+  const л = P.кадр().scene.luminaries;
+  must(л.moon.glyph === "hidden" && л.moon.hiddenReason === "too-fast",
+       `Луна на таком масштабе показана как «${л.moon.glyph}»`);
+  /* Звёзды при этом никуда не делись: медленное показывать можно и нужно. */
+  must(P.кадр().sky.moon && Number.isFinite(P.кадр().sky.moon.alt),
+       "физика Луны пострадала — прятать надо показ, а не расчёт");
+
+  /* Остановились — и всё возвращается само, безо всяких особых правил. */
+  P.stopPlay(); P.rebuildFrame(); P.draw();
+  must(P.state.playback.fastHidden === 0, "после остановки что-то осталось скрытым");
+  must(P.кадр().scene.luminaries.moon.hiddenReason !== "too-fast",
+       "Луна не вернулась после остановки");
+
+  /* И на медленном ходу никто не прячется: шесть часов за полминуты —
+     это плавное движение, его и показываем. */
+  P.cam.date = new Date(Date.UTC(2026, 0, 1));
+  P.setPlayPlan(6*3600, 30);
+  P.startPlay();
+  крутить([0, 100, 200, 300, 400, 500]);
+  must(P.state.playback.fastHidden === 0,
+       "на шести часах за полминуты что-то спрятано, хотя движение плавное");
+  P.stopPlay();
+  console.log(`  быстрые движения: на ста годах Луна скрыта, на шести часах — нет, `
+            + `после остановки возвращается сама`);
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nось времени: слушается');
