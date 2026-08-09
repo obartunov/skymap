@@ -148,7 +148,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,lst,привестиКФазе,deriveMeridianMarks,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -2640,6 +2640,58 @@ check("timedock-предел", "полоса органов не съедает 
   must(/position:absolute/.test(правило), `поле «своё» в потоке: ${правило}`);
   els["timedock"].offsetHeight = 0; P.draw(); P.draw();
   return `отступ не больше двух пятых холста, дуг ${arcs}`;
+});
+check("совмещение пластинок", "поле садится на место, прыгает изменившееся", () => {
+  /* На компараторе две пластинки сперва совмещают по звёздному полю и
+     только потом мигают. У нас та же нужда: между эпохами работает
+     прецессия, и за тысячу лет всё небо съезжает градусов на
+     четырнадцать — в этом общем сдвиге собственное движение звезды не
+     разглядеть. Пластинка здесь камера: вторую эпоху доворачиваем так,
+     чтобы опорная точка поля вернулась на своё место. */
+  if (P.state.time.blink) fire("epochBlink","click");
+  P.cam.dome = false; P.cam.fov = 30; P.cam.altitudeDeg = 40;
+  P.cam.azimuthNorthDeg = 180;
+  P.cam.date = new Date(Date.UTC(2026, 7, 9, 21, 0)); P.syncTimeInputs();
+  P.setEpochStep(1000); fire("epochFwd","click");
+  P.rebuildFrame(); P.draw();
+
+  /* Где опорная точка поля на каждой пластинке — считаем сами, теми же
+     каталожными местами (без собственных движений: совмещаем поле, а не
+     бегущую звезду). */
+  const место = (о) => { P.rebuildFrame();
+    if (!о) return null;
+    const v = К().xf.j2000ToCamera(о.ra, о.dec);
+    const p = {x:0,y:0}; К().xf.project(v, p); return p; };
+  fire("epochBlink","click");
+  const м = P.state.time.blink;
+  must(м && м.сдвиг && м.сдвиг.опора, "совмещения нет");
+  must(Math.abs(м.сдвиг.az) > 0.5 || Math.abs(м.сдвиг.alt) > 0.5,
+       `за тысячу лет пластинка не сдвинулась вовсе: ${JSON.stringify(м.сдвиг)}`);
+
+  /* Обе пластинки: опорная точка стоит на месте с точностью до пикселей. */
+  /* Опору берём ОДНУ и ту же для обеих пластинок — ту, по которой и
+     совмещали: выбери её заново на другой эпохе, и сравнивать будем
+     разные звёзды. */
+  const опора = м.сдвиг.опора;
+  P.поставитьПластинку("a"); const A = место(опора);
+  P.поставитьПластинку("b"); const B = место(опора);
+  must(A && B, "опорная точка не нашлась");
+  const δ = Math.hypot(A.x - B.x, A.y - B.y)/К().viewport.dpr;
+  must(δ < 12, `поле не совмещено: опора разъехалась на ${δ.toFixed(0)} пикселей`);
+
+  /* И собственный доворот не принимается за руку человека. */
+  const f = frames.pop(); if (f) f(9000);
+  must(P.state.time.blink, "прибор погас от собственного совмещения");
+
+  /* Остановка возвращает камеру туда, где она стояла. */
+  fire("epochBlink","click");
+  must(Math.abs(P.cam.azimuthNorthDeg - 180) < 1e-6 &&
+       Math.abs(P.cam.altitudeDeg - 40) < 1e-6,
+       `после остановки камера на ${P.cam.azimuthNorthDeg.toFixed(1)}°, ${P.cam.altitudeDeg.toFixed(1)}°`);
+  P.opt.cmp = false; P.setCmpDate(null);
+  P.cam.dome = true; P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  P.syncTimeInputs(); P.rebuildFrame();
+  return `сдвиг пластинки ${м.сдвиг.az.toFixed(1)}° по азимуту, опора сходится в ${δ.toFixed(0)} px`;
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны
