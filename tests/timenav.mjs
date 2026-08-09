@@ -57,7 +57,7 @@ function поднять(hash, пояс){
           navPage,navPosition,navScrub,navPageStep,setNavSpan,navSpan,navSpanLabel,NAV_PRESETS,
           navGrab,navRelease,normalizeNavSpan,
           parseTimeSpan,parseSpan,startPlay,stopPlay,setSpan,playing:()=>state.playback.running,
-          планРежим,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,
+          планРежим,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,EVENTS:window.EVENTS,
           rebuildFrame,draw,note:(t)=>t,последняяЗаметка:()=>_заметка,EVENTS:window.EVENTS,
           showEvent,SCENE_LAYER_KEYS};`;
   new Function(src)();
@@ -429,9 +429,18 @@ function прокрутить(P, кадры){
   const { P } = поднять(undefined, "UTC");
   P.setPlayPlan(100*31557600, 30);
   must(P.state.playback.plan && P.планРежим(), "план не встал");
-  P.setSpan(3600);
-  must(P.state.playback.plan === null, "выбор скорости не снял план");
-  must(P.планРежим() === null, "после выбора скорости карта всё ещё идёт планом");
+  /* Скорость называет РЕЦЕПТ явления, и вместе с ней снимается план:
+     хозяин у времени в каждый миг один. Снимает его сам рецепт, а не
+     setSpan: setSpan зовётся и при загрузке, и тогда он затирал бы
+     умолчание оси. */
+  const рецепт = (P.EVENTS || []).find(e => e.set && (e.set.span || e.set.sample));
+  must(рецепт, "рецепта со своей скоростью не нашлось");
+  P.showEvent(рецепт);
+  must(P.state.playback.plan === null, "рецепт со своей скоростью не снял план");
+  must(P.планРежим() === null, "после рецепта карта всё ещё идёт планом");
+  /* А просто загрузка план не трогает — иначе ось обещала бы несделанное. */
+  const свежая = поднять(undefined, "UTC");
+  must(свежая.P.state.playback.plan, "загрузка затёрла умолчание плана");
   P.setPlayPlan(0, 60);
   must(P.state.playback.plan.screenSec === 60 &&
        P.state.playback.plan.rangeSec === 100*31557600,
@@ -439,6 +448,23 @@ function прокрутить(P, кадры){
   must(P.планПодпись(P.state.playback.plan) === "100 лет за 1 мин",
        `сказано «${P.планПодпись(P.state.playback.plan)}»`);
   console.log(`  два пути рядом: план и скорость сменяют друг друга, хозяин один`);
+}
+
+/* 19. Ход по умолчанию идёт планом, а не прежней скоростью: ось
+   показывает «100 лет за 30 с», и нажатие обязано делать это. Прежде
+   план был пуст, ход уходил на прежний путь с последней скоростью — небо
+   мельтешило, ползунок носился, а ось обещала другое. */
+{
+  const { P, прокрутить: крутить } = поднять(undefined, "UTC");
+  must(P.state.playback.plan, "плана по умолчанию нет — ось будет обещать несделанное");
+  must(P.планРежим(), "по умолчанию ход идёт не планом");
+  P.cam.date = new Date(Date.UTC(2026, 0, 1));
+  P.startPlay();
+  крутить([0, 15000]);
+  const прошло = (P.cam.date - Date.UTC(2026, 0, 1))/(31557600*1000);
+  must(Math.abs(прошло - 50) < 2,
+       `за половину показа прошло ${прошло.toFixed(1)} лет, ждали около пятидесяти`);
+  console.log(`  умолчание: половина показа — ${прошло.toFixed(0)} лет из ста`);
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nось времени: слушается');

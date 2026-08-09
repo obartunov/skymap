@@ -474,7 +474,17 @@ function шагХодаПодпись(мс){
     const p = navPage(cam.date);
     проверитьСоразмерность(p);
     const доля = Math.max(0, Math.min(1, (cam.date - p.start)/(p.end - p.start)));
-    const рывками = state.playback.running && state.playback.quantumMs > 0;
+    /* Ручка перестаёт следить за мигом не только при квантованном ходе.
+       Если за экранную секунду миг проходит больше, чем видно на оси, она
+       всё равно мечется от края к краю и ничего не рассказывает: страница
+       за страницей пролетают быстрее, чем глаз их читает. Считаем по
+       делу, а не по режиму. */
+    const скоростьМс = state.playback.plan
+      ? (state.playback.plan.rangeSec/state.playback.plan.screenSec)*1000
+      : playRate*1000;
+    const быстрее = state.playback.running && скоростьМс > (p.end - p.start);
+    const рывками = state.playback.running &&
+                    (state.playback.quantumMs > 0 || быстрее);
     const теперь = Date.now();
     /* Положение ручки — через style.left строкой: setProperty есть не во
        всякой облегчённой среде, а свойство есть везде. */
@@ -494,10 +504,11 @@ function шагХодаПодпись(мс){
                      + `  ·  ${p2(ч.h)}:${p2(ч.mi)}`;
     now.textContent = navSpanLabel();
     const пл = state.playback.plan;
-    rangeNow.textContent = пл ? (NAV_RANGES.find(([, с]) => с === пл.rangeSec) || ["своё"])[0]
-                              : "100 лет";
-    showNow.textContent = "за " + (пл ? (NAV_SHOWS.find(([, с]) => с === пл.screenSec) || ["своё"])[0]
-                                      : "30 с");
+    /* Без плана врать нельзя: ход тогда идёт прежним путём (рецепт
+       явления назвал скорость), и показывать «100 лет за 30 с» значит
+       обещать не то. Прочерк честнее. */
+    rangeNow.textContent = пл ? (NAV_RANGES.find(([, с]) => с === пл.rangeSec) || ["своё"])[0] : "—";
+    showNow.textContent  = пл ? "за " + (NAV_SHOWS.find(([, с]) => с === пл.screenSec) || ["своё"])[0] : "—";
     play.textContent = (state.playback.running && state.playback.direction > 0) ? "\u275A\u275A" : "\u25B6";
     back.textContent = (state.playback.running && state.playback.direction < 0) ? "\u275A\u275A" : "\u25C0";
     /* Во время автопоказа — что именно показываем, словами человека.

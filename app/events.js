@@ -231,6 +231,11 @@ function applyFrame(s){
    останется прежний «1 ч», хотя время идёт сутками. Выборка строго после
    setSpan: он её сбрасывает. */
 function applyRun(s){
+  /* Рецепт называет скорость — значит идём прежним, непрерывным путём, и
+     план автопоказа снимается: хозяин у времени в каждый миг один.
+     Снимаем именно здесь, а не в setSpan: setSpan зовётся и при загрузке,
+     и тогда он затирал бы умолчание оси, а ось обещала бы несделанное. */
+  if (s.sample || s.span) state.playback.plan = null;
   if (s.sample) setSpan(s.sample);
   else if (s.span) setSpan(s.span);
   state.playback.sampleStepSec = s.sample || 0;                 // секунды, как span
