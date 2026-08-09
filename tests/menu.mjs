@@ -148,7 +148,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -2709,6 +2709,33 @@ check("сравнение идёт за звёздами", "погасли зв�
   P.opt.stars = true; P.opt.cmp = false; P.setCmpDate(null);
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.syncTimeInputs(); P.rebuildFrame();
   return "со звёздами отрезки есть, без звёзд — ни одного";
+});
+check("имена созвездий идут за фигурами", "погасили фигуры — нет и названий", () => {
+  /* Имя созвездия — подпись к его фигуре. Погашены фигуры, а имена висят
+     на пустом небе — так и было во многих явлениях: каждый рецепт гасил
+     это по отдельности, и в половине из них забывали. Правило вернее
+     списка исключений. */
+  P.cam.dome = true; P.cam.altitudeDeg = 40; P.cam.azimuthNorthDeg = 180;
+  P.cam.date = new Date(Date.UTC(2026,0,15,21,0)); P.syncTimeInputs();
+  P.opt.nam = true; P.opt.fig = true; P.rebuildFrame(); P.draw();
+  const имён = () => P.deriveFigureMarks(К().scene.figures, P.state.display).length;
+  must(имён() > 2, `при фигурах имён созвездий ${имён()}`);
+  P.opt.fig = false; P.rebuildFrame(); P.draw();
+  must(имён() === 0, `фигуры погашены, а имён ${имён()}`);
+  /* А выключатель подписей по-прежнему гасит их и при фигурах. */
+  P.opt.fig = true; P.opt.nam = false; P.rebuildFrame(); P.draw();
+  must(имён() === 0, "выключатель подписей перестал гасить имена созвездий");
+  /* И рецепты явлений теперь не обязаны помнить об этом сами: проверяем
+     каждый, где фигуры погашены, а подписи оставлены. */
+  P.opt.nam = true; P.opt.fig = true;
+  const рецепты = (P.EVENTS || []).filter(e => e.set && e.set.layers
+                    && e.set.layers.nam && !e.set.layers.fig);
+  for (const р of рецепты){
+    P.showEvent(р); P.rebuildFrame(); P.draw();
+    must(имён() === 0, `в явлении «${р.id}» на пустом небе ${имён()} имён созвездий`);
+  }
+  P.opt.fig = true; P.opt.nam = true;
+  return `${рецепты.length} явлений без фигур — и ни одного лишнего имени`;
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны

@@ -632,6 +632,11 @@ function deriveFigureScene(figures, frame){
 function deriveFigureMarks(figureScene, display){
   const marks = [];
   if (!display.layers.nam) return marks;
+  /* Имя созвездия — подпись к ЕГО ФИГУРЕ. Погасили фигуры — гасим и
+     имена: иначе на пустом небе висят названия того, чего не нарисовано.
+     Прежде это чинилось в каждом рецепте по отдельности, и в половине
+     рецептов чинить забывали — правило вернее списка исключений. */
+  if (!display.layers.fig) return marks;
   for (const ф of figureScene){
     if (ф.glyph === "hidden") continue;
     marks.push({ id: "mark:" + ф.id, entityId: ф.entityId, kind: "figure-label",
