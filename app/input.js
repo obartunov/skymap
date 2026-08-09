@@ -114,6 +114,10 @@ function singleTap(cx, cy){
            в панели — иначе панель врала бы. */
         setMagnitudeLimit(h.action.magnitudeLimit);
         note(`Звёзды до ${h.action.magnitudeLimit}\u1d50`, 1600);
+      } else if (h.action.type === "SHOW_SIDEREAL"){
+        /* Подпись на меридиане — второй вход к тому же показанию, что и
+           число в шапке: карточка одна на оба. */
+        showInfoCard({ kind: "звёздное время", entityId: "sidereal" }, cx, cy);
       } else if (h.action.type === "TOGGLE_STAR_COLORS"){
         setLayer("col", !opt.col);
         note(opt.col ? "Спектральный цвет звёзд" : "Звёзды без цвета", 1600);

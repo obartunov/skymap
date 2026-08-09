@@ -381,6 +381,93 @@ function drawPhenomenonLayer(c, frame, state){
   }
 }
 
+/* ── Меридиан ─────────────────────────────────────────────────────────
+   Линия север — зенит — юг: тот круг, который каждый объект пересекает
+   раз в сутки, и как раз в этот миг стоит выше всего. Разметка неба, как
+   эклиптика, а не событие: поэтому обычный слой, а не явление.
+
+   Смысл её тут же и подписан: меридиан пересекает небесный экватор в
+   точке, у которой склонение ноль, а прямое восхождение равно звёздному
+   времени. Поставь подпись «S ...» именно туда — и связь видна без слов:
+   всё, что сейчас на этой линии, имеет такую α.
+
+   Заодно отсюда видно, почему «на юге» — упрощение: линия идёт от юга
+   через зенит к северу, и околополярное пересекает её ВЫШЕ полюса, то
+   есть на северной стороне. */
+/* Горизонтальные координаты → экран. Одна дверь: линия, подпись и стенд
+   считают точку одинаково, иначе подпись уедет с линии. */
+function горизонтальнаяТочка(frame, azimuthDeg, altitudeDeg){
+  const v = {x:0,y:0,z:0}, p = {x:0,y:0};
+  /* Тот же поворот на 180°, что у подписей сторон света: в этой системе
+     ось смотрит на юг, а азимут считается от севера. Без него «юг»
+     оказывался севером — и линия шла не туда, куда написано. */
+  const A = (azimuthDeg + 180)*D2R, c = Math.cos(altitudeDeg*D2R);
+  frame.xf.horizontalToCamera({ x: Math.sin(A)*c, y: Math.cos(A)*c,
+                                z: Math.sin(altitudeDeg*D2R) }, v);
+  if (v.y <= frame.xf.cut) return null;
+  frame.xf.project(v, p);
+  return { x: p.x, y: p.y };
+}
+
+function меридианТочки(frame){
+  const out = [];
+  let перо = null, px = 0, py = 0;
+  /* От точки юга вверх через зенит и вниз к точке севера — одной
+     ломаной. Шаг полтора градуса: та же частота, что у вертикалов сетки,
+     на глаз линия гладкая. */
+  const ход = [];
+  for (let alt = 0; alt <= 90; alt += 1.5) ход.push([180, alt]);
+  for (let alt = 90 - 1.5; alt >= 0; alt -= 1.5) ход.push([0, alt]);
+  for (const [A, alt] of ход){
+    const p = горизонтальнаяТочка(frame, A, alt);
+    if (!p){ перо = null; continue; }                   // за спиной — рвём
+    /* Скачок через полэкрана — это не линия, а шов проекции. */
+    if (перо && (Math.abs(p.x - px) > frame.viewport.width*0.6 ||
+                 Math.abs(p.y - py) > frame.viewport.height*0.9)) перо = null;
+    if (!перо){ перо = []; out.push(перо); }
+    перо.push(p);
+    px = p.x; py = p.y;
+  }
+  return out.filter(к => к.length > 1);
+}
+
+function drawMeridianLayer(c, frame, display){
+  if (!display.layers.mer) return;
+  c.save();
+  c.strokeStyle = "rgba(190,200,215,.42)";
+  c.lineWidth = frame.xf.hair(1.0);
+  for (const кусок of меридианТочки(frame)){
+    c.beginPath();
+    c.moveTo(кусок[0].x, кусок[0].y);
+    for (let i = 1; i < кусок.length; i++) c.lineTo(кусок[i].x, кусок[i].y);
+    c.stroke();
+  }
+  c.restore();
+}
+
+/* Точка пересечения меридиана с небесным экватором: склонение ноль,
+   высота 90° минус широта, и лежит она в стороне юга при северной
+   широте и севера при южной. Её α и есть звёздное время. */
+function deriveMeridianMarks(frame, display){
+  if (!display.layers.mer || !display.layers.nam) return [];
+  const φ = state.observer.latitudeDeg;
+  const p = горизонтальнаяТочка(frame, φ >= 0 ? 180 : 0, 90 - Math.abs(φ));
+  if (!p) return [];
+  const f = frame.viewport;
+  if (p.x < 0 || p.x > f.width || p.y < 0 || p.y > f.height) return [];
+  /* Число берём ТЕМ ЖЕ форматом, что шапка (fmtH): подпись на небе и
+     показание вверху обязаны говорить одно, вплоть до минуты. */
+  const текст = `S ${fmtH(((frame.flat.st % 24) + 24) % 24)}`;
+  return [{ id: "meridian-st", kind: "meridian-label", text: текст,
+            anchor: { x: p.x, y: p.y },
+            offsetPx: { x: 0, y: -frame.xf.px(6, 0.2) },
+            hitRadiusPx: frame.xf.px(20, 0.2),
+            font: labelFont(13),
+            colorRole: "horizon-mark-dim",
+            priority: 0,
+            action: { type: "SHOW_SIDEREAL" } }];
+}
+
 /* ── Траектория на экран (P1d) ───────────────────────────────────────
    Семантическая траектория (buildTrace) отдаётся ТОЙ ЖЕ механике, что
    рисует эклиптику, фигуры и границы созвездий. Нового renderer нет и

@@ -28,7 +28,7 @@ const SCENE_VERSION = "v1";
 /* Ключи слоёв в ссылке — все переключаемые слои карты. day не входит:
    он производная освещения, и хозяин у него setLight. grid числовой
    (0 нет, 1 высоты, 2 экватор), поэтому едет отдельным полем. */
-const SCENE_LAYER_KEYS = ["stars","fig","bnd","col","ecl","nam","leg","lum",
+const SCENE_LAYER_KEYS = ["stars","fig","bnd","col","ecl","mer","nam","leg","lum",
                           "sun","moon","pl","mw","cl","dso","met","bh","sn",
                           "grad","trail"];
 

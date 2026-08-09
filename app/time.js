@@ -462,7 +462,7 @@ const layersN = document.getElementById("layersN");
 /* Список задан явно, а не выведен из разметки: строй панели меняется
    чаще, чем состав слоёв, и счётчик, зависящий от вёрстки, однажды
    молча обнулился бы. */
-const LAYER_KEYS = ["stars","fig","bnd","ecl","trail","nam","sun","moon","pl","mw","cl","dso","met","bh","sn"];
+const LAYER_KEYS = ["stars","fig","bnd","ecl","mer","trail","nam","sun","moon","pl","mw","cl","dso","met","bh","sn"];
 function syncLayersN(){
   const on = LAYER_KEYS.filter(k => opt[k]).length;
   layersN.textContent = `${on} из ${LAYER_KEYS.length}`;
@@ -491,7 +491,7 @@ function syncToggles(){
   for (const {b, key} of TOGGLES) b.setAttribute("aria-pressed", String(!!opt[key]));
   syncLayersN();
 }
-bindToggle("tStars","stars"); bindToggle("tEcl","ecl"); bindToggle("tTrail","trail"); bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
+bindToggle("tStars","stars"); bindToggle("tEcl","ecl"); bindToggle("tMer","mer"); bindToggle("tTrail","trail"); bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
 setLayer = (key, on) => {
   opt[key] = !!on;
   const п = TOGGLES.find(t => t.key === key);

@@ -138,7 +138,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,deriveMeridianMarks,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -2388,6 +2388,50 @@ check("координаты в карточке", "α и δ есть у кажд
     итоги.push(`${что} ${r.v}`);
   }
   return итоги.join("; ");
+});
+check("tMer", "меридиан: линия север — зенит — юг и подпись со звёздным временем", () => {
+  /* Меридиан — разметка неба, как эклиптика: тот круг, который каждый
+     объект пересекает раз в сутки, и как раз тогда стоит выше всего.
+     Подпись стоит там, где он пересекает небесный экватор: у этой точки
+     склонение ноль, а прямое восхождение равно звёздному времени. */
+  P.cam.dome = true; P.cam.altitudeDeg = 40; P.cam.azimuthNorthDeg = 180;
+  P.cam.lat = 55.75; P.cam.longitudeEastDeg = 37.6;
+  P.opt.nam = true; P.opt.mer = false; P.rebuildFrame(); P.draw();
+  const без = P.deriveMeridianMarks(К(), P.state.display).length;
+  must(без === 0, "погашенный меридиан всё равно подписан");
+  const штрихиБез = (() => { strokes = 0; P.draw(); return strokes; })();
+
+  fire("tMer","click"); P.rebuildFrame();
+  strokes = 0; P.draw();
+  must(strokes > штрихиБез, "меридиан не добавил ни одного штриха");
+
+  /* линия проходит через зенит и через точку юга: берём саму ломаную */
+  const куски = P.меридианТочки(К());
+  must(куски.length >= 1, "меридиан не построился");
+  const точки = куски.flat();
+  const ц = К().flat, зенит = P.горизонтальнаяТочка(К(), 0, 90);
+  const рядом = (p, q) => Math.hypot(p.x - q.x, p.y - q.y) < 12*К().viewport.dpr;
+  must(зенит && точки.some(p => рядом(p, зенит)), "линия не проходит через зенит");
+  const юг = P.горизонтальнаяТочка(К(), 180, 0);
+  must(юг && точки.some(p => рядом(p, юг)), "линия не проходит через точку юга");
+
+  /* подпись у экватора говорит то же число, что шапка */
+  const метки = P.deriveMeridianMarks(К(), P.state.display);
+  must(метки.length === 1, `подписей меридиана ${метки.length}`);
+  must(метки[0].text === els["hudSt"].textContent,
+       `на меридиане «${метки[0].text}», в шапке «${els["hudSt"].textContent}»`);
+  /* и стоит она на высоте 90° минус широта, в стороне юга */
+  const экватор = P.горизонтальнаяТочка(К(), 180, 90 - 55.75);
+  must(экватор && рядом(метки[0].anchor, экватор),
+       "подпись не на пересечении меридиана с небесным экватором");
+  /* нажатие по ней открывает ту же карточку, что число в шапке */
+  P.cardHide();
+  tapAt(метки[0].anchor.x, метки[0].anchor.y);
+  must(P.cardShown() && P.cardShown().kind === "звёздное время",
+       "нажатие по подписи меридиана не открыло карточку звёздного времени");
+  P.cardHide();
+  fire("tMer","click"); P.rebuildFrame(); P.draw();
+  return `${куски.length} кусок линии, подпись ${метки[0].text} на высоте ${(90-55.75).toFixed(0)}°`;
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны

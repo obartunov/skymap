@@ -270,6 +270,7 @@ function collectLabelMarks(frame, display, opts){
     appendLabelMarks(marks, deriveLuminaryMarks(frame.scene.luminaries, display));
   }
   appendLabelMarks(marks, deriveHorizonMarks(frame, display));
+  appendLabelMarks(marks, deriveMeridianMarks(frame, display));
   appendLabelMarks(marks, deriveFigureMarks(frame.scene.figures, display));
   appendLabelMarks(marks, deriveSupernovaMarks(frame.scene.supernovae, display));
   appendLabelMarks(marks, deriveHoleMarks(frame.scene.holes, display));
@@ -294,6 +295,7 @@ function snapshotDisplay(display){
 function buildHitTargets(frame, display){
   const цели = [];
   appendHitTargets(цели, [...deriveHorizonMarks(frame, display),
+                          ...deriveMeridianMarks(frame, display),
                           ...deriveLuminaryMarks(frame.scene.luminaries, display)]);
   /* объектные цели слоёв — тем же снимком display, что и рисунок */
   цели.push(...derivePlanetObjectTargets(frame.scene.planets),
@@ -389,6 +391,7 @@ function renderCanvas(frame, display){
   drawBoundariesLayer(ctx, frame, display);
   /* фигуры — тот же образец, что границы */
   drawEclipticLayer(ctx, frame, display);
+  drawMeridianLayer(ctx, frame, display);
   drawPhenomenonLayer(ctx, frame, state);
   /* Линии фигур идут по каталожным местам без собственных движений: к
      1000 году они отстают от звёзд не больше чем на 2.5 угловой минуты,
