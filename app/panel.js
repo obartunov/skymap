@@ -51,9 +51,7 @@ function applyCoords(lat, lon){
   note(`Небо для ${lat.toFixed(2)}°, ${lon.toFixed(2)}°`);
   renderNow();
 }
-const dateEl=document.getElementById("date"), timeEl=document.getElementById("time"),
-      playBtn=document.getElementById("play"),
-      playBackBtn=document.getElementById("playBack");
+const dateEl=document.getElementById("date"), timeEl=document.getElementById("time");
 
 
 /* ── выбор места по имени: триграммный поиск по PLACES ──

@@ -136,7 +136,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx};`;
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan};`;
 new Function(src)();
 const P = globalThis.__p;
 /* V5c7: стенд читает КАДР, а не зеркало view */
@@ -452,28 +452,22 @@ check("navBar-один", "скруббер времени во всём приб
 });
 
 /* ── ход ── */
-check("play", "«Пуск ▶» и «Пауза»", () => {
-  if (P.playing()) fire("play","click");
-  frames = []; fire("play", "click");
+check("navPlay", "«Пуск» и «Пауза» на оси времени", () => {
+  /* Кнопок хода в панели больше нет: ход, направление и скорость живут
+     на оси внизу. Подпись кнопки называет, что она сделает сейчас. */
+  if (P.playing()) fire("navPlay","click");
+  frames = []; fire("navPlay","click");
   must(P.playing(), "не запустился");
-  const onLab = els["play"].textContent;
+  const onLab = els["navPlay"].textContent;
   let f = frames.pop(); f(0); f = frames.pop(); f(500);
-  fire("play", "click");
+  fire("navPlay","click");
   must(!P.playing(), "не остановился");
-  const offLab = els["play"].textContent;
-  /* Подпись называет, что кнопка сделает сейчас, — и потому меняется.
-     Ширина обязана быть прибита в стилях, иначе строка дёргается при
-     каждом пуске: та же беда, что была у направления и у шапки. */
+  const offLab = els["navPlay"].textContent;
   must(onLab !== offLab, `подпись не изменилась: «${onLab}»`);
-  must(/\.t\.run\{[^}]*\bwidth:/.test(html.replace(/\s+/g,"")),
-       "ширина кнопок не прибита в стилях — пара будет дёргаться");
-  for (const id of ["play","playBack"])
-    must(new RegExp(`class="t run" id="${id}"`).test(html.replace(/\s+/g," ")),
-         `${id} не помечен классом с прибитой шириной`);
-  // обе кнопки хода стоят в одной обойме, как прочие пары «или-или»
-  must(/<span class="seg"[\s\S]{0,300}?id="playBack"[\s\S]{0,300}?id="play"/.test(html),
-       "кнопки хода не в общей обойме");
-  return `${offLab.trim()} / ${onLab.trim()}, ширина прибита`;
+  must(!/id="play"/.test(html) && !/id="playBack"/.test(html),
+       "кнопки хода вернулись в панель — это второе место для одной величины");
+  must(!/id="spanPick"/.test(html), "список скоростей вернулся в панель");
+  return "пуск и пауза на оси, в панели их нет";
 });
 check("время рядом с градусами", "порядок показаний", () => {
   /* Направление, время и дата — одной строкой; подстрочник с высотой и
@@ -559,7 +553,7 @@ check("nowTime", "кнопка «Время»", () => {
 check("run", "показ даты и времени над картой", () => {
   const box = document.getElementById("run");
   must(!box.hidden, "показ спрятан");
-  if (P.playing()) fire("play", "click");
+  if (P.playing()) fire("navPlay","click");
   P.cam.date = new Date(2026, 7, 13, 23, 45, 7);
   P.syncTimeInputs();
   /* дата пишется через innerHTML: год и день недели лежат в span, чтобы
@@ -570,10 +564,10 @@ check("run", "показ даты и времени над картой", () => 
   must(d.includes("четверг"), `нет дня недели: «${d}»`);
   must(t === "23:45", `время «${t}» — секунды не нужны`);
   /* и на ходу остаётся, и после остановки не пропадает */
-  frames = []; fire("play", "click");
+  frames = []; fire("navPlay","click");
   must(!box.hidden, "при ходе показ пропал");
   const f = frames.pop(); f(0);
-  fire("play", "click");
+  fire("navPlay","click");
   must(!box.hidden, "после остановки показ пропал");
   return `${d}, ${t}`;
 });
@@ -672,7 +666,7 @@ try {
   const pan = document.getElementById("panel");
   /* ход запущен: если бы первый тап двойного просочился как одинарный,
      он поставил бы паузу — это и есть наблюдаемая утечка */
-  if (!P.playing()) fire("play","click");
+  if (!P.playing()) fire("navPlay","click");
   const was = pan.hidden;
   tapSky(2);                                   // двойной: меню переключается сразу
   must(pan.hidden === !was, `двойной тап не переключил меню (hidden ${pan.hidden})`);
@@ -681,7 +675,7 @@ try {
   must(pan.hidden === !was, "отложенное действие сбило состояние меню");
   tapSky(2); flushTimers();
   must(pan.hidden === was, "повторный двойной тап не вернул меню");
-  fire("play","click");                        // вернуть ход в исходное состояние
+  fire("navPlay","click");                        // вернуть ход в исходное состояние
   console.log("  ok    двойной тап по небу показывает и прячет меню");
 } catch(e){ console.log(`  ПРОВАЛ двойной тап: ${e.message}`); fails++; }
 
@@ -783,13 +777,13 @@ check("рецепт ставит всё, что обещал", "и панель 
      посуточными скачками до перезагрузки. Выбор промежутка и сброс её
      снимают. */
   setSpan(3600);
-  if (P.playing()) fire("play","click");
-  frames = []; fire("play","click");
+  if (P.playing()) fire("navPlay","click");
+  frames = []; fire("navPlay","click");
   let f = frames.pop(); f(0);
   const t0 = P.cam.date.getTime();
   f = frames.pop(); f(16.7);
   const шаг = Math.abs(P.cam.date.getTime() - t0);
-  fire("play","click");
+  fire("navPlay","click");
   must(шаг < 86400000/10, `после аналеммы кадр двигает время на ${(шаг/3600000).toFixed(1)} ч — выборка залипла`);
   fire("resetLayers","click");
   /* Возвращаем обстановку: показ увёл карту в Карту и в дневной час, а
@@ -818,7 +812,7 @@ check("показ явлений", "идемпотентность, чередо
     rate: P.playRate()});
   /* показ при идущем ходе: ход обязан остановиться — сцена ставится на
      стоящем времени, пуск за пользователем */
-  if (!P.playing()) fire("play","click");
+  if (!P.playing()) fire("navPlay","click");
   must(P.playing(), "ход не запустился перед пробой");
   P.showEvent(анал);
   must(!P.playing(), "показ не остановил идущий ход");
@@ -865,8 +859,8 @@ check("показ явлений", "идемпотентность, чередо
        "отметка не на дате показа");
   const метка = P.cmpDate().getTime();
   // выборка аналеммы не должна пережить показ Марса: кадр движется ходом
-  if (P.playing()) fire("play","click");
-  frames = []; fire("play","click");
+  if (P.playing()) fire("navPlay","click");
+  frames = []; fire("navPlay","click");
   let f = frames.pop(); f(0);
   const т0 = P.cam.date.getTime();
   /* на годовом ходу за кадр 16.7 мс набегает лишь 0.3 звёздных суток и
@@ -874,13 +868,13 @@ check("показ явлений", "идемпотентность, чередо
      предел step), за восемь кадров обязаны пройти целые сутки не раз */
   for (let i = 1; i <= 8; i++){ f = frames.pop(); f(i*250); }
   const шаг = Math.abs(P.cam.date.getTime() - т0);
-  fire("play","click");
+  fire("navPlay","click");
   must(шаг > 86400000, `после аналеммы за 2 с хода Марс прошёл ${(шаг/86400000).toFixed(2)} сут — не годовой ход`);
   /* ход только что шёл с включённым сравнением — и отметку не тронул */
   must(P.cmpDate().getTime() === метка, "Пуск перетёр явную отметку показа");
   /* и Пуск с совсем другой даты её тоже не трогает */
   P.cam.date = new Date(P.cam.date.getTime() + 30*86400000);
-  frames = []; fire("play","click"); f = frames.pop(); f(0); fire("play","click");
+  frames = []; fire("navPlay","click"); f = frames.pop(); f(0); fire("navPlay","click");
   must(P.cmpDate().getTime() === метка, "Пуск перетёр явную отметку показа");
   /* прибираем за собой */
   P.opt.cmp = false; els["tCmp"].setAttribute("aria-pressed","false");
@@ -1380,7 +1374,7 @@ check("порядок разделов панели", "иерархия пане
   must(caps.length === 0, `в панели остались заголовки: ${caps}`);
   const at = id => html.indexOf(`id="${id}"`);
   const css = html.replace(/\s+/g, "");
-  const order = ["q","place","date","time","play","tView","lightPick","events","tilt","layers","mag","extra","fovRow","dimRow"];
+  const order = ["q","place","date","time","tView","lightPick","events","tilt","layers","mag","extra","fovRow","dimRow"];
   for (let i = 1; i < order.length; i++)
     must(at(order[i]) > at(order[i-1]) && at(order[i]) > 0,
          `${order[i]} стоит выше ${order[i-1]}`);
@@ -1479,12 +1473,12 @@ check("на ходу тяжёлые слои грубее", "работа за �
   P.cam.dome = true; P.cam.altitudeDeg = 90;
   P.cam.date = new Date(Date.UTC(2026,6,30,20,0));
   P.rebuildFrame();
-  if (P.playing()) fire("play","click");
+  if (P.playing()) fire("navPlay","click");
   const drawOps = () => { ops = 0; P.draw(); return ops; };
   const stop = drawOps();
-  frames = []; fire("play","click");
+  frames = []; fire("navPlay","click");
   const go = drawOps();
-  fire("play","click");
+  fire("navPlay","click");
   const after = drawOps();
   must(go < stop*0.9, `на ходу ${go} операций против ${stop} в покое — не легче`);
   must(after === stop, `после остановки ${after} против ${stop} — полное качество не вернулось`);
@@ -1537,13 +1531,13 @@ check("авто-отметка", "начало хода — точка срав�
      пока сравнение выключено: явную «Отметить» пуск не затирает */
   P.opt.cmp = false;
   P.cam.date = new Date(Date.UTC(2026,6,20,22,0));
-  fire("play","click"); fire("play","click");       // пуск и остановка
+  fire("navPlay","click"); fire("navPlay","click");       // пуск и остановка
   const auto = P.cmpDate();
   must(auto && auto.getTime() === Date.UTC(2026,6,20,22,0),
        "момент пуска не запомнился");
   P.opt.cmp = true;                                  // как после «Отметить»
   P.cam.date = new Date(Date.UTC(2027,0,1,0,0));
-  fire("play","click"); fire("play","click");
+  fire("navPlay","click"); fire("navPlay","click");
   must(P.cmpDate().getTime() === auto.getTime(), "пуск хода затёр явную отметку");
   P.opt.cmp = false;
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
@@ -1554,7 +1548,7 @@ check("что меняется на каждой скорости", "догов�
      часов, сезон и форму созвездий. Форму меряем относительно — угловым
      расстоянием между двумя звёздами: иначе общий прецессионный сдвиг
      сойдёт за перестройку рисунка. */
-  if (P.playing()) fire("play","click");
+  if (P.playing()) fire("navPlay","click");
   /* Арктур и Алиот: расстояние между ними меряем по местам с
      собственными движениями — по каталожным оно от прецессии не
      меняется вовсе, поворот углов не трогает */
@@ -1573,10 +1567,10 @@ check("что меняется на каждой скорости", "догов�
     setSpan(span);
     P.rebuildFrame();
     const t0 = P.cam.date.getTime(), g0 = gap();
-    frames = []; fire("play","click");
+    frames = []; fire("navPlay","click");
     let f = frames.pop(); f(0);
     for (let k = 1; k <= 40; k++){ f = frames.pop(); f(k*250); }
-    fire("play","click");
+    fire("navPlay","click");
     P.rebuildFrame();
     const d = P.cam.date;
     return {days: (d.getTime()-t0)/86400000,
@@ -1601,11 +1595,11 @@ check("небо не прыгает на крупных скоростях", "п
      90 градусов, хотя время суток стояло. Шагаем целыми звёздными
      сутками (звёзды стоят точно), а когда и Солнце начинает мелькать —
      целым годом. */
-  if (P.playing()) fire("play","click");
+  if (P.playing()) fire("navPlay","click");
   const turn = span => {
     P.cam.date = new Date(Date.UTC(2026,6,30,21,0));
     setSpan(span);
-    frames = []; fire("play","click");
+    frames = []; fire("navPlay","click");
     let f = frames.pop(); f(0);
     let prev = null, worst = 0;
     for (let k = 1; k <= 10; k++){
@@ -1614,7 +1608,7 @@ check("небо не прыгает на крупных скоростях", "п
       if (prev !== null){ let d = Math.abs(s - prev); if (d > 12) d = 24 - d; worst = Math.max(worst, d); }
       prev = s;
     }
-    fire("play","click");
+    fire("navPlay","click");
     return worst*15;
   };
   for (const span of [2629800, 3155760000, 31557600000])
@@ -1630,15 +1624,15 @@ check("шаг веками", "экранное время и мелькание"
      мелькания: пока за кадр небо поворачивается меньше чем на градус,
      идёт непрерывное время и сутки видны; выше порога суточное вращение
      не показываем вовсе, время идёт целыми сутками. */
-  if (P.playing()) fire("play","click");
+  if (P.playing()) fire("navPlay","click");
   const t0 = new Date(Date.UTC(2026,6,30,21,0));
   const run = (span, frames_) => {
     P.cam.date = new Date(t0);
     setSpan(span);
-    frames = []; fire("play","click");
+    frames = []; fire("navPlay","click");
     let f = frames.pop(); f(0);
     for (let k = 1; k <= frames_; k++){ f = frames.pop(); f(k*250); }
-    fire("play","click");
+    fire("navPlay","click");
     return P.cam.date;
   };
   const cent = run(3155760000, 8);
@@ -1658,26 +1652,22 @@ check("шаг веками", "экранное время и мелькание"
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return `век — целыми сутками, сутки — непрерывно`;
 });
-check("playBack", "«◀ Пуск» уводит время назад", () => {
-  /* Отдельной строки «Направление» больше нет: чтобы пойти в прошлое,
-     раньше надо было сперва выбрать направление, потом нажать пуск.
-     Теперь сторона задаётся самой кнопкой. Требуем, чтобы время именно
+check("navBack", "«◀» на оси уводит время назад", () => {
+  /* Сторона задаётся самой кнопкой; требуем, чтобы время именно
      убывало, а не просто менялась нажатость. */
-  if (P.playing()) fire("play","click");
+  if (P.playing()) fire("navPlay","click");
   const t0 = new Date(Date.UTC(2026,6,30,21,0));
   P.cam.date = new Date(t0);
-  frames = []; fire("playBack","click");
+  frames = []; fire("navBack","click");
   must(P.playing(), "не пошёл");
   let f = frames.pop(); f(0); f = frames.pop(); f(1000);
   const back = P.cam.date.getTime();
   must(back < t0.getTime(), `время не убыло: ${P.cam.date.toISOString()}`);
-  must(els["playBack"].getAttribute("aria-pressed") === "true"
-    && els["play"].getAttribute("aria-pressed") === "false", "нажатость разошлась");
-  // идущая кнопка называется «Пауза», соседняя остаётся «Пуском»
-  must(/Пауза/.test(els["playBack"].textContent), `идущая кнопка: «${els["playBack"].textContent}»`);
-  must(/Пуск/.test(els["play"].textContent), `соседняя кнопка: «${els["play"].textContent}»`);
-  // та же сторона — пауза
-  fire("playBack","click");
+  must(P.state.playback.direction < 0, "направление не переехало назад");
+  /* идущая кнопка показывает паузу, соседняя остаётся пуском */
+  must(/\u275A/.test(els["navBack"].textContent), `идущая кнопка: «${els["navBack"].textContent}»`);
+  must(/\u25B6/.test(els["navPlay"].textContent), `соседняя кнопка: «${els["navPlay"].textContent}»`);
+  fire("navBack","click");
   must(!P.playing(), "та же кнопка не остановила");
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return `за секунду назад на ${((t0.getTime()-back)/60000).toFixed(0)} минут`;
@@ -1685,45 +1675,42 @@ check("playBack", "«◀ Пуск» уводит время назад", () => {
 check("разворот на ходу", "соседняя кнопка не останавливает время", () => {
   /* Разворот на ходу время не останавливает: смотреть, как небо пошло
      обратно, интереснее, чем нажимать дважды. */
-  if (P.playing()) fire("play","click");
-  frames = []; fire("play","click");
+  if (P.playing()) fire("navPlay","click");
+  frames = []; fire("navPlay","click");
   let f = frames.pop(); f(0); f = frames.pop(); f(1000);
   const t1 = P.cam.date.getTime();
-  fire("playBack","click");
+  fire("navBack","click");
   must(P.playing(), "разворот остановил ход");
-  must(els["playBack"].getAttribute("aria-pressed") === "true"
-    && els["play"].getAttribute("aria-pressed") === "false", "нажатость не переехала");
+  must(P.state.playback.direction < 0, "направление не переехало");
   f = frames.pop(); f(2000);
   must(P.cam.date.getTime() < t1, "после разворота время не пошло назад");
-  fire("playBack","click");
+  fire("navBack","click");
   must(!P.playing(), "не остановился");
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return "разворот на ходу, время идёт обратно";
 });
-check("spanFree", "свой промежуток от руки", () => {
-  /* Список из пяти строк покрывает обычные нужды, а «пятьсот лет» или
-     «три тысячи» набираются в поле. Меры узнаются по началу слова:
-     окончания в русском разные. */
-  const ставим = (текст) => { els["spanFree"].value = текст; fire("spanFree","change"); };
-  for (const [текст, сек] of [["500 лет", 500*31557600], ["3 месяца", 3*2629800],
-                              ["15 мин", 900], ["2 ч", 7200], ["1,5 года", 1.5*31557600],
-                              ["10 тыс лет", 10000*31557600]]){
+check("navFree", "своё окно оси от руки", () => {
+  /* Поле «своё» уехало на ось вместе со списком: там оно задаёт ОКНО
+     навигации. Скорость хода набирается из готовых значений — своё
+     значение скорости было редкостью, а место занимало. Меры узнаются
+     по началу слова: окончания в русском разные. */
+  const ставим = (текст) => { els["navFree"].value = текст; fire("navFree","change"); };
+  for (const [текст, мера, число] of [["500 лет","year",500], ["3 месяца","month",3],
+                                      ["90 минут","minute",90], ["2 недели","day",14]]){
     ставим(текст);
-    must(Math.abs(P.playRate() - сек/20) < сек/20*0.01,
-         `«${текст}» дало ${(P.playRate()*20).toFixed(0)} с вместо ${сек}`);
-    must(els["spanFree"].value === "", `поле не очистилось после «${текст}»`);
+    must(P.navSpan().unit === мера && P.navSpan().value === число,
+         `«${текст}» дало ${JSON.stringify(P.navSpan())}`);
+    must(els["navFree"].value === "", `поле не очистилось после «${текст}»`);
   }
-  // непонятное не молчит и не ломает скорость
-  const было = P.playRate();
+  const было = JSON.stringify(P.navSpan());
   els["note"].textContent = "";
   ставим("пятьсот лет");
-  must(Math.abs(P.playRate() - было) < 1e-9, "непонятный ввод сдвинул скорость");
+  must(JSON.stringify(P.navSpan()) === было, "непонятный ввод сменил окно");
   must(/например/i.test(els["note"].textContent), `сказано: «${els["note"].textContent}»`);
-  // и число без меры тоже: «500» само по себе ничего не значит
   ставим("500");
-  must(Math.abs(P.playRate() - было) < 1e-9, "число без меры принято");
-  setSpan(3600);
-  return "500 лет, 3 месяца, 15 мин, 1,5 года и 10 тыс лет разобраны; мусор отвергнут";
+  must(JSON.stringify(P.navSpan()) === было, "число без меры принято");
+  P.setNavSpan({ value: 1, unit: "day" });
+  return "500 лет, 3 месяца, 90 минут, 2 недели; без меры — отказ";
 });
 check("быстрый ход на Луне", "шаг оборотами своего тела", () => {
   /* Квант шага — период вращения ТЕЛА, на котором стоим. Звёздные сутки
@@ -1731,11 +1718,11 @@ check("быстрый ход на Луне", "шаг оборотами свое
      а на веку — на четыре сотни градусов за кадр. Сплошное мельтешение,
      хотя на Земле в тот же миг всё стоит. */
   toReal(false);
-  if (P.playing()) fire("play","click");
+  if (P.playing()) fire("navPlay","click");
   const поворотЗаКадр = () => {
     /* меряем, насколько уходит звезда между двумя кадрами хода */
     const i = 0;
-    frames = []; fire("play","click");
+    frames = []; fire("navPlay","click");
     let f = frames.pop(); f(0);
     P.rebuildFrame();
     const t0 = P.cam.date.getTime();
@@ -1744,7 +1731,7 @@ check("быстрый ход на Луне", "шаг оборотами свое
     f = frames.pop(); f(16.7);
     P.rebuildFrame();
     const b = P.j2000ToCamera(P.starRAAt(i, P.years()), P.starDecAt(i, P.years()));
-    fire("play","click");
+    fire("navPlay","click");
     const c = было.x*b.x + было.y*b.y + было.z*b.z;
     const у = Math.acos(Math.max(-1,Math.min(1,c)))*180/Math.PI;
     return у;
@@ -1780,16 +1767,16 @@ check("светила на быстром ходе", "мельтешение в�
   P.opt.sun = true; P.opt.moon = true; P.opt.pl = true;
   const светила = () => { P.rebuildFrame(); texts = []; P.draw();
     return texts.filter(t => /^(Солнце|Луна|Венера|Марс|Юпитер|Сатурн|Меркурий)/.test(t)).length; };
-  if (P.playing()) fire("play","click");
+  if (P.playing()) fire("navPlay","click");
   const стоя = светила();
   must(стоя > 0, "светил нет в кадре даже без хода — проверять нечего");
-  setSpan(3600); fire("play","click");
+  setSpan(3600); fire("navPlay","click");
   must(светила() > 0, `на часовом ходе светила пропали`);
-  fire("play","click");
+  fire("navPlay","click");
   // а на веку — гасим
-  P.setSpan(3155760000); fire("play","click");
+  P.setSpan(3155760000); fire("navPlay","click");
   must(светила() === 0, `на веку светила всё ещё рисуются: ${светила()}`);
-  fire("play","click");
+  fire("navPlay","click");
   must(светила() > 0, "после остановки светила не вернулись");
   setSpan(3600);
   return `в покое ${стоя} подписей, на часовом ходе рисуются, на веку гаснут`;
@@ -1801,11 +1788,11 @@ check("плавность на больших промежутках", "шаго
      выходило 0.08 шага за кадр, то есть двенадцать кадров неподвижности,
      потом скачок на год. Требуем хотя бы один шаг за кадр. */
   toReal(false);                                   // «Всегда ночь»
-  if (P.playing()) fire("play","click");
+  if (P.playing()) fire("navPlay","click");
   const проба = (span) => {
     setSpanRate(span);
-    if (P.playing()) fire("play","click");
-    frames = []; fire("play","click");
+    if (P.playing()) fire("navPlay","click");
+    frames = []; fire("navPlay","click");
     let f = frames.pop(); f(0);
     const t0 = P.cam.date.getTime();
     let шагов = 0, кадров = 0;
@@ -1815,7 +1802,7 @@ check("плавность на больших промежутках", "шаго
       кадров++;
       if (P.cam.date.getTime() !== прежде) шагов++;
     }
-    fire("play","click");
+    fire("navPlay","click");
     return { доля: шагов/кадров, всего: P.cam.date.getTime()-t0 };
   };
   const итоги = [];
@@ -1846,70 +1833,34 @@ check("плавность на больших промежутках", "шаго
   setSpan(3600);
   return итоги.join("; ");
 });
-check("span", "промежуток хода — списком", () => {
-  /* Была россыпь из четырёх чипов плюс кнопка «ещё», прятавшая век и
-     тысячу лет: шесть кнопок и целых две строки ради одного значения.
-     Теперь список, и стоит он рядом с пуском — относится только к ходу. */
-  must(!/id="moreSpan"|id="moreRow"/.test(html), "кнопка «ещё» осталась в разметке");
-  /* список свой, а не родной select: тот открывается системным окном и в
-     приборную панель не ложится. Тот же язык, что у «Что показывать» */
-  must(!/<select/.test(html), "остался родной select");
-  must(/<details class="drop pick" id="spanPick">/.test(html), "выпадающего списка нет");
-  must(!/<details[^>]*id="spanPick"[^>]*\bopen\b/.test(html), "список раскрыт при загрузке");
-  /* всплывает поверх панели, а не раздвигает её: строка стоит наверху, и
-     раздвижение уводило бы вниз всё меню */
-  const css = html.replace(/\s+/g,"");
-  must(/\.picklist\{[^}]*position:absolute/.test(css), "список раздвигает панель, а не всплывает");
-  /* умолчание — час: за экранную секунду небо поворачивается на 15°.
-     Разметка и код обязаны сходиться: код берёт умолчание из своей
-     переменной, разметка лишь показывает его, и разъехаться они не должны */
-  must(/data-span="3600" aria-pressed="true"/.test(html), "в разметке по умолчанию выбран не час");
-  must(Math.abs(rate0 - 3600/20) < 1, `код при загрузке даёт ${rate0}, а не 3600/20`);
-  // век и тысяча лет доступны без всякого «ещё»
-  for (const [v, имя] of [[3600,"1 час"],[86400,"сутки"],[2629800,"месяц"],
-                          [31557600,"год"],[3155760000,"век"]])
-    must(new RegExp(`data-span="${v}"[^>]*>${имя}<`).test(html), `нет промежутка ${имя}`);
-  /* Пятёрка покрывает обычные нужды, а «пятьсот лет» набираются в поле */
-  must(/id="spanFree"/.test(html), "нет поля для своего промежутка");
-  setSpan(3155760000);
-  must(Math.abs(P.playRate() - 3155760000/20) < 1, `век: скорость ${P.playRate()}`);
-  setSpan(900);
-  must(Math.abs(P.playRate() - 900/20) < 1, `15 минут: скорость ${P.playRate()}`);
-  setSpan(3600);
-  /* выбранный промежуток виден на самой кнопке и закрывает список */
-  els["spanPick"].setAttribute("open","");
-  setSpan(86400);
-  must(els["spanNow"].textContent === "сутки", `на кнопке «${els["spanNow"].textContent}»`);
-  must(els["spanPick"].getAttribute("open") === null, "список не закрылся после выбора");
-  setSpan(3600);
-  must(els["spanNow"].textContent === "1 час", `на кнопке «${els["spanNow"].textContent}»`);
-  // список стоит в одной строке с кнопками пуска
-  must(html.indexOf('id="spanPick"') > html.indexOf('id="play"')
-    && html.indexOf('id="spanPick"') < html.indexOf('class="toggles"'),
-       "список стоит не рядом с пуском");
-  /* Строка хода живёт не по общей сетке «подпись + поле»: подписи у неё
-     нет, зато два органа. По сетке кнопки пуска втискивались в колонку
-     подписи шириной 52 пикселя и налезали друг на друга. */
-  must(/<div class="row runrow">[\s\S]{0,600}?id="spanPick"/.test(html),
-       "строка хода не выделена в свой ряд");
-  must(/\.row\.runrow\{[^}]*display:flex/.test(css), "ряд хода идёт по общей сетке");
-  must(/\.row\.runrow\.drop\.pick\{[^}]*margin-left:auto/.test(css), "выбор не прижат вправо");
-  /* ширина заголовка прибита по самой длинной строке списка: иначе
-     кнопка меняла бы размер при каждом выборе и двигала соседей */
-  must(/\.drop\.picksummary\{[^}]*width:\d+ch/.test(css), "ширина выбора не прибита");
-  const longest = Math.max(...[...html.matchAll(/data-span="\d+"[^>]*>([^<]+)</g)].map(m => m[1].length));
-  const width = +/\.drop\.picksummary\{[^}]*width:(\d+)ch/.exec(css)[1];
-  must(width >= longest, `ширина ${width}ch меньше самой длинной строки (${longest} знаков)`);
-  return "час, сутки, месяц, год, век и своё значение; умолчание — час";
+check("span", "скорости хода — списком на оси", () => {
+  /* Список уехал вниз, к пуску: показывать одну величину двумя местами
+     мы перестали. Здесь проверяется, что готовые значения на месте и
+     что выбранное подписано на самой оси. */
+  const есть = /id="navRateList"/.test(html);
+  must(есть, "списка скоростей на оси нет");
+  must(!/id="spanPick"/.test(html) && !/data-span=/.test(html),
+       "список скоростей остался и в панели");
+  const итоги = [];
+  for (const сек of [900, 3600, 86400, 2629800, 31557600, 3155760000]){
+    setSpan(сек); P.rebuildFrame(); P.draw();
+    must(Math.abs(P.playRate() - сек/20) < Math.max(1, сек/20*0.01),
+         `${сек} с дало скорость ${P.playRate()}`);
+    итоги.push(els["navRateNow"].textContent);
+  }
+  setSpan(3600); P.rebuildFrame(); P.draw();
+  must(/1 ч/.test(els["navRateNow"].textContent),
+       `подпись «${els["navRateNow"].textContent}»`);
+  return итоги.join(", ");
 });
 check("умолчание скорости хода", "скорость по умолчанию", () => {
   /* Час: за экранную секунду небо поворачивается на пятнадцать градусов —
      движение видно сразу. Сутки, стоявшие раньше, прокручивались слишком
      быстро, чтобы уследить. */
   must(Math.abs(rate0 - 3600/20) < 1, `${rate0} при загрузке, ожидалось 3600/20`);
-  const sel = [...html.matchAll(/data-span="(\d+)"([^>]*)>/g)]
-    .filter(m => m[2].includes('aria-pressed="true"')).map(m => +m[1]);
-  must(sel.length === 1 && sel[0] === 3600, `в разметке отмечены: ${sel}`);
+  /* Умолчание задаёт код, а не разметка: список на оси собирается из
+     данных, и второго хозяина у значения нет. */
+  must(!/aria-pressed="true"[^>]*data-span/.test(html), "умолчание прибито в разметке");
   return "час за экранное время";
 });
 check("вращение вокруг полюса", "купол вертится вокруг Полярной", () => {

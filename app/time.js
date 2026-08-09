@@ -178,12 +178,9 @@ const YEAR_Q  = 366*SID_DAY;           // год целым числом звё�
    не останавливая его. Ширина обеих прибита в стилях (.t.run): слова
    разной длины, иначе пара дёргалась бы при каждом пуске. */
 function syncRunButtons(){
-  const back = state.playback.running && state.playback.direction < 0, fwd = state.playback.running && state.playback.direction > 0;
-  playBackBtn.textContent = back ? "\u25C0 Пауза" : "\u25C0 Пуск";
-  playBtn    .textContent = fwd  ? "Пауза \u25B6" : "Пуск \u25B6";
-  playBackBtn.setAttribute("aria-pressed", String(back));
-  playBtn    .setAttribute("aria-pressed", String(fwd));
-  syncPauseBtn();
+  /* Показывает состояние хода теперь ось внизу — она одна и знает, идёт
+     ли время и куда. */
+  syncNav();
 }
 function stopPlay(){
   if (!state.playback.running) return;
@@ -284,8 +281,9 @@ function step(ts){
   draw();
   playRaf=requestAnimationFrame(step);
 }
-playBtn    .addEventListener("click", ()=> runClick( 1));
-playBackBtn.addEventListener("click", ()=> runClick(-1));
+/* Кнопок пуска в панели больше нет: ход, направление и скорость — на оси
+   времени внизу. runClick остаётся хозяином правила «нажал идущую —
+   пауза, соседнюю — разворот», и зовёт его ось. */
 /* Подписи строк «Дата» и «Время» — сами кнопки: нажатие ставит
    сегодняшнее число и текущее время. Отдельной кнопки «Сейчас» больше
    нет, а искать нынешний момент через календарь неудобно. */
@@ -384,51 +382,19 @@ syncPauseBtn = ()=>{};
    пуском, потому что относится только к ходу. Умолчание — час: за
    экранную секунду небо поворачивается на пятнадцать градусов, движение
    видно сразу, а сутки прокручивали слишком быстро, чтобы уследить. */
-{
-  const pick = document.getElementById("spanPick");
-  const now  = document.getElementById("spanNow");
-  const opts = [...pick.querySelectorAll("[data-span]")];
-  /* Умолчание берём из своей же переменной, а не из разметки: код —
-     единственный хозяин значения, разметка лишь показывает то же самое.
-     За их согласием следит стенд. */
-  /* Одна дорога для всех: и список, и кнопки на карте меняют промежуток
-     через setSpan. Иначе подпись на карте расходилась бы со списком. */
-  setSpan = (sec) => {
-    /* Выбор промежутка означает обычный непрерывный ход. Без этой строки
-       выборка залипала: показал аналемму — и время до перезагрузки шло
-       посуточными скачками, что бы ты ни выбрал. */
-    state.playback.sampleStepSec = 0;
-    state.playback.spanSec = clamp(sec, SPAN_MIN, SPAN_MAX);
-    playRate = state.playback.spanSec/SCREEN; accumulatedMs = 0;
-    const exact = opts.find(o => +o.dataset.span === state.playback.spanSec);
-    now.textContent = exact ? exact.textContent : spanLabel(state.playback.spanSec);
-    for (const o of opts) o.setAttribute("aria-pressed", String(o === exact));
-    pick.removeAttribute("open");            // выбрал — список закрылся
-    syncPauseBtn();
-  };
-  for (const o of opts)
-    o.addEventListener("click", ()=> setSpan(+o.dataset.span));
-  /* Своё значение: список покрывает обычные нужды, а «пятьсот лет» или
-     «три тысячи» набираются от руки. Непонятное не молчит, а говорит. */
-  {
-    const free = document.getElementById("spanFree");
-    free.addEventListener("change", ()=>{
-      const v = parseSpan(free.value);
-      if (v === null){
-        if (free.value.trim()) note("Напиши, например: 500 лет, 3 месяца, 15 мин", 3000);
-        return;
-      }
-      setSpan(v);
-      free.value = "";
-    });
-    free.addEventListener("keydown", e => e.stopPropagation());
-  }
-  /* Ход обязан идти даже без списка: state.playback.spanSec задан в коде, и если строк
-     не нашлось, скорость всё равно считается. Иначе одна опечатка в
-     разметке останавливала бы время намертво. Наличие строк проверяет
-     стенд панели, а не падение здесь. */
-  setSpan(state.playback.spanSec);
-}
+/* За сколько проходит экранная секунда. Список этих значений стоит на оси
+   времени внизу — там же, где пуск и направление: показывать одну
+   величину двумя местами мы перестали. Здесь остаётся её хозяин. */
+setSpan = (sec) => {
+  /* Выбор промежутка означает обычный непрерывный ход. Без этой строки
+     выборка залипала: показал аналемму — и время до перезагрузки шло
+     посуточными скачками, что бы ты ни выбрал. */
+  state.playback.sampleStepSec = 0;
+  state.playback.spanSec = clamp(sec, SPAN_MIN, SPAN_MAX);
+  playRate = state.playback.spanSec/SCREEN; accumulatedMs = 0;
+  syncNav();
+};
+setSpan(state.playback.spanSec);
 addEventListener("keydown", e=>{
   if (e.key===" " && e.target===document.body){ e.preventDefault(); state.playback.running?stopPlay():startPlay(); }
 });

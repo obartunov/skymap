@@ -75,30 +75,9 @@
              placeholder="чч:мм" spellcheck="false" autocomplete="off"
              pattern="[0-9.: ]*" maxlength="5">
     </div>
-    <div class="row runrow">
-      <span class="seg"
-        ><button class="t run" id="playBack" aria-pressed="false">&#9664; Пуск</button
-        ><button class="t run" id="play"     aria-pressed="false">Пуск &#9654;</button
-      ></span>
-      <!-- За сколько проходит экранная секунда. Свой выпадающий список, как
-           у «Что показывать»: родной select открывается системным окном и
-           в приборную панель не ложится. Выпадает ПОВЕРХ, а не раздвигая
-           панель, — иначе выбор промежутка двигал бы всё, что ниже. -->
-      <details class="drop pick" id="spanPick">
-        <summary title="За сколько проходит экранная секунда"><span id="spanNow">1 час</span></summary>
-        <div class="picklist">
-          <button class="t" data-span="3600" aria-pressed="true">1 час</button>
-          <button class="t" data-span="86400">сутки</button>
-          <button class="t" data-span="2629800">месяц</button>
-          <button class="t" data-span="31557600">год</button>
-          <button class="t" data-span="3155760000">век</button>
-          <!-- своё значение: список из пяти строк покрывает обычные нужды,
-               а «пятьсот лет» или «три тысячи» набираются здесь -->
-          <input type="text" id="spanFree" class="num" spellcheck="false"
-                 autocomplete="off" placeholder="своё: 500 лет">
-        </div>
-      </details>
-    </div>
+    <!-- Ход времени, его направление и скорость живут на оси внизу, и
+         второго места для них нет. В панели остаётся точная установка:
+         дата и время числом. -->
     <!-- Сравнение эпох стоит под пуском: отмечают момент и смотрят, куда
          небо ушло от него, — это продолжение хода времени, а не отдельная
          тема. Подписи над ними не нужно: кнопки говорят сами. -->
