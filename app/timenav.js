@@ -190,7 +190,6 @@ function startBlink(){
                        обстановка: блинкОбстановка(),
                        сдвиг: св, камера: { az: cam.azimuthNorthDeg, alt: cam.altitudeDeg } };
   opt.cmp = false;                       // одно из двух: либо мигание, либо наложение
-  document.getElementById("tCmp").setAttribute("aria-pressed", "false");
   /* Первым показываем ту сторону, на которой стоим, — и уже совмещённой. */
   поставитьПластинку("b");
   note(`Мигаю: ${new Date(a).getUTCFullYear()} ⇄ ${new Date(b).getUTCFullYear()}. `
@@ -209,7 +208,6 @@ function stopBlink(){
   /* Камера возвращается туда, где стояла до совмещения. */
   cam.azimuthNorthDeg = м.камера.az; cam.altitudeDeg = м.камера.alt;
   opt.cmp = м.наложение;                 // как было до мигания
-  document.getElementById("tCmp").setAttribute("aria-pressed", String(!!opt.cmp));
   cam.date = new Date(м.b);              // возвращаемся в ту эпоху, откуда начали
   syncTimeInputs();
   renderNow();

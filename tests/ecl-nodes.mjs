@@ -100,8 +100,15 @@ for (const ev of P.события().filter(e => e.find.kind === 'ecliptic-node')
        `${ev.name}: без слоя эклиптики или подписей смотреть нечего`);
 }
 
-const рецепты = P.события().filter(e => e.find.kind === 'ecliptic-node'
-                                     && e.find.sunLambda === undefined);
+/* Четыре опорных положения из меню убраны: смотреть их можно во время
+   равноденствий и солнцестояний, чуть отодвинувшись от Солнца, и держать
+   ради этого отдельные строки в списке незачем. Механика осталась, и
+   проверяем мы именно её — на описаниях, собранных здесь же. */
+const рецепты = [0, 90, 180, 270].map(l => ({
+  id: `узел-${l}`, name: `узел ${l}°`,
+  find: { kind: 'ecliptic-node', lambda: l, side: 'rising' },
+  set: { dome: true, fov: 120, zoom: 1, alt: 12, aim: false, span: 3600, day: false,
+         layers: { stars: true, fig: true, nam: true, ecl: true } } }));
 const наблюдательные = P.события().filter(e => e.find.kind === 'ecliptic-node'
                                             && e.find.sunLambda !== undefined);
 must(рецепты.length === 4, `рецептов опорных положений ${рецепты.length}, а не 4`);
