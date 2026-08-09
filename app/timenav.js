@@ -85,52 +85,72 @@ function publishDockHeight(){
     el.style.setProperty("--dock-h", dockHeightPx() + "px");
 }
 
-/* Год и месяц у Date считаются с оговорками (двузначный год уезжает в
-   девятнадцатый век), поэтому собираем миг явно. */
-function мигИзЧастей(y, mo, dd, z){
+/* Календарные границы. Часы бывают двух родов, и путать их нельзя:
+
+     часы сцены (z задан)  — постоянный сдвиг от UTC, нарочно без
+                             перевода часов: сцена хранит то, чем
+                             пользовался автор, и её сутки ровно 24 часа;
+     часы устройства       — гражданский календарь браузера, который сам
+                             знает перевод стрелок. В ночь перевода
+                             местные сутки длятся 23 или 25 часов, и
+                             постоянный сдвиг соврал бы на час.
+
+   Поэтому границы строятся двумя путями, а не одним. Год и месяц у Date
+   ставятся явно: двузначный год иначе уезжает в девятнадцатый век. */
+function фиксированныйСдвиг(){
+  const z = state.time.displayOffsetMin;
+  return (z === null || z === undefined) ? null : z*60000;
+}
+function началоДатыПоказа(y, mo, dd){
+  const сдвиг = фиксированныйСдвиг();
+  if (сдвиг === null){                       // часы устройства: местный календарь
+    const d = new Date(2000, 0, 1, 0, 0, 0, 0);
+    d.setFullYear(y, mo, dd);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  }
   const d = new Date(0);
   d.setUTCFullYear(y, mo, dd);
   d.setUTCHours(0, 0, 0, 0);
-  return d.getTime() - z;
+  return d.getTime() - сдвиг;
 }
 
-/* Страница окна: где начинается и где кончается то, что сейчас на оси.
-   Считается от мига, а не хранится — поэтому «уехал за край» и «сменил
-   страницу» это одно и то же событие, и рассинхронизироваться нечему. */
 function navPage(instant, span){
   const s = span || navSpan();
-  const сдвиг = (state.time.displayOffsetMin === null || state.time.displayOffsetMin === undefined)
-    ? -new Date(instant).getTimezoneOffset()*60000
-    : state.time.displayOffsetMin*60000;
   const t = +instant;
   const п = показания(new Date(t));
   if (s.unit === "month"){
     const N = Math.max(1, Math.round(s.value));
     const мес = п.y*12 + п.mo;
     const блок = Math.floor(мес/N)*N;
-    const start = мигИзЧастей(Math.floor(блок/12), блок%12, 1, сдвиг);
-    const end   = мигИзЧастей(Math.floor((блок + N)/12), (блок + N)%12, 1, сдвиг);
-    return { start, end };
+    return { start: началоДатыПоказа(Math.floor(блок/12), блок%12, 1),
+             end:   началоДатыПоказа(Math.floor((блок + N)/12), (блок + N)%12, 1) };
   }
   if (s.unit === "year"){
     const N = Math.max(1, Math.round(s.value));
     const блок = Math.floor(п.y/N)*N;
-    return { start: мигИзЧастей(блок, 0, 1, сдвиг),
-             end:   мигИзЧастей(блок + N, 0, 1, сдвиг) };
+    return { start: началоДатыПоказа(блок, 0, 1),
+             end:   началоДатыПоказа(блок + N, 0, 1) };
   }
   const L = Math.round(s.value * NAV_UNIT_MS[s.unit]);
   if (s.unit === "day"){
-    /* Суточные окна прижимаются к суткам показа: номер суток от начала
-       отсчёта, прижатый к кратному N. */
-    const сутки = Math.floor((t + сдвиг)/86400000);
-    const блок = Math.floor(сутки/Math.max(1, Math.round(s.value)))*Math.max(1, Math.round(s.value));
-    const start = блок*86400000 - сдвиг;
-    return { start, end: start + L };
+    /* Суточные окна прижимаются к суткам показа, а конец считается
+       СЛЕДУЮЩЕЙ полуночью календаря, а не прибавлением 24 часов: в ночь
+       перевода стрелок сутки длятся 23 или 25 часов. */
+    const N = Math.max(1, Math.round(s.value));
+    const сдвиг = фиксированныйСдвиг();
+    const z = (мс) => сдвиг === null ? -new Date(мс).getTimezoneOffset()*60000 : сдвиг;
+    const сутки = Math.floor((t + z(t))/86400000);
+    const первое = Math.floor(сутки/N)*N;
+    const полдень = первое*86400000 + 43200000;
+    const якорь = показания(new Date(полдень - z(полдень)));
+    return { start: началоДатыПоказа(якорь.y, якорь.mo, якорь.dd),
+             end:   началоДатыПоказа(якорь.y, якорь.mo, якорь.dd + N) };
   }
   /* Меньше суток: от местной полуночи целыми окнами. Последнее окно
      суток может перешагнуть полночь, если сутки на него не делятся —
      это честнее, чем обрезать окно вдвое. */
-  const полночь = мигИзЧастей(п.y, п.mo, п.dd, сдвиг);
+  const полночь = началоДатыПоказа(п.y, п.mo, п.dd);
   const k = Math.floor((t - полночь)/L);
   const start = полночь + k*L;
   return { start, end: start + L };

@@ -272,5 +272,34 @@ function p2(n){ return String(n).padStart(2, "0"); }
   console.log(`  своё окно: 1.5 суток → 36 часов, календарные меры целые, пределы держатся`);
 }
 
+/* 12. Перевод часов. Часы бывают двух родов, и границы у них разные.
+   25 октября 2026 в Амстердаме стрелки переводят назад: местные сутки
+   длятся 25 часов. Часы устройства обязаны это знать — календарь у
+   браузера есть. А сцена с заданным сдвигом нарочно живёт без перевода:
+   она хранит то, чем пользовался автор, и её сутки ровно 24 часа. */
+{
+  const { P } = поднять(undefined, "Europe/Amsterdam");
+  P.state.time.displayOffsetMin = null;                    // часы устройства
+  P.cam.date = new Date(Date.UTC(2026, 9, 25, 10, 0));
+  P.setNavSpan({ value: 1, unit: "day" });
+  const p = P.navPage(P.cam.date);
+  const часов = (p.end - p.start)/3600000;
+  must(часов === 25, `в ночь перевода сутки вышли ${часов} часа, а они 25`);
+  must(ISO(p.start) === "2026-10-24T22:00:00Z" && ISO(p.end) === "2026-10-25T23:00:00Z",
+       `границы суток перевода: ${ISO(p.start)}…${ISO(p.end)}`);
+  /* обычные сутки той же осени — ровно 24 часа */
+  P.cam.date = new Date(Date.UTC(2026, 9, 20, 10, 0));
+  must((P.navPage(P.cam.date).end - P.navPage(P.cam.date).start)/3600000 === 24,
+       "обычные сутки перестали быть сутками");
+  /* а сцена со своим сдвигом перевода не знает и знать не должна */
+  P.state.time.displayOffsetMin = 120;
+  P.cam.date = new Date(Date.UTC(2026, 9, 25, 10, 0));
+  const c = P.navPage(P.cam.date);
+  must((c.end - c.start)/3600000 === 24,
+       `у сцены с заданными часами сутки стали ${(c.end - c.start)/3600000} ч`);
+  P.state.time.displayOffsetMin = null;
+  console.log(`  перевод часов: у часов устройства сутки перевода 25 ч, у сцены — свои 24`);
+}
+
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nось времени: слушается');
 if (fails) process.exit(1);
