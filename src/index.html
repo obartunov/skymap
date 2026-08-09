@@ -37,6 +37,18 @@
 </div>
 <button id="fsTop" aria-label="Во весь экран">⛶</button>
 <button id="shotTop" aria-label="Снимок карты">📷</button>
+<!-- Ссылка на это небо: место, миг, взгляд и показ уезжают в хвост после
+     решётки, поэтому файл остаётся автономным. Значок рисуем сами: у
+     эмодзи «поделиться» нет общего вида, а на части телефонов его вовсе
+     нет. Три точки, связанные двумя чертами, — то, что читают везде. -->
+<button id="shareTop" aria-label="Ссылка на это небо">
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <circle cx="18" cy="5" r="2.6"></circle>
+    <circle cx="6" cy="12" r="2.6"></circle>
+    <circle cx="18" cy="19" r="2.6"></circle>
+    <path d="M8.3 10.8 L15.7 6.4 M8.3 13.2 L15.7 17.6"></path>
+  </svg>
+</button>
 
 <section id="panel" hidden>
   <div class="body">
@@ -116,9 +128,6 @@
       <div class="toggles col" id="studiesList"></div>
     </details>
     <button class="act" id="tilt">Навести телефон на небо</button>
-    <!-- Ссылка на это небо: место, миг, взгляд и показ уезжают в хвост
-         после решётки, поэтому файл остаётся автономным. -->
-    <button class="act" id="share">Ссылка на это небо</button>
 
     <details class="drop" id="layers">
       <summary><span class="cap">Что показывать</span><span class="num" id="layersN"></span></summary>

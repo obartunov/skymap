@@ -102,7 +102,13 @@ global.document = {
   fullscreenElement: null,
 };
 global.window = { devicePixelRatio:2, DeviceOrientationEvent:null };
-Object.defineProperty(global,"navigator",{value:{geolocation:null},configurable:true});
+/* Буфер обмена в поддельном браузере есть: без него кнопка «поделиться»
+   законно гаснет, и проверять было бы нечего. Что она гаснет БЕЗ него —
+   отдельная проверка, она подменяет navigator сама. */
+let скопировано = null;
+Object.defineProperty(global,"navigator",{configurable:true,
+  value:{geolocation:null,
+         clipboard:{ writeText:(t)=>{ скопировано = t; return Promise.resolve(); } }}});
 Object.defineProperty(global,"isSecureContext",{value:true,configurable:true});
 /* глобальные слушатели запоминаем: клавиатура карты висит на window, и
    без этого стенд не мог проверить, что она молчит в полях ввода */
@@ -138,7 +144,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,deriveMeridianMarks,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,deriveMeridianMarks,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -2115,7 +2121,7 @@ check("sky", "под горизонтом светила нет ни на хол
   P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180; P.rebuildFrame();
   return `${под.alt.toFixed(3)}° — пусто, ${над.alt.toFixed(3)}° — диск и подпись`;
 });
-check("share", "ссылка на это небо: хвост адреса, а не новый прибор", () => {
+check("shareTop", "ссылка на это небо: значок в углу, хвост адреса", () => {
   /* Кнопка отдаёт адрес с хвостом после решётки. Проверяем, что хвост
      описывает именно ту сцену, которая сейчас на карте, и что в нём нет
      ничего сиюминутного: ни открытой панели, ни набранного в поиске, ни
@@ -2124,7 +2130,30 @@ check("share", "ссылка на это небо: хвост адреса, а �
   P.cam.dome = true; P.cam.altitudeDeg = 22.5; P.cam.azimuthNorthDeg = 78.25;
   P.cam.date = new Date(Date.UTC(2026,7,9,1,57));
   P.opt.grid = 2; P.rebuildFrame();
-  fire("share","click");
+  /* Кнопка стоит в столбике справа, под снимком, а не в меню: делиться
+     хотят с карты, а не из настроек. И она знает, можно ли поделиться
+     вообще: без системного листа и без буфера обмена она гаснет. */
+  must(html.indexOf('id="shareTop"') > html.indexOf('id="shotTop"'),
+       "значок ссылки не под снимком");
+  must(!/id="share"[^T]/.test(html), "кнопка ссылки осталась и в меню");
+  must(!els["shareTop"].disabled, "кнопка погашена, хотя буфер обмена есть");
+  fire("shareTop","click");
+  /* Ссылка ушла в буфер — не «нажалось», а именно скопировалось. */
+  must(скопировано && скопировано.includes("#scene=v1;"),
+       `в буфер попало «${скопировано}»`);
+  /* А без буфера и без системного листа кнопка обязана гаснуть: лучше
+     видно, что нельзя, чем нажатие в пустоту. Проверяем само решение. */
+  const было = global.navigator;
+  Object.defineProperty(global, "navigator", { value: { geolocation: null },
+                                               configurable: true });
+  must(P.можноПоделиться() === false, "без буфера и листа делиться всё равно «можно»");
+  P.syncShareButton();
+  must(els["shareTop"].disabled, "делиться нечем, а кнопка живая — нажатие в пустоту");
+  must(/нельзя/.test(els["shareTop"].title || ""), `и молчит об этом: «${els["shareTop"].title}»`);
+  Object.defineProperty(global, "navigator", { value: было, configurable: true });
+  P.syncShareButton();
+  must(P.можноПоделиться() === true && !els["shareTop"].disabled,
+       "с буфером кнопка не ожила");
   const url = P.currentSceneUrl();
   must(url.includes("#scene=v1;"), `ссылка без версии сцены: ${url}`);
   const хвост = url.slice(url.indexOf("#"));

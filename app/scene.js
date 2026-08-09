@@ -209,19 +209,46 @@ function applySceneFromLocation(){
   return итог;
 }
 
+/* Можно ли поделиться — вопрос к браузеру, а не к нам. Системный лист
+   есть не везде, буфер обмена закрыт вне защищённого соединения (и на
+   file:// в части браузеров). Если ни того, ни другого — кнопка гаснет:
+   лучше видно, что нельзя, чем нажатие в пустоту. */
+function можноПоделиться(){
+  const n = (typeof navigator !== "undefined") ? navigator : null;
+  return !!(n && (n.share || (n.clipboard && n.clipboard.writeText)));
+}
+
+/* Состояние кнопки — отдельной дверью: браузер может открыть буфер и
+   позже, да и спросить заново должно быть можно, а не верить тому, что
+   снято при загрузке. */
+let syncShareButton = ()=>{};
+
 {
-  const кнопка = document.getElementById("share");
-  if (кнопка) кнопка.addEventListener("click", () => {
-    const url = currentSceneUrl();
-    const сказать = () => note("Ссылка на это небо скопирована — можно отправлять", 4000);
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText)
-        navigator.clipboard.writeText(url).then(сказать, () => note(url, 9000));
-      else note(url, 9000);
-    } catch (e){ note(url, 9000); }
-    /* И в адресной строке — чтобы ссылку можно было взять оттуда, как
-       человек привык, а не только из буфера. */
-    try { if (location.hash !== "#" + encodeScene(currentScene()))
-            location.hash = encodeScene(currentScene()); } catch (e){}
-  });
+  const кнопка = document.getElementById("shareTop");
+  if (кнопка){
+    syncShareButton = () => {
+      кнопка.disabled = !можноПоделиться();
+      кнопка.title = кнопка.disabled
+        ? "Поделиться нельзя: браузер не даёт ни системного листа, ни буфера обмена"
+        : "Ссылка на это небо";
+    };
+    syncShareButton();
+    кнопка.addEventListener("click", () => {
+      const url = currentSceneUrl();
+      const сказать = () => note("Ссылка на это небо скопирована — можно отправлять", 4000);
+      try {
+        /* Телефон: системный лист. Отказ пользователя — не повод совать
+           ему что-то ещё: отменил так отменил. */
+        if (navigator.share)
+          navigator.share({ title: "Небо на карте", url }).catch(()=>{});
+        else navigator.clipboard.writeText(url).then(сказать, () => note(url, 9000));
+      } catch (e){ note(url, 9000); }
+      /* И в адресной строке — чтобы ссылку можно было взять оттуда, как
+         человек привык, а не только из буфера. */
+      try {
+        const хвост = "#" + encodeScene(currentScene());
+        if (location.hash !== хвост) location.hash = хвост;
+      } catch (e){}
+    });
+  }
 }
