@@ -475,6 +475,9 @@ function syncLayersN(){
    ПРОГРАММНО — нажатость на кнопках разошлась бы с делом. А менять их
    программно нужно и рецептам явлений, и двум кнопкам ниже. */
 const TOGGLES = [];
+/* Слой ставится одной дверью: кнопка в панели и тап по карте зовут
+   setLayer, а он правит и значение, и нажатость кнопки. */
+let setLayer = (key, on) => { opt[key] = on; };
 function bindToggle(id,key){
   const b=document.getElementById(id);
   TOGGLES.push({b, key});
@@ -493,6 +496,14 @@ function syncToggles(){
   syncLayersN();
 }
 bindToggle("tStars","stars"); bindToggle("tEcl","ecl"); bindToggle("tTrail","trail"); bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
+setLayer = (key, on) => {
+  opt[key] = !!on;
+  const п = TOGGLES.find(t => t.key === key);
+  if (п) п.b.setAttribute("aria-pressed", String(opt[key]));
+  if (key === "trail" && opt.trail) trailWipe = true;
+  syncLayersN();
+  draw();
+};
 bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tSun","sun"); bindToggle("tMoon","moon"); bindToggle("tPl","pl"); bindToggle("tMw","mw"); bindToggle("tCl","cl"); bindToggle("tDso","dso"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn");
 
 /* Два быстрых действия над слоями — чтобы не лазать по списку.

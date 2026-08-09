@@ -143,15 +143,19 @@
       <button class="t" id="tMet"   aria-pressed="true">Потоки</button>
       <button class="t" id="tBh"    aria-pressed="false">Чёрные дыры</button>
       <button class="t" id="tSn"    aria-pressed="false">Сверхновые</button>
+      <!-- Предельная величина стоит здесь же: она отвечает на тот же
+           вопрос «что показывать», только про звёзды. Быстрый выбор до
+           шестой величины есть прямо на плашке величин и цветов, внизу
+           карты; здесь — точная настройка с десятыми долями. -->
+      <div class="row">
+        <label for="mag">Звёзды до</label>
+        <div class="pair">
+          <input type="range" id="mag" min="2" max="8" step="0.1" value="5">
+          <output class="num" id="magOut">5.0<sup>m</sup></output>
+        </div>
+      </div>
       </div>
     </details>
-    <div class="row">
-      <label for="mag">Звёзды</label>
-      <div class="pair">
-        <input type="range" id="mag" min="2" max="8" step="0.1" value="5">
-        <output class="num" id="magOut">5.0<sup>m</sup></output>
-      </div>
-    </div>
     <!-- Отметка сборки: без неё не отличить свежий файл от вчерашнего. -->
     <div class="row buildrow"><span class="lab">сборка</span><span class="num" id="build">@@BUILD@@</span></div>
     <!-- Дополнительно: то, что трогают едва ли не раз за всё время. Держать

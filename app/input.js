@@ -108,6 +108,15 @@ function singleTap(cx, cy){
         if (cam.dome) cam.altitudeDeg = clamp(cam.altitudeDeg, 0, 90);
         renderNow();
         note(`Поворот на ${h.text}`, 1600);
+      } else if (h.action.type === "SET_MAGNITUDE_LIMIT"){
+        /* Плашка величин — быстрый выбор: тап по цифре ставит предел.
+           Хозяин величины один, setMagnitudeLimit, он же двигает ползунок
+           в панели — иначе панель врала бы. */
+        setMagnitudeLimit(h.action.magnitudeLimit);
+        note(`Звёзды до ${h.action.magnitudeLimit}\u1d50`, 1600);
+      } else if (h.action.type === "TOGGLE_STAR_COLORS"){
+        setLayer("col", !opt.col);
+        note(opt.col ? "Спектральный цвет звёзд" : "Звёзды без цвета", 1600);
       }
       return;
     }
