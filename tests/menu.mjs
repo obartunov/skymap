@@ -106,6 +106,10 @@ global.window = { devicePixelRatio:2, DeviceOrientationEvent:null };
    законно гаснет, и проверять было бы нечего. Что она гаснет БЕЗ него —
    отдельная проверка, она подменяет navigator сама. */
 let скопировано = null;
+/* Адрес у поддельного браузера сетевой: с file:// делиться нечем — такая
+   ссылка у другого человека не откроется, и это отдельная проверка. */
+Object.defineProperty(global, "location", { configurable: true, writable: true,
+  value: { href: "https://astronet.ru/db/map/skymap.html", hash: "", protocol: "https:" } });
 Object.defineProperty(global,"navigator",{configurable:true,
   value:{geolocation:null,
          clipboard:{ writeText:(t)=>{ скопировано = t; return Promise.resolve(); } }}});
@@ -2136,7 +2140,7 @@ check("shareTop", "ссылка на это небо: значок в углу, 
   must(html.indexOf('id="shareTop"') > html.indexOf('id="shotTop"'),
        "значок ссылки не под снимком");
   must(!/id="share"[^T]/.test(html), "кнопка ссылки осталась и в меню");
-  must(!els["shareTop"].disabled, "кнопка погашена, хотя буфер обмена есть");
+  must(!els["shareTop"].disabled, "кнопка погашена, хотя буфер обмена и сетевой адрес есть");
   fire("shareTop","click");
   /* Ссылка ушла в буфер — не «нажалось», а именно скопировалось. */
   must(скопировано && скопировано.includes("#scene=v1;"),
@@ -2154,6 +2158,19 @@ check("shareTop", "ссылка на это небо: значок в углу, 
   P.syncShareButton();
   must(P.можноПоделиться() === true && !els["shareTop"].disabled,
        "с буфером кнопка не ожила");
+  /* Файл с устройства: ссылка у другого не откроется — файла у него нет.
+     Значит делиться нечем, и кнопка обязана погаснуть, объяснив причину.
+     Заодно это тот случай, где системный лист Android роняет вкладку. */
+  const адрес = global.location;
+  Object.defineProperty(global, "location", { configurable: true, writable: true,
+    value: { href: "file:///storage/skymap.html", hash: "", protocol: "file:" } });
+  P.syncShareButton();
+  must(P.можноПоделиться() === false, "с file:// делиться «можно»");
+  must(els["shareTop"].disabled, "с file:// кнопка живая");
+  must(/файл/i.test(els["shareTop"].title || ""),
+       `причина не названа: «${els["shareTop"].title}»`);
+  Object.defineProperty(global, "location", { configurable: true, writable: true, value: адрес });
+  P.syncShareButton();
   const url = P.currentSceneUrl();
   must(url.includes("#scene=v1;"), `ссылка без версии сцены: ${url}`);
   const хвост = url.slice(url.indexOf("#"));
