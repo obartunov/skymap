@@ -148,7 +148,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -2767,6 +2767,47 @@ check("высота 0 в Карте", "опустил взгляд к гориз
        `в Карте снизу нельзя опуститься: ${P.cam.dome}, ${P.cam.altitudeDeg}`);
   P.cam.dome = true; P.cam.altitudeDeg = 30; P.rebuildFrame();
   return "с 30° через 15° к нулю — переход, снизу движение свободно";
+});
+check("точки эклиптики названы понятно", "равноденствие и солнцестояние, а не «точка Овна»", () => {
+  /* «Точка Овна» ничего не говорит и вдобавок лежит в Рыбах. На небе
+     пишем то, что человек знает с детства; историческое имя и объяснение
+     — в карточке. Времена года зависят от полушария, и врать ни тем, ни
+     другим нельзя. */
+  P.opt.ecl = true; P.opt.nam = true;
+  P.cam.dome = false; P.cam.fov = 170; P.cam.altitudeDeg = 0;
+  P.cam.lat = 55.75; P.cam.longitudeEastDeg = 37.6;
+  P.cam.date = new Date(Date.UTC(2026, 2, 20, 12, 0)); P.syncTimeInputs();
+  P.rebuildFrame(); P.draw();
+  const тексты = () => P.deriveEclipticMarks(К(), P.state.display).map(m => m.text);
+  const север = тексты();
+  must(север.length > 0, "точек эклиптики не видно вовсе");
+  must(!север.some(т => /точка/.test(т)), `на небе осталось «${север.join(", ")}»`);
+  must(север.some(т => /равноденствие/.test(т)) || север.some(т => /солнцестояние/.test(т)),
+       `на небе «${север.join(", ")}»`);
+
+  /* Южное полушарие: те же точки, другие времена года. */
+  P.cam.lat = -33.9; P.rebuildFrame(); P.draw();
+  const юг = тексты();
+  const пара = (список, l) => (P.deriveEclipticMarks(К(), P.state.display)
+                 .find(m => m.entityId === "ecliptic:" + l) || {}).text;
+  P.cam.lat = 55.75; P.rebuildFrame(); P.draw();
+  const весной = пара(север, 0);
+  P.cam.lat = -33.9; P.rebuildFrame(); P.draw();
+  const южная = пара(юг, 0);
+  if (весной && южная)
+    must(весной !== южная, `на обоих полушариях точка 0° названа «${весной}»`);
+
+  /* А в карточке — и историческое имя, и когда это бывает. */
+  P.cam.lat = 55.75; P.rebuildFrame();
+  const карточка = P.objectInfo({ kind: "точка эклиптики", entityId: "ecliptic:0",
+                                  name: "весеннее равноденствие" });
+  const текст = карточка.map(r => [r.head, r.sub, r.k, r.v, r.v2, r.note]
+                                  .filter(Boolean).join(" ")).join(" ");
+  for (const слово of ["точка Овна", "Рыб", "прецесс", "марта", "экватор"])
+    must(new RegExp(слово, "i").test(текст), `в карточке нет «${слово}»`);
+  P.cam.dome = true; P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  P.syncTimeInputs(); P.rebuildFrame();
+  return `на небе: ${север.join(", ")}`;
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны
