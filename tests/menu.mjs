@@ -2396,6 +2396,12 @@ check("tMer", "меридиан: линия север — зенит — юг �
      склонение ноль, а прямое восхождение равно звёздному времени. */
   P.cam.dome = true; P.cam.altitudeDeg = 40; P.cam.azimuthNorthDeg = 180;
   P.cam.lat = 55.75; P.cam.longitudeEastDeg = 37.6;
+  /* Кнопка обязана лежать в «Что показывать», рядом с эклиптикой: обе —
+     разметка неба. В «Дополнительно» её искали и не нашли. */
+  const списокСлоёв = html.slice(html.indexOf('id="layers"'), html.indexOf('id="extra"'));
+  must(/id="tMer"/.test(списокСлоёв), "кнопка меридиана не в «Что показывать»");
+  must(списокСлоёв.indexOf('id="tMer"') > списокСлоёв.indexOf('id="tEcl"'),
+       "меридиан стоит не рядом с эклиптикой");
   P.opt.nam = true; P.opt.mer = false; P.rebuildFrame(); P.draw();
   const без = P.deriveMeridianMarks(К(), P.state.display).length;
   must(без === 0, "погашенный меридиан всё равно подписан");
