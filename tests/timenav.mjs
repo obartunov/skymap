@@ -57,7 +57,8 @@ function поднять(hash, пояс){
           navPage,navPosition,navScrub,navPageStep,setNavSpan,navSpan,navSpanLabel,NAV_PRESETS,
           navGrab,navRelease,normalizeNavSpan,
           parseTimeSpan,parseSpan,startPlay,stopPlay,setSpan,playing:()=>state.playback.running,
-          планРежим,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,EVENTS:window.EVENTS,
+          планРежим,планСпособ,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,
+          EVENTS:window.EVENTS,opt,cmpDate:()=>cmpDate,
           кадр:()=>frame,
           rebuildFrame,draw,note:(t)=>t,последняяЗаметка:()=>_заметка,EVENTS:window.EVENTS,
           showEvent,SCENE_LAYER_KEYS};`;
@@ -349,53 +350,63 @@ function прокрутить(P, кадры){
 {
   const { P, прокрутить: крутить } = поднять(undefined, "UTC");
   P.cam.date = new Date(Date.UTC(2026, 0, 1));
-  P.state.playback.plan = { rangeSec: 100*31557600, screenSec: 30 };
+  P.state.playback.plan = { rangeSec: 31557600, screenSec: 30 };
   P.startPlay();
   крутить([0, 10000, 20000, 30000, 30001]);
   must(!P.playing(), "ход не кончился по истечении показа");
-  must(P.cam.date.getTime() === Date.UTC(2026, 0, 1) + 100*31557600*1000,
-       `конец ${P.cam.date.toISOString()}, а просили ровно сто лет`);
+  must(P.cam.date.getTime() === Date.UTC(2026, 0, 1) + 31557600*1000,
+       `конец ${P.cam.date.toISOString()}, а просили ровно год`);
   console.log(`  конец точен: ${P.cam.date.toISOString().slice(0,10)}`);
 }
 
-/* 15. Выборка: на коротком пути идём непрерывно, на длинном держим
-   звёздную фазу — иначе суточное вращение прячет то, ради чего ход и
-   затевался. Решает это карта сама, человек не выбирает. */
+/* 14б. Быстрее предела фильма не делаем: карта отмечает нынешний миг,
+   переходит ровно в конечный и показывает разницу сравнением. Никаких
+   промежуточных кадров, удержания фазы и подавления быстрых тел. */
+{
+  const { P } = поднять(undefined, "UTC");
+  P.cam.date = new Date(Date.UTC(2026, 0, 1));
+  P.state.playback.plan = { rangeSec: 100*31557600, screenSec: 30 };
+  P.startPlay();
+  must(!P.playing(), "на сто лет за полминуты пущен фильм");
+  must(P.cam.date.getTime() === Date.UTC(2026, 0, 1) + 100*31557600*1000,
+       `перешли не в конец: ${P.cam.date.toISOString()}`);
+  must(P.opt.cmp === true, "сравнение не включилось");
+  must(P.cmpDate() && P.cmpDate().getUTCFullYear() === 2026,
+       `отмечен не исходный миг: ${P.cmpDate()}`);
+  must(P.state.playback.fastHidden === 0 || !P.state.playback.fastHidden,
+       "в сравнении что-то подавлено — а показывать надо точное состояние");
+  /* ручная ось после перехода жива и показывает цель */
+  P.setNavSpan({ value: 100, unit: "year" });
+  const стр = P.navPage(P.cam.date);
+  must(P.cam.date >= стр.start && P.cam.date <= стр.end, "ось не показывает цель");
+  P.navGrab(); P.navScrub(0.5); P.navRelease();
+  must(Math.abs(P.navPosition(P.cam.date, null) - 0.5) < 0.02, "ось после перехода не тянется");
+  P.opt.cmp = false;
+  console.log(`  сравнение: 2026 → ${new Date(Date.UTC(2126,0,1)).getUTCFullYear()}, `
+            + `ось жива, ничего не подавлено`);
+}
+
+/* 15. В пределах анимации ход идёт непрерывно: удерживать фазу незачем,
+   потому что быстрее года за минуту фильма мы вообще не делаем. */
 {
   const { P, прокрутить: крутить } = поднять(undefined, "UTC");
   Object.assign(P.state.observer, { latitudeDeg: 55.75, longitudeEastDeg: 37.6 });
   P.state.playback.plan = { rangeSec: 6*3600, screenSec: 30 };
-  must(P.планРежим().фазой === false, "шесть часов за полминуты — а карта держит фазу");
-  P.state.playback.plan = { rangeSec: 10000*31557600, screenSec: 60 };
-  must(P.планРежим().фазой === true, "десять тысяч лет за минуту — а карта идёт непрерывно");
-
-  P.cam.date = new Date(Date.UTC(2026, 0, 1));
-  const S0 = ((P.lst(P.cam.date, -37.6)%24)+24)%24;
-  P.startPlay();
-  крутить([0, 5000, 12000, 25000, 40000]);
-  const S = ((P.lst(P.cam.date, -37.6)%24)+24)%24;
-  const δ = Math.min(Math.abs(S - S0), 24 - Math.abs(S - S0));
-  /* Держим фазу целым числом оборотов тела, а не «того же S». За тысячи
-     лет между этими двумя величинами набегает расхождение — здесь около
-     шести минут звёздного времени за шесть с половиной тысяч лет.
-     ОТКУДА оно ровно берётся в нашей формуле gmst/lst, я не разбирал и
-     объяснять не берусь: назвать это «прецессией» было бы догадкой, а
-     звёздное время само определено через движущуюся точку равноденствия.
-     Здесь закреплено НАБЛЮДАЕМОЕ расхождение: для глаза это доли градуса
-     за весь показ, то есть небо не мельтешит, а полградуса за кадр было
-     бы мельтешением. Источник расхождения — отдельный вопрос. */
-  must(δ < 0.2, `звёздная фаза уехала на ${(δ*60).toFixed(0)} минут — небо будет мелькать`);
-  must(P.cam.date.getUTCFullYear() > 2026 + 500,
-       `за две трети показа прошло всего до ${P.cam.date.getUTCFullYear()} года`);
-  console.log(`  выборка: коротко — непрерывно, долго — та же звёздная фаза `
-            + `(ушла на ${(δ*3600).toFixed(0)} с за ${P.cam.date.getUTCFullYear()-2026} лет)`);
+  must(P.планСпособ() === "animate" && P.планРежим().фазой === false,
+       "шесть часов за полминуты — а карта не идёт непрерывно");
+  P.state.playback.plan = { rangeSec: 31557600, screenSec: 60 };
+  must(P.планСпособ() === "animate", "год за минуту — граница, и это ещё фильм");
+  must(P.планРежим().фазой === false, "на границе анимации карта держит фазу");
+  P.state.playback.plan = { rangeSec: 10*31557600, screenSec: 60 };
+  must(P.планСпособ() === "compare", "десять лет за минуту — фильма уже не выходит");
+  console.log(`  способ: 6 часов и год за минуту — фильм, десять лет — сравнение`);
 }
 
 /* 16. Рука перехватывает ход немедленно и ставит точный миг. */
 {
   const { P, прокрутить: крутить } = поднять(undefined, "UTC");
   P.cam.date = new Date(Date.UTC(2026, 0, 1));
-  P.state.playback.plan = { rangeSec: 10000*31557600, screenSec: 60 };
+  P.state.playback.plan = { rangeSec: 6*3600, screenSec: 30 };
   P.setNavSpan({ value: 1, unit: "day" });
   P.startPlay();
   крутить([0, 5000]);
@@ -411,13 +422,13 @@ function прокрутить(P, кадры){
 {
   const { P, прокрутить: крутить } = поднять(undefined, "UTC");
   P.cam.date = new Date(Date.UTC(2026, 0, 1));
-  P.state.playback.plan = { rangeSec: 1000*31557600, screenSec: 30 };
+  P.state.playback.plan = { rangeSec: 6*3600, screenSec: 30 };
   P.state.playback.direction = -1;
   P.startPlay();
   крутить([0, 15000]);
   must(P.cam.date.getTime() < Date.UTC(2026, 0, 1), "назад время пошло вперёд");
   крутить([30000, 30001]);
-  must(P.cam.date.getTime() === Date.UTC(2026, 0, 1) - 1000*31557600*1000,
+  must(P.cam.date.getTime() === Date.UTC(2026, 0, 1) - 6*3600*1000,
        `конец назад ${P.cam.date.toISOString()}`);
   P.state.playback.direction = 1;
   console.log(`  назад: путь и конец зеркальны`);
@@ -463,52 +474,36 @@ function прокрутить(P, кадры){
   P.startPlay();
   крутить([0, 15000]);
   const прошло = (P.cam.date - Date.UTC(2026, 0, 1))/(31557600*1000);
-  must(Math.abs(прошло - 50) < 2,
-       `за половину показа прошло ${прошло.toFixed(1)} лет, ждали около пятидесяти`);
-  console.log(`  умолчание: половина показа — ${прошло.toFixed(0)} лет из ста`);
+  must(Math.abs(прошло - 0.25) < 0.05,
+       `за четверть показа прошло ${прошло.toFixed(2)} года, ждали около четверти`);
+  console.log(`  умолчание: год за минуту, за четверть показа — ${прошло.toFixed(2)} года`);
 }
 
-/* 20. Быстрые движения. Мерило — не «сутки за кадр», а сколько ЭКРАННЫХ
-   пикселей тело проходит между кадрами: при двадцати кадрах в секунду
-   небо плавно, если объект сдвигается на пиксель, и мельтешит, если Луна
-   прыгает через полэкрана. На ста годах за полминуты кадров шестьсот, а
-   Луна обходит Землю больше тысячи раз — показать её движение нечем.
-   Правило общее и без имён: ушло далеко несколько кадров подряд — не
-   рисуем, пока не успокоится. */
+/* 20. Подавления быстрых тел в фильме больше не нужно: быстрее года за
+   минуту фильма и не бывает, а внутри этого предела ничто не прыгает.
+   Проверяем, что на живом ходу никто не спрятан. */
 {
   const { P, прокрутить: крутить } = поднять(undefined, "UTC");
   Object.assign(P.state.observer, { latitudeDeg: 55.75, longitudeEastDeg: 37.6 });
   P.cam.dome = false; P.cam.fov = 170; P.cam.altitudeDeg = 40;
   P.cam.date = new Date(Date.UTC(2026, 0, 1));
-  P.setPlayPlan(100*31557600, 30);
-  P.startPlay();
-  крутить([0, 100, 200, 300, 400, 500]);
-  must(P.state.playback.fastHidden > 0,
-       "на ста годах за полминуты не скрыто ни одного быстрого тела");
-  const л = P.кадр().scene.luminaries;
-  must(л.moon.glyph === "hidden" && л.moon.hiddenReason === "too-fast",
-       `Луна на таком масштабе показана как «${л.moon.glyph}»`);
-  /* Звёзды при этом никуда не делись: медленное показывать можно и нужно. */
-  must(P.кадр().sky.moon && Number.isFinite(P.кадр().sky.moon.alt),
-       "физика Луны пострадала — прятать надо показ, а не расчёт");
-
-  /* Остановились — и всё возвращается само, безо всяких особых правил. */
-  P.stopPlay(); P.rebuildFrame(); P.draw();
-  must(P.state.playback.fastHidden === 0, "после остановки что-то осталось скрытым");
-  must(P.кадр().scene.luminaries.moon.hiddenReason !== "too-fast",
-       "Луна не вернулась после остановки");
-
-  /* И на медленном ходу никто не прячется: шесть часов за полминуты —
-     это плавное движение, его и показываем. */
-  P.cam.date = new Date(Date.UTC(2026, 0, 1));
   P.setPlayPlan(6*3600, 30);
   P.startPlay();
   крутить([0, 100, 200, 300, 400, 500]);
-  must(P.state.playback.fastHidden === 0,
-       "на шести часах за полминуты что-то спрятано, хотя движение плавное");
+  must(!P.state.playback.fastHidden,
+       `на шести часах за полминуты спрятано ${P.state.playback.fastHidden} тел`);
+  const л = P.кадр().scene.luminaries;
+  must(л.moon.hiddenReason !== "too-fast", "Луна спрятана на плавном ходу");
+  /* И год за минуту — граница фильма — тоже идёт без подавления. */
   P.stopPlay();
-  console.log(`  быстрые движения: на ста годах Луна скрыта, на шести часах — нет, `
-            + `после остановки возвращается сама`);
+  P.cam.date = new Date(Date.UTC(2026, 0, 1));
+  P.setPlayPlan(31557600, 60);
+  P.startPlay();
+  крутить([0, 100, 200, 300, 400, 500, 600, 700]);
+  must(!P.state.playback.fastHidden,
+       `на границе фильма спрятано ${P.state.playback.fastHidden} тел`);
+  P.stopPlay();
+  console.log(`  в пределах фильма никто не прячется: ни на шести часах, ни на годе`);
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nось времени: слушается');

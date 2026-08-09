@@ -148,7 +148,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,deriveMeridianMarks,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,deriveMeridianMarks,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -721,12 +721,23 @@ check("navRange", "автопоказ: что пройти и за скольк�
   P.rebuildFrame(); P.draw();
   must(els["navRangeNow"].textContent === "100 лет", `выбрано «${els["navRangeNow"].textContent}»`);
   must(els["navShowNow"].textContent === "за 30 с", `показать «${els["navShowNow"].textContent}»`);
+  must(P.планСпособ() === "compare", "сто лет за полминуты — а карта берётся снять фильм");
   /* Показанное и делаемое — одно. Нажали ▶ — идём именно планом, а не
-     прежней скоростью: иначе ось обещает «100 лет за 30 с», а карта
-     мельтешит с последней выбранной скоростью. */
+     прежней скоростью: иначе ось обещает одно, а карта делает другое. */
+  P.setPlayPlan(6*3600, 30);
   fire("navPlay","click");
-  must(P.state.playback.plan && P.планРежим(), "▶ пошёл не планом, хотя план показан");
+  must(P.playing() && P.планРежим(), "▶ пошёл не планом, хотя план показан");
   fire("navPlay","click");
+  /* А быстрее года за минуту фильма не выходит: карта переходит в конец
+     и показывает разницу сравнением, а не притворяется фильмом. */
+  const было = P.cam.date.getTime();
+  P.setPlayPlan(100*31557600, 30);
+  fire("navPlay","click");
+  must(!P.playing(), "на ста годах за полминуты пущен фильм");
+  must(P.cam.date.getTime() > было, "в конечный миг не перешли");
+  must(P.opt.cmp === true, "сравнение не включилось");
+  must(/Сравнение/.test(els["note"].textContent), `сказано «${els["note"].textContent}»`);
+  P.opt.cmp = false; P.cam.date = new Date(было);
   /* А когда плана нет — его снимает рецепт со своей скоростью — ось
      честно молчит: обещать «100 лет за 30 с», идя иначе, нельзя. */
   P.showEvent((P.EVENTS || []).find(e => e.set && (e.set.span || e.set.sample)));
