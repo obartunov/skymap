@@ -271,14 +271,20 @@ function viewportSize(){
   return {w, h};
 }
 let inputViewport = { cssW: 0, cssH: 0, dpr: 1, w: 0, h: 0 };
-function resize(){
+/* Раскладка и отрисовка разведены нарочно. Полоса времени узнаёт свою
+   высоту уже во время кадра, и раскладку приходится пересчитывать оттуда;
+   зови она resize целиком — отрисовка пошла бы вложенно, внутри самой
+   себя, и кадр, начатый первым, опубликовался бы последним, со старыми
+   отступами. Поэтому relayout только считает и ничего не рисует, а
+   пересчитанная раскладка достаётся следующему кадру. */
+function relayout(){
   const dpr = Math.min(window.devicePixelRatio||1, 2.5);
   const vp = viewportSize();
   /* Окно — единственный внешний вход раскладки, и читается он только
      здесь. Нет окна (загрузка в безоконной среде, стенды) — нет и
      раскладки: выйти, а не отравить view NaN-ом. Именно этот NaN топтал
      отступы и молча ломал купольную проекцию в голом node. */
-  if (!Number.isFinite(vp.w) || !Number.isFinite(vp.h)) return;
+  if (!Number.isFinite(vp.w) || !Number.isFinite(vp.h)) return false;
   cvs.style.width  = vp.w + "px";
   cvs.style.height = vp.h + "px";
   /* Единственный DOM-снимок размеров на кадр: договор — cssW/cssH в
@@ -320,8 +326,11 @@ function resize(){
      экране больше, чем на узком */
   fovEl.max = String(fovWholeSky());
   if (!cam.dome && cam.fov > +fovEl.max) setFov(cam.fov);
-  renderNow();
+  return true;
 }
+/* Не разложилось — не рисуем: прежде выход без раскладки уносил и
+   отрисовку, и это правило нельзя терять при разделении. */
+function resize(){ if (relayout()) renderNow(); }
 
 /* заря: вложенные окружности (в оригинале 60 ступеней, здесь 96 — на
    современном экране бандинг заметен), blue = 118·(1 − alt/18°) — makegrad.c:79,94 */

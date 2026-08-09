@@ -142,6 +142,24 @@ function drawLegend(frame, display){
   const g = legendGeometry(frame);
   const u = g.u;
   ctx.save();
+  /* Подложка. Без неё плашка тонула в звёздах: на телефоне её попросту
+     не нашли — цифры и буквы читались как подписи неба. Раз по ней
+     работают пальцем, она обязана выглядеть органом, а не надписью. */
+  {
+    const xs = [...g.величины, ...g.цвета].map(т => т.x);
+    const л = Math.min(...xs) - u*0.75, п = Math.max(...xs) + u*0.75;
+    const в = g.величины[0].y - u*0.75, н = g.величины[0].y + u*1.15;
+    ctx.fillStyle = "rgba(10,12,16,.72)";
+    ctx.strokeStyle = "rgba(150,160,175,.35)";
+    ctx.lineWidth = Math.max(1, u*0.03);
+    /* Скруглённый прямоугольник есть не везде, а обвод рамкой — простыми
+       линиями: они у холста были всегда. */
+    ctx.fillRect(л, в, п - л, н - в);
+    ctx.beginPath();
+    ctx.moveTo(л, в); ctx.lineTo(п, в); ctx.lineTo(п, н);
+    ctx.lineTo(л, н); ctx.lineTo(л, в);
+    ctx.stroke();
+  }
   ctx.font=`${Math.round(u*0.62)}px ui-monospace,Menlo,monospace`;
   ctx.textAlign="center"; ctx.textBaseline="middle";
 
