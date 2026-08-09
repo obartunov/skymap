@@ -508,12 +508,23 @@
     position:absolute;top:9px;width:22px;height:22px;margin-left:-11px;
     border-radius:50%;background:var(--ink);opacity:.85;pointer-events:none;
   }
+  /* При квантованном ходе ручка не следит за мигом точно — и видно, что
+     не следит: она приглушена. Тянуть ось рукой можно всё равно. */
+  #timedock #navThumb.тихо{opacity:.35}
   #timedock #navTrack:focus-visible{outline:1px solid var(--spec-A);outline-offset:2px}
   #timedock .ends{
     display:flex;justify-content:space-between;gap:8px;
     font-size:10px;letter-spacing:.04em;color:var(--ink-dim);
   }
   #timedock #navHere{color:var(--ink);font-size:11px}
+  /* Строка шага — под концами оси, тем же тихим кеглем: это пояснение к
+     ходу, а не орган. Нажать по ней можно — расскажет, что за шаг. */
+  #timedock #navStep{
+    display:block;margin:3px auto 0;background:none;border:0;padding:0;
+    font:inherit;font-size:10px;letter-spacing:.06em;color:var(--ink-dim);
+    cursor:pointer;
+  }
+  #timedock #navStep[hidden]{display:none}
 
   /* карточка исследования: снизу по центру, шире карточки объекта —
      в ней читают текст, а не смотрят одну строку показаний */

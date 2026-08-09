@@ -181,6 +181,7 @@ function syncRunButtons(){
 function stopPlay(){
   if (!state.playback.running) return;
   state.playback.running=false;
+  state.playback.quantumMs = 0;
   if (playRaf) cancelAnimationFrame(playRaf);
   syncRunButtons();
 }
@@ -202,6 +203,7 @@ function step(ts){
   /* Выборка идёт вперёд шагами и не считает скорости: один шаг за кадр.
      Обычный ход при этом не трогается вовсе. */
   if (state.playback.sampleStepSec){
+    state.playback.quantumMs = state.playback.sampleStepSec*1000;
     cam.date = new Date(cam.date.getTime() + state.playback.sampleStepSec*1000*state.playback.direction);
     renderNow();
     playRaf = requestAnimationFrame(step);
@@ -260,6 +262,7 @@ function step(ts){
        чаще. */
     const квантВСекунду = playRate*1000/q;      // сколько шагов даёт секунда
     if (квантВСекунду < 1) q = 0;
+    state.playback.quantumMs = q;
     if (q){
       accumulatedMs += dt*playRate*state.playback.direction;
       const n = Math.trunc(accumulatedMs/q);
@@ -271,6 +274,7 @@ function step(ts){
       cam.date = new Date(cam.date.getTime() + dt*playRate*state.playback.direction);
     }
   } else {
+    state.playback.quantumMs = 0;
     cam.date = new Date(cam.date.getTime() + dt*playRate*state.playback.direction);
   }
   syncTimeInputs();

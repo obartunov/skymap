@@ -264,6 +264,21 @@ function navEdgeLabels(p, span){
   return [конец(p.start), конец(p.end)];
 }
 
+/* Как назвать шаг хода. Звёздные сутки — оборот ТЕЛА, на котором стоим,
+   относительно звёзд; крупный квант — целое число таких оборотов, близкое
+   к году. Сравниваем с запасом: величины считаны из периода вращения, а
+   не прибиты числом. */
+function шагХодаПодпись(мс){
+  const оборот = state.observer.rotationPeriodMs || 86164090.5;
+  const близко = (a, b) => Math.abs(a - b) < b*0.02;
+  const лунный = state.observer.body === "moon";
+  if (близко(мс, оборот)) return лунный ? "оборот Луны" : "звёздные сутки";
+  const год = Math.max(1, Math.round(31558150000/оборот))*оборот;
+  if (близко(мс, год)) return лунный ? "год лунных оборотов" : "366 звёздных суток";
+  const сут = мс/86400000;
+  return сут >= 1 ? `${+сут.toFixed(2)} сут` : `${Math.round(мс/60000)} мин`;
+}
+
 {
   const dock  = document.getElementById("timedock");
   const track = document.getElementById("navTrack");
@@ -279,6 +294,7 @@ function navEdgeLabels(p, span){
   const now   = document.getElementById("navSpanNow");
   const list  = document.getElementById("navSpanList");
   const free  = document.getElementById("navFree");
+  const шагЛинии = document.getElementById("navStep");
   const rate     = document.getElementById("navRate");
   const rateNow  = document.getElementById("navRateNow");
   const rateList = document.getElementById("navRateList");
@@ -352,6 +368,13 @@ function navEdgeLabels(p, span){
     e.preventDefault(); e.stopPropagation();
   });
 
+  /* Что за шаг — той же карточкой, что и звёздное время: показание с
+     объяснением, а не всплывающая строка. */
+  шагЛинии.addEventListener("click", (e)=>{
+    const r = шагЛинии.getBoundingClientRect ? шагЛинии.getBoundingClientRect() : {left:0, top:0};
+    showInfoCard({ kind: "шаг хода", entityId: "quantum" }, r.left + 8, r.top - 8);
+    e.stopPropagation();
+  });
   prev.addEventListener("click", ()=> navPageStep(-1));
   next.addEventListener("click", ()=> navPageStep(+1));
   play.addEventListener("click", ()=>{
@@ -365,12 +388,50 @@ function navEdgeLabels(p, span){
     if (!state.playback.running) startPlay(); else syncNav();
   });
 
+  /* Окно оси и скорость хода независимы, и это правильно: рассматривать
+     сутки, пока проходит век, — законное желание. Но если за экранную
+     секунду проходит больше, чем видно на оси, ручка мечется от края к
+     краю и не говорит ничего. Сказать об этом стоит один раз на каждую
+     новую пару «окно и скорость», а не каждый кадр. */
+  let сказаноПро = null;
+  function проверитьСоразмерность(p){
+    if (!state.playback.running) return;
+    const страницаСек = (p.end - p.start)/1000;
+    const ключ = `${state.playback.spanSec}|${Math.round(страницаСек)}`;
+    if (ключ === сказаноПро) return;
+    if (state.playback.spanSec > страницаСек/2){
+      сказаноПро = ключ;
+      note(`За секунду проходит больше, чем видно на оси (${navSpanLabel()}). `
+         + `Возьми окно побольше — иначе ручка просто мечется.`, 5000);
+    }
+  }
+
+  /* Ручка при быстром ходе. Квантованный шаг двигает миг рывками в
+     несколько часов, и на суточной оси ручка от этого мельтешит: каждый
+     кадр новое место, а смысла в мельтешении нет — положение внутри
+     суток при таком ходе ничего не рассказывает. Поэтому в этом режиме
+     ручка приглушается и переставляется редко, вчетверо реже кадра.
+
+     Ось остаётся живой: тянуть её рукой можно всегда, а на паузе ручка
+     немедленно встаёт на точный миг. Сам ШАГ ходу ради этого не меняем —
+     подстраиваем показ, а не физику. */
+  let ручкаОбновлена = 0;
+  const РУЧКА_РЕДКО_МС = 250;
+
   syncNav = function(){
     const p = navPage(cam.date);
+    проверитьСоразмерность(p);
     const доля = Math.max(0, Math.min(1, (cam.date - p.start)/(p.end - p.start)));
+    const рывками = state.playback.running && state.playback.quantumMs > 0;
+    const теперь = Date.now();
     /* Положение ручки — через style.left строкой: setProperty есть не во
        всякой облегчённой среде, а свойство есть везде. */
-    thumb.style.left = (доля*100).toFixed(3) + "%";
+    if (!рывками || теперь - ручкаОбновлена >= РУЧКА_РЕДКО_МС){
+      ручкаОбновлена = теперь;
+      thumb.style.left = (доля*100).toFixed(3) + "%";
+    }
+    /* Приглушённая ручка говорит: сейчас она не следит за мигом точно. */
+    if (thumb.classList) thumb.classList.toggle("тихо", !!рывками);
     const [a, b] = navEdgeLabels(p);
     from.textContent = a; to.textContent = b;
     const ч = показания(cam.date);
@@ -383,6 +444,10 @@ function navEdgeLabels(p, span){
     rateNow.textContent = spanLabel(state.playback.spanSec) + "/с";
     play.textContent = (state.playback.running && state.playback.direction > 0) ? "\u275A\u275A" : "\u25B6";
     back.textContent = (state.playback.running && state.playback.direction < 0) ? "\u275A\u275A" : "\u25C0";
+    /* Чем шагает ход — словами и только когда шаг есть. */
+    const кв = state.playback.quantumMs;
+    шагЛинии.hidden = !(state.playback.running && кв > 0);
+    if (!шагЛинии.hidden) шагЛинии.textContent = "шаг: " + шагХодаПодпись(кв);
     dock.hidden = false;
     publishDockHeight();
   };
