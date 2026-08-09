@@ -2693,6 +2693,23 @@ check("совмещение пластинок", "поле садится на �
   P.syncTimeInputs(); P.rebuildFrame();
   return `сдвиг пластинки ${м.сдвиг.az.toFixed(1)}° по азимуту, опора сходится в ${δ.toFixed(0)} px`;
 });
+check("сравнение идёт за звёздами", "погасли звёзды — нечего и сравнивать", () => {
+  /* Сравнение показывает, куда уехали звёзды. Слоя «Сравнить» нет в
+     списке «Что показывать», поэтому, погасив там всё, человек оставался
+     с синеватыми точками неизвестно чего и не мог их убрать. */
+  P.cam.date = new Date(Date.UTC(2026, 0, 1)); P.syncTimeInputs();
+  P.opt.stars = true; P.setEpochStep(1000); fire("epochFwd","click");
+  P.rebuildFrame(); P.draw();
+  const отрезков = () => К().scene.compare.segments.length;
+  must(отрезков() > 5, `при звёздах сравнение даёт ${отрезков()} отрезков`);
+  P.opt.stars = false; P.rebuildFrame(); P.draw();
+  must(отрезков() === 0, `звёзды погашены, а сравнение рисует ${отрезков()} отрезков`);
+  must(К().scene.compare.reason === "stars-off",
+       `причина «${К().scene.compare.reason}»`);
+  P.opt.stars = true; P.opt.cmp = false; P.setCmpDate(null);
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.syncTimeInputs(); P.rebuildFrame();
+  return "со звёздами отрезки есть, без звёзд — ни одного";
+});
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны
      света на месте, увеличивает только зум. Раньше колесо молча

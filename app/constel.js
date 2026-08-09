@@ -75,6 +75,11 @@ let cmpDate = null;                    // отмеченный момент ср
 function deriveCompareScene(frame, display, markedInstant){
   const out = { segments: [], dotPx: 0, lineWidthPx: 0, reason: null };
   if (!display.layers.cmp){ out.reason = "layer-off"; return out; }
+  /* Сравнение показывает, КУДА УЕХАЛИ ЗВЁЗДЫ. Погасили звёзды — сравнивать
+     нечего и рисовать нечего: иначе на пустом небе остаются синеватые
+     точки неизвестно чего, и выключить их из «Что показывать» нельзя —
+     сравнения в этом списке нет. Так и вышло на телефоне. */
+  if (!display.layers.stars){ out.reason = "stars-off"; return out; }
   if (!BSC || markedInstant === null){ out.reason = "nothing-marked"; return out; }
   const years = (julianDay(markedInstant) - 2451545.0)/365.25;
   if (Math.abs(years - frame.time.yearsFromJ2000) < 1){
