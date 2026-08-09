@@ -29,7 +29,12 @@ function shotCaptionParts(){
   const подстрочник = т("hudSub").split("·").map(s => s.trim())
     .filter(s => s && !/^S\s/.test(s)).join(" · ");
   const взгляд = [т("hudDir"), подстрочник].filter(Boolean).join(" · ");
-  return [название, т("place"), т("runDate"), т("runTime"), взгляд].filter(Boolean);
+  /* Дата со днём недели и часом стоит на оси времени внизу — оттуда и
+     берём: в шапке её больше нет, а подпись обязана говорить то же, что
+     экран. Прежние показания шапки остаются запасным путём: на сборке
+     без оси времени они и есть дата с часом. */
+  const когда = т("navHere") || [т("runDate"), т("runTime")].filter(Boolean).join(" · ");
+  return [название, т("place"), когда, взгляд, т("hudSt")].filter(Boolean);
 }
 function shotCaption(){ return shotCaptionParts().join(" · "); }
 

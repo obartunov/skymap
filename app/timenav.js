@@ -374,7 +374,11 @@ function navEdgeLabels(p, span){
     const [a, b] = navEdgeLabels(p);
     from.textContent = a; to.textContent = b;
     const ч = показания(cam.date);
-    here.textContent = `${ч.dd} ${MONTHS_GEN[ч.mo]} ${ч.y}, ${p2(ч.h)}:${p2(ч.mi)}`;
+    /* Дата теперь только здесь, и день недели тоже: в шапке её больше
+       нет, а «воскресенье» отвечает на вопрос, которого числа не
+       отвечают. */
+    here.textContent = `${ч.dd} ${MONTHS_GEN[ч.mo]} ${ч.y}, ${WEEKDAYS[ч.wd]}`
+                     + `  ·  ${p2(ч.h)}:${p2(ч.mi)}`;
     now.textContent = navSpanLabel();
     rateNow.textContent = spanLabel(state.playback.spanSec) + "/с";
     play.textContent = (state.playback.running && state.playback.direction > 0) ? "\u275A\u275A" : "\u25B6";
