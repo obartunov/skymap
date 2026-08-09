@@ -11,12 +11,27 @@
    Без них снимок терял бы смысл: небо без «когда и откуда» не прочесть,
    а делятся именно моментом. */
 
-function shotCaption(){
-  const т = id => (document.getElementById(id).textContent || "").trim();
-  /* Берём тексты из показаний, а не собираем заново из cam: подпись
-     обязана говорить то же, что экран, — одно место истины. */
-  return [т("place"), т("runDate"), т("runTime")].filter(Boolean).join(" · ");
+/* Подпись снимка. Меню и шапка — органы, в картинку они не попадают, а
+   вот СКАЗАННОЕ ими попасть обязано: без «откуда, когда и куда смотрим»
+   небо не прочесть, и по чужому снимку не повторить.
+
+   Берём тексты из самих показаний, а не собираем заново из cam: подпись
+   обязана говорить то же, что экран, — одно место истины. Части идут от
+   важного к частному, потому что узкий снимок обрежет хвост. */
+function shotCaptionParts(){
+  const т = id => { const el = document.getElementById(id);
+                    return ((el && (el.textContent || el.value)) || "").trim(); };
+  /* Название места — то, что человек выбрал или набрал; координаты рядом,
+     потому что «Москва» и «55.833, 37.617» отвечают на разные вопросы. */
+  const название = т("city");
+  /* Из подстрочника берём высоту взгляда и поле, но не звёздное время:
+     оно про небо, а не про то, куда смотрит камера. */
+  const подстрочник = т("hudSub").split("·").map(s => s.trim())
+    .filter(s => s && !/^S\s/.test(s)).join(" · ");
+  const взгляд = [т("hudDir"), подстрочник].filter(Boolean).join(" · ");
+  return [название, т("place"), т("runDate"), т("runTime"), взгляд].filter(Boolean);
 }
+function shotCaption(){ return shotCaptionParts().join(" · "); }
 
 function snapshotCanvas(){
   const k = dprNow();
@@ -46,11 +61,17 @@ function snapshotCanvas(){
   x.fillStyle = night ? "#ff4d4d" : "#c8d2dc";
   x.font = `${fh}px system-ui, sans-serif`;
   x.textBaseline = "middle";
-  x.fillText(shotCaption(), Math.round(0.8*fh), h + bar/2);
+  /* Узкий снимок обрезал бы подпись молча. Лучше отбросить хвост —
+     части и стоят от важного к частному — чем показать половину слова. */
+  const поле = Math.round(0.8*fh);
+  const метка = "по карте astronet.ru";
+  const место = c.width - 2*поле - x.measureText(метка).width - поле;
+  let части = shotCaptionParts();
+  while (части.length > 1 && x.measureText(части.join(" · ")).width > место) части.pop();
+  x.fillText(части.join(" · "), поле, h + bar/2);
   /* Происхождение — маленько и справа: снимками делятся, и «по карте
      astronet.ru» отвечает, откуда это небо. Те же слова несёт шапка
      собранного файла. */
-  const метка = "по карте astronet.ru";
   x.fillStyle = night ? "#9e2222" : "#8a94a0";
   x.fillText(метка, c.width - x.measureText(метка).width - Math.round(0.8*fh),
              h + bar/2);
