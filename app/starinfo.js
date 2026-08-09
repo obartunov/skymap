@@ -102,6 +102,25 @@ const LORE_BY_STAR = (()=>{
 })();
 
 /* Строка созвездия для точки: русское имя, латинское и народное. */
+/* Координаты объекта — прямое восхождение и склонение. Без них по карте
+   не ответить на вопрос «когда он будет выше всего»: для этого нужно
+   сравнить α со звёздным временем S из шапки. Склонение отвечает на
+   второй вопрос — насколько высоко он вообще поднимается с этой широты.
+   Координаты каталожные (эпоха J2000), кроме звёзд: у тех берутся на
+   эпоху кадра, потому что собственные движения карта считает. */
+function fmtRA(raH){
+  const ч = Math.floor(raH), м = Math.round((raH - ч)*60);
+  const цч = м === 60 ? ч + 1 : ч, цм = м === 60 ? 0 : м;
+  return `${цч}ʰ${String(цм).padStart(2, "0")}ᵐ`;
+}
+function fmtDec(decDeg){
+  return (decDeg >= 0 ? "+" : "−") + Math.abs(decDeg).toFixed(1).replace(".", ",") + "°";
+}
+function координатыRow(raH, decDeg){
+  return { k: "α · δ", v: `${fmtRA(raH)} · ${fmtDec(decDeg)}`,
+           v2: `выше всего при S ${fmtRA(raH)}` };
+}
+
 function constelRow(raH, decDeg){
   const code = constellationAt(raH, decDeg);
   const k = BSC ? BSC.cns.indexOf(code) : -1;
@@ -142,6 +161,7 @@ function starInfo(i){
   /* координаты на эпоху кадра: скрытого шага «обновить движения» нет */
   const лет = frame.time.yearsFromJ2000;
   out.push(constelRow(starRAAt(i, лет), starDecAt(i, лет)));
+  out.push(координатыRow(starRAAt(i, лет), starDecAt(i, лет)));
   const own = NAMED_BY_STAR.get(i);
   const fh = own && FOLK_STAR.get(own[0]);
   if (fh) out.push({k: fh.trad, v: folkLabel(fh)});
@@ -398,6 +418,7 @@ function objectInfo(o){
                         "Cl+N":"скопление с туманностью"};
     const rows = [{head: c[0] || c[1], sub: c[0] ? c[1] : K[c[6]]}];
     if (c[0]) rows.push({k:"тип", v:K[c[6]]});
+    rows.push(координатыRow(c[2], c[3]));
     const f = FOLK_CL.get(c[0]);        // ключ — русское имя скопления
     if (f) rows.push({k: f.trad, v: folkLabel(f)});
     rows.push({k:"величина", v:c[4].toFixed(1)+"\u1D50"});
@@ -427,6 +448,7 @@ function objectInfo(o){
                         Neb:"туманность", HII:"область HII", SNR:"остаток сверхновой"};
     const rows = [{head: d[0] || d[1], sub: d[0] ? d[1] : K[d[8]]}];
     if (d[0]) rows.push({k:"тип", v:K[d[8]]});
+    rows.push(координатыRow(d[2], d[3]));
     rows.push({k:"величина", v:d[4].toFixed(1)+"\u1D50"});
     const sz = v => v >= 60 ? (v/60).toFixed(1).replace(".",",")+"°" : Math.round(v)+"′";
     if (d[5]) rows.push({k:"размер", v: d[6] && d[6] < d[5]
@@ -439,6 +461,7 @@ function objectInfo(o){
     if (!S) return [{head: o.entityId, sub: "сверхновая"}];
     const rows = [{head: S[0], sub: "сверхновая, вспышка " + S[4] + " года"}];
     rows.push(constelRow(S[2], S[3]));
+    rows.push(координатыRow(S[2], S[3]));
     /* блеск в максимуме: минус — ярче Венеры, такие видели днём */
     rows.push({k:"в максимуме", v: S[5].toFixed(1) + "\u1D50"
       + (S[5] <= -4 ? " · видна днём" : S[5] <= 0 ? " · ярче Венеры" : "")});
@@ -452,6 +475,7 @@ function objectInfo(o){
     if (!H) return [{head: o.entityId, sub: "чёрная дыра"}];
     const rows = [{head: H[0], sub: "чёрная дыра · " + H[1]}];
     rows.push(constelRow(H[2], H[3]));
+    rows.push(координатыRow(H[2], H[3]));
     /* блеск — не дыры, а того, что видно: спутника или ядра галактики.
        Ноль в данных значит, что видимого спутника нет. */
     if (H[4]) rows.push({k:"видимый спутник", v: H[4].toFixed(1) + "\u1D50"});
@@ -467,6 +491,7 @@ function objectInfo(o){
     const rad = з.angRadiusDeg*60;                           // угловой радиус, минуты
     const rows = [{head:"Земля", sub:"родная планета"}];
     rows.push(constelRow(e.ra, e.dec));
+    rows.push(координатыRow(e.ra, e.dec));
     rows.push({k:"фаза", v:(ph.k*100).toFixed(0)+"%"});
     rows.push({k:"расстояние", v:(e.dist*AU_KM/1000).toFixed(0).replace(/\B(?=(\d{3})+$)/g," ")+" тыс. км"});
     rows.push({k:"видимый размер", v:(2*rad).toFixed(0)+"′"});
@@ -482,9 +507,18 @@ function objectInfo(o){
                year:"1914"});
     return rows;
   }
-  if (o.kind === "планета")
-    return [{head:o.name, sub:"планета"}, {k:"величина", v:o.mag.toFixed(1)+"\u1D50"}];
-  if (o.kind === "солнце") return [{head:"Солнце", sub:"светило"}];
+  if (o.kind === "планета"){
+    /* Планета ходит, и координаты у неё — на миг кадра, а не из каталога. */
+    const п = (frame.sky.planets || []).find(x => x.name === o.name);
+    const rows = [{head:o.name, sub:"планета"}, {k:"величина", v:o.mag.toFixed(1)+"\u1D50"}];
+    if (п) { rows.push(constelRow(п.ra, п.dec)); rows.push(координатыRow(п.ra, п.dec)); }
+    return rows;
+  }
+  if (o.kind === "солнце"){
+    const с = frame.sky.sun;
+    return [{head:"Солнце", sub:"светило"},
+            constelRow(с.ra, с.dec), координатыRow(с.ra, с.dec)];
+  }
   if (o.kind === "луна"){
     /* Функция зовётся moonPhase, а здесь стояло phase — карточка Луны
        падала с ReferenceError при каждом наведении. Стенд её не ловил:
@@ -494,7 +528,8 @@ function objectInfo(o){
     const л = frame.sky.moon;
     const f = { k: л.k };
     const rows = [{head:"Луна", sub:"светило"},
-                  {k:"фаза", v:(f.k*100).toFixed(0)+"%"}];
+                  {k:"фаза", v:(f.k*100).toFixed(0)+"%"},
+                  constelRow(л.ra, л.dec), координатыRow(л.ra, л.dec)];
     if (л.distKm)
       rows.push({k:"расстояние", v:(л.distKm/1000).toFixed(0).replace(/\B(?=(\d{3})+$)/g," ")+" тыс. км"});
     /* Пепельный свет — то, ради чего на молодой месяц и смотрят. Виден он
