@@ -22,26 +22,35 @@ function snapshotCanvas(){
   const k = dprNow();
   const fh  = Math.round(12 * k);            // кегль подписи
   const bar = Math.round(2.4 * fh);          // полоса под неё
+  /* Снимается КАРТА, а не весь холст. Холст идёт до самого низа экрана,
+     но нижнюю его полосу закрывают органы времени: там ничего не видно
+     ни человеку, ни на снимке — пустое небо ниже горизонта и обрезанные
+     подписи. Раньше эта полоса попадала в снимок, и он показывал не то,
+     что на карте. Отступ берём из показанного кадра: та же величина, по
+     которой считаются горизонт и плашка. */
+  const низ = (presented && presented.frame && presented.frame.viewport.insets)
+    ? Math.round(presented.frame.viewport.insets.bottom) : 0;
+  const h = Math.max(1, cvs.height - низ);
   const c = document.createElement("canvas");
-  c.width = cvs.width; c.height = cvs.height + bar;
+  c.width = cvs.width; c.height = h + bar;
   const x = c.getContext("2d");
-  x.drawImage(cvs, 0, 0);
+  x.drawImage(cvs, 0, 0, cvs.width, h, 0, 0, cvs.width, h);
   /* Цвета — те же, что --ink в style.css, для дня и красного режима;
      холст переменных CSS не читает, поэтому значения повторены здесь и
      названы. Фон полосы — фон карты. */
   x.fillStyle = "#05080c";
-  x.fillRect(0, cvs.height, c.width, bar);
+  x.fillRect(0, h, c.width, bar);
   x.fillStyle = night ? "#ff4d4d" : "#c8d2dc";
   x.font = `${fh}px system-ui, sans-serif`;
   x.textBaseline = "middle";
-  x.fillText(shotCaption(), Math.round(0.8*fh), cvs.height + bar/2);
+  x.fillText(shotCaption(), Math.round(0.8*fh), h + bar/2);
   /* Происхождение — маленько и справа: снимками делятся, и «по карте
      astronet.ru» отвечает, откуда это небо. Те же слова несёт шапка
      собранного файла. */
   const метка = "по карте astronet.ru";
   x.fillStyle = night ? "#9e2222" : "#8a94a0";
   x.fillText(метка, c.width - x.measureText(метка).width - Math.round(0.8*fh),
-             cvs.height + bar/2);
+             h + bar/2);
   return c;
 }
 

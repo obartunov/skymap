@@ -2485,8 +2485,20 @@ check("shotTop", "снимок карты: подпись говорит то ж
   const п = P.shotCaption();
   for (const кусок of ["55.8° 37.6°", "3 августа 2026", "21:06"])
     must(п.includes(кусок), `в подписи нет «${кусок}»: ${п}`);
+  /* Снимается КАРТА, а не весь холст: нижнюю полосу холста закрывают
+     органы времени, и в снимке ей делать нечего — там пустое небо ниже
+     горизонта и обрезанные подписи. */
+  els["timedock"].offsetHeight = 96; P.draw(); P.draw();
+  const низ = К().viewport.insets.bottom;
+  must(низ > 0, "нижнего отступа нет — проверять нечего");
   const c = P.snapshotCanvas();
-  must(c.height > els["sky"].height, "снимок не выше холста — полосы подписи нет");
+  must(c.height < els["sky"].height, `снимок ${c.height} не короче холста ${els["sky"].height}`);
+  must(c.height > els["sky"].height - низ,
+       "полосы подписи нет: снимок ровно по карте, без места и времени");
+  must(c.height - (els["sky"].height - низ) < 100,
+       `под подпись отведено ${c.height - (els["sky"].height - низ)} px — это уже не подпись`);
+  must(c.width === els["sky"].width, "ширина снимка разошлась с картой");
+  els["timedock"].offsetHeight = 0; P.draw(); P.draw();
   /* и кнопка проходит весь путь до скачивания, не падая на заглушках */
   fire("shotTop","click");
   return `подпись «${п}», холст ${c.width}×${c.height}`;
