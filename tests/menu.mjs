@@ -2491,12 +2491,17 @@ check("shotTop", "снимок карты: подпись говорит то ж
   els["timedock"].offsetHeight = 96; P.draw(); P.draw();
   const низ = К().viewport.insets.bottom;
   must(низ > 0, "нижнего отступа нет — проверять нечего");
+  const полоса = 96*К().viewport.dpr;          // высота органов времени
   const c = P.snapshotCanvas();
   must(c.height < els["sky"].height, `снимок ${c.height} не короче холста ${els["sky"].height}`);
-  must(c.height > els["sky"].height - низ,
-       "полосы подписи нет: снимок ровно по карте, без места и времени");
-  must(c.height - (els["sky"].height - низ) < 100,
-       `под подпись отведено ${c.height - (els["sky"].height - низ)} px — это уже не подпись`);
+  /* Отрезано ровно то, что закрыто полосой, — не больше: между линией
+     горизонта и полосой стоят подписи сторон света, и они на карте
+     видны. Прежде срез по всему нижнему отступу разрезал «Ю» пополам. */
+  const карта = c.height - Math.round(2.4*Math.round(12*К().viewport.dpr));
+  must(Math.abs(карта - (els["sky"].height - полоса)) <= 2,
+       `в снимке карты ${карта} px, а видно ${els["sky"].height - полоса}`);
+  must(карта > els["sky"].height - низ,
+       "срез съел подписи сторон света: он идёт по отступу, а не по полосе");
   must(c.width === els["sky"].width, "ширина снимка разошлась с картой");
   els["timedock"].offsetHeight = 0; P.draw(); P.draw();
   /* и кнопка проходит весь путь до скачивания, не падая на заглушках */

@@ -309,7 +309,11 @@ function relayout(){
      подписи «С», «Ю», «В», «З» просто перестали быть видны. Меряем саму
      полосу и берём большее из двух: правило и её высота с зазором. */
   const полосаCss = dockHeightPx();
-  const низ = полосаCss ? Math.round((полосаCss + 6)*dpr) : undefined;
+  /* Запас над полосой — не для красоты: на линии горизонта стоят
+     стороны света, и подпись у них висит НИЖЕ точки. Шести пикселей
+     хватало линии и не хватало подписи — «Ю» и «ЮЗ» уходили под полосу
+     и обрезались в снимке. Двадцать четыре: подпись плюс её кегль. */
+  const низ = полосаCss ? Math.round((полосаCss + 24)*dpr) : undefined;
   inputViewport = setInputViewport({ cssW: vp.w, cssH: vp.h, dpr,
     ...(низ === undefined ? {} : { topInset: insetsFor(vp.h, dpr).top,
                                    botInset: Math.max(insetsFor(vp.h, dpr).bot, низ) }) });

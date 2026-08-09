@@ -28,8 +28,11 @@ function snapshotCanvas(){
      подписи. Раньше эта полоса попадала в снимок, и он показывал не то,
      что на карте. Отступ берём из показанного кадра: та же величина, по
      которой считаются горизонт и плашка. */
-  const низ = (presented && presented.frame && presented.frame.viewport.insets)
-    ? Math.round(presented.frame.viewport.insets.bottom) : 0;
+  /* Отрезаем ровно то, что закрыто органами времени, а не весь нижний
+     отступ: между линией горизонта и полосой лежат подписи сторон
+     света, и они на карте видны — значит видны и в снимке. Прежде я
+     резал по отступу и разрезал «Ю» пополам. */
+  const низ = Math.round(dockHeightPx()*dprNow());
   const h = Math.max(1, cvs.height - низ);
   const c = document.createElement("canvas");
   c.width = cvs.width; c.height = h + bar;
