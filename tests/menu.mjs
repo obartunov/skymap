@@ -148,7 +148,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -2736,6 +2736,37 @@ check("имена созвездий идут за фигурами", "пога�
   }
   P.opt.fig = true; P.opt.nam = true;
   return `${рецепты.length} явлений без фигур — и ни одного лишнего имени`;
+});
+check("высота 0 в Карте", "опустил взгляд к горизонту — это Горизонт", () => {
+  /* Прижатый вид тем и отличается, что горизонт лежит внизу. Если в
+     Карте взгляд опущен до нуля, человек смотрит с земли — значит это
+     Горизонт, и просить его нажать ещё кнопку незачем. */
+  P.cam.dome = false; P.cam.altitudeDeg = 30; P.cam.fov = 90; P.rebuildFrame();
+  els["note"].textContent = "";
+  P.setAltitude(15);
+  must(!P.cam.dome, "на пятнадцати градусах уже переключились");
+  P.setAltitude(0);
+  must(P.cam.dome, "взгляд у горизонта, а вид всё ещё Карта");
+  must(P.cam.altitudeDeg === 0, `после перехода высота ${P.cam.altitudeDeg}`);
+  must(/Горизонт/.test(els["note"].textContent), `сказано «${els["note"].textContent}»`);
+  must(els["tView"].textContent.includes("Горизонт") ||
+       (attrs["tView"] || {})["aria-pressed"] !== undefined,
+       "кнопка вида не пересеклась с новым режимом");
+
+  /* Обратно человек выходит сам: иначе у нуля прибор дёргался бы. */
+  P.setAltitude(0);
+  must(P.cam.dome, "остались в Горизонте — так и надо");
+  fire("tView","click");
+  must(!P.cam.dome, "кнопка не вернула в Карту");
+  must(P.cam.altitudeDeg >= 0, "в Карте высота ушла ниже нуля сама");
+  /* И в Карте по-прежнему можно смотреть НИЖЕ горизонта — но только
+     придя туда не сверху: правило ловит переход, а не запрещает низ. */
+  P.cam.dome = false; P.cam.altitudeDeg = -5; P.rebuildFrame();
+  P.setAltitude(-10);
+  must(!P.cam.dome && P.cam.altitudeDeg === -10,
+       `в Карте снизу нельзя опуститься: ${P.cam.dome}, ${P.cam.altitudeDeg}`);
+  P.cam.dome = true; P.cam.altitudeDeg = 30; P.rebuildFrame();
+  return "с 30° через 15° к нулю — переход, снизу движение свободно";
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны

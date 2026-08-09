@@ -84,7 +84,7 @@ cvs.addEventListener("pointermove", e=>{
   if (axis === "x") dy = 0;
   else if (axis === "y") dx = 0;
   cam.azimuthNorthDeg  = norm360(cam.azimuthNorthDeg  - dx*degPerPx/byAlt);
-  cam.altitudeDeg = clamp(cam.altitudeDeg + dy*degPerPx, cam.dome?0:-20, 90);
+  setAltitude(cam.altitudeDeg + dy*degPerPx);
   last={x:e.clientX,y:e.clientY};
   scheduleRender();          // протяжка шлёт событий больше, чем кадров
 });
@@ -232,12 +232,30 @@ function syncAim(){
   altEl.value = cam.altitudeDeg.toFixed(1);
   // azEl.value = (((cam.azimuthNorthDeg+180)%360)+360)%360;   // ползунок направления
 }
-altEl.addEventListener("input", ()=>{ cam.altitudeDeg=+altEl.value; renderNow(); });
+/* Высота — одной дверью: и ползунок, и протяжка, и концы полосы идут
+   сюда. Здесь же живёт правило перехода: в Карте опустили взгляд до
+   горизонта — значит смотрят с земли, и это Горизонт. Прижатый вид тем и
+   отличается, что горизонт у него лежит внизу, а не где придётся.
+
+   Переход только СВЕРХУ ВНИЗ и только из Карты: обратно человек выходит
+   сам, кнопкой, иначе прибор дёргался бы у нуля туда-сюда. */
+function setAltitude(deg){
+  const было = cam.altitudeDeg;
+  const низ = cam.dome ? 0 : -20;
+  cam.altitudeDeg = clamp(deg, низ, 90);
+  if (!cam.dome && было > 0 && cam.altitudeDeg <= 0){
+    setDome(true, false);
+    note("Взгляд опущен к горизонту — это Горизонт", 2500);
+  }
+  renderNow();
+  return cam.altitudeDeg;
+}
+altEl.addEventListener("input", ()=>{ setAltitude(+altEl.value); });
 /* Концы полосы — кнопки: разом уехать к горизонту или в зенит. В Карте
    можно смотреть и ниже горизонта, но конец полосы означает ноль, а не
    предел камеры: «горизонт» и есть горизонт. */
 {
-  const jump = (deg) => { cam.altitudeDeg = deg; renderNow(); };
+  const jump = (deg) => { setAltitude(deg); };
   /* Слушаем pointerup, а не click. После протяжки ползунка соседнее
      нажатие click иногда не доходит вовсе: браузеры гасят его, считая
      продолжением жеста, — а на pointerup это не распространяется.
