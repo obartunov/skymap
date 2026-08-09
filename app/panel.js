@@ -13,11 +13,19 @@ lblEl.addEventListener("input", ()=>{
   renderNow();
 });
 
-magEl.addEventListener("input", ()=>{
-  state.display.magnitudeLimit = parseFloat(magEl.value);
+/* Хозяин предельной величины один: и ползунок в «Что показывать», и тап
+   по плашке величин внизу карты идут сюда. Иначе панель врала бы после
+   выбора на плашке — та же болезнь, что была у слоёв и у освещения. */
+/* Пределы названы здесь, а не читаются у разметки: значение — дело кода,
+   разметка лишь показывает его тем же числом. */
+const MAG_MIN = 2, MAG_MAX = 8;
+function setMagnitudeLimit(m){
+  state.display.magnitudeLimit = clamp(m, MAG_MIN, MAG_MAX);
+  magEl.value = String(state.display.magnitudeLimit);
   magOut.innerHTML = `${state.display.magnitudeLimit.toFixed(1)}<sup>m</sup>`;
   renderNow();
-});
+}
+magEl.addEventListener("input", ()=> setMagnitudeLimit(parseFloat(magEl.value)));
 
 /* В куполе поле фиксировано, поэтому раньше ползунок просто гасился и
    не реагировал вовсе. Теперь движение ползунка выводит в свободный

@@ -102,32 +102,80 @@ function deriveSupernovaObjectTargets(supernovaScene, display){
 
 /* ── шкала величин и спектральных классов (skyc.c:2055-2077) ── */
 const SPECLAB=["O","B","A","F","G","K","M"];
-function drawLegend(frame){
-  const u = frame.xf.px(15, 0);            // шаг
-  const x0=frame.viewport.width - u*0.9, y0=frame.viewport.height - u*2.6;
+/* ── Плашка величин и цветов ──────────────────────────────────────────
+   Внизу справа: слева кружки звёздных величин, справа спектральные
+   цвета. Прежде она только рассказывала. Теперь ею ещё и работают:
+
+     тап по цифре величины  — показывать звёзды до неё;
+     тап по ряду цветов     — включить или выключить спектральный цвет.
+
+   Величины рисуются всегда до шестой, а не до нынешнего предела: иначе
+   выбирать было бы не из чего — до чего показано, то и видно. Нынешний
+   предел выделен, за ним кружки тусклы, и по плашке сразу читается, что
+   именно сейчас на небе. Точная настройка с десятыми долями осталась в
+   «Что показывать»: плашка — быстрый выбор, а не второй хозяин. */
+const LEGEND_MAX_MAG = 6;
+
+/* Где что лежит — одна геометрия на рисование и на цели: разъедься они,
+   палец попадал бы мимо нарисованного. */
+function legendGeometry(frame){
+  const u = frame.xf.px(15, 0);
+  const x0 = frame.viewport.width - u*0.9, y0 = frame.viewport.height - u*2.6;
+  const цвета = [];
+  for (let i = 6; i >= 0; i--) цвета.push({ i, x: x0 - (6 - i)*u, y: y0 });
+  const xm = x0 - 7*u - u*0.6;
+  const величины = [];
+  for (let i = 0; i <= LEGEND_MAX_MAG; i++)
+    величины.push({ m: i, x: xm - (LEGEND_MAX_MAG - i)*u, y: y0 });
+  return { u, цвета, величины };
+}
+
+function drawLegend(frame, display){
+  const g = legendGeometry(frame);
+  const u = g.u;
   ctx.save();
   ctx.font=`${Math.round(u*0.62)}px ui-monospace,Menlo,monospace`;
   ctx.textAlign="center"; ctx.textBaseline="middle";
 
-  // спектральные классы — справа
-  for (let i=6;i>=0;i--){
-    const x=x0-(6-i)*u;
-    ctx.fillStyle=SPECTR[i];
-    ctx.beginPath(); ctx.arc(x,y0,u*0.22,0,7); ctx.fill();
-    ctx.fillStyle="rgba(200,212,220,.65)";
-    ctx.fillText(SPECLAB[i],x,y0+u*0.78);
+  // спектральные классы — справа; выключенный цвет показан серым
+  for (const т of g.цвета){
+    ctx.fillStyle = display.layers.col ? SPECTR[т.i] : "rgba(190,198,206,.5)";
+    ctx.beginPath(); ctx.arc(т.x, т.y, u*0.22, 0, 7); ctx.fill();
+    ctx.fillStyle = display.layers.col ? "rgba(200,212,220,.65)" : "rgba(200,212,220,.35)";
+    ctx.fillText(SPECLAB[т.i], т.x, т.y + u*0.78);
   }
-  // звёздные величины — левее
-  const nm=Math.floor(state.display.magnitudeLimit);   // легенда — по ПОЛЬЗОВАТЕЛЬСКОМУ пределу
-  const xm=x0-7*u-u*0.6;
-  for (let i=0;i<=nm;i++){
-    const x=xm-(nm-i)*u;
-    ctx.fillStyle="#fff";
-    ctx.beginPath(); ctx.arc(x,y0,Math.max(0.7,starRadius(i, state.display.magnitudeLimit)*frame.viewport.width/1280*0.9),0,7); ctx.fill();
-    ctx.fillStyle="rgba(200,212,220,.65)";
-    ctx.fillText(String(i),x,y0+u*0.78);
+  // звёздные величины — левее; за пределом тускло
+  const предел = display.magnitudeLimit;
+  for (const т of g.величины){
+    const видна = т.m <= Math.floor(предел);
+    ctx.fillStyle = видна ? "#fff" : "rgba(255,255,255,.28)";
+    ctx.beginPath();
+    ctx.arc(т.x, т.y,
+            Math.max(0.7, starRadius(т.m, предел)*frame.viewport.width/1280*0.9), 0, 7);
+    ctx.fill();
+    ctx.fillStyle = видна ? "rgba(200,212,220,.65)" : "rgba(200,212,220,.3)";
+    ctx.fillText(String(т.m), т.x, т.y + u*0.78);
   }
   ctx.restore();
+}
+
+/* Цели плашки — той же геометрией. Радиус цели больше кружка: попасть
+   пальцем в точку в четверть шага нельзя. */
+function deriveLegendTargets(frame, display){
+  if (!display.layers.leg || frame.viewport.cssHeight < 260) return [];
+  const g = legendGeometry(frame), r = g.u*0.62;
+  const цели = g.величины.map(т => ({
+    id: "legend-mag-" + т.m, kind: "legend-mag", text: `${т.m}\u1d50`,
+    x: т.x, y: т.y, r,
+    action: { type: "SET_MAGNITUDE_LIMIT", magnitudeLimit: т.m } }));
+  /* Ряд цветов — одна цель на весь ряд: попадать в отдельный спектральный
+     класс незачем, а промахиваться мимо узкой полоски легко. */
+  const xs = g.цвета.map(т => т.x);
+  цели.push({ id: "legend-color", kind: "legend-color", text: "цвет звёзд",
+    x: (Math.min(...xs) + Math.max(...xs))/2, y: g.цвета[0].y,
+    r: (Math.max(...xs) - Math.min(...xs))/2 + r,
+    action: { type: "TOGGLE_STAR_COLORS" } });
+  return цели;
 }
 
 /* ── Один маршрут отображения (шаг 7) ────────────────────────────────
@@ -227,7 +275,8 @@ function buildHitTargets(frame, display){
             ...deriveClusterObjectTargets(frame.scene.clusters, display),
             ...deriveDsoObjectTargets(frame.scene.dso, display),
             ...deriveHoleObjectTargets(frame.scene.holes, display),
-            ...deriveSupernovaObjectTargets(frame.scene.supernovae, display));
+            ...deriveSupernovaObjectTargets(frame.scene.supernovae, display),
+            ...deriveLegendTargets(frame, display));
   /* опубликованный индекс не меняется: копии точек и действий, чтобы
      ни renderer, ни обработчик события не дописали в показанное */
   return цели.map(ц => ({ ...ц,
@@ -363,7 +412,7 @@ function renderCanvas(frame, display){
   if (opt.met) drawShowers(frame);
   drawTarget(frame);
   // на низком холсте шкала занимает непропорционально много места
-  if (opt.leg && frame.viewport.cssHeight >= 260) drawLegend(frame);
+  if (display.layers.leg && frame.viewport.cssHeight >= 260) drawLegend(frame, display);
 }
 function renderUI(state, frame){
   updateHud(frame);

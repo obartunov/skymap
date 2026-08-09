@@ -2162,6 +2162,56 @@ check("share", "ссылка на это небо: хвост адреса, а �
   P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180; P.rebuildFrame();
   return `${хвост.length} знаков хвоста, сцена читается обратно`;
 });
+/* Тап в заданную точку холста: как tapSky, но целимся нарочно. */
+function tapAt(px, py){
+  const dpr = ВИД.dpr;
+  const ev = { pointerId: 9, clientX: px/dpr, clientY: py/dpr,
+               preventDefault(){}, stopPropagation(){} };
+  (listeners["sky"]||{}).pointerdown?.(ev);
+  (listeners["sky"]||{}).pointerup?.(ev);
+  flushTimers();
+}
+check("плашка величин и цветов", "плашкой внизу можно работать, а не только читать", () => {
+  /* Плашка стояла молча: рассказывала про величины и цвета, но ничего не
+     делала. Теперь тап по цифре ставит предел, тап по ряду цветов
+     включает и выключает спектральный цвет. Величины рисуются всегда до
+     шестой — иначе выбирать было бы не из чего. */
+  P.opt.leg = true; P.opt.stars = true; P.opt.col = true;
+  P.state.display.magnitudeLimit = 5;
+  P.rebuildFrame(); P.draw();
+  const цели = () => P.hitSpots().filter(ц => /^legend-/.test(ц.id));
+  const величины = цели().filter(ц => ц.kind === "legend-mag").map(ц => ц.action.magnitudeLimit);
+  must(величины.join() === "0,1,2,3,4,5,6",
+       `на плашке величины ${величины.join()}, ждали 0…6`);
+  const цвет = цели().find(ц => ц.kind === "legend-color");
+  must(цвет, "по ряду цветов не нажать");
+  /* тап по цифре ставит предел — и панель показывает то же самое */
+  const шесть = цели().find(ц => ц.action.magnitudeLimit === 6);
+  tapAt(шесть.x, шесть.y);
+  must(P.magLimit() === 6, `после тапа предел ${P.magLimit()}`);
+  must(Math.abs(+els["mag"].value - 6) < 1e-9,
+       `ползунок в панели остался на ${els["mag"].value}`);
+  must(/6\.0/.test(els["magOut"].innerHTML), `показание «${els["magOut"].innerHTML}»`);
+  const три = цели().find(ц => ц.action.magnitudeLimit === 3);
+  tapAt(три.x, три.y);
+  must(P.magLimit() === 3, `после второго тапа предел ${P.magLimit()}`);
+  /* и цифры остались все — выбирать есть из чего при любом пределе */
+  must(цели().filter(ц => ц.kind === "legend-mag").length === 7,
+       "при малом пределе цифры пропали — выбирать не из чего");
+  /* тап по цветам переключает слой, и кнопка в панели идёт следом */
+  tapAt(цвет.x, цвет.y);
+  must(P.opt.col === false, "цвет не выключился");
+  must(els["tCol"].getAttribute("aria-pressed") === "false",
+       "кнопка «Спектральный цвет» в панели осталась нажатой — панель врёт");
+  tapAt(цвет.x, цвет.y);
+  must(P.opt.col === true, "цвет не вернулся");
+  must(els["tCol"].getAttribute("aria-pressed") === "true", "кнопка не вернулась");
+  /* погашенная плашка ничего не ловит */
+  P.opt.leg = false; P.rebuildFrame(); P.draw();
+  must(цели().length === 0, "погашенная плашка всё ещё ловит нажатия");
+  P.opt.leg = true; P.state.display.magnitudeLimit = 5; P.rebuildFrame(); P.draw();
+  return "0…6 на плашке, тап ставит предел и цвет, панель показывает то же";
+});
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны
      света на месте, увеличивает только зум. Раньше колесо молча
