@@ -256,9 +256,17 @@
     <span class="mid">
       <button class="nb" id="navBack" aria-label="Пуск назад">&#9664;</button>
       <button class="nb" id="navPlay" aria-label="Пуск вперёд или пауза">&#9654;</button>
-      <details class="drop nav" id="navRate">
-        <summary id="navRateNow">1 ч/с</summary>
-        <div class="toggles col" id="navRateList"></div>
+      <!-- Автопоказ задаётся смыслом, а не скоростью: ЧТО пройти и ЗА
+           СКОЛЬКО реального времени это показать. Шаг вычисления карта
+           выбирает сама, и человеку его не показывают. -->
+      <details class="drop nav" id="navRange">
+        <summary id="navRangeNow">100 лет</summary>
+        <div class="toggles col" id="navRangeList"></div>
+        <input id="navRangeFree" placeholder="своё: 5000 лет" inputmode="text">
+      </details>
+      <details class="drop nav" id="navShow">
+        <summary id="navShowNow">за 30 с</summary>
+        <div class="toggles col" id="navShowList"></div>
       </details>
     </span>
     <details class="drop nav" id="navSpan">

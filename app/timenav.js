@@ -41,8 +41,36 @@ const NAV_PRESETS = [
 ];
 /* Скорости хода — те же, что были в панели: за экранную секунду проходит
    названный промежуток. Величина эта своя и с окном оси не связана. */
-const NAV_RATES = [["15 мин", 900], ["1 час", 3600], ["сутки", 86400],
-                   ["месяц", 2629800], ["год", 31557600], ["век", 3155760000]];
+/* Автопоказ: что пройти и за сколько показать. Обе величины —
+   пользовательские и по смыслу; скорость из них вычисляется и наружу не
+   выходит. Шага вычисления в этом списке нет и быть не может. */
+const NAV_RANGES = [["сутки", 86400], ["месяц", 2629800], ["год", 31557600],
+                    ["10 лет", 10*31557600], ["100 лет", 100*31557600],
+                    ["1000 лет", 1000*31557600], ["10 000 лет", 10000*31557600]];
+const NAV_SHOWS  = [["10 с", 10], ["30 с", 30], ["1 мин", 60], ["5 мин", 300]];
+
+/* Хозяин автопоказа один: и списки на оси, и стенды идут сюда. Нуль
+   значит «эту величину не трогаем»: списки задают их порознь. */
+function setPlayPlan(rangeSec, screenSec){
+  const пл = state.playback.plan || { rangeSec: 100*31557600, screenSec: 30 };
+  state.playback.plan = { rangeSec: rangeSec || пл.rangeSec,
+                          screenSec: screenSec || пл.screenSec };
+  /* План меняли на ходу — идём заново с новым планом: доля пути считается
+     от начала, и смешивать два плана в одном пути нельзя. */
+  if (state.playback.running){ stopPlay(); startPlay(); }
+  syncNav();
+  return state.playback.plan;
+}
+
+/* Что сказать про автопоказ словами: «100 лет за 30 с». */
+function планПодпись(пл){
+  if (!пл) return "";
+  const что = (NAV_RANGES.find(([, с]) => с === пл.rangeSec) || [])[0]
+            || `${+(пл.rangeSec/31557600).toFixed(2)} лет`;
+  const за  = (NAV_SHOWS.find(([, с]) => с === пл.screenSec) || [])[0]
+            || `${пл.screenSec} с`;
+  return `${что} за ${за}`;
+}
 
 /* Своё окно нормализуется: календарные меры считаются целыми, иначе
    «полтора месяца» пришлось бы делить календарь пополам — арифметики
@@ -295,9 +323,13 @@ function шагХодаПодпись(мс){
   const list  = document.getElementById("navSpanList");
   const free  = document.getElementById("navFree");
   const шагЛинии = document.getElementById("navStep");
-  const rate     = document.getElementById("navRate");
-  const rateNow  = document.getElementById("navRateNow");
-  const rateList = document.getElementById("navRateList");
+  const range     = document.getElementById("navRange");
+  const rangeNow  = document.getElementById("navRangeNow");
+  const rangeList = document.getElementById("navRangeList");
+  const rangeFree = document.getElementById("navRangeFree");
+  const show      = document.getElementById("navShow");
+  const showNow   = document.getElementById("navShowNow");
+  const showList  = document.getElementById("navShowList");
 
   /* Список окон — из данных, чтобы кнопка и подпись не разошлись. */
   for (const п of NAV_PRESETS){
@@ -307,15 +339,35 @@ function шагХодаПодпись(мс){
     b.addEventListener("click", ()=>{ setNavSpan(п); pick.removeAttribute("open"); });
     list.appendChild(b);
   }
-  /* Скорость хода — здесь же и по-настоящему: прежняя кнопка только
-     отсылала в панель, то есть обещала орган, которым не была. */
-  for (const [подпись, сек] of NAV_RATES){
+  /* Автопоказ — двумя величинами по смыслу. Первая: какое изменение
+     пройти. Вторая: за сколько реального времени его показать. Скорость
+     из них выводится, и выбирать её человеку не нужно. */
+  const ставитьПлан = (r, s) => setPlayPlan(r, s);
+  for (const [подпись, сек] of NAV_RANGES){
     const b = document.createElement("button");
-    b.className = "t"; b.id = "rate-" + сек;
+    b.className = "t"; b.id = "range-" + сек;
     b.textContent = подпись;
-    b.addEventListener("click", ()=>{ setSpan(сек); rate.removeAttribute("open"); syncNav(); });
-    rateList.appendChild(b);
+    b.addEventListener("click", ()=>{ ставитьПлан(сек, 0); range.removeAttribute("open"); });
+    rangeList.appendChild(b);
   }
+  for (const [подпись, сек] of NAV_SHOWS){
+    const b = document.createElement("button");
+    b.className = "t"; b.id = "show-" + сек;
+    b.textContent = подпись;
+    b.addEventListener("click", ()=>{ ставитьПлан(0, сек); show.removeAttribute("open"); });
+    showList.appendChild(b);
+  }
+  rangeFree.addEventListener("keydown", e => e.stopPropagation());
+  rangeFree.addEventListener("change", ()=>{
+    const п = parseTimeSpan(rangeFree.value);
+    if (!п){
+      if (rangeFree.value.trim()) note("Напиши, например: 5000 лет, 3 месяца, 12 часов", 3000);
+      return;
+    }
+    ставитьПлан(п.sec, 0);
+    rangeFree.value = "";
+    range.removeAttribute("open");
+  });
   free.addEventListener("keydown", e => e.stopPropagation());
   free.addEventListener("change", ()=>{
     const п = normalizeNavSpan(parseTimeSpan(free.value));
@@ -441,13 +493,18 @@ function шагХодаПодпись(мс){
     here.textContent = `${ч.dd} ${MONTHS_GEN[ч.mo]} ${ч.y}, ${WEEKDAYS[ч.wd]}`
                      + `  ·  ${p2(ч.h)}:${p2(ч.mi)}`;
     now.textContent = navSpanLabel();
-    rateNow.textContent = spanLabel(state.playback.spanSec) + "/с";
+    const пл = state.playback.plan;
+    rangeNow.textContent = пл ? (NAV_RANGES.find(([, с]) => с === пл.rangeSec) || ["своё"])[0]
+                              : "100 лет";
+    showNow.textContent = "за " + (пл ? (NAV_SHOWS.find(([, с]) => с === пл.screenSec) || ["своё"])[0]
+                                      : "30 с");
     play.textContent = (state.playback.running && state.playback.direction > 0) ? "\u275A\u275A" : "\u25B6";
     back.textContent = (state.playback.running && state.playback.direction < 0) ? "\u275A\u275A" : "\u25C0";
-    /* Чем шагает ход — словами и только когда шаг есть. */
-    const кв = state.playback.quantumMs;
-    шагЛинии.hidden = !(state.playback.running && кв > 0);
-    if (!шагЛинии.hidden) шагЛинии.textContent = "шаг: " + шагХодаПодпись(кв);
+    /* Во время автопоказа — что именно показываем, словами человека.
+       Внутреннего шага вычисления тут нет: он не его дело. */
+    const идётПлан = state.playback.running && !!state.playback.plan;
+    шагЛинии.hidden = !идётПлан;
+    if (идётПлан) шагЛинии.textContent = планПодпись(state.playback.plan);
     dock.hidden = false;
     publishDockHeight();
   };

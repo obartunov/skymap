@@ -148,7 +148,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,deriveMeridianMarks,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,deriveMeridianMarks,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -698,12 +698,11 @@ try {
 } catch(e){ console.log(`  ПРОВАЛ двойной тап: ${e.message}`); fails++; }
 
 checked.add("pauseHere");
-check("navRate", "скорость хода задаётся на самой оси", () => {
-  /* Прежде скорость меняли двумя местами: плавающей полосой на карте и
-     списком в панели. Полосы больше нет — пуск, пауза, направление и
-     скорость живут на оси. Прежняя кнопка «1 ч/с» только отсылала в
-     панель, то есть обещала орган, которым не была. */
-  checked.add("navBack");
+check("navRange", "автопоказ: что пройти и за сколько показать", () => {
+  /* Скорость человек больше не выбирает. Он говорит смысл: какое
+     изменение пройти и за сколько реального времени его увидеть. Шаг
+     вычисления — дело карты, и в меню его нет. */
+  checked.add("navBack"); checked.add("navShow"); checked.add("navRangeFree");
   if (P.playing()) fire("navPlay","click");
   fire("navPlay","click");
   must(P.playing() && P.state.playback.direction > 0, "▶ не пустил время вперёд");
@@ -711,20 +710,22 @@ check("navRate", "скорость хода задаётся на самой о�
   must(P.playing() && P.state.playback.direction < 0, "◀ не развернул время");
   fire("navBack","click");
   must(!P.playing(), "второе нажатие ◀ не остановило ход");
-  /* Список скоростей стоит здесь же — и подпись на оси говорит
-     выбранное, а не прошлое. */
-  const подпись = (сек) => { setSpan(сек); P.rebuildFrame(); P.draw();
-                             return els["navRateNow"].textContent; };
-  const час = подпись(3600);
-  must(/1 ч/.test(час), `после выбора часа подпись «${час}»`);
-  must(Math.abs(P.playRate() - 3600/20) < 1, `скорость ${P.playRate()}`);
-  const год = подпись(31557600);
-  must(/год|лет/.test(год), `после выбора года подпись «${год}»`);
-  must(/\/с$/.test(год), `подпись не говорит «за секунду»: «${год}»`);
-  подпись(3600);
-  return "▶ и ◀ пускают и разворачивают, скорость подписана на оси";
-});
 
+  /* Списки собраны из данных, кнопки создаются на ходу — жмём их
+     хозяина, ту же дверь, что и они: setPlayPlan. */
+  P.setPlayPlan(100*31557600, 0);
+  P.setPlayPlan(0, 30);
+  must(P.state.playback.plan.rangeSec === 100*31557600 &&
+       P.state.playback.plan.screenSec === 30,
+       `план вышел ${JSON.stringify(P.state.playback.plan)}`);
+  P.rebuildFrame(); P.draw();
+  must(els["navRangeNow"].textContent === "100 лет", `выбрано «${els["navRangeNow"].textContent}»`);
+  must(els["navShowNow"].textContent === "за 30 с", `показать «${els["navShowNow"].textContent}»`);
+  /* и нигде не сказано про шаг вычисления */
+  const дока = html.slice(html.indexOf('id="timedock"'), html.indexOf("</div>", html.indexOf('id="navHere"')));
+  must(!/ч\/с|шаг:|звёздны/.test(дока), `в оси осталась речь про шаг: ${дока.slice(0,120)}`);
+  return "изменение за 100 лет, показать за 30 с; про шаг ни слова";
+});
 check("build", "отметка сборки видна", () => {
   /* Половина разбирательства уходила на то, что открыт вчерашний файл:
      телефон сохраняет новый рядом со старым, ярлык ведёт на прежний, и
@@ -783,10 +784,11 @@ check("рецепт ставит всё, что обещал", "и панель 
   P.showEvent(ев);
   must(!P.trailEngine.snapshot().some(t => t.entityId === "страж"),
        "показ не очистил историю следа — старый рисунок остался под новым");
-  /* И полоса хода обязана говорить правду: шаг задан выборкой, а
-     показывала она прежний «1 ч». */
-  must(/сут/.test(els["navRateNow"].textContent) || /сут/.test(els["spanNow"].textContent),
-       `ход показывает «${els["navRateNow"].textContent}», а идёт сутками`);
+  /* И ход обязан идти выборкой, а не прежним промежутком: рецепт задал
+     посуточные снимки. Показывать это на оси незачем — там теперь речь
+     об автопоказе, — но состояние обязано быть верным. */
+  must(P.state.playback.sampleStepSec === 86400,
+       `рецепт просил посуточную выборку, а шаг ${P.state.playback.sampleStepSec} с`);
   /* и кнопки обязаны совпасть с делом */
   for (const [id, key] of [["tStars","stars"], ["tTrail","trail"], ["tSun","sun"], ["tBh","bh"]])
     must(els[id].getAttribute("aria-pressed") === String(P.opt[key]),
@@ -1851,35 +1853,30 @@ check("плавность на больших промежутках", "шаго
   setSpan(3600);
   return итоги.join("; ");
 });
-check("span", "скорости хода — списком на оси", () => {
-  /* Список уехал вниз, к пуску: показывать одну величину двумя местами
-     мы перестали. Здесь проверяется, что готовые значения на месте и
-     что выбранное подписано на самой оси. */
-  const есть = /id="navRateList"/.test(html);
-  must(есть, "списка скоростей на оси нет");
+check("span", "выбор изменения — списком на оси", () => {
+  /* Список того, ЧТО пройти, стоит на оси, рядом с пуском. Прежнего
+     выбора скорости («час», «сутки», «век») в приборе больше нет. */
+  must(/id="navRangeList"/.test(html) && /id="navShowList"/.test(html),
+       "списков автопоказа на оси нет");
   must(!/id="spanPick"/.test(html) && !/data-span=/.test(html),
-       "список скоростей остался и в панели");
-  const итоги = [];
-  for (const сек of [900, 3600, 86400, 2629800, 31557600, 3155760000]){
-    setSpan(сек); P.rebuildFrame(); P.draw();
-    must(Math.abs(P.playRate() - сек/20) < Math.max(1, сек/20*0.01),
-         `${сек} с дало скорость ${P.playRate()}`);
-    итоги.push(els["navRateNow"].textContent);
+       "список скоростей остался в панели");
+  const было = JSON.stringify(P.state.playback.plan);
+  for (const сек of [86400, 31557600, 10000*31557600]){
+    P.setPlayPlan(сек, 0);
+    must(P.state.playback.plan.rangeSec === сек, `выбрано ${P.state.playback.plan.rangeSec}`);
+    P.rebuildFrame(); P.draw();
+    must(els["navRangeNow"].textContent.length > 1, "подпись выбранного пуста");
   }
-  setSpan(3600); P.rebuildFrame(); P.draw();
-  must(/1 ч/.test(els["navRateNow"].textContent),
-       `подпись «${els["navRateNow"].textContent}»`);
-  return итоги.join(", ");
+  P.setPlayPlan(100*31557600, 0);
+  return `три величины изменения выбираются, план был ${было}`;
 });
-check("умолчание скорости хода", "скорость по умолчанию", () => {
-  /* Час: за экранную секунду небо поворачивается на пятнадцать градусов —
-     движение видно сразу. Сутки, стоявшие раньше, прокручивались слишком
-     быстро, чтобы уследить. */
+check("умолчание автопоказа", "показ по умолчанию", () => {
+  /* Пока автопоказ не задан, ход идёт прежним, непрерывным путём: новый
+     путь включается ровно тогда, когда человек назвал план. Так старое и
+     новое живут рядом, пока новое не проверено руками. */
   must(Math.abs(rate0 - 3600/20) < 1, `${rate0} при загрузке, ожидалось 3600/20`);
-  /* Умолчание задаёт код, а не разметка: список на оси собирается из
-     данных, и второго хозяина у значения нет. */
   must(!/aria-pressed="true"[^>]*data-span/.test(html), "умолчание прибито в разметке");
-  return "час за экранное время";
+  return "без плана — прежний непрерывный ход";
 });
 check("вращение вокруг полюса", "купол вертится вокруг Полярной", () => {
   /* «Всё небо» значит взгляд в зенит: горизонт по ободу, а небо за сутки
@@ -2531,12 +2528,7 @@ check("navStep", "быстрый ход: шаг назван, ручка не м
   frames = []; fire("navPlay","click");
   let f = frames.pop(); f(0); f = frames.pop(); f(300); P.draw();
   must(P.state.playback.quantumMs > 0, "быстрый ход идёт без кванта");
-  must(!els["navStep"].hidden, "строка шага не показана при квантованном ходе");
-  /* На веку за кадр проходит больше года — шагаем крупным квантом,
-     целым числом звёздных суток; на месяце — одними сутками. Сказано
-     должно быть про звёздные сутки в обоих случаях. */
-  must(/звёздны/.test(els["navStep"].textContent),
-       `сказано «${els["navStep"].textContent}»`);
+  must(els["navStep"].hidden, "без плана строка автопоказа показана");
   /* приглушена — видно, что ручка не следит за мигом точно */
   must(classes.has("navThumb:тихо"), "ручка не приглушена при квантованном ходе");
 
@@ -2556,17 +2548,7 @@ check("navStep", "быстрый ход: шаг назван, ручка не м
   must(els["navStep"].hidden, "после паузы строка шага осталась");
   must(P.state.playback.quantumMs === 0, "после паузы квант не снят");
 
-  /* по нажатию — карточка, а не всплывающая строка */
-  setSpan(3155760000); fire("navPlay","click");
-  const g = frames.pop(); if (g) g(0); P.draw();
-  P.cardHide(); fire("navStep","click");
-  must(P.cardShown() && P.cardShown().kind === "шаг хода",
-       "нажатие по строке шага не открыло карточку");
-  const карточка = P.objectInfo({ kind: "шаг хода" });
-  const текст = карточка.map(r => [r.head, r.sub, r.k, r.v, r.note].filter(Boolean).join(" ")).join(" ");
-  for (const слово of ["звёздн", "созвездия стоят", "четыре минуты"])
-    must(new RegExp(слово, "i").test(текст), `в карточке нет «${слово}»: ${текст}`);
-  P.cardHide(); fire("navPlay","click"); setSpan(3600); P.draw();
+  fire("navPlay","click"); setSpan(3600); P.draw();
   return "шаг назван, ручка тиха и редка, пауза ставит её точно";
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
