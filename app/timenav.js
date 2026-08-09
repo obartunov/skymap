@@ -88,6 +88,63 @@ function stepEpoch(dir){
   return cam.date;
 }
 
+/* ── Блинк-компаратор ─────────────────────────────────────────────────
+   Прибор, которым нашли Плутон: две эпохи показываются в одном поле
+   зрения попеременно, раз в семь десятых секунды. Что сдвинулось —
+   прыгает и само бросается в глаза; что стоит — стоит. Искать глазом
+   ничего не надо, и в этом всё дело.
+
+   Отметку берём ту же, что у «Сравнить»: другого механизма заводить
+   незачем. Наложение на время мигания гасим — две картинки разом
+   читаются хуже, чем две по очереди. */
+const БЛИНК_МС = 700;
+
+function startBlink(){
+  if (state.time.blink) return state.time.blink;
+  stopPlay();
+  const b = cam.date.getTime();
+  const a = (cmpDate ? cmpDate.getTime() : null);
+  if (a === null || a === b){
+    note("Сначала отметьте вторую эпоху: «Отметить» или шаг эпохи «+»", 4000);
+    return null;
+  }
+  state.time.blink = { a, b, показан: "b", сменёно: null, наложение: opt.cmp };
+  opt.cmp = false;                       // одно из двух: либо мигание, либо наложение
+  document.getElementById("tCmp").setAttribute("aria-pressed", "false");
+  note(`Мигаю: ${new Date(a).getUTCFullYear()} ⇄ ${new Date(b).getUTCFullYear()}. `
+     + `Что сдвинулось — прыгает`, 5000);
+  blinkRaf = requestAnimationFrame(blinkStep);
+  syncNav();
+  return state.time.blink;
+}
+function stopBlink(){
+  const м = state.time.blink;
+  if (!м) return;
+  if (blinkRaf) cancelAnimationFrame(blinkRaf);
+  blinkRaf = 0;
+  state.time.blink = null;
+  opt.cmp = м.наложение;                 // как было до мигания
+  document.getElementById("tCmp").setAttribute("aria-pressed", String(!!opt.cmp));
+  cam.date = new Date(м.b);              // возвращаемся в ту эпоху, откуда начали
+  syncTimeInputs();
+  renderNow();
+  syncNav();
+}
+let blinkRaf = 0;
+function blinkStep(ts){
+  const м = state.time.blink;
+  if (!м) return;
+  if (м.сменёно === null) м.сменёно = ts;
+  if (ts - м.сменёно >= БЛИНК_МС){
+    м.сменёно = ts;
+    м.показан = м.показан === "b" ? "a" : "b";
+    cam.date = new Date(м.показан === "b" ? м.b : м.a);
+    syncTimeInputs();
+    renderNow();
+  }
+  blinkRaf = requestAnimationFrame(blinkStep);
+}
+
 /* Оставлено от опыта с планом «пройти столько-то за столько-то». Сам путь
    в приборе больше не используется: показывать движение и показывать
    другую эпоху — разные дела, и объединять их одним проигрывателем
@@ -272,6 +329,7 @@ function navGrab(){
 function navRelease(){ жест = null; }
 
 function navScrub(доля){
+  stopBlink();                            // рука всегда главнее прибора
   const своя = жест || { page: navPage(cam.date) };
   let p = своя.page, д = доля;
   /* пересадка страницы: столько раз, сколько краёв перешли */
@@ -369,6 +427,7 @@ function шагХодаПодпись(мс){
   const efree = document.getElementById("epochFree");
   const eback = document.getElementById("epochBack");
   const efwd  = document.getElementById("epochFwd");
+  const eblink = document.getElementById("epochBlink");
 
   /* Масштаб хода — одним словом, и оно же задаёт окно ручной оси.
      Третьей независимой величины больше нет: выбрал «год» — и ход идёт
@@ -403,6 +462,7 @@ function шагХодаПодпись(мс){
   });
   eback.addEventListener("click", ()=> stepEpoch(-1));
   efwd .addEventListener("click", ()=> stepEpoch(+1));
+  eblink.addEventListener("click", ()=> state.time.blink ? stopBlink() : startBlink());
 
   /* Своя дорожка. Родной input[type=range] пересчитывает значение от
      положения пальца при каждом движении, поэтому пересадить страницу
@@ -532,7 +592,13 @@ function шагХодаПодпись(мс){
       : state.time.epochStepYears + " лет";
     play.textContent = (state.playback.running && state.playback.direction > 0) ? "\u275A\u275A" : "\u25B6";
     back.textContent = (state.playback.running && state.playback.direction < 0) ? "\u275A\u275A" : "\u25C0";
-    шагЛинии.hidden = true;
+    /* Пока мигаем — говорим, между чем: иначе прыгающие звёзды выглядят
+       поломкой, а не прибором. */
+    const м = state.time.blink;
+    шагЛинии.hidden = !м;
+    if (м) шагЛинии.textContent = `мигаю: ${new Date(м.a).getUTCFullYear()}`
+      + ` ⇄ ${new Date(м.b).getUTCFullYear()}`;
+    eblink.setAttribute("aria-pressed", String(!!м));
     dock.hidden = false;
     publishDockHeight();
   };

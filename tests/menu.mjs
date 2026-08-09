@@ -148,7 +148,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,setEpochStep,stepEpoch,deriveMeridianMarks,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,deriveMeridianMarks,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -2534,6 +2534,59 @@ check("navStep", "быстрый ход: шаг назван, ручка не м
 
   fire("navPlay","click"); setSpan(3600); P.draw();
   return "шаг назван, ручка тиха и редка, пауза ставит её точно";
+});
+check("epochBlink", "блинк-компаратор: две эпохи попеременно", () => {
+  /* Прибор, которым нашли Плутон: два неба показываются в одном поле
+     зрения по очереди. Сдвинувшееся прыгает и само бросается в глаза,
+     неподвижное стоит — искать глазом ничего не надо. */
+  if (P.playing()) fire("navPlay","click");
+  P.cam.date = new Date(Date.UTC(2026, 0, 1)); P.syncTimeInputs();
+  /* Без второй эпохи мигать нечем — и об этом сказано. */
+  P.setCmpDate(null); P.opt.cmp = false;
+  els["note"].textContent = "";
+  fire("epochBlink","click");
+  must(!P.state.time.blink, "мигание пошло без второй эпохи");
+  must(/Отметить|отметьте/i.test(els["note"].textContent),
+       `сказано «${els["note"].textContent}»`);
+
+  /* Шаг эпохи отмечает прежний миг — вот и вторая. */
+  P.setEpochStep(100); fire("epochFwd","click");
+  fire("epochBlink","click");
+  const м = P.state.time.blink;
+  must(м, "мигание не пошло");
+  must(new Date(м.a).getUTCFullYear() === 2026 && new Date(м.b).getUTCFullYear() === 2126,
+       `мигаем между ${new Date(м.a).getUTCFullYear()} и ${new Date(м.b).getUTCFullYear()}`);
+  must(P.opt.cmp === false, "наложение осталось: две картинки разом читаются хуже");
+
+  /* Кадры идут — небо меняется по очереди. */
+  const годы = [];
+  for (let i = 0; i <= 6; i++){
+    const f = frames.pop(); if (f) f(i*400);
+    годы.push(P.cam.date.getUTCFullYear());
+  }
+  must(new Set(годы).size === 2, `за кадры показаны годы ${[...new Set(годы)].join(", ")}`);
+  must(годы.some((г, i) => i && г !== годы[i-1]), "эпоха ни разу не сменилась");
+
+  /* Строка под осью говорит, между чем мигаем: иначе прыгающие звёзды
+     выглядят поломкой. */
+  P.rebuildFrame(); P.draw();
+  must(/2026.*2126/.test(els["navStep"].textContent), `сказано «${els["navStep"].textContent}»`);
+
+  /* Рука главнее прибора: тронул ось — мигание встало. */
+  P.navGrab(); P.navScrub(0.5); P.navRelease();
+  must(!P.state.time.blink, "рука не остановила мигание");
+
+  /* И повторное нажатие возвращает туда, откуда начали. */
+  P.cam.date = new Date(Date.UTC(2126, 0, 1)); P.syncTimeInputs();
+  fire("epochBlink","click");
+  must(P.state.time.blink, "мигание не пошло второй раз");
+  fire("epochBlink","click");
+  must(!P.state.time.blink, "мигание не остановилось");
+  must(P.cam.date.getUTCFullYear() === 2126,
+       `после остановки оказались в ${P.cam.date.getUTCFullYear()}`);
+  P.opt.cmp = false; P.setCmpDate(null);
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.syncTimeInputs(); P.rebuildFrame();
+  return `${[...new Set(годы)].join(" ⇄ ")}, рука гасит, возврат в исходную`;
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны
