@@ -148,7 +148,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,deriveMeridianMarks,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,setEpochStep,stepEpoch,deriveMeridianMarks,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -698,11 +698,13 @@ try {
 } catch(e){ console.log(`  ПРОВАЛ двойной тап: ${e.message}`); fails++; }
 
 checked.add("pauseHere");
-check("navRange", "автопоказ: что пройти и за сколько показать", () => {
-  /* Скорость человек больше не выбирает. Он говорит смысл: какое
-     изменение пройти и за сколько реального времени его увидеть. Шаг
-     вычисления — дело карты, и в меню его нет. */
-  checked.add("navBack"); checked.add("navShow"); checked.add("navRangeFree");
+check("navSpan", "ход: масштаб одним словом, эпоха — отдельным шагом", () => {
+  /* Два разных дела. Ход — непрерывное движение выбранного масштаба, без
+     конца, пока не остановят; и тот же выбор задаёт окно ручной оси.
+     Эпоха — не показ движения, а переход в небо другого времени: один
+     нажим, один точный кадр, прежний миг остаётся отметкой сравнения. */
+  checked.add("navBack"); checked.add("epochPick"); checked.add("epochFree");
+  checked.add("epochBack"); checked.add("epochFwd");
   if (P.playing()) fire("navPlay","click");
   fire("navPlay","click");
   must(P.playing() && P.state.playback.direction > 0, "▶ не пустил время вперёд");
@@ -710,45 +712,33 @@ check("navRange", "автопоказ: что пройти и за скольк�
   must(P.playing() && P.state.playback.direction < 0, "◀ не развернул время");
   fire("navBack","click");
   must(!P.playing(), "второе нажатие ◀ не остановило ход");
+  must(P.state.playback.plan === null, "ход снова пошёл планом, а не масштабом");
 
-  /* Списки собраны из данных, кнопки создаются на ходу — жмём их
-     хозяина, ту же дверь, что и они: setPlayPlan. */
-  P.setPlayPlan(100*31557600, 0);
-  P.setPlayPlan(0, 30);
-  must(P.state.playback.plan.rangeSec === 100*31557600 &&
-       P.state.playback.plan.screenSec === 30,
-       `план вышел ${JSON.stringify(P.state.playback.plan)}`);
+  /* масштаб задаёт и ход, и окно оси */
+  P.setWatchScale({ value: 1, unit: "year", spanSec: 31557600 });
   P.rebuildFrame(); P.draw();
-  must(els["navRangeNow"].textContent === "100 лет", `выбрано «${els["navRangeNow"].textContent}»`);
-  must(els["navShowNow"].textContent === "за 30 с", `показать «${els["navShowNow"].textContent}»`);
-  must(P.планСпособ() === "compare", "сто лет за полминуты — а карта берётся снять фильм");
-  /* Показанное и делаемое — одно. Нажали ▶ — идём именно планом, а не
-     прежней скоростью: иначе ось обещает одно, а карта делает другое. */
-  P.setPlayPlan(6*3600, 30);
-  fire("navPlay","click");
-  must(P.playing() && P.планРежим(), "▶ пошёл не планом, хотя план показан");
-  fire("navPlay","click");
-  /* А быстрее года за минуту фильма не выходит: карта переходит в конец
-     и показывает разницу сравнением, а не притворяется фильмом. */
-  const было = P.cam.date.getTime();
-  P.setPlayPlan(100*31557600, 30);
-  fire("navPlay","click");
-  must(!P.playing(), "на ста годах за полминуты пущен фильм");
-  must(P.cam.date.getTime() > было, "в конечный миг не перешли");
+  must(P.navSpan().unit === "year" && P.state.playback.spanSec === 31557600,
+       "слово масштаба задало не обе величины");
+  must(els["navSpanNow"].textContent === "год", `на оси «${els["navSpanNow"].textContent}»`);
+
+  /* эпоха: шаг, отметка и заметка */
+  P.cam.date = new Date(Date.UTC(2026, 0, 1)); P.syncTimeInputs();
+  P.setEpochStep(100); P.rebuildFrame(); P.draw();
+  must(els["epochNow"].textContent === "100 лет", `шаг эпохи «${els["epochNow"].textContent}»`);
+  els["note"].textContent = "";
+  fire("epochFwd","click");
+  must(!P.playing(), "шаг эпохи запустил ход");
+  must(P.cam.date.getUTCFullYear() === 2126, `перешли в ${P.cam.date.getUTCFullYear()}`);
   must(P.opt.cmp === true, "сравнение не включилось");
-  must(/Сравнение/.test(els["note"].textContent), `сказано «${els["note"].textContent}»`);
-  P.opt.cmp = false; P.cam.date = new Date(было);
-  /* А когда плана нет — его снимает рецепт со своей скоростью — ось
-     честно молчит: обещать «100 лет за 30 с», идя иначе, нельзя. */
-  P.showEvent((P.EVENTS || []).find(e => e.set && (e.set.span || e.set.sample)));
-  P.rebuildFrame(); P.draw();
-  must(els["navRangeNow"].textContent === "—" && els["navShowNow"].textContent === "—",
-       `без плана ось обещает «${els["navRangeNow"].textContent} ${els["navShowNow"].textContent}»`);
-  P.setPlayPlan(100*31557600, 30); P.rebuildFrame(); P.draw();
-  /* и нигде не сказано про шаг вычисления */
+  must(/2026 → 2126/.test(els["note"].textContent), `сказано «${els["note"].textContent}»`);
+  fire("epochBack","click");
+  must(P.cam.date.getUTCFullYear() === 2026, "шаг назад не вернул");
+  P.opt.cmp = false;
+  /* и в приборе больше нет речи ни про «за сколько показать», ни про шаг */
   const дока = html.slice(html.indexOf('id="timedock"'), html.indexOf("</div>", html.indexOf('id="navHere"')));
-  must(!/ч\/с|шаг:|звёздны/.test(дока), `в оси осталась речь про шаг: ${дока.slice(0,120)}`);
-  return "изменение за 100 лет, показать за 30 с; про шаг ни слова";
+  must(!/за 30 с|изменение за|ч\/с|шаг:/.test(дока), `в оси осталось лишнее: ${дока.slice(0,120)}`);
+  P.setWatchScale({ value: 1, unit: "day", spanSec: 86400 });
+  return "масштаб задаёт ход и окно, эпоха переносит без хода";
 });
 check("build", "отметка сборки видна", () => {
   /* Половина разбирательства уходила на то, что открыт вчерашний файл:
@@ -1733,29 +1723,6 @@ check("разворот на ходу", "соседняя кнопка не ос
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return "разворот на ходу, время идёт обратно";
 });
-check("navFree", "своё окно оси от руки", () => {
-  /* Поле «своё» уехало на ось вместе со списком: там оно задаёт ОКНО
-     навигации. Скорость хода набирается из готовых значений — своё
-     значение скорости было редкостью, а место занимало. Меры узнаются
-     по началу слова: окончания в русском разные. */
-  const ставим = (текст) => { els["navFree"].value = текст; fire("navFree","change"); };
-  for (const [текст, мера, число] of [["500 лет","year",500], ["3 месяца","month",3],
-                                      ["90 минут","minute",90], ["2 недели","day",14]]){
-    ставим(текст);
-    must(P.navSpan().unit === мера && P.navSpan().value === число,
-         `«${текст}» дало ${JSON.stringify(P.navSpan())}`);
-    must(els["navFree"].value === "", `поле не очистилось после «${текст}»`);
-  }
-  const было = JSON.stringify(P.navSpan());
-  els["note"].textContent = "";
-  ставим("пятьсот лет");
-  must(JSON.stringify(P.navSpan()) === было, "непонятный ввод сменил окно");
-  must(/например/i.test(els["note"].textContent), `сказано: «${els["note"].textContent}»`);
-  ставим("500");
-  must(JSON.stringify(P.navSpan()) === было, "число без меры принято");
-  P.setNavSpan({ value: 1, unit: "day" });
-  return "500 лет, 3 месяца, 90 минут, 2 недели; без меры — отказ";
-});
 check("быстрый ход на Луне", "шаг оборотами своего тела", () => {
   /* Квант шага — период вращения ТЕЛА, на котором стоим. Звёздные сутки
      это период Земли: шагни ими на Луне, и небо повернётся на 13° за шаг,
@@ -1877,30 +1844,23 @@ check("плавность на больших промежутках", "шаго
   setSpan(3600);
   return итоги.join("; ");
 });
-check("span", "выбор изменения — списком на оси", () => {
-  /* Список того, ЧТО пройти, стоит на оси, рядом с пуском. Прежнего
-     выбора скорости («час», «сутки», «век») в приборе больше нет. */
-  must(/id="navRangeList"/.test(html) && /id="navShowList"/.test(html),
-       "списков автопоказа на оси нет");
-  must(!/id="spanPick"/.test(html) && !/data-span=/.test(html),
-       "список скоростей остался в панели");
-  const было = JSON.stringify(P.state.playback.plan);
-  for (const сек of [86400, 31557600, 10000*31557600]){
-    P.setPlayPlan(сек, 0);
-    must(P.state.playback.plan.rangeSec === сек, `выбрано ${P.state.playback.plan.rangeSec}`);
-    P.rebuildFrame(); P.draw();
-    must(els["navRangeNow"].textContent.length > 1, "подпись выбранного пуста");
+check("span", "масштабы хода — списком на оси", () => {
+  must(/id="navSpanList"/.test(html), "списка масштабов на оси нет");
+  must(!/id="navRangeList"|id="navShowList"|id="spanPick"/.test(html),
+       "списки автопоказа остались");
+  for (const [ед, сек] of [["hour", 3600], ["day", 86400], ["month", 2629800], ["year", 31557600]]){
+    P.setWatchScale({ value: 1, unit: ед, spanSec: сек });
+    must(P.state.playback.spanSec === сек && P.navSpan().unit === ед,
+         `масштаб ${ед} задал ${P.state.playback.spanSec}`);
   }
-  P.setPlayPlan(100*31557600, 0);
-  return `три величины изменения выбираются, план был ${было}`;
+  P.setWatchScale({ value: 1, unit: "day", spanSec: 86400 });
+  return "час, сутки, месяц, год — и каждый задаёт обе величины";
 });
-check("умолчание автопоказа", "показ по умолчанию", () => {
-  /* Пока автопоказ не задан, ход идёт прежним, непрерывным путём: новый
-     путь включается ровно тогда, когда человек назвал план. Так старое и
-     новое живут рядом, пока новое не проверено руками. */
+check("умолчание хода", "ход по умолчанию", () => {
+  /* Час: за экранную секунду небо поворачивается на пятнадцать градусов,
+     движение видно сразу. Плана автопоказа в приборе нет. */
   must(Math.abs(rate0 - 3600/20) < 1, `${rate0} при загрузке, ожидалось 3600/20`);
-  must(!/aria-pressed="true"[^>]*data-span/.test(html), "умолчание прибито в разметке");
-  return "без плана — прежний непрерывный ход";
+  return "час за двадцать секунд показа";
 });
 check("вращение вокруг полюса", "купол вертится вокруг Полярной", () => {
   /* «Всё небо» значит взгляд в зенит: горизонт по ободу, а небо за сутки

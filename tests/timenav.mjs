@@ -57,7 +57,7 @@ function поднять(hash, пояс){
           navPage,navPosition,navScrub,navPageStep,setNavSpan,navSpan,navSpanLabel,NAV_PRESETS,
           navGrab,navRelease,normalizeNavSpan,
           parseTimeSpan,parseSpan,startPlay,stopPlay,setSpan,playing:()=>state.playback.running,
-          планРежим,планСпособ,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,
+          планРежим,планСпособ,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,setWatchScale,setEpochStep,stepEpoch,
           EVENTS:window.EVENTS,opt,cmpDate:()=>cmpDate,
           кадр:()=>frame,
           rebuildFrame,draw,note:(t)=>t,последняяЗаметка:()=>_заметка,EVENTS:window.EVENTS,
@@ -450,9 +450,10 @@ function прокрутить(P, кадры){
   P.showEvent(рецепт);
   must(P.state.playback.plan === null, "рецепт со своей скоростью не снял план");
   must(P.планРежим() === null, "после рецепта карта всё ещё идёт планом");
-  /* А просто загрузка план не трогает — иначе ось обещала бы несделанное. */
+  /* В приборе плана нет вовсе: ход снова непрерывный, со своим
+     масштабом. Путь по плану остаётся в коде для стендов и разбора. */
   const свежая = поднять(undefined, "UTC");
-  must(свежая.P.state.playback.plan, "загрузка затёрла умолчание плана");
+  must(свежая.P.state.playback.plan === null, "прибор снова завёл план");
   P.setPlayPlan(0, 60);
   must(P.state.playback.plan.screenSec === 60 &&
        P.state.playback.plan.rangeSec === 100*31557600,
@@ -462,48 +463,43 @@ function прокрутить(P, кадры){
   console.log(`  два пути рядом: план и скорость сменяют друг друга, хозяин один`);
 }
 
-/* 19. Ход по умолчанию идёт планом, а не прежней скоростью: ось
-   показывает «100 лет за 30 с», и нажатие обязано делать это. Прежде
-   план был пуст, ход уходил на прежний путь с последней скоростью — небо
-   мельтешило, ползунок носился, а ось обещала другое. */
+/* 19. Прибор: ход — непрерывный, со своим масштабом; шаг эпохи — один
+   точный переход без всякого хода. Два разных дела, и объединять их
+   одним проигрывателем оказалось неверно. */
 {
   const { P, прокрутить: крутить } = поднять(undefined, "UTC");
-  must(P.state.playback.plan, "плана по умолчанию нет — ось будет обещать несделанное");
-  must(P.планРежим(), "по умолчанию ход идёт не планом");
+  /* Масштаб хода — одно слово, и оно же окно ручной оси. */
+  P.setWatchScale({ value: 1, unit: "year", spanSec: 31557600 });
+  must(P.navSpan().unit === "year", "масштаб хода не задал окно оси");
+  must(P.state.playback.spanSec === 31557600, "масштаб хода не задал ход");
+  must(P.state.playback.plan === null, "ход снова пошёл планом");
+  /* Ход идёт, пока не остановят: конца у него нет. */
   P.cam.date = new Date(Date.UTC(2026, 0, 1));
   P.startPlay();
-  крутить([0, 15000]);
+  /* Кадры подряд: ход считает по прошедшему между кадрами, и разрыв
+     больше четверти секунды не засчитывается целиком — так сделано
+     нарочно, чтобы после свёрнутой вкладки время не прыгало. */
+  крутить(Array.from({length: 60}, (_, i) => i*250));
+  must(P.playing(), "ход сам остановился — а конца у него быть не должно");
   const прошло = (P.cam.date - Date.UTC(2026, 0, 1))/(31557600*1000);
-  must(Math.abs(прошло - 0.25) < 0.05,
-       `за четверть показа прошло ${прошло.toFixed(2)} года, ждали около четверти`);
-  console.log(`  умолчание: год за минуту, за четверть показа — ${прошло.toFixed(2)} года`);
-}
+  must(прошло > 0.5 && прошло < 1.2,
+       `за пятнадцать секунд показа прошло ${прошло.toFixed(2)} года, ждали около трёх четвертей`);
+  P.stopPlay();
 
-/* 20. Подавления быстрых тел в фильме больше не нужно: быстрее года за
-   минуту фильма и не бывает, а внутри этого предела ничто не прыгает.
-   Проверяем, что на живом ходу никто не спрятан. */
-{
-  const { P, прокрутить: крутить } = поднять(undefined, "UTC");
-  Object.assign(P.state.observer, { latitudeDeg: 55.75, longitudeEastDeg: 37.6 });
-  P.cam.dome = false; P.cam.fov = 170; P.cam.altitudeDeg = 40;
+  /* Шаг эпохи: ни хода, ни промежуточных кадров. */
   P.cam.date = new Date(Date.UTC(2026, 0, 1));
-  P.setPlayPlan(6*3600, 30);
-  P.startPlay();
-  крутить([0, 100, 200, 300, 400, 500]);
-  must(!P.state.playback.fastHidden,
-       `на шести часах за полминуты спрятано ${P.state.playback.fastHidden} тел`);
-  const л = P.кадр().scene.luminaries;
-  must(л.moon.hiddenReason !== "too-fast", "Луна спрятана на плавном ходу");
-  /* И год за минуту — граница фильма — тоже идёт без подавления. */
-  P.stopPlay();
-  P.cam.date = new Date(Date.UTC(2026, 0, 1));
-  P.setPlayPlan(31557600, 60);
-  P.startPlay();
-  крутить([0, 100, 200, 300, 400, 500, 600, 700]);
-  must(!P.state.playback.fastHidden,
-       `на границе фильма спрятано ${P.state.playback.fastHidden} тел`);
-  P.stopPlay();
-  console.log(`  в пределах фильма никто не прячется: ни на шести часах, ни на годе`);
+  P.setEpochStep(100);
+  P.stepEpoch(+1);
+  must(!P.playing(), "шаг эпохи запустил ход");
+  must(P.cam.date.getUTCFullYear() === 2126, `шаг привёл в ${P.cam.date.getUTCFullYear()}`);
+  must(P.opt.cmp === true && P.cmpDate().getUTCFullYear() === 2026,
+       "прежний миг не отмечен для сравнения");
+  P.stepEpoch(+1);
+  must(P.cam.date.getUTCFullYear() === 2226, "второй шаг не сделал следующие сто лет");
+  P.stepEpoch(-1);
+  must(P.cam.date.getUTCFullYear() === 2126, "шаг назад не вернул");
+  P.opt.cmp = false;
+  console.log(`  прибор: ход без конца по масштабу, эпоха — 2026 → 2126 → 2226 → 2126`);
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nось времени: слушается');

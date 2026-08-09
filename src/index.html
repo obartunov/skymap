@@ -256,24 +256,27 @@
     <span class="mid">
       <button class="nb" id="navBack" aria-label="Пуск назад">&#9664;</button>
       <button class="nb" id="navPlay" aria-label="Пуск вперёд или пауза">&#9654;</button>
-      <!-- Автопоказ задаётся смыслом, а не скоростью: ЧТО пройти и ЗА
-           СКОЛЬКО реального времени это показать. Шаг вычисления карта
-           выбирает сама, и человеку его не показывают. -->
-      <details class="drop nav" id="navRange">
-        <summary id="navRangeNow">100 лет</summary>
-        <div class="toggles col" id="navRangeList"></div>
-        <input id="navRangeFree" placeholder="своё: 5000 лет" inputmode="text">
-      </details>
-      <details class="drop nav" id="navShow">
-        <summary id="navShowNow">за 30 с</summary>
-        <div class="toggles col" id="navShowList"></div>
+      <!-- Ход — не путешествие из точки в точку, а непрерывное движение
+           выбранного масштаба: час, сутки, месяц, год. Идёт, пока не
+           остановят. Тот же выбор задаёт и окно ручной оси: одно слово
+           говорит, в каком масштабе времени человек сейчас живёт. -->
+      <details class="drop nav" id="navSpan">
+        <summary id="navSpanNow">час</summary>
+        <div class="toggles col" id="navSpanList"></div>
       </details>
     </span>
-    <details class="drop nav" id="navSpan">
-      <summary id="navSpanNow">сутки</summary>
-      <div class="toggles col" id="navSpanList"></div>
-      <input id="navFree" placeholder="своё: 500 лет" inputmode="text">
-    </details>
+    <!-- Эпоха — совсем другое дело: не показать движение, а показать небо
+         другого времени. Ни хода, ни промежуточных кадров: один шаг —
+         один точный кадр, а прежний миг остаётся отметкой для сравнения. -->
+    <span class="mid">
+      <button class="nb" id="epochBack" aria-label="Эпоха назад">&#8722;</button>
+      <details class="drop nav" id="epochPick">
+        <summary id="epochNow">100 лет</summary>
+        <div class="toggles col" id="epochList"></div>
+        <input id="epochFree" placeholder="своё: 5000 лет" inputmode="text">
+      </details>
+      <button class="nb" id="epochFwd" aria-label="Эпоха вперёд">+</button>
+    </span>
     <button class="nb" id="navNext" aria-label="Следующая страница времени">&#10095;</button>
   </div>
   <!-- Своя дорожка, а не input[type=range]: родной ползунок пересчитывает

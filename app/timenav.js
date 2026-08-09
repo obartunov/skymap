@@ -29,16 +29,25 @@
    Границы считаются в ЧАСАХ ПОКАЗА (SCENE-0.1): сутки наблюдателя, а не
    гринвичские. Астрономия по-прежнему видит только абсолютный миг. */
 
+/* Масштаб хода — он же окно ручной оси. Одно слово говорит, в каком
+   масштабе времени человек сейчас живёт: час — смотрю, как поворачивается
+   небо; сутки — те же сутки быстрее; месяц — звёзды становятся фоном, а
+   Луна и планеты живут на нём; год — сижу и смотрю на Солнечную систему.
+
+   Ход при этом не идёт «из точки в точку»: он идёт, пока не остановят.
+   Выбранный промежуток проходит за двадцать секунд показа — это число
+   проверено глазами и потому оставлено как было. */
 const NAV_PRESETS = [
-  { label: "1 час",     value: 1,    unit: "hour"  },
-  { label: "6 часов",   value: 6,    unit: "hour"  },
-  { label: "сутки",     value: 1,    unit: "day"   },
-  { label: "месяц",     value: 1,    unit: "month" },
-  { label: "год",       value: 1,    unit: "year"  },
-  { label: "10 лет",    value: 10,   unit: "year"  },
-  { label: "100 лет",   value: 100,  unit: "year"  },
-  { label: "1000 лет",  value: 1000, unit: "year"  },
+  { label: "час",   value: 1, unit: "hour",  spanSec: 3600 },
+  { label: "сутки", value: 1, unit: "day",   spanSec: 86400 },
+  { label: "месяц", value: 1, unit: "month", spanSec: 2629800 },
+  { label: "год",   value: 1, unit: "year",  spanSec: 31557600 },
 ];
+
+/* Шаг эпохи — не показ движения, а переход в небо другого времени.
+   Ни хода, ни промежуточных кадров: один шаг — один точный кадр. */
+const EPOCH_STEPS = [["10 лет", 10], ["100 лет", 100],
+                     ["1000 лет", 1000], ["10 000 лет", 10000]];
 /* Скорости хода — те же, что были в панели: за экранную секунду проходит
    названный промежуток. Величина эта своя и с окном оси не связана. */
 /* Автопоказ: что пройти и за сколько показать. Обе величины —
@@ -49,8 +58,40 @@ const NAV_RANGES = [["сутки", 86400], ["месяц", 2629800], ["год", 3
                     ["1000 лет", 1000*31557600], ["10 000 лет", 10000*31557600]];
 const NAV_SHOWS  = [["10 с", 10], ["30 с", 30], ["1 мин", 60], ["5 мин", 300]];
 
-/* Хозяин автопоказа один: и списки на оси, и стенды идут сюда. Нуль
-   значит «эту величину не трогаем»: списки задают их порознь. */
+/* Масштаб хода: одна дверь на две величины — скорость непрерывного хода
+   и окно ручной оси. Промежуток проходит за двадцать секунд показа. */
+function setWatchScale(п){
+  setSpan(п.spanSec);
+  setNavSpan({ value: п.value, unit: п.unit });
+  syncNav();
+  return п;
+}
+
+/* Шаг эпохи и сам переход. Ход не запускается: один точный кадр другой
+   эпохи, а прежний миг отмечается для сравнения — тем же «Отметить», что
+   и всегда, а не новым механизмом. */
+function setEpochStep(лет){
+  state.time.epochStepYears = Math.max(1, Math.round(лет));
+  syncNav();
+  return state.time.epochStepYears;
+}
+function stepEpoch(dir){
+  stopPlay();
+  const было = new Date(cam.date);
+  markEpoch(true);
+  const d = new Date(cam.date);
+  d.setUTCFullYear(d.getUTCFullYear() + dir*state.time.epochStepYears);
+  cam.date = d;
+  syncTimeInputs();
+  renderNow();
+  note(`Сравнение: ${было.getUTCFullYear()} → ${d.getUTCFullYear()}`, 4000);
+  return cam.date;
+}
+
+/* Оставлено от опыта с планом «пройти столько-то за столько-то». Сам путь
+   в приборе больше не используется: показывать движение и показывать
+   другую эпоху — разные дела, и объединять их одним проигрывателем
+   оказалось неверно. Функция цела для стендов и для будущего разбора. */
 function setPlayPlan(rangeSec, screenSec){
   const пл = state.playback.plan || { rangeSec: 100*31557600, screenSec: 30 };
   state.playback.plan = { rangeSec: rangeSec || пл.rangeSec,
@@ -321,65 +362,47 @@ function шагХодаПодпись(мс){
   const pick  = document.getElementById("navSpan");
   const now   = document.getElementById("navSpanNow");
   const list  = document.getElementById("navSpanList");
-  const free  = document.getElementById("navFree");
   const шагЛинии = document.getElementById("navStep");
-  const range     = document.getElementById("navRange");
-  const rangeNow  = document.getElementById("navRangeNow");
-  const rangeList = document.getElementById("navRangeList");
-  const rangeFree = document.getElementById("navRangeFree");
-  const show      = document.getElementById("navShow");
-  const showNow   = document.getElementById("navShowNow");
-  const showList  = document.getElementById("navShowList");
+  const epick = document.getElementById("epochPick");
+  const enow  = document.getElementById("epochNow");
+  const elist = document.getElementById("epochList");
+  const efree = document.getElementById("epochFree");
+  const eback = document.getElementById("epochBack");
+  const efwd  = document.getElementById("epochFwd");
 
-  /* Список окон — из данных, чтобы кнопка и подпись не разошлись. */
+  /* Масштаб хода — одним словом, и оно же задаёт окно ручной оси.
+     Третьей независимой величины больше нет: выбрал «год» — и ход идёт
+     годовым масштабом, и рукой ходишь по году. */
   for (const п of NAV_PRESETS){
     const b = document.createElement("button");
     b.className = "t"; b.id = "nav-" + п.unit + "-" + п.value;
     b.textContent = п.label;
-    b.addEventListener("click", ()=>{ setNavSpan(п); pick.removeAttribute("open"); });
+    b.addEventListener("click", ()=>{ setWatchScale(п); pick.removeAttribute("open"); });
     list.appendChild(b);
   }
-  /* Автопоказ — двумя величинами по смыслу. Первая: какое изменение
-     пройти. Вторая: за сколько реального времени его показать. Скорость
-     из них выводится, и выбирать её человеку не нужно. */
-  const ставитьПлан = (r, s) => setPlayPlan(r, s);
-  for (const [подпись, сек] of NAV_RANGES){
+  /* Шаг эпохи. Хода тут нет вовсе: нажал — один точный переход, прежний
+     миг остался отметкой, и «Сравнить» показывает разницу. Повторное
+     нажатие делает следующий такой же шаг. */
+  for (const [подпись, лет] of EPOCH_STEPS){
     const b = document.createElement("button");
-    b.className = "t"; b.id = "range-" + сек;
+    b.className = "t"; b.id = "epoch-" + лет;
     b.textContent = подпись;
-    b.addEventListener("click", ()=>{ ставитьПлан(сек, 0); range.removeAttribute("open"); });
-    rangeList.appendChild(b);
+    b.addEventListener("click", ()=>{ setEpochStep(лет); epick.removeAttribute("open"); });
+    elist.appendChild(b);
   }
-  for (const [подпись, сек] of NAV_SHOWS){
-    const b = document.createElement("button");
-    b.className = "t"; b.id = "show-" + сек;
-    b.textContent = подпись;
-    b.addEventListener("click", ()=>{ ставитьПлан(0, сек); show.removeAttribute("open"); });
-    showList.appendChild(b);
-  }
-  rangeFree.addEventListener("keydown", e => e.stopPropagation());
-  rangeFree.addEventListener("change", ()=>{
-    const п = parseTimeSpan(rangeFree.value);
-    if (!п){
-      if (rangeFree.value.trim()) note("Напиши, например: 5000 лет, 3 месяца, 12 часов", 3000);
+  efree.addEventListener("keydown", e => e.stopPropagation());
+  efree.addEventListener("change", ()=>{
+    const п = parseTimeSpan(efree.value);
+    if (!п || п.unit !== "year"){
+      if (efree.value.trim()) note("Шаг эпохи задаётся в годах: например, 5000 лет", 3000);
       return;
     }
-    ставитьПлан(п.sec, 0);
-    rangeFree.value = "";
-    range.removeAttribute("open");
+    setEpochStep(Math.max(1, Math.round(п.value)));
+    efree.value = "";
+    epick.removeAttribute("open");
   });
-  free.addEventListener("keydown", e => e.stopPropagation());
-  free.addEventListener("change", ()=>{
-    const п = normalizeNavSpan(parseTimeSpan(free.value));
-    if (!п){
-      if (free.value.trim())
-        note("Напиши, например: 500 лет, 17 месяцев, 90 минут", 3000);
-      return;
-    }
-    setNavSpan(п);
-    free.value = "";
-    pick.removeAttribute("open");
-  });
+  eback.addEventListener("click", ()=> stepEpoch(-1));
+  efwd .addEventListener("click", ()=> stepEpoch(+1));
 
   /* Своя дорожка. Родной input[type=range] пересчитывает значение от
      положения пальца при каждом движении, поэтому пересадить страницу
@@ -504,20 +527,12 @@ function шагХодаПодпись(мс){
                      + `  ·  ${p2(ч.h)}:${p2(ч.mi)}`;
     now.textContent = navSpanLabel();
     const пл = state.playback.plan;
-    /* Без плана врать нельзя: ход тогда идёт прежним путём (рецепт
-       явления назвал скорость), и показывать «100 лет за 30 с» значит
-       обещать не то. Прочерк честнее. */
-    rangeNow.textContent = пл ? (NAV_RANGES.find(([, с]) => с === пл.rangeSec) || ["своё"])[0] : "—";
-    showNow.textContent  = пл ? "за " + (NAV_SHOWS.find(([, с]) => с === пл.screenSec) || ["своё"])[0] : "—";
+    enow.textContent = state.time.epochStepYears >= 10000
+      ? (state.time.epochStepYears/1000).toFixed(0) + " тыс. лет"
+      : state.time.epochStepYears + " лет";
     play.textContent = (state.playback.running && state.playback.direction > 0) ? "\u275A\u275A" : "\u25B6";
     back.textContent = (state.playback.running && state.playback.direction < 0) ? "\u275A\u275A" : "\u25C0";
-    /* Во время автопоказа — что именно показываем, словами человека.
-       Внутреннего шага вычисления тут нет: он не его дело. */
-    const идётПлан = state.playback.running && !!state.playback.plan;
-    шагЛинии.hidden = !идётПлан;
-    if (идётПлан) шагЛинии.textContent = планПодпись(state.playback.plan)
-      + (state.playback.fastHidden
-           ? "  ·  быстрые движения скрыты на этом масштабе" : "");
+    шагЛинии.hidden = true;
     dock.hidden = false;
     publishDockHeight();
   };
