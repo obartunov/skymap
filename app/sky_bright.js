@@ -297,6 +297,29 @@ function drawEclipticLayer(c, frame, display){
    движок подписей напрямую, минуя договор; геометрия та же, ни одной
    точки заново не проецируется — та же формула, что у линии выше.
    Кегль 13 и приоритет 3 — дословно прежние (L0). */
+/* Четыре опорные точки эклиптики на дату кадра: долгота, экваториальные
+   координаты и человеческое имя. Одна дверь на всех — рисунок, подписи и
+   указатель. Разъедься они, знак стоял бы в одном месте, а нажималось бы
+   в другом. */
+function эклиптическиеТочки(frame){
+  const jd = frame.precession.jd;
+  const eps = obliq((jd - 2451545)/36525);
+  const se = Math.sin(eps), ce = Math.cos(eps);
+  const юг = state.observer.latitudeDeg < 0;
+  const подписи = {
+    0:   юг ? "осеннее равноденствие"  : "весеннее равноденствие",
+    90:  юг ? "зимнее солнцестояние"   : "летнее солнцестояние",
+    180: юг ? "весеннее равноденствие" : "осеннее равноденствие",
+    270: юг ? "летнее солнцестояние"   : "зимнее солнцестояние",
+  };
+  return [0, 90, 180, 270].map(l => {
+    const рад = l*D2R, sl = Math.sin(рад), cl = Math.cos(рад);
+    return { l, name: подписи[l],
+             ra: ((Math.atan2(sl*ce, cl)/D2R/15)%24+24)%24,
+             dec: Math.asin(sl*se)/D2R };
+  });
+}
+
 function deriveEclipticMarks(frame, display){
   if (!display.layers.ecl || !display.layers.nam) return [];
   const jd = frame.precession.jd;
@@ -326,11 +349,10 @@ function deriveEclipticMarks(frame, display){
     180: юг ? "весеннее равноденствие" : "осеннее равноденствие",
     270: юг ? "летнее солнцестояние"   : "зимнее солнцестояние",
   };
-  for (const [l, имя] of [[0, подписи[0]], [90, подписи[90]],
-                          [180, подписи[180]], [270, подписи[270]]]){
-    const рад = l*D2R, sl = Math.sin(рад), cl = Math.cos(рад);
-    const ra = ((Math.atan2(sl*ce, cl)/D2R/15)%24+24)%24, dec = Math.asin(sl*se)/D2R;
-    const v = xfT(ra, dec);
+  const точки = эклиптическиеТочки(frame);
+  for (const т of точки){
+    const l = т.l, имя = т.name;
+    const v = xfT(т.ra, т.dec);
     if (v.alt < 0 || v.y <= frame.xf.cut) continue;
     frame.xf.project(v, p);
     out.push({ id: "ecliptic-" + l, kind: "ecliptic-label", text: имя,

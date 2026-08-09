@@ -148,8 +148,8 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,меридианТочки,горизонтальнаяТочка,
-        cardShown:()=>globalThis.__card.shown(),cardHide:()=>globalThis.__card.hide()};`;
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
+        cardShown:()=>globalThis.__card.shown(),cardPick:(x,y)=>globalThis.__card.pick(x,y),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
 /* V5c7: стенд читает КАДР, а не зеркало view */
@@ -2870,6 +2870,43 @@ check("мгновения равноденствий", "срок вычисля�
   must(месяцы.join() === "3,6,9,12", `месяцы вышли ${месяцы.join(", ")}`);
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.syncTimeInputs(); P.rebuildFrame();
   return итоги.join("; ");
+});
+check("знак эклиптики нажимается сам", "карточка есть, даже когда подпись отброшена", () => {
+  /* Знак кликался только через свою подпись, а подпись движок вправе
+     отбросить — например, когда рядом Солнце. У равноденствия Солнце
+     лежит на самом знаке по определению: знак виден, а нажать нечем. */
+  P.opt.ecl = true; P.opt.nam = true; P.opt.stars = true;
+  P.cam.dome = false; P.cam.fov = 60; P.cam.altitudeDeg = 20;
+  P.cam.lat = 55.75; P.cam.longitudeEastDeg = 37.6;
+  /* Миг равноденствия глобален, и в Москве он приходится на ночь — тогда
+     точка под горизонтом и нажимать не на что по-честному. Берём местный
+     полдень тех же суток: Солнце на юге и лежит ровно на знаке. */
+  P.showEvent((P.EVENTS || []).find(e => e.id === "equinox-autumn"));
+  const д = new Date(P.cam.date);
+  P.cam.date = new Date(Date.UTC(д.getUTCFullYear(), д.getUTCMonth(), д.getUTCDate(),
+                                 12 - Math.round(37.6/15), 0));
+  P.cam.azimuthNorthDeg = 180; P.cam.altitudeDeg = 25;
+  P.syncTimeInputs(); P.rebuildFrame(); P.draw();
+  const точки = P.эклиптическиеТочки(К());
+  const осень = точки.find(т => т.l === 180);
+  const v = К().xf.ofDateToCamera(осень.ra, осень.dec);
+  must(v.alt > -90, "точка не считается");
+  const p = {x:0,y:0}; К().xf.project(v, p);
+  /* Спрашиваем указатель ровно там, где нарисован знак. Через тап не
+     проверить: поддельный документ держит по одному обработчику на
+     событие, и на холсте их два. */
+  const dpr = К().viewport.dpr;
+  const о = P.cardPick(p.x/dpr, p.y/dpr);
+  must(о && о.kind === "точка эклиптики", `по знаку указатель дал «${о && о.kind}»`);
+  must(о && о.entityId === "ecliptic:180", `указана точка ${о && о.entityId}`);
+  /* и погашенная эклиптика нажатий не ловит */
+  P.opt.ecl = false; P.rebuildFrame(); P.draw();
+  const о2 = P.cardPick(p.x/dpr, p.y/dpr);
+  must(!о2 || о2.kind !== "точка эклиптики", "погашенная эклиптика всё ещё нажимается");
+  P.opt.ecl = true;
+  P.cam.dome = true; P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  P.syncTimeInputs(); P.rebuildFrame();
+  return "тап по знаку открывает карточку точки, даже когда на нём Солнце";
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны
