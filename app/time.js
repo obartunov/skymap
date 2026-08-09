@@ -182,12 +182,55 @@ function stopPlay(){
   if (!state.playback.running) return;
   state.playback.running=false;
   state.playback.quantumMs = 0;
+  /* Остановились — человек остаётся ровно там, где карта показывала. */
+  state.playback.run = null;
   if (playRaf) cancelAnimationFrame(playRaf);
   syncRunButtons();
 }
+/* ── Ход по плану: «пройти столько-то за столько-то» ──────────────────
+   Каждый кадр считается ОТ НАЧАЛА хода, а не от предыдущего кадра:
+   накопление шагов зависело бы от частоты кадров и уводило бы конец в
+   сторону. Доля пути берётся из настоящего протёкшего времени, поэтому
+   при любой частоте кадров в одну и ту же секунду карта оказывается в
+   одном и том же месте пути.
+
+   Идеальный миг — точка на прямой от начала к цели. Показанный миг может
+   от него отличаться: на больших промежутках суточное вращение за кадр
+   успевает провернуть небо, и оно мельтешит, пряча то, ради чего ход и
+   затевался. Тогда выбирается ближайший миг с ТОЙ ЖЕ звёздной фазой:
+   созвездия стоят, а медленное движение видно. Это внутреннее решение,
+   человек его не выбирает и о нём не думает.
+
+   Порог назван вслух: если за экранный кадр небо проворачивается больше
+   чем на шестую часть звёздных суток (четыре часа по звёздному времени),
+   непрерывный показ уже не читается. */
+const ФАЗА_ПОРОГ = SID_DAY/6;
+const КАДР_МС = 1000/60;
+
+function планРежим(){
+  const пл = state.playback.plan;
+  if (!пл) return null;
+  const скорость = (пл.rangeSec*1000)/(пл.screenSec*1000);   // модельных мс на мс показа
+  return { скорость, фазой: скорость*КАДР_МС > ФАЗА_ПОРОГ };
+}
+
+/* Ближайший к идеальному миг с той же звёздной фазой, что в начале хода:
+   целое число оборотов тела относительно звёзд от точки отсчёта. */
+function мигСТойЖеФазой(идеальный, отсчёт){
+  const оборот = state.observer.rotationPeriodMs || SID_DAY;
+  const n = Math.round((идеальный - отсчёт)/оборот);
+  return отсчёт + n*оборот;
+}
+
 function startPlay(){
   if (state.playback.running) return;
   state.playback.running=true; playPrev=null; tapPaused=false;
+  if (state.playback.plan){
+    const пл = state.playback.plan;
+    const начало = cam.date.getTime();
+    state.playback.run = { startMs: начало, startedReal: null,
+                           endMs: начало + state.playback.direction*пл.rangeSec*1000 };
+  }
   /* начало хода запоминается как точка сравнения — но только пока
      сравнение не включено: явную «Отметить» пуск хода не затирает */
   if (!opt.cmp) cmpDate = new Date(cam.date);
@@ -196,6 +239,27 @@ function startPlay(){
 }
 function step(ts){
   if (!state.playback.running) return;
+  const режим = планРежим();
+  if (режим && state.playback.run){
+    const бег = state.playback.run;
+    if (бег.startedReal === null) бег.startedReal = ts;
+    const доля = Math.min(1, (ts - бег.startedReal)/(state.playback.plan.screenSec*1000));
+    const идеальный = бег.startMs + доля*(бег.endMs - бег.startMs);
+    /* Конец — точно цель, чего бы ни делала выборка по дороге: человек
+       просил конкретный момент, и он его получает. */
+    if (доля >= 1){
+      state.playback.quantumMs = 0;
+      cam.date = new Date(бег.endMs);
+      renderNow();
+      stopPlay();
+      return;
+    }
+    state.playback.quantumMs = режим.фазой ? (state.observer.rotationPeriodMs || SID_DAY) : 0;
+    cam.date = new Date(режим.фазой ? мигСТойЖеФазой(идеальный, бег.startMs) : идеальный);
+    renderNow();
+    playRaf = requestAnimationFrame(step);
+    return;
+  }
   if (playPrev===null) playPrev=ts;           // ts может быть ровно 0
   const dt = Math.min(ts-playPrev, 250);      // после сворачивания вкладки не прыгаем
   playPrev = ts;
