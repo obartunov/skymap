@@ -491,6 +491,7 @@
     background:var(--panel);border:1px solid var(--rule);border-radius:3px;
     padding:6px;display:flex;flex-direction:column;gap:4px;min-width:120px;
   }
+  #timedock .drop.nav[open] #epochFree,
   #timedock .drop.nav[open] #navFree{
     position:absolute;bottom:100%;right:0;margin-bottom:6px;
     transform:translateY(-100%);width:120px;
