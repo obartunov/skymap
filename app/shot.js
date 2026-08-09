@@ -33,7 +33,7 @@ function shotCaptionParts(){
      берём: в шапке её больше нет, а подпись обязана говорить то же, что
      экран. Прежние показания шапки остаются запасным путём: на сборке
      без оси времени они и есть дата с часом. */
-  const когда = т("navHere") || [т("runDate"), т("runTime")].filter(Boolean).join(" · ");
+  const когда = т("navHere") || т("runTime");
   return [название, т("place"), когда, взгляд, т("hudSt")].filter(Boolean);
 }
 function shotCaption(){ return shotCaptionParts().join(" · "); }

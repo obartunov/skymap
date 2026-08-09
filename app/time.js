@@ -63,15 +63,11 @@ function сДатой(d, y, mo, dd){
   return new Date(s.getTime() - z*60000);
 }
 
-const runDate = document.getElementById("runDate");
 const runTime = document.getElementById("runTime");
 function syncRun(){
   const п = показания(cam.date);
-  /* год и день недели — в span: на узком экране их прячет CSS, чтобы
-     шапка не упёрлась в кнопку полного экрана */
-  runDate.innerHTML = `${п.dd} ${MONTHS_GEN[п.mo]}`
-    + `<span class="yr"> ${п.y}</span>`
-    + `<span class="wd">, ${WEEKDAYS[п.wd]}</span>`;
+  /* Дата ушла вниз, к оси времени, вместе со днём недели: в шапке её
+     больше нет и писать её некуда. Здесь остаётся час. */
   /* без секунд: на глаз они только мельтешат, а минут для чтения хватает */
   runTime.textContent = `${p2(п.h)}:${p2(п.mi)}`;
 }
