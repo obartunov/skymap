@@ -153,6 +153,10 @@ function stopBlink(){
   syncNav();
 }
 let blinkRaf = 0;
+/* Выходов из мигания должно быть много, а не один: человек не обязан
+   помнить, какой кнопкой он его завёл. Гасят рука на оси, пуск хода,
+   смена наблюдения, Esc и тап по небу. */
+addEventListener("keydown", (e)=>{ if (e.key === "Escape") stopBlink(); });
 /* Снимок того, что обязано быть у обоих кадров одинаковым. Сменилось —
    сравнивать больше нечего: прибор гаснет, и отметка сбрасывается, чтобы
    никто не сравнивал два разных наблюдения. */
@@ -536,7 +540,11 @@ function шагХодаПодпись(мс){
 
   /* Что за шаг — той же карточкой, что и звёздное время: показание с
      объяснением, а не всплывающая строка. */
+  /* Строка под осью — она же кнопка остановки: пока мигает, самое частое
+     желание одно, и искать для него отдельный орган человек не должен.
+     Так и вышло на телефоне: мигание нашли, а как выключить — нет. */
   шагЛинии.addEventListener("click", (e)=>{
+    if (state.time.blink){ stopBlink(); e.stopPropagation(); return; }
     const r = шагЛинии.getBoundingClientRect ? шагЛинии.getBoundingClientRect() : {left:0, top:0};
     showInfoCard({ kind: "шаг хода", entityId: "quantum" }, r.left + 8, r.top - 8);
     e.stopPropagation();
@@ -627,8 +635,8 @@ function шагХодаПодпись(мс){
        поломкой, а не прибором. */
     const м = state.time.blink;
     шагЛинии.hidden = !м;
-    if (м) шагЛинии.textContent = `мигаю: ${new Date(м.a).getUTCFullYear()}`
-      + ` ⇄ ${new Date(м.b).getUTCFullYear()}`;
+    if (м) шагЛинии.textContent = `мигаю ${new Date(м.a).getUTCFullYear()}`
+      + ` ⇄ ${new Date(м.b).getUTCFullYear()} — нажми, чтобы остановить`;
     eblink.setAttribute("aria-pressed", String(!!м));
     dock.hidden = false;
     publishDockHeight();

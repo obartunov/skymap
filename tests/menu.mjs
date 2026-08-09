@@ -2581,6 +2581,20 @@ check("epochBlink", "блинк-компаратор: две эпохи попе
   P.rebuildFrame(); P.draw();
   must(/2026.*2126/.test(els["navStep"].textContent), `сказано «${els["navStep"].textContent}»`);
 
+  /* Выходов много, и это нарочно: человек не обязан помнить, какой
+     кнопкой он мигание завёл. Гасят тап по небу, строка под осью, рука на
+     оси, пуск хода и смена наблюдения. */
+  tapSky(1); flushTimers();
+  must(!P.state.time.blink, "тап по небу не остановил мигание");
+  fire("epochBlink","click");
+  must(P.state.time.blink, "мигание не пошло снова");
+  fire("navStep","click");
+  must(!P.state.time.blink, "строка под осью не остановила мигание");
+  fire("epochBlink","click");
+  P.rebuildFrame(); P.draw();
+  must(/остановить/.test(els["navStep"].textContent),
+       `строка не зовёт остановиться: «${els["navStep"].textContent}»`);
+
   /* Рука главнее прибора: тронул ось — мигание встало. */
   P.navGrab(); P.navScrub(0.5); P.navRelease();
   must(!P.state.time.blink, "рука не остановила мигание");

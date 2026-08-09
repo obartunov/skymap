@@ -97,6 +97,9 @@ cvs.addEventListener("pointermove", e=>{
    сработать сам по себе. */
 let tapTimer = 0, tapPrev = null;
 function singleTap(cx, cy){
+  /* Пока карта мигает между эпохами, первый тап по небу её останавливает:
+     это самое частое желание, и искать для него орган человек не должен. */
+  if (state.time.blink){ stopBlink(); return; }
   const dpr = dprNow();
   const r = cvs.getBoundingClientRect ? cvs.getBoundingClientRect() : {left:0, top:0};
   const x = (cx - r.left)*dpr, y = (cy - r.top)*dpr;
