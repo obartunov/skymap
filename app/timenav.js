@@ -54,10 +54,12 @@ const NAV_PRESETS = [
 
      Из этой пары и видно, почему звёздные сутки короче: за сутки Земля
      успевает и повернуться, и заметно сдвинуться по орбите. */
-  { label: "звёздные сутки", value: 1, unit: "day", spanSec: 86400,
-    sample: SID_DAY/1000 },
-  { label: "солнечные сутки", value: 1, unit: "day", spanSec: 86400,
-    sample: 86400 },
+  /* Короткие имена: на оси место дорого, а «звёздные сутки» рядом с
+     «сутки» ещё и путались — обе показывались одинаково. */
+  { label: "з.сутки", full: "звёздные сутки", value: 1, unit: "day",
+    spanSec: 86400, sample: SID_DAY/1000 },
+  { label: "с.сутки", full: "солнечные сутки", value: 1, unit: "day",
+    spanSec: 86400, sample: 86400 },
 ];
 
 /* Шаг эпохи — не показ движения, а переход в небо другого времени.
@@ -79,6 +81,7 @@ const NAV_SHOWS  = [["10 с", 10], ["30 с", 30], ["1 мин", 60], ["5 мин",
 function setWatchScale(п){
   setSpan(п.spanSec);                 // он же снимает прежнюю выборку
   if (п.sample) state.playback.sampleStepSec = п.sample;
+  state.time.watchScale = п.label;    // подпись говорит выбранное, а не выведенное
   setNavSpan({ value: п.value, unit: п.unit });
   syncNav();
   return п;
@@ -511,6 +514,13 @@ function setNavSpan(span){
 /* Подпись окна: то же слово, каким его называют в списке. */
 function navSpanLabel(span){
   const s = span || navSpan();
+  /* Что выбрано, то и написано. Прежде подпись собиралась обратно из
+     величины окна, и «звёздные сутки» показывались как «сутки»: окно у
+     них одно, а шаг разный — по величине их не различить. */
+  if (!span && state.time.watchScale){
+    const выбрано = NAV_PRESETS.find(p => p.label === state.time.watchScale);
+    if (выбрано) return выбрано.label;
+  }
   const готовое = NAV_PRESETS.find(p => p.value === s.value && p.unit === s.unit);
   if (готовое) return готовое.label;
   const меры = { second: "с", minute: "мин", hour: "ч", day: "сут",

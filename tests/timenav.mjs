@@ -57,7 +57,7 @@ function поднять(hash, пояс){
           navPage,navPosition,navScrub,navPageStep,setNavSpan,navSpan,navSpanLabel,NAV_PRESETS,
           navGrab,navRelease,normalizeNavSpan,
           parseTimeSpan,parseSpan,startPlay,stopPlay,setSpan,playing:()=>state.playback.running,
-          планРежим,планСпособ,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,NAV_PRESETS,
+          планРежим,планСпособ,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,NAV_PRESETS,navSpanLabel,
           EVENTS:window.EVENTS,opt,cmpDate:()=>cmpDate,
           кадр:()=>frame,
           rebuildFrame,draw,note:(t)=>t,последняяЗаметка:()=>_заметка,EVENTS:window.EVENTS,
@@ -556,7 +556,7 @@ function прокрутить(P, кадры){
   const часы = (d) => d.getUTCHours() + d.getUTCMinutes()/60 + d.getUTCSeconds()/3600;
 
   const прогон = (метка) => {
-    const п = P.NAV_PRESETS.find(x => x.label === метка);
+    const п = P.NAV_PRESETS.find(x => x.full === метка || x.label === метка);
     must(п && п.sample, `в списке нет «${метка}»`);
     P.cam.date = new Date(Date.UTC(2026, 7, 9, 21, 0)); P.syncTimeInputs();
     P.setWatchScale(п);
@@ -601,7 +601,7 @@ function прокрутить(P, кадры){
   const фаза = (d) => ((P.lst(d, -37.6)%24)+24)%24;
 
   P.cam.date = new Date(Date.UTC(2026, 7, 9, 21, 0)); P.syncTimeInputs();
-  P.setWatchScale(P.NAV_PRESETS.find(x => x.label === "звёздные сутки"));
+  P.setWatchScale(P.NAV_PRESETS.find(x => x.full === "звёздные сутки"));
   const было = new Date(P.cam.date);
   P.navPageStep(+1);
   const шаг = (P.cam.date - было)/1000;
@@ -615,13 +615,19 @@ function прокрутить(P, кадры){
   /* Солнечные сутки — ровно 24 часа, и часы стоят на месте. Время
      ставим заново: шаг туда-обратно оставляет миллисекунду округления. */
   P.cam.date = new Date(Date.UTC(2026, 7, 9, 21, 0)); P.syncTimeInputs();
-  P.setWatchScale(P.NAV_PRESETS.find(x => x.label === "солнечные сутки"));
+  P.setWatchScale(P.NAV_PRESETS.find(x => x.full === "солнечные сутки"));
   P.navPageStep(+1);
   must((P.cam.date - Date.UTC(2026, 7, 9, 21, 0))/1000 === 86400,
        `солнечный шаг ${(P.cam.date - Date.UTC(2026,7,9,21,0))/1000} с`);
   must(P.cam.date.getUTCHours() === 21, "часы после солнечных суток уехали");
 
   /* А без выборки «‹» и «›» листают страницу выбранного масштаба. */
+  P.setWatchScale(P.NAV_PRESETS.find(x => x.label === "сутки"));
+  /* Подпись обязана говорить выбранное: у «суток» и «з.суток» окно одно,
+     и по величине их не различить. */
+  must(P.navSpanLabel() === "сутки", `подпись «${P.navSpanLabel()}»`);
+  P.setWatchScale(P.NAV_PRESETS.find(x => x.full === "звёздные сутки"));
+  must(P.navSpanLabel() === "з.сутки", `после звёздных суток подпись «${P.navSpanLabel()}»`);
   P.setWatchScale(P.NAV_PRESETS.find(x => x.label === "сутки"));
   P.cam.date = new Date(Date.UTC(2026, 7, 9, 21, 0)); P.syncTimeInputs();
   P.navPageStep(+1);

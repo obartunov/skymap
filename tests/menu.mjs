@@ -148,7 +148,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,NAV_PRESETS,setEpochStep,stepEpoch,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardPick:(x,y)=>globalThis.__card.pick(x,y),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -720,6 +720,17 @@ check("navSpan", "ход: масштаб одним словом, эпоха —
   must(P.navSpan().unit === "year" && P.state.playback.spanSec === 31557600,
        "слово масштаба задало не обе величины");
   must(els["navSpanNow"].textContent === "год", `на оси «${els["navSpanNow"].textContent}»`);
+  /* Подпись говорит ВЫБРАННОЕ: у «суток» и «з.суток» окно одно, различает
+     их только шаг, и по величине окна подпись восстановить нельзя. */
+  P.setWatchScale(P.NAV_PRESETS.find(x => x.full === "звёздные сутки"));
+  P.rebuildFrame(); P.draw();
+  must(els["navSpanNow"].textContent === "з.сутки",
+       `после звёздных суток на оси «${els["navSpanNow"].textContent}»`);
+  /* И шаг вперёд стоит рядом с выбором, а не у самого края полосы: между
+     ними ничего чужого. */
+  const полоса = html.slice(html.indexOf('id="timedock"'));
+  must(полоса.indexOf('id="navNext"') < полоса.indexOf('id="epochBack"'),
+       "шаг вперёд оторван от выбора шага кнопками эпохи");
 
   /* эпоха: шаг, отметка и заметка */
   P.cam.date = new Date(Date.UTC(2026, 0, 1)); P.syncTimeInputs();
