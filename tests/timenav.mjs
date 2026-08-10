@@ -592,5 +592,46 @@ function прокрутить(P, кадры){
             + `при неподвижном Солнце`);
 }
 
+/* 23. Шаг вместо хода. Смотреть можно и без пуска: «‹» и «›» двигают
+   время ровно на выбранное, снимок за снимком. На звёздных сутках шаг
+   равен им, а не календарной странице, — в этом вся разница. */
+{
+  const { P } = поднять(undefined, "UTC");
+  Object.assign(P.state.observer, { latitudeDeg: 55.75, longitudeEastDeg: 37.6 });
+  const фаза = (d) => ((P.lst(d, -37.6)%24)+24)%24;
+
+  P.cam.date = new Date(Date.UTC(2026, 7, 9, 21, 0)); P.syncTimeInputs();
+  P.setWatchScale(P.NAV_PRESETS.find(x => x.label === "звёздные сутки"));
+  const было = new Date(P.cam.date);
+  P.navPageStep(+1);
+  const шаг = (P.cam.date - было)/1000;
+  must(Math.abs(шаг - 86164.0905) < 1,
+       `шаг звёздными сутками вышел ${шаг.toFixed(0)} с`);
+  must(Math.abs(фаза(P.cam.date) - фаза(было)) < 0.005,
+       "после шага звёздными сутками звёзды сдвинулись");
+  P.navPageStep(-1);
+  must(Math.abs(P.cam.date - было) < 1000, "шаг назад не вернул");
+
+  /* Солнечные сутки — ровно 24 часа, и часы стоят на месте. Время
+     ставим заново: шаг туда-обратно оставляет миллисекунду округления. */
+  P.cam.date = new Date(Date.UTC(2026, 7, 9, 21, 0)); P.syncTimeInputs();
+  P.setWatchScale(P.NAV_PRESETS.find(x => x.label === "солнечные сутки"));
+  P.navPageStep(+1);
+  must((P.cam.date - Date.UTC(2026, 7, 9, 21, 0))/1000 === 86400,
+       `солнечный шаг ${(P.cam.date - Date.UTC(2026,7,9,21,0))/1000} с`);
+  must(P.cam.date.getUTCHours() === 21, "часы после солнечных суток уехали");
+
+  /* А без выборки «‹» и «›» листают страницу выбранного масштаба. */
+  P.setWatchScale(P.NAV_PRESETS.find(x => x.label === "сутки"));
+  P.cam.date = new Date(Date.UTC(2026, 7, 9, 21, 0)); P.syncTimeInputs();
+  P.navPageStep(+1);
+  must(P.cam.date.getUTCDate() === 10, `страница дала ${P.cam.date.toISOString()}`);
+  /* И ход при шаге останавливается: рука главнее. */
+  P.startPlay(); P.navPageStep(+1);
+  must(!P.playing(), "шаг не остановил ход");
+  console.log(`  шаг вместо хода: звёздные сутки 86164 с при неподвижных звёздах, `
+            + `солнечные 86400 при неподвижных часах`);
+}
+
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nось времени: слушается');
 if (fails) process.exit(1);

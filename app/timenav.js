@@ -475,10 +475,24 @@ function navScrub(доля){
 }
 
 /* Страница вперёд или назад: миг переносится на ту же долю в соседней. */
+/* Шаг вместо хода. Смотреть можно не только пуском: «‹» и «›» двигают
+   время ровно на то, что выбрано, — снимок за снимком, в своём темпе.
+   Так и сравнивают: поставил, разглядел, шагнул.
+
+   Когда выбраны звёздные или солнечные сутки, шаг равен ИМ, а не
+   календарной странице: в этом вся разница между 23ч56м и 24 часами, и
+   потерять её тут значило бы потерять смысл выбора. */
 function navPageStep(dir){
+  stopPlay();
+  const выборка = state.playback.sampleStepSec;
+  if (выборка){
+    cam.date = new Date(cam.date.getTime() + dir*выборка*1000);
+    syncTimeInputs();
+    renderNow();
+    return cam.date;
+  }
   const p = navPage(cam.date);
   const доля = navPosition(cam.date, null);
-  stopPlay();
   const край = dir > 0 ? p.end : p.start - 1;
   const соседняя = navPage(new Date(край));
   cam.date = new Date(Math.round(соседняя.start + доля*(соседняя.end - соседняя.start)));
