@@ -161,7 +161,18 @@ function starInfo(i){
   /* координаты на эпоху кадра: скрытого шага «обновить движения» нет */
   const лет = frame.time.yearsFromJ2000;
   out.push(constelRow(starRAAt(i, лет), starDecAt(i, лет)));
-  out.push(координатыRow(starRAAt(i, лет), starDecAt(i, лет)));
+  /* Координаты НА ДАТУ: именно с ними сравнивают звёздное время, и
+     именно их использует поиск сроков. Каталожные J2000 идут второй
+     строкой той же ячейки — они постоянны и потому годятся для сверки с
+     каталогами, но кульминация считается не по ним. */
+  {
+    const нд = j2000ToOfDate(starRAAt(i, лет), starDecAt(i, лет), frame.precession.jd);
+    const стр = координатыRow(нд.ra, нд.dec);
+    стр.k = "α · δ на дату";
+    стр.v2 = `выше всего при S ${fmtRA(нд.ra)} · J2000: `
+           + `${fmtRA(starRAAt(i, лет))} · ${fmtDec(starDecAt(i, лет))}`;
+    out.push(стр);
+  }
   const own = NAMED_BY_STAR.get(i);
   const fh = own && FOLK_STAR.get(own[0]);
   if (fh) out.push({k: fh.trad, v: folkLabel(fh)});

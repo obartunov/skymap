@@ -148,7 +148,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,NAV_PRESETS,setEpochStep,stepEpoch,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,NAV_PRESETS,setEpochStep,stepEpoch,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardPick:(x,y)=>globalThis.__card.pick(x,y),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -2352,7 +2352,9 @@ check("координаты в карточке", "α и δ есть у кажд
      всего: для этого надо сравнить α со звёздным временем S из шапки.
      Значит α и δ обязаны быть у всего, что карточку показывает. */
   const строки = (o) => P.objectInfo(o);
-  const коорд = (o) => строки(o).find(r => r.k === "α · δ");
+  /* У звезды строка названа «на дату»: именно с этими координатами
+     сверяют звёздное время, и именно их использует поиск сроков. */
+  const коорд = (o) => строки(o).find(r => r.k === "α · δ" || r.k === "α · δ на дату");
   const проба = [
     /* звезду берём по индексу каталога: в карточку она приходит именно
        так, а запись поиска индекса не несёт */
@@ -2373,6 +2375,10 @@ check("координаты в карточке", "α и δ есть у кажд
     /* и подсказка связывает α со звёздным временем — иначе непонятно,
        зачем эти числа */
     must(/S /.test(r.v2 || ""), `у «${что}» нет связи со звёздным временем: «${r.v2}»`);
+    /* у звезды рядом стоит и каталожное J2000: постоянное число для
+       сверки с каталогами, но кульминация считается не по нему */
+    if (что === "звезда")
+      must(/J2000/.test(r.v2 || ""), `у звезды нет каталожных координат: «${r.v2}»`);
     итоги.push(`${что} ${r.v}`);
   }
   return итоги.join("; ");
@@ -2914,13 +2920,55 @@ check("поиск сроков — данными", "одно условие, о
   const после = P.evalValue({ op: "altitude", target: б.find.value.target },
                             срок.событие.getTime() + 3600000);
   must(выс > до && выс > после, `не верхняя кульминация: ${до.toFixed(1)} ${выс.toFixed(1)} ${после.toFixed(1)}`);
-  /* звёздное время в этот миг равно прямому восхождению звезды НА ДАТУ */
+  /* Звёздное время в этот миг равно прямому восхождению звезды НА ДАТУ —
+     и с точностью до секунд, а не до четверти часа. Прежний допуск в
+     0.2ʰ прятал ровно ту минуту расхождения, с которой всё началось:
+     каталожное α J2000 против S даты. */
   const S = ((P.lst(срок.событие, -37.6)%24)+24)%24;
   const н = P.searchMatch("Бетельгейзе")[0];
-  must(Math.abs(S - н.ra) < 0.2,
-       `S ${S.toFixed(3)} против каталожной α ${н.ra.toFixed(3)} — расхождение больше прецессии`);
+  const наДату = P.звездаНаДату(н, срок.событие);
+  const сек = Math.abs(S - наДату.ra)*3600;
+  must(сек < 5, `S ${S.toFixed(5)} против α даты ${наДату.ra.toFixed(5)} — ${сек.toFixed(1)} с`);
+  /* И каталожное α от α даты действительно отличается: если бы не
+     отличалось, проверка выше ничего не стоила бы. */
+  must(Math.abs(наДату.ra - н.ra)*3600 > 20,
+       `α даты и каталожное совпали — прецессия куда-то делась`);
+  /* Три случая, на которых обходной путь через азимут ломался бы, а
+     прямое H = S − α не ломается. */
+  const проба = (имя, дата, широта) => {
+    P.state.observer.latitudeDeg = широта;
+    const з = P.searchMatch(имя)[0];
+    must(з, `звезда «${имя}» не нашлась`);
+    if (!з) return null;
+    const спец = { op: "crossing",
+                   value: { op: "hour-angle", target: { kind: "star", name: имя } },
+                   target: 0, direction: "increasing", search: { stepSec: 600, maxDays: 2 } };
+    const м = P.findEvent(спец, дата);
+    must(м, `«${имя}»: меридианный миг не найден`);
+    if (!м) return null;
+    const H = P.evalValue(спец.value, м);
+    must(Math.abs(H)*3600 < 5, `«${имя}»: часовой угол ${(H*3600).toFixed(1)} с`);
+    const S2 = ((P.lst(м, -37.6)%24)+24)%24;
+    const α = P.звездаНаДату(з, м).ra;
+    must(Math.abs(S2 - α)*3600 < 5, `«${имя}»: S и α разошлись на ${(Math.abs(S2-α)*3600).toFixed(1)} с`);
+    /* верхняя, а не нижняя: высота больше, чем через двенадцать часов */
+    const выс = (t) => P.evalValue({ op: "altitude", target: спец.value.target }, t);
+    must(выс(м) > выс(м.getTime() + 12*3600000),
+         `«${имя}»: найдена нижняя кульминация`);
+    return { имя, сек: Math.abs(S2 - α)*3600 };
+  };
+  const итоги = [];
+  /* звезда с большим собственным движением, да ещё через тысячу лет */
+  итоги.push(проба("Арктур", new Date(Date.UTC(3026, 0, 15)), 55.75));
+  /* околополюсная: кульминирует севернее зенита */
+  итоги.push(проба("Полярная", new Date(Date.UTC(2026, 0, 15)), 55.75));
+  /* и звезда, проходящая почти через зенит: там азимут вырожден, и
+     прежний обходной путь через alt/az сломался бы */
+  итоги.push(проба("Вега", new Date(Date.UTC(2026, 5, 15)), 38.78));
+  P.state.observer.latitudeDeg = 55.75;
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.syncTimeInputs(); P.rebuildFrame();
-  return `восход и заход одним условием, α ${н.ra.toFixed(2)} ≈ S ${S.toFixed(2)}`;
+  return `восход и заход одним условием; S и α сходятся в ${сек.toFixed(1)} с, `
+       + итоги.filter(Boolean).map(и => `${и.имя} ${и.сек.toFixed(1)} с`).join(", ");
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны
