@@ -205,6 +205,9 @@ function stopPlay(){
    чем на шестую часть звёздных суток (четыре часа по звёздному времени),
    непрерывный показ уже не читается. */
 const ФАЗА_ПОРОГ = SID_DAY/6;
+/* Ритм выборки: сколько экранного времени висит один снимок. */
+const ВЫБОРКА_МС = 700;
+let пробаПрошлая = null;
 const КАДР_МС = 1000/60;
 
 function планРежим(){
@@ -271,6 +274,7 @@ function показатьСравнением(){
 
 function startPlay(){
   if (state.playback.running) return;
+  пробаПрошлая = null;
   if (state.playback.plan && планСпособ() === "compare"){ показатьСравнением(); return; }
   state.playback.running=true; playPrev=null; tapPaused=false;
   if (state.playback.plan){
@@ -315,6 +319,16 @@ function step(ts){
   /* Выборка идёт вперёд шагами и не считает скорости: один шаг за кадр.
      Обычный ход при этом не трогается вовсе. */
   if (state.playback.sampleStepSec){
+    /* Выборка идёт снимками, и снимку нужно время, чтобы его увидели:
+       шаг за кадр давал шестьдесят снимков в секунду — мелькание, в
+       котором не разглядеть, что именно сдвинулось. Держим ритм: снимок
+       чуть чаще чем раз в секунду. */
+    if (пробаПрошлая === null) пробаПрошлая = ts - ВЫБОРКА_МС;
+    if (ts - пробаПрошлая < ВЫБОРКА_МС){
+      playRaf = requestAnimationFrame(step);
+      return;
+    }
+    пробаПрошлая = ts;
     state.playback.quantumMs = state.playback.sampleStepSec*1000;
     cam.date = new Date(cam.date.getTime() + state.playback.sampleStepSec*1000*state.playback.direction);
     renderNow();

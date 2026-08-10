@@ -57,7 +57,7 @@ function поднять(hash, пояс){
           navPage,navPosition,navScrub,navPageStep,setNavSpan,navSpan,navSpanLabel,NAV_PRESETS,
           navGrab,navRelease,normalizeNavSpan,
           parseTimeSpan,parseSpan,startPlay,stopPlay,setSpan,playing:()=>state.playback.running,
-          планРежим,планСпособ,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,
+          планРежим,планСпособ,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,NAV_PRESETS,
           EVENTS:window.EVENTS,opt,cmpDate:()=>cmpDate,
           кадр:()=>frame,
           rebuildFrame,draw,note:(t)=>t,последняяЗаметка:()=>_заметка,EVENTS:window.EVENTS,
@@ -544,6 +544,52 @@ function прокрутить(P, кадры){
   must(P.cam.date.getUTCFullYear() === 2226, `второй шаг привёл в ${P.cam.date.getUTCFullYear()}`);
   P.opt.cmp = false;
   console.log(`  компаратор: 100, 1000 и 10 000 лет — фаза сходится, образец соседний`);
+}
+
+/* 22. Звёздные и солнечные сутки — пара, показывающая одно с двух
+   сторон. Снимок раз в сутки, но сутки разные: на звёздных стоят
+   звёзды, на солнечных — Солнце. */
+{
+  const { P, прокрутить: крутить } = поднять(undefined, "UTC");
+  Object.assign(P.state.observer, { latitudeDeg: 55.75, longitudeEastDeg: 37.6 });
+  const фаза = (d) => ((P.lst(d, -37.6)%24)+24)%24;
+  const часы = (d) => d.getUTCHours() + d.getUTCMinutes()/60 + d.getUTCSeconds()/3600;
+
+  const прогон = (метка) => {
+    const п = P.NAV_PRESETS.find(x => x.label === метка);
+    must(п && п.sample, `в списке нет «${метка}»`);
+    P.cam.date = new Date(Date.UTC(2026, 7, 9, 21, 0)); P.syncTimeInputs();
+    P.setWatchScale(п);
+    must(P.state.playback.sampleStepSec === п.sample,
+         `«${метка}»: шаг выборки ${P.state.playback.sampleStepSec}`);
+    const было = new Date(P.cam.date);
+    P.startPlay();
+    /* Снимок висит на экране, а не мелькает: за секунду показа их
+       считанные штуки, а не шестьдесят. */
+    крутить(Array.from({length: 40}, (_, i) => i*250));
+    const снимков = Math.round((P.cam.date - было)/(п.sample*1000));
+    P.stopPlay();
+    return { снимков, δфаза: фаза(P.cam.date) - фаза(было),
+             δчасы: часы(P.cam.date) - часы(было) };
+  };
+
+  const зв = прогон("звёздные сутки");
+  must(зв.снимков >= 8 && зв.снимков <= 16,
+       `за десять секунд показа ${зв.снимков} снимков — ритм не тот`);
+  must(Math.abs(зв.δфаза) < 0.01,
+       `звёздные сутки: звёздное время уехало на ${(зв.δфаза*60).toFixed(1)} мин — звёзды не стоят`);
+  const ждём = -зв.снимков*(24 - 86164.0905/3600);
+  must(Math.abs(зв.δчасы - ждём) < 0.05,
+       `звёздные сутки: часы ушли на ${(зв.δчасы*60).toFixed(0)} мин, ждали ${(ждём*60).toFixed(0)}`);
+
+  const сол = прогон("солнечные сутки");
+  must(Math.abs(сол.δчасы) < 0.01,
+       `солнечные сутки: часы уехали на ${(сол.δчасы*60).toFixed(1)} мин — Солнце не стоит`);
+  must(Math.abs(сол.δфаза*60 - сол.снимков*3.9345) < 3,
+       `солнечные сутки: звёздное время ушло на ${(сол.δфаза*60).toFixed(0)} мин за ${сол.снимков} снимков`);
+  console.log(`  сутки двух родов: звёздные — часы ушли на ${(зв.δчасы*60).toFixed(0)} мин `
+            + `при неподвижных звёздах; солнечные — звёзды ушли на ${(сол.δфаза*60).toFixed(0)} мин `
+            + `при неподвижном Солнце`);
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nось времени: слушается');
