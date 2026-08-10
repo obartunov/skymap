@@ -26,7 +26,7 @@ let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window
 src+=`\nglobalThis.__p={кадр:()=>frame,setInputViewport,_obsHelio,state,sky:()=>frame.sky,limitingMag,STARS,PLANETS,planetPos,julianDay,draw,cam,opt,rebuildFrame,
         earthHelio,sunRect,moonPos,sunPos,sunSeen,moonSeen,julianDay,moonOffset,
         MOON_BODY,setBodyEarth,rebuildFrame,horizontal,cam,draw,opt,moonPhase,obliq,j2000ToCamera,project,
-        EVENTS:window.EVENTS,findStation,eventDate,showEvent,fovWholeSky,bestHour,withDate,playRate:()=>playRate,
+        EVENTS:window.EVENTS,eventDate,showEvent,fovWholeSky,bestHour,withDate,playRate:()=>playRate,
         ofDateToCamera,
         /* преобразование, каким рисует слой эклиптики: символ системы
            ECLIPTIC_SYSTEM применяется к текущему кадру — подмена символа
