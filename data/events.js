@@ -114,6 +114,26 @@ window.EVENTS = [
      рецепте НЕ записан: он зависит от широты (cos A = sin δ / cos φ) и
      считается при показе. Взгляд чуть выше горизонта: смотреть надо на
      кромку, а не в зенит. */
+  {
+    /* Первое событие нового рода: объект пересекает меридиан. Ни строки
+       нового кода под него не понадобилось — только запись здесь: часовой
+       угол уже есть среди величин, а «пересечь ноль» умеет общий
+       решатель. Это и есть проверка всей затеи. */
+    id: "star-meridian-transit",
+    name: "Бетельгейзе на меридиане",
+    note: "Миг, когда звезда пересекает меридиан — линию север—зенит—юг — и "
+        + "стоит выше всего за сутки. В этот момент её часовой угол равен нулю, "
+        + "а звёздное время равно её прямому восхождению: сверь S в шапке с α в "
+        + "карточке звезды. Так по звёздному времени и узнают, что сейчас на юге.",
+    find: { op: "crossing",
+            value: { op: "hour-angle", target: { kind: "star", name: "Бетельгейзе" } },
+            target: 0, direction: "increasing",
+            search: { stepSec: 600, maxDays: 2 } },
+    set:  { dome: true, fov: 110, zoom: 1, alt: 20, aim: "Бетельгейзе",
+            mer: true, day: false,
+            layers: { stars: true, fig: true, nam: true, mer: true } },
+    hint: "Часовой угол ноль: звезда на меридиане, выше всего за сутки."
+  },
   /* ── Сами мгновения ───────────────────────────────────────────────
      Равноденствие и солнцестояние — не место на небе, а МИГ: Солнце
      приходит в нужную долготу эклиптики. Миг один на всю Землю, и
@@ -127,7 +147,9 @@ window.EVENTS = [
         + "долгота по эклиптике ноль. В этот день оно восходит точно на востоке и "
         + "заходит точно на западе всюду на Земле, а день равен ночи. Дальше "
         + "склонение Солнца растёт, и дни в северном полушарии становятся длиннее.",
-    find: { kind: "solar-longitude", lambda: 0 },
+    find: { op: "crossing",
+            value: { op: "solar-longitude" },
+            target: 0, direction: "increasing" },
     set:  { dome: false, fov: 100, zoom: 1, aim: "sun", day: true,
             span: 3600,
             layers: { stars: true, ecl: true, nam: true, sun: true, pl: true } },
@@ -140,7 +162,9 @@ window.EVENTS = [
         + "день северного полушария и самая высокая полуденная высота в году — на "
         + "широте Москвы около 57°. За полярным кругом Солнце в этот день не "
         + "заходит вовсе.",
-    find: { kind: "solar-longitude", lambda: 90 },
+    find: { op: "crossing",
+            value: { op: "solar-longitude" },
+            target: 90, direction: "increasing" },
     set:  { dome: false, fov: 100, zoom: 1, aim: "sun", day: true,
             span: 3600,
             layers: { stars: true, ecl: true, nam: true, sun: true, pl: true } },
@@ -152,7 +176,9 @@ window.EVENTS = [
     note: "Солнце пересекает небесный экватор обратно, с севера на юг: долгота "
         + "180°. Снова восход точно на востоке и заход точно на западе, снова день "
         + "равен ночи — и дальше в северном полушарии ночь становится длиннее дня.",
-    find: { kind: "solar-longitude", lambda: 180 },
+    find: { op: "crossing",
+            value: { op: "solar-longitude" },
+            target: 180, direction: "increasing" },
     set:  { dome: false, fov: 100, zoom: 1, aim: "sun", day: true,
             span: 3600,
             layers: { stars: true, ecl: true, nam: true, sun: true, pl: true } },
@@ -164,7 +190,9 @@ window.EVENTS = [
     note: "Миг наименьшего склонения Солнца, −23.4°: долгота 270°. Самый короткий "
         + "день северного полушария и самая низкая полуденная высота — на широте "
         + "Москвы около 11°. За полярным кругом Солнце в этот день не восходит.",
-    find: { kind: "solar-longitude", lambda: 270 },
+    find: { op: "crossing",
+            value: { op: "solar-longitude" },
+            target: 270, direction: "increasing" },
     set:  { dome: false, fov: 100, zoom: 1, aim: "sun", day: true,
             span: 3600,
             layers: { stars: true, ecl: true, nam: true, sun: true, pl: true } },
@@ -258,7 +286,9 @@ window.EVENTS = [
         + "на широте Москвы это почти 80° от края до края, а на экваторе всего "
         + "47°. Эклиптика на закате показывает, куда уходит дневной путь Солнца "
         + "и где искать Меркурий с Венерой.",
-    find: { kind: "sun-horizon", side: "setting", before: 1200 },
+    find: { op: "crossing",
+            value: { op: "altitude", target: { kind: "body", name: "sun" } },
+            target: 0, direction: "decreasing", before: 1200 },
     set:  { dome: true, fov: 100, zoom: 1, alt: 10, aim: false,
             span: 3600, day: true,
             layers: { stars: true, nam: true, ecl: true, sun: true,
@@ -273,7 +303,9 @@ window.EVENTS = [
         + "в один и тот же день расположены симметрично относительно линии "
         + "север — юг: насколько одна севернее востока, настолько другая "
         + "севернее запада.",
-    find: { kind: "sun-horizon", side: "rising", before: 1200 },
+    find: { op: "crossing",
+            value: { op: "altitude", target: { kind: "body", name: "sun" } },
+            target: 0, direction: "increasing", before: 1200 },
     set:  { dome: true, fov: 100, zoom: 1, alt: 10, aim: false,
             span: 3600, day: true,
             layers: { stars: true, nam: true, ecl: true, sun: true,

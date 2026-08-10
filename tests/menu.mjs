@@ -148,7 +148,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,NAV_PRESETS,setEpochStep,stepEpoch,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,NAV_PRESETS,setEpochStep,stepEpoch,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardPick:(x,y)=>globalThis.__card.pick(x,y),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -2779,7 +2779,7 @@ check("явления названы понятно", "в списке — ра�
   const имена = (P.EVENTS || []).map(e => e.name);
   must(!имена.some(н => /^Точка |точка на горизонте/.test(н)),
        `в списке остались точки: ${имена.filter(н => /Точка|точка/.test(н)).join(", ")}`);
-  const мгновения = (P.EVENTS || []).filter(e => e.find && e.find.kind === "solar-longitude");
+  const мгновения = (P.EVENTS || []).filter(e => e.find && e.find.value && e.find.value.op === "solar-longitude");
   must(мгновения.length === 4, `мгновений ${мгновения.length}, ждали четыре`);
   for (const я of мгновения){
     must(/равноденствие|солнцестояние/.test(я.name), `«${я.name}» — не по-человечески`);
@@ -2791,18 +2791,18 @@ check("мгновения равноденствий", "срок вычисля�
   /* Равноденствие и солнцестояние — не место на небе, а миг: Солнце
      приходит в нужную долготу эклиптики. Явление обязано этот миг
      вычислить и показать небо в эту минуту. */
-  const мгновения = (P.EVENTS || []).filter(e => e.find && e.find.kind === "solar-longitude");
+  const мгновения = (P.EVENTS || []).filter(e => e.find && e.find.value && e.find.value.op === "solar-longitude");
   must(мгновения.length === 4, `мгновений ${мгновения.length}, ждали четыре`);
   const итоги = [];
   for (const я of мгновения){
     P.cam.date = new Date(Date.UTC(2026, 0, 1)); P.syncTimeInputs();
     P.showEvent(я);
     const λ = P.solarLon(P.cam.date);
-    let δ = λ - я.find.lambda;
+    let δ = λ - я.find.target;
     while (δ > 180) δ -= 360;
     while (δ < -180) δ += 360;
     must(Math.abs(δ) < 0.02,
-         `«${я.name}»: долгота Солнца ${λ.toFixed(2)}°, а надо ${я.find.lambda}°`);
+         `«${я.name}»: долгота Солнца ${λ.toFixed(2)}°, а надо ${я.find.target}°`);
     /* Миг один на всю Землю, и у наблюдателя в эту минуту может быть
        ночь — тогда Солнце под горизонтом, и это правда, а не сбой. Но
        НЕБО показано: кадр строится, и в полдень тех же суток Солнце на
@@ -2861,6 +2861,66 @@ check("знак эклиптики нажимается сам", "карточк
   P.cam.dome = true; P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   P.syncTimeInputs(); P.rebuildFrame();
   return "тап по знаку открывает карточку точки, даже когда на нём Солнце";
+});
+check("поиск сроков — данными", "одно условие, один решатель", () => {
+  /* Прежде каждое «когда это бывает» было своей веткой кода. Теперь
+     событие описывает УСЛОВИЕ, а ищет один решатель: восход и заход
+     отличаются словом direction, а не двумя алгоритмами. */
+  const мест = { latitudeDeg: 55.75, longitudeEastDeg: 37.6 };
+  Object.assign(P.state.observer, мест);
+  P.cam.date = new Date(Date.UTC(2026, 7, 6, 0, 0)); P.syncTimeInputs(); P.rebuildFrame();
+
+  /* восход и заход: одна величина, разное направление */
+  const солнце = (P.EVENTS || []).filter(e => e.find.op === "crossing"
+                    && e.find.value.op === "altitude");
+  must(солнце.length === 2, `сценариев Солнца у горизонта ${солнце.length}`);
+  must(new Set(солнце.map(e => e.find.direction)).size === 2,
+       "восход и заход не различаются направлением");
+  for (const я of солнце){
+    const срок = P.eventDate(я, P.cam.date);
+    must(срок && срок.событие, `«${я.name}»: срок не найден`);
+    /* Высоту меряем В ТОТ ЖЕ миг: horizontal смотрит на нынешнее время
+       карты, и без перевода часов проверялось бы чужое небо. */
+    P.cam.date = срок.событие; P.syncTimeInputs(); P.rebuildFrame();
+    const с = P.sunPos(P.julianDay(срок.событие));
+    const г = P.horizontal(с.ra, с.dec, true);
+    must(Math.abs(г.alt) < 0.05,
+         `«${я.name}»: Солнце в ${г.alt.toFixed(2)}° от горизонта`);
+    P.cam.date = new Date(Date.UTC(2026, 7, 6, 0, 0)); P.syncTimeInputs(); P.rebuildFrame();
+  }
+
+  /* равноденствия: та же машина, другая величина */
+  for (const я of (P.EVENTS || []).filter(e => e.find.value
+                     && e.find.value.op === "solar-longitude")){
+    const срок = P.eventDate(я, new Date(Date.UTC(2026, 0, 1)));
+    let δ = P.solarLon(срок.событие) - я.find.target;
+    while (δ > 180) δ -= 360;
+    while (δ < -180) δ += 360;
+    must(Math.abs(δ) < 0.02, `«${я.name}»: долгота разошлась на ${δ.toFixed(3)}°`);
+  }
+
+  /* и новое событие — только записью в данных */
+  const б = (P.EVENTS || []).find(e => e.id === "star-meridian-transit");
+  must(б, "рецепта меридианного прохождения нет");
+  const срок = P.eventDate(б, new Date(Date.UTC(2026, 0, 15, 0, 0)));
+  must(срок && срок.событие, "меридианный миг не найден");
+  const H = P.evalValue(б.find.value, срок.событие);
+  must(Math.abs(H) < 0.01, `часовой угол в найденный миг ${(H*60).toFixed(1)} мин`);
+  /* и это ВЕРХНЯЯ кульминация: звезда выше всего, а не под горизонтом */
+  P.cam.date = срок.событие; P.syncTimeInputs(); P.rebuildFrame();
+  const выс = P.evalValue({ op: "altitude", target: б.find.value.target }, срок.событие);
+  const до  = P.evalValue({ op: "altitude", target: б.find.value.target },
+                          срок.событие.getTime() - 3600000);
+  const после = P.evalValue({ op: "altitude", target: б.find.value.target },
+                            срок.событие.getTime() + 3600000);
+  must(выс > до && выс > после, `не верхняя кульминация: ${до.toFixed(1)} ${выс.toFixed(1)} ${после.toFixed(1)}`);
+  /* звёздное время в этот миг равно прямому восхождению звезды НА ДАТУ */
+  const S = ((P.lst(срок.событие, -37.6)%24)+24)%24;
+  const н = P.searchMatch("Бетельгейзе")[0];
+  must(Math.abs(S - н.ra) < 0.2,
+       `S ${S.toFixed(3)} против каталожной α ${н.ra.toFixed(3)} — расхождение больше прецессии`);
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.syncTimeInputs(); P.rebuildFrame();
+  return `восход и заход одним условием, α ${н.ra.toFixed(2)} ≈ S ${S.toFixed(2)}`;
 });
 check("зум в Горизонте", "колесо приближает, режим не меняется", () => {
   /* Зум — прибор, а не глаз: Горизонт остаётся Горизонтом, стороны

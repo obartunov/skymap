@@ -111,6 +111,10 @@ const рецепты = [0, 90, 180, 270].map(l => ({
          layers: { stars: true, fig: true, nam: true, ecl: true } } }));
 const наблюдательные = P.события().filter(e => e.find.kind === 'ecliptic-node'
                                             && e.find.sunLambda !== undefined);
+/* Восход и заход Солнца переведены на общий решатель: они теперь
+   различаются словом direction, а не двумя видами поиска. */
+const светила = P.события().filter(e => e.find.op === 'crossing'
+                    && e.find.value && e.find.value.op === 'altitude');
 must(рецепты.length === 4, `рецептов опорных положений ${рецепты.length}, а не 4`);
 must(наблюдательные.length === 4,
      `наблюдательных сценариев ${наблюдательные.length}, а не 4`);
@@ -251,14 +255,20 @@ console.log('\nзакат и восход');
                     sunrise: { side: 'rising',  запад: false } };
   P.state.observer.body = 'earth';
   P.state.observer.latitudeDeg = 55.75; P.state.observer.longitudeEastDeg = 37.6;
-  const сценарии = P.события().filter(e => e.find.kind === 'sun-horizon');
+  /* Восход и заход теперь описаны условием: одна и та же величина
+     (высота Солнца) пересекает ноль, а различает их направление. Двух
+     алгоритмов больше нет. */
+  const сценарии = P.события().filter(e => e.find.op === 'crossing'
+                      && e.find.value && e.find.value.op === 'altitude');
   must(сценарии.length === 2, `сценариев заката и восхода ${сценарии.length}, а не 2`);
   for (const ev of сценарии){
     const о = ОБЕЩАНО[ev.id];
     must(о, `сценарий ${ev.id} не описан в таблице обещаний`);
     if (!о) continue;
-    must(ev.find.side === о.side,
-         `${ev.name}: рецепт ищет ${ev.find.side}, а обещает ${о.side}`);
+    const ждём = о.side === 'setting' ? 'decreasing' : 'increasing';
+    must(ev.find.direction === ждём,
+         `${ev.name}: рецепт ищет ${ev.find.direction}, а обещает ${ждём}`);
+    must(ev.find.target === 0, `${ev.name}: горизонт задан не нулём`);
     must(ev.find.before > 0, `${ev.name}: показ начинается в сам миг события`);
     for (const ключ of ['dome', 'fov', 'zoom', 'alt', 'span', 'day', 'layers'])
       must(ev.set[ключ] !== undefined, `${ev.name}: в рецепте не задан «${ключ}»`);
