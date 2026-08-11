@@ -16,5 +16,11 @@
     "event": "sidereal-day-vs-solar",
     "capability": "time-step",
     "why": "24 hours and one sidereal day are two different units, and only one returns the stellar frame"
+  },
+  {
+    "id": "moon-rise-points",
+    "event": "moon-rise-points",
+    "capability": "phenomenon",
+    "why": "the rise point differs every day; a calendar month shows the whole range"
   }
 ]
