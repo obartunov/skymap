@@ -65,93 +65,174 @@ function currentScene(){
   };
 }
 
+/* ── Схема v1: один список полей ──────────────────────────────────────
+   Поля объявлены ОДИН раз, и этим списком пользуются все три дела: запись
+   ссылки, разбор и порядок предупреждений. Два списка неминуемо разошлись
+   бы, и предупреждения поехали бы в порядке чтения строки — то есть в том,
+   в каком их написал чужой человек.
+
+   Класс поля — не «физика против интерфейса», а можно ли без него
+   показать ТО ЖЕ наблюдение:
+
+     atomic       t, o, v, f — миг, наблюдатель, камера, явление.
+                  Негодное значение отвергает сцену ЦЕЛИКОМ, с причиной,
+                  карта остаётся как была. Сломанный зум это уже другое
+                  наблюдение, а не то же самое чуть иначе.
+
+     recoverable  p, z — показ и часы автора. Сцена принимается, поле
+                  заменяется умолчанием, и человеку об этом ГОВОРЯТ.
+                  Молчаливая подмена недопустима: миг и астрономия не
+                  меняются, а показываемые дата и час — меняются. */
+const СХЕМА_V1 = [
+  { key: "t", класс: "atomic",      обязательное: true  },
+  { key: "o", класс: "atomic",      обязательное: true  },
+  { key: "v", класс: "atomic",      обязательное: true  },
+  { key: "p", класс: "recoverable", обязательное: false },
+  { key: "z", класс: "recoverable", обязательное: false },
+  { key: "f", класс: "atomic",      обязательное: false },
+];
+
 /* Запись: короткие поля через «;», внутри поля — через запятую.
    Ни выражений, ни кода: только числа, слова из известных списков и
-   имена слоёв. */
+   имена слоёв. Порядок — по схеме, а не по тому, как легло в код. */
 function encodeScene(sc){
   const п = sc.presentation, в = sc.view, о = sc.observer;
-  const части = [
-    SCENE_VERSION,
-    `t=${sc.instant}`,
-    `o=${о.lat},${о.lon},${о.body}`,
-    `v=${в.dome ? "h" : "m"},${в.alt},${в.az},${в.zoom},${в.fov}`,
-    `p=${п.light},${п.grid},${п.layers.join(".") || "-"}`,
-    `z=${sc.displayOffsetMin}`,
-  ];
-  if (п.phenomenon) части.push(`f=${п.phenomenon}`);
+  const запись = {
+    t: () => `${sc.instant}`,
+    o: () => `${о.lat},${о.lon},${о.body}`,
+    v: () => `${в.dome ? "h" : "m"},${в.alt},${в.az},${в.zoom},${в.fov}`,
+    p: () => `${п.light},${п.grid},${п.layers.join(".") || "-"}`,
+    z: () => `${sc.displayOffsetMin}`,
+    f: () => п && п.phenomenon ? `${п.phenomenon}` : null,
+  };
+  const части = [SCENE_VERSION];
+  for (const поле of СХЕМА_V1){
+    const зн = запись[поле.key]();
+    if (зн !== null && зн !== undefined) части.push(`${поле.key}=${зн}`);
+  }
   return "scene=" + части.join(";");
 }
 
-/* Разбор строгий: любое непонятное ЗНАЧЕНИЕ — отказ целиком, с
-   причиной. Непонятное ПОЛЕ — пропускается: так ссылка из будущей
-   версии откроется тем, что нынешняя понимает, вместо пустого экрана.
-   Возврат: { scene } либо { error }. Карту не трогает. */
+/* ── Разбор: только решение, ни одной правки карты ────────────────────
+   Порядок жёсткий: сперва разобрать и проверить ВСЁ, потом применить
+   один раз. Нельзя поставить показ, потом часы, потом наткнуться на
+   негодную камеру и откатывать: откат сложнее установки, а половина
+   применённой сцены — это чужое небо, которого не просил никто.
+
+   Возврат — приговор, а не действие:
+
+     { scene, warnings, error }
+
+   scene    разобранная сцена с уже нормализованными восстановимыми
+            полями (null, если отказ);
+     warnings список предупреждений в порядке СХЕМЫ, а не строки;
+     error    причина отказа для atomic-поля, иначе null.
+
+   Непонятное ПОЛЕ по-прежнему пропускается: ссылка из будущей версии
+   откроется тем, что нынешняя понимает, вместо пустого экрана. */
 function decodeScene(текст){
   const строка = String(текст || "").replace(/^#/, "");
-  if (!строка.startsWith("scene=")) return { error: "в ссылке нет сцены" };
+  if (!строка.startsWith("scene=")) return отказ("в ссылке нет сцены");
   const поля = строка.slice(6).split(";").filter(Boolean);
-  if (!поля.length) return { error: "сцена пуста" };
+  if (!поля.length) return отказ("сцена пуста");
   if (поля[0] !== SCENE_VERSION)
-    return { error: `версия сцены «${поля[0]}» не понятна этой карте` };
+    return отказ(`версия сцены «${поля[0]}» не понятна этой карте`);
+
+  const сырое = {};
+  for (const поле of поля.slice(1)){
+    const знак = поле.indexOf("=");
+    сырое[знак < 0 ? поле : поле.slice(0, знак)] = знак < 0 ? "" : поле.slice(знак + 1);
+  }
+
   const число = (s, имя, от, до) => {
     const x = Number(s);
     if (!isFinite(x) || x < от || x > до) throw new Error(`${имя}: «${s}»`);
     return x;
   };
-  try {
-    /* Часы у ссылки могут и не быть: ссылки первой поры их не писали, и
-       такие открываются по-прежнему — часами устройства. */
-    const sc = { v: 1, observer: null, instant: null, view: null,
-                 presentation: null, displayOffsetMin: null };
-    for (const поле of поля.slice(1)){
-      const знак = поле.indexOf("=");
-      const ключ = знак < 0 ? поле : поле.slice(0, знак);
-      const зн = знак < 0 ? "" : поле.slice(знак + 1);
-      if (ключ === "t"){
-        sc.instant = число(зн, "миг", -62135596800000, 253402300799000);
-      } else if (ключ === "o"){
-        const [lat, lon, body] = зн.split(",");
-        if (body !== "earth" && body !== "moon") throw new Error(`тело: «${body}»`);
-        sc.observer = { lat: число(lat, "широта", -90, 90),
-                        lon: число(lon, "долгота", -180, 180), body };
-      } else if (ключ === "v"){
-        const [купол, alt, az, zoom, fov] = зн.split(",");
-        if (купол !== "h" && купол !== "m") throw new Error(`вид: «${купол}»`);
-        sc.view = { dome: купол === "h",
-                    alt: число(alt, "высота взгляда", -90, 90),
-                    az:  число(az,  "азимут", 0, 360),
-                    zoom: число(zoom, "увеличение", 0.01, 100),
-                    fov:  число(fov, "поле", 1, 360) };
-      } else if (ключ === "p"){
-        const [свет, сетка, слои] = зн.split(",");
-        if (!["catalog","realistic","red"].includes(свет))
-          throw new Error(`освещение: «${свет}»`);
-        const список = (слои === "-" || слои === undefined) ? [] : слои.split(".");
-        for (const k of список)
-          if (!SCENE_LAYER_KEYS.includes(k)) throw new Error(`слой: «${k}»`);
-        sc.presentation = { light: свет, grid: число(сетка, "сетка", 0, 2),
-                            layers: список, phenomenon: null };
-      } else if (ключ === "f"){
-        sc.phenomenonRaw = зн;
-      } else if (ключ === "z"){
-        sc.displayOffsetMin = число(зн, "сдвиг часов", -1080, 1080);
-      }
-      /* неизвестное поле молча пропускаем — см. договор выше */
+  const разбор = {
+    t: (зн) => число(зн, "миг", -62135596800000, 253402300799000),
+    o: (зн) => {
+      const [lat, lon, body] = зн.split(",");
+      if (body !== "earth" && body !== "moon") throw new Error(`тело: «${body}»`);
+      return { lat: число(lat, "широта", -90, 90),
+               lon: число(lon, "долгота", -180, 180), body };
+    },
+    v: (зн) => {
+      const [купол, alt, az, zoom, fov] = зн.split(",");
+      if (купол !== "h" && купол !== "m") throw new Error(`вид: «${купол}»`);
+      return { dome: купол === "h",
+               alt: число(alt, "высота взгляда", -90, 90),
+               az:  число(az,  "азимут", 0, 360),
+               zoom: число(zoom, "увеличение", 0.01, 100),
+               fov:  число(fov, "поле", 1, 360) };
+    },
+    p: (зн) => {
+      const [свет, сетка, слои] = зн.split(",");
+      if (!["catalog","realistic","red"].includes(свет))
+        throw new Error(`освещение: «${свет}»`);
+      const список = (слои === "-" || слои === undefined) ? [] : слои.split(".");
+      for (const k of список)
+        if (!SCENE_LAYER_KEYS.includes(k)) throw new Error(`слой: «${k}»`);
+      return { light: свет, grid: число(сетка, "сетка", 0, 2),
+               layers: список, phenomenon: null };
+    },
+    z: (зн) => число(зн, "сдвиг часов", -1080, 1080),
+    f: (зн) => { if (!зн) throw new Error("явление: пусто"); return зн; },
+  };
+  /* Умолчание восстановимого поля. У показа оно особое: «как у карты»,
+     то есть поле просто не применяется. Второго списка умолчаний показа
+     заводить нельзя — он разошёлся бы с настоящими умолчаниями карты. */
+  const УМОЛЧАНИЕ = { p: null, z: null };
+  const ПОЧЕМУ = { p: "показ взят обычный", z: "часы взяты устройства" };
+
+  const разобрано = {}, warnings = [];
+  for (const поле of СХЕМА_V1){
+    const есть = поле.key in сырое;
+    if (!есть){
+      /* Отсутствие — не порча. Обязательное atomic-поле без значения это
+         не та же сцена; необязательное просто не задано, и ссылки первой
+         поры законно не писали ни часов, ни явления. */
+      if (поле.обязательное) return отказ("в сцене не хватает места, мига или взгляда", warnings);
+      разобрано[поле.key] = поле.класс === "recoverable" ? УМОЛЧАНИЕ[поле.key] : null;
+      continue;
     }
-    if (sc.presentation) sc.presentation.phenomenon = sc.phenomenonRaw || null;
-    delete sc.phenomenonRaw;
-    if (!sc.observer || sc.instant === null || !sc.view || !sc.presentation)
-      throw new Error("в сцене не хватает места, мига, взгляда или показа");
-    return { scene: sc };
-  } catch (e){
-    return { error: e.message };
+    try {
+      разобрано[поле.key] = разбор[поле.key](сырое[поле.key]);
+    } catch (e){
+      if (поле.класс === "atomic") return отказ(e.message, warnings);
+      разобрано[поле.key] = УМОЛЧАНИЕ[поле.key];
+      warnings.push({ field: поле.key, reason: e.message, instead: ПОЧЕМУ[поле.key] });
+    }
   }
+
+  const p = разобрано.p;
+  if (p) p.phenomenon = разобрано.f || null;
+  /* Явление живёт в показе, но класс у него свой: рецепт сам ставит миг,
+     камеру и слои, и негодное имя — это другое наблюдение, а не другой
+     оттенок. Если показа нет вовсе, явление всё равно донесём. */
+  const sc = { v: 1,
+               observer: разобрано.o, instant: разобрано.t, view: разобрано.v,
+               presentation: p || (разобрано.f ? { light: null, grid: null,
+                                                   layers: null, phenomenon: разобрано.f }
+                                               : null),
+               displayOffsetMin: разобрано.z };
+  return { scene: sc, warnings, error: null };
+}
+function отказ(причина, warnings){ return { scene: null, warnings: warnings || [], error: причина }; }
+
+/* Предупреждения словами — тем же порядком, каким они собраны. */
+function warningsText(warnings){
+  if (!warnings || !warnings.length) return "";
+  return "В ссылке не понято: "
+       + warnings.map(w => `${w.reason} — ${w.instead}`).join("; ");
 }
 
 /* Установка сцены — одна дверь для ссылки и для рецепта явления.
    Части необязательны: рецепт задаёт своё, ссылка — всё. */
 function applyScene(sc){
   if (!sc) return;
+  /* Здесь НЕ проверяют. Всё, что могло быть негодным, отсеяно разбором;
+     сюда приходит уже принятое решение и применяется один раз. */
   if (sc.observer){
     const место = { latitudeDeg: sc.observer.lat, longitudeEastDeg: sc.observer.lon };
     Object.assign(state.observer,
@@ -176,12 +257,18 @@ function applyScene(sc){
   }
   const п = sc.presentation;
   if (п){
-    const слои = {};
-    for (const k of п.layers) слои[k] = true;
-    applyLayers({ layers: слои, trail: п.layers.includes("trail"),
-                  phenomenon: п.phenomenon || null });
-    opt.grid = п.grid|0;
-    state.display.lighting = п.light;
+    /* Показа может не быть вовсе (негодный или не указан) — тогда явление
+       всё равно ставится, а слои, сетка и освещение остаются картины. */
+    if (п.layers){
+      const слои = {};
+      for (const k of п.layers) слои[k] = true;
+      applyLayers({ layers: слои, trail: п.layers.includes("trail"),
+                    phenomenon: п.phenomenon || null });
+      opt.grid = п.grid|0;
+      state.display.lighting = п.light;
+    } else {
+      applyLayers({ phenomenon: п.phenomenon || null });
+    }
     state.playback.sampleStepSec = 0;
     syncToggles();
   }
@@ -206,6 +293,9 @@ function applySceneFromLocation(){
   const итог = decodeScene(location.hash);
   if (итог.error){ note(`Ссылка не понята — ${итог.error}`, 5000); return итог; }
   applyScene(итог.scene);
+  /* Восстановимое поле подменяется молча только в коде — человеку об
+     этом говорят: небо у него то же, а показанные час и дата другие. */
+  if (итог.warnings.length) note(warningsText(итог.warnings), 6000);
   return итог;
 }
 

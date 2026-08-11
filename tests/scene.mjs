@@ -51,7 +51,7 @@ function поднять(hash, пояс){
   global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
   let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m,'')
               .replace('window.SKYDATA','globalThis.SKYDATA');
-  src += `\nglobalThis.__p={state,cam,opt,currentScene,encodeScene,decodeScene,applyScene,
+  src += `\nglobalThis.__p={state,cam,opt,currentScene,encodeScene,decodeScene,warningsText,applyScene,
           currentSceneUrl,applySceneFromLocation,setPhenomenon,путиЯвления,ОПИСАНИЯ,кадр:()=>frame,
           syncTimeInputs,показания,
           rebuildFrame,draw,note:(t)=>t,последняяЗаметка:()=>_заметка,EVENTS:window.EVENTS,
@@ -101,12 +101,11 @@ const слепок = (v) => JSON.stringify(v, (k, зн) =>
     /* сцена во всём остальном годная — отвергнуть её обязана именно
        версия, иначе чужой формат однажды покажет чужое небо молча */
     ["scene=v2;t=0;o=43.7364,42.6675,earth;v=h,25,75,1,150;p=catalog,0,stars", "версия"],
-    ["scene=v1;t=нет;o=0,0,earth;v=h,0,0,1,90;p=night,0,stars", "миг"],
-    ["scene=v1;t=0;o=99,0,earth;v=h,0,0,1,90;p=night,0,stars", "широта"],
-    ["scene=v1;t=0;o=0,0,марс;v=h,0,0,1,90;p=night,0,stars", "тело"],
-    ["scene=v1;t=0;o=0,0,earth;v=x,0,0,1,90;p=night,0,stars", "вид"],
-    ["scene=v1;t=0;o=0,0,earth;v=h,0,0,1,90;p=фонарь,0,stars", "освещение"],
-    ["scene=v1;t=0;o=0,0,earth;v=h,0,0,1,90;p=night,0,квазары", "слой"],
+    ["scene=v1;t=нет;o=0,0,earth;v=h,0,0,1,90;p=catalog,0,stars", "миг"],
+    ["scene=v1;t=0;o=99,0,earth;v=h,0,0,1,90;p=catalog,0,stars", "широта"],
+    ["scene=v1;t=0;o=0,0,марс;v=h,0,0,1,90;p=catalog,0,stars", "тело"],
+    ["scene=v1;t=0;o=0,0,earth;v=x,0,0,1,90;p=catalog,0,stars", "вид"],
+    ["scene=v1;t=0;o=0,0,earth;v=h,0,0,1,900;p=catalog,0,stars", "поле"],
     ["scene=v1;t=0", "не хватает"],
     ["мусор", "нет сцены"],
   ];
@@ -114,6 +113,7 @@ const слепок = (v) => JSON.stringify(v, (k, зн) =>
     const итог = P.decodeScene(строка);
     must(итог.error, `негодная ссылка принята: ${строка}`);
     must(итог.error && итог.error.length > 3, `причина отказа пуста: ${строка}`);
+    must(итог.scene === null, `отказ вернул сцену: ${что}`);
     must(слепок(P.currentScene()) === было, `разбор «${что}» тронул карту`);
   }
   /* неизвестное ПОЛЕ — не беда: ссылка из будущей версии открывается тем,
@@ -123,6 +123,81 @@ const слепок = (v) => JSON.stringify(v, (k, зн) =>
   must(!сбудущим.error && слепок(сбудущим.scene) === слепок(P.decodeScene(свои).scene),
        `неизвестное поле сломало разбор: ${сбудущим.error}`);
   console.log(`  негодные ссылки: ${плохие.length} отвергнуты с причиной, карта цела; лишнее поле пропущено`);
+}
+
+/* ── 2a. Восстановимые поля: сцена едет, о подмене говорят (SCENE-0.2) ─
+   Граница не «физика против интерфейса», а можно ли без поля показать ТО
+   ЖЕ наблюдение. Сломанный зум — уже другое наблюдение; сломанное
+   освещение — то же небо другим цветом. Поэтому t, o, v, f отвергают
+   сцену целиком, а p и z заменяются умолчанием — но НЕ молча: миг и
+   астрономия не меняются, а показанные час и дата меняются. */
+{
+  const годная = "scene=v1;t=1786413420000;o=55.75,37.6,earth;v=h,25,75,1,150";
+  /* негодный показ при годной астрономии: сцена принята, предупреждение */
+  {
+    const P = поднять().P;
+    const итог = P.decodeScene(`${годная};p=фонарь,0,stars;z=180`);
+    must(!итог.error, `негодное освещение отвергло сцену: ${итог.error}`);
+    must(итог.warnings.length === 1 && итог.warnings[0].field === "p",
+         `предупреждений ${JSON.stringify(итог.warnings)}`);
+    must(итог.scene.instant === 1786413420000 && итог.scene.displayOffsetMin === 180,
+         "восстановимое поле утащило за собой годные");
+    must(/освещение/.test(P.warningsText(итог.warnings)) && P.warningsText(итог.warnings).length > 20,
+         `предупреждение словами: «${P.warningsText(итог.warnings)}»`);
+  }
+  /* негодные часы: небо то же, показания — устройства, и об этом сказано */
+  {
+    const B = поднять(`#${годная};p=catalog,0,stars;z=завтра`, "Europe/Moscow");
+    must(B.P.cam.date.getTime() === 1786413420000, "негодные часы сдвинули небо");
+    must(B.P.state.time.displayOffsetMin === null, "негодные часы применились");
+    must(/часы/i.test(B.els["note"].textContent),
+         `о подмене часов не сказано: «${B.els["note"].textContent}»`);
+  }
+  /* КРАСНАЯ ГРАНИЦА: годный показ и негодный миг — отказ целиком, и показ
+     остаётся прежним. Полусцена хуже отказа: это чужое небо, которого не
+     просил никто. */
+  {
+    const B = поднять();
+    B.P.opt.mw = false; B.P.opt.grid = 2; B.P.state.display.lighting = "red";
+    const было = [B.P.opt.mw, B.P.opt.grid, B.P.state.display.lighting].join("|");
+    const итог = B.P.decodeScene("scene=v1;t=нет;o=55.75,37.6,earth;v=h,25,75,1,150;p=catalog,1,stars.mw");
+    must(итог.error, "негодный миг при годном показе не отверг сцену");
+    B.P.applyScene(итог.scene);            // приговор без сцены ничего не делает
+    must([B.P.opt.mw, B.P.opt.grid, B.P.state.display.lighting].join("|") === было,
+         `отказ всё же поставил показ: ${[B.P.opt.mw, B.P.opt.grid, B.P.state.display.lighting].join("|")}`);
+  }
+  /* негодны оба: atomic сильнее, и это отказ, а не «приняли с оговоркой» */
+  {
+    const P = поднять().P;
+    const итог = P.decodeScene("scene=v1;t=0;o=0,0,марс;v=h,0,0,1,90;p=фонарь,0,stars;z=завтра");
+    must(итог.error && /тело/.test(итог.error), `отказ не по atomic-полю: ${итог.error}`);
+    must(итог.scene === null, "при отказе вернулась сцена");
+  }
+  /* порядок предупреждений — из схемы, а не из строки: поля в ссылке
+     переставлены, а говорим о них всё равно p, потом z */
+  {
+    const P = поднять().P;
+    const итог = P.decodeScene(`scene=v1;z=завтра;t=1786413420000;o=55.75,37.6,earth;`
+                             + `v=h,25,75,1,150;p=фонарь,0,stars`);
+    must(итог.warnings.map(w => w.field).join(",") === "p,z",
+         `порядок предупреждений ${итог.warnings.map(w => w.field).join(",")}`);
+  }
+  /* ССЫЛКА ВТОРОГО ПОКОЛЕНИЯ: после подмены поделиться можно чистым — в
+     новой ссылке стоит то, что применилось, и следов предупреждения в ней
+     нет. Иначе оговорка ездила бы за небом из рук в руки. */
+  {
+    const B = поднять(`#${годная};p=catalog,0,stars;z=завтра`, "Europe/Moscow");
+    const вторая = B.P.currentSceneUrl();
+    must(!/завтра/.test(вторая), `подмена уехала в новую ссылку: ${вторая}`);
+    must(/;z=180(;|$)/.test(вторая), `часы второй ссылки: ${вторая}`);
+    const C = поднять(вторая.slice(вторая.indexOf("#")), "Europe/Moscow");
+    must(C.P.decodeScene(вторая).warnings.length === 0,
+         "ссылка второго поколения снова предупреждает");
+    must(!/не понято/i.test(C.els["note"].textContent),
+         `второе поколение предупредило: «${C.els["note"].textContent}»`);
+  }
+  console.log(`  восстановимые: негодные p и z заменены умолчанием с предупреждением; `
+            + `atomic отвергает целиком; порядок из схемы; вторая ссылка чистая`);
 }
 
 /* ── 3. Второй, чистый экземпляр открывает ту же сцену ────────────── */
