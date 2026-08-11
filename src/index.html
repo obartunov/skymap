@@ -89,10 +89,19 @@
       <span class="lab">Место</span>
       <div class="pair find">
         <button class="num place" id="place" title="Сейчас и здесь">55.833, 37.617</button>
-        <input type="search" id="city" placeholder="Город, обсерватория, место на Луне"
+        <!-- Поле называется placeq, а не city, и «города» нет ни в имени, ни
+             в подсказке НАРОЧНО. Chrome на Android узнаёт адресные поля по
+             приметам — id, name, placeholder — и вешает под таким полем свою
+             панель автозаполнения (ключ, карта, адрес). Она накрывает пол-
+             экрана поверх карты ровно тогда, когда человек задаёт место.
+             autocomplete="off" адресную эвристику не снимает: её снимает
+             отсутствие примет. Это же поле принимает «широта, долгота» —
+             про то и сказано в подсказке. -->
+        <input type="search" id="placeq" name="placeq"
+               placeholder="Место: имя, координаты или точка на Луне"
                spellcheck="false" autocomplete="off" autocapitalize="none"
                autocorrect="off" enterkeyhint="search" aria-autocomplete="none">
-        <ul id="cityres" hidden></ul>
+        <ul id="placeqres" hidden></ul>
       </div>
     </div>
     <div class="row">

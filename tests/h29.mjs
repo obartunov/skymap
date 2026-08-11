@@ -110,7 +110,7 @@ console.log(`   среднее ${mean.toFixed(1)}', 95-й процентиль $
 console.log("\n4. координаты в строке поиска места");
 P.cam.date=new Date(Date.UTC(2026,6,29,21,6));
 for (const v of ["59.94, 30.31", "  -33.87 ; 151.21 ", "чепуха", "120, 0"]){
-  els['city'].value=v; L['city'].change();
+  els['placeq'].value=v; L['placeq'].change();
   console.log(`   "${v}"`.padEnd(24)+`-> широта ${P.cam.lat}, долгота ${P.cam.longitudeEastDeg.toFixed(2)}в   ${els['note'].textContent}`);
 }
 

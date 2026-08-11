@@ -65,7 +65,7 @@ const dateEl=document.getElementById("date"), timeEl=document.getElementById("ti
 /* ── выбор места по имени: триграммный поиск по PLACES ──
    Список: столицы стран, центры регионов России, восьмитысячники,
    обсерватории. Данные и их проверка — data/places.js, places_check. */
-const cityEl=document.getElementById("city"), cityRes=document.getElementById("cityres");
+const cityEl=document.getElementById("placeq"), cityRes=document.getElementById("placeqres");
 let PLACE_TRV=null, PLACE_ALL=null;   // триграммы лениво: PLACES большой, а поле трогают не всегда
 /* варианты имени порознь, как в поиске: у «Эверест (Джомолунгма)»
    триграммы всего имени размывают сходство ниже порога */

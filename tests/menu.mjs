@@ -261,15 +261,15 @@ check("place", "кнопка «Место»", () => {
 });
 check("координаты в строке места", "ввод координат", () => {
   /* поля координат больше нет — числа принимает строка поиска места */
-  slide("city", "59.94, 30.31", "change");
+  slide("placeq", "59.94, 30.31", "change");
   must(Math.abs(P.cam.lat - 59.94) < 1e-6, `широта ${P.cam.lat}`);
   must(els["place"].textContent.includes("59.94"), `кнопка показывает «${els["place"].textContent}»`);
-  slide("city", "чепуха", "change");
+  slide("placeq", "чепуха", "change");
   must(Math.abs(P.cam.lat - 59.94) < 1e-6, "мусор не должен менять координаты");
-  slide("city", "120, 0", "change");
+  slide("placeq", "120, 0", "change");
   must(Math.abs(P.cam.lat - 59.94) < 1e-6, "широта больше 90 не должна приниматься");
   P.cam.lat = 55.8333; P.cam.longitudeEastDeg = 37.6167;
-  els["city"].value = "";
+  els["placeq"].value = "";
   return "принимает верное, отвергает мусор и запредельное";
 });
 
@@ -357,7 +357,7 @@ check("набор текста", "клавиши карты молчат в по
   const kd = all.find(f => press(f, "-", {tagName:"BODY"}));
   must(kd, "клавиатура карты не привязана");
   // поля панели — именно те элементы, которые обязан пропускать сторож
-  for (const id of ["date","city","mag","fov","time"])
+  for (const id of ["date","placeq","mag","fov","time"])
     must(new RegExp(`<input[^>]*id="${id}"`).test(html), `#${id} не поле ввода`);
   const zWas = P.cam.zoom;
   P.cam.zoom = 4; P.rebuildFrame();          // от единицы «-» уже некуда
@@ -1248,8 +1248,19 @@ check("q", "верхний поиск подсказывает про строк
   must(!/строке «Место»/.test(els["note"].textContent),
        `на звезду сказано лишнее: «${els["note"].textContent}»`);
   // и подсказка в поле места теперь называет Луну
-  must(/Луне/.test(html.match(/id="city"[^>]*placeholder="([^"]*)"/)[1]),
+  must(/Луне/.test(html.match(/id="placeq"[^>]*placeholder="([^"]*)"/)[1]),
        "подсказка поля места молчит про Луну");
+  /* И ни одной адресной приметы: Chrome на Android узнаёт адресные поля
+     по id, name и подсказке — и вешает под таким полем свою панель
+     автозаполнения, которая накрывает пол-экрана поверх карты ровно
+     тогда, когда человек задаёт место. autocomplete="off" эту эвристику
+     не снимает; её снимает отсутствие примет. */
+  const н = html.indexOf('id="placeq"');
+  const полеМеста = html.slice(html.lastIndexOf("<input", н), html.indexOf(">", html.indexOf("aria-autocomplete", н)));
+  for (const примета of ["city", "town", "address", "adres", "street", "zip", "postal", "Город", "Адрес"])
+    must(!полеМеста.includes(примета), `в поле места осталась адресная примета «${примета}»`);
+  must(/autocomplete="off"/.test(полеМеста) && /type="search"/.test(полеМеста),
+       "поле места перестало быть поисковым");
   /* «Тихо» наверху находит СВЕРХНОВУЮ Тихо — законный объект. Подсказка
      обязана появиться и тогда: иначе человек видит сверхновую и решает,
      что кратера нет вовсе. Именно так и вышло у владельца. */
@@ -1267,8 +1278,8 @@ check("полюса", "высота светила равна его склон�
      а вращается вокруг зенита. Высота любого светила там равна его
      склонению и за сутки не меняется — это и есть проверка, что широта
      ±90° обрабатывается верно, а не вырождается. */
-  const наМесто = (q) => { els["city"].value = q; fire("city","input");
-    (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}}); };
+  const наМесто = (q) => { els["placeq"].value = q; fire("placeq","input");
+    (listeners["placeq"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}}); };
   наМесто("северный полюс");
   must(Math.abs(P.cam.lat - 90) < 1e-9, `широта ${P.cam.lat}`);
   const проба = (часы) => {
@@ -1309,8 +1320,8 @@ check("места на Луне", "«Луна, Тихо» находится н�
      пороге 0.3, то есть промах на четырнадцать тысячных; берём его
      покрытием запроса, как word_similarity в pg_trgm. */
   for (const запрос of ["тихо", "луна, тихо", "tycho", "тихго", "тхо"]){
-    els["city"].value = запрос; fire("city","input");
-    (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
+    els["placeq"].value = запрос; fire("placeq","input");
+    (listeners["placeq"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
     must(Math.abs(P.cam.lat - (-43.31)) < 0.01,
          `«${запрос}» дало широту ${P.cam.lat.toFixed(2)}, а у Тихо −43.31`);
     must(Math.abs(P.cam.longitudeEastDeg - (-11.36)) < 0.01,
@@ -1322,8 +1333,8 @@ check("места на Луне", "«Луна, Тихо» находится н�
     P.opt.day = true; P.rebuildFrame();
     must(P.sky().level === 0, `на Луне светлый фон ${P.sky().level}`);
     // вернуться на Землю тем же полем
-    els["city"].value = "москва"; fire("city","input");
-    (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
+    els["placeq"].value = "москва"; fire("placeq","input");
+    (listeners["placeq"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
     must(P.state.observer.body === "earth" && !P.state.observer.offset, "возврат на Землю не сработал");
   }
   /* Покрытие не должно превращать поиск в решето: бессмысленный набор
@@ -1784,8 +1795,8 @@ check("быстрый ход на Луне", "шаг оборотами свое
   const наЗемле = поворотЗаКадр();
   must(наЗемле < 2, `на Земле звезда уходит на ${наЗемле.toFixed(1)}° за кадр`);
   // теперь на Луну — как это делает человек, через поле места
-  const наМесто = (q) => { els["city"].value = q; fire("city","input");
-    (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}}); };
+  const наМесто = (q) => { els["placeq"].value = q; fire("placeq","input");
+    (listeners["placeq"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}}); };
   наМесто("луна, кеплер");
   must(P.state.observer.body === "moon", "не перебрались на Луну");
   must(P.state.observer.rotationPeriodMs > 20*86400000, `период вращения Луны не задан: ${P.state.observer.rotationPeriodMs}`);
@@ -3194,24 +3205,24 @@ check("поиск по народному имени", "калмыцкие им�
   els["q"].value = ""; fire("q","input");
   return "«долан бурхн» ведёт к Большой Медведице";
 });
-check("city", "выбор места из списка", () => {
+check("placeq", "выбор места из списка", () => {
   // с опечаткой: триграммы обязаны вытащить Эверест из «эверист»
-  els["city"].value = "эверист"; fire("city","input");
-  must(!els["cityres"].hidden, "список мест не показался");
-  (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
+  els["placeq"].value = "эверист"; fire("placeq","input");
+  must(!els["placeqres"].hidden, "список мест не показался");
+  (listeners["placeq"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
   /* долгота хранится ВОСТОЧНОЙ: Эверест +86.925 */
   must(Math.abs(P.cam.lat-27.988)<0.01 && Math.abs(P.cam.longitudeEastDeg-86.925)<0.01,
        `Эверест дал ${P.cam.lat}, ${P.cam.longitudeEastDeg}`);
-  els["city"].value = "пулково"; fire("city","input");
-  (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
+  els["placeq"].value = "пулково"; fire("placeq","input");
+  (listeners["placeq"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
   must(Math.abs(P.cam.lat-59.771)<0.01, `Пулково дало широту ${P.cam.lat}`);
   must(els["place"].textContent.startsWith("59.771"), "кнопка места не обновилась");
-  els["city"].value = "Ouagadougou"; fire("city","input");
-  (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
+  els["placeq"].value = "Ouagadougou"; fire("placeq","input");
+  (listeners["placeq"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
   must(Math.abs(P.cam.lat-12.366)<0.01, "латиница (Уагадугу) не сработала");
   // сокращение: «кго» обязано вести к Кавказской горной обсерватории
-  els["city"].value = "кго"; fire("city","input");
-  (listeners["city"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
+  els["placeq"].value = "кго"; fire("placeq","input");
+  (listeners["placeq"]||{}).keydown?.({key:"Enter", preventDefault(){}, stopPropagation(){}});
   must(Math.abs(P.cam.lat-43.736)<0.01 && Math.abs(P.cam.longitudeEastDeg-42.667)<0.01,
        `КГО дало ${P.cam.lat}, ${P.cam.longitudeEastDeg}`);
   return "опечатка, кириллица, латиница и сокращение ведут в точку";
@@ -3277,7 +3288,7 @@ check("shotTop", "снимок карты: подпись говорит то ж
      попасть обязано: без «откуда, когда и куда смотрим» небо не прочесть
      и по чужому снимку не повторить. */
   els["place"].textContent = "55.8° 37.6°";
-  els["city"].value = "Москва";
+  els["placeq"].value = "Москва";
   /* Дата с днём недели и часом берётся с ОСИ, направление и высота — из
      шапки: подпись обязана говорить то же, что экран, поэтому показания
      не подделываем, а ставим камеру и время. */
