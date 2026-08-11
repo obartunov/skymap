@@ -4,5 +4,17 @@
     "event": "star-meridian-transit",
     "capability": "find",
     "why": "hour angle zero is a moment you can find, not a date you look up"
+  },
+  {
+    "id": "stars-return-earlier",
+    "event": "sidereal-day-shift",
+    "capability": "time-navigation",
+    "why": "+24 hours does not bring the stars back: they arrive 3m56s earlier"
+  },
+  {
+    "id": "solar-vs-sidereal-day",
+    "event": "sidereal-day-vs-solar",
+    "capability": "time-step",
+    "why": "24 hours and one sidereal day are two different units, and only one returns the stellar frame"
   }
 ]

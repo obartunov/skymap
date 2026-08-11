@@ -36,7 +36,14 @@ import puppeteer from "puppeteer-core";
 const ЗДЕСЬ  = dirname(fileURLToPath(import.meta.url));
 const КОРЕНЬ = resolve(ЗДЕСЬ, "..", "..");
 const ДИСТ   = resolve(КОРЕНЬ, "dist");
+/* Снимки пишутся в ЧЕРНОВИК и переезжают в приёмку только после зелёного
+   прогона. Иначе красная проба оставляет после себя картинку сломанного
+   состояния под именем приёмочной — я на этом уже подловился и выложил
+   такую как доказательство. Класс ошибки опасный: ложное доказательство
+   выглядит убедительнее отсутствия доказательства. */
+const ЧЕРНОВИК = resolve(КОРЕНЬ, "artifacts", "probe");
 const СНИМКИ = resolve(КОРЕНЬ, "artifacts", "mobile");
+const СЮЖЕТЫ = resolve(КОРЕНЬ, "artifacts", "sky1");
 
 /* Небо для проверки задаётся ССЫЛКОЙ СЦЕНЫ — той самой дверью, которой
    человек делится небом (SCENE-0). Миг, место, взгляд и слои прибиты,
@@ -186,7 +193,7 @@ async function экран(page, { имя, w, h, dpr }){
                            hasTouch: true, isMobile: true });
   await new Promise(r => setTimeout(r, 600));
   const г = await page.evaluate(снятьГеометрию, ОРГАНЫ);
-  await page.screenshot({ path: resolve(СНИМКИ, `mobile-${имя}.png`) });
+  await page.screenshot({ path: resolve(ЧЕРНОВИК, `mobile-${имя}.png`) });
   разобрать(имя, г, w, h);
   return г;
 }
@@ -247,7 +254,7 @@ if (!existsSync(resolve(ДИСТ, "skymap.html"))){
   console.error("Нет dist/skymap.html — сперва `make`.");
   process.exit(2);
 }
-await mkdir(СНИМКИ, { recursive: true });
+for (const к of [ЧЕРНОВИК, СНИМКИ, СЮЖЕТЫ]) await mkdir(к, { recursive: true });
 console.log(`BROWSER  ${БРАУЗЕР.откуда}\n         ${БРАУЗЕР.путь}`);
 
 const сервер = await поднятьСервер(ДИСТ);
@@ -341,7 +348,7 @@ for (const язык of ["ru", "en"]){
   await page.evaluate((я) => { setLang(я); setTimeScale(ШАГИ[ШАГИ.length - 1]); }, язык);
   await new Promise(r => setTimeout(r, 400));
   const д = await page.evaluate(снятьГеометрию, ОРГАНЫ);
-  await page.screenshot({ path: resolve(СНИМКИ, `mobile-narrow-longest-${язык}.png`) });
+  await page.screenshot({ path: resolve(ЧЕРНОВИК, `mobile-narrow-longest-${язык}.png`) });
   const слово = await page.evaluate(() => document.getElementById("navSpanNow").textContent);
   проверка(`${язык}: подпись самая длинная в одну строку`, д.органы.navSpanNow.строк <= 1,
            `«${слово}» в ${д.органы.navSpanNow.строк} строк`);
@@ -491,7 +498,66 @@ const с1 = await page.evaluate(() => ({
          `сказано «${с1.сказано}»`);
 await page.evaluate(() => document.getElementById("panel").hidden = true);
 await ждём(400);
-await page.screenshot({ path: resolve(СНИМКИ, "sky1-01-betelgeuse-meridian.png") });
+await page.screenshot({ path: resolve(ЧЕРНОВИК, "sky1-01-betelgeuse-meridian.png") });
+
+/* ── SKY-1.2 и SKY-1.3: двое суток ────────────────────────────────────
+   Два РАЗНЫХ наблюдения на одной сцене. 1.2: прибавь сутки — звезда
+   пришла раньше на 3м56с. 1.3: прибавь звёздные сутки — звёздная рамка
+   вернулась.
+
+   Меряем ЧАСОВОЙ УГОЛ выбранной звезды, а не всё небо: за звёздные сутки
+   Солнце, Луна и планеты физически сместились, и требовать совпадения
+   всего кадра значило бы требовать неверной физики. */
+const часовойУгол = () => page.evaluate(() => {
+  if (!target || target.ra === undefined) return null;
+  const нд = j2000ToOfDate(target.ra, target.dec, frame.precession.jd);
+  let H = lst(cam.date, -state.observer.longitudeEastDeg) - нд.ra;
+  while (H < -12) H += 24; while (H > 12) H -= 24;
+  return H;
+});
+const сдвиги = {};
+for (const [номер, id, шаг, ждём_мин] of
+     [["1.2", "sidereal-day-shift", "1d", 3.9345],
+      ["1.3", "sidereal-day-vs-solar", "sid", 0]]){
+  console.log(`\nSKY-${номер} ${id}`);
+  await page.evaluate(() => { document.getElementById("panel").hidden = false;
+                              document.getElementById("events").setAttribute("open", ""); });
+  await ждём(300);
+  await касание("ev-" + id, 80);
+  await ждём(1000);
+  await page.evaluate(() => document.getElementById("panel").hidden = true);
+  const наведён = await page.evaluate(() => !!target && /Вега|Vega/.test(target.name));
+  проверка(`SKY-${номер}: сюжет открылся и навёлся на звезду`, наведён);
+
+  /* Шаг выбирается тем же пальцем, что и у человека: список промежутков
+     на оси, нужная строка. */
+  await касание("navSpanNow", 80);
+  await ждём(300);
+  await касание("step-" + шаг, 80);
+  await ждём(400);
+  const H0 = await часовойУгол();
+  const t0 = await миг();
+  await касание("navNext", 80);
+  await ждём(700);
+  const H1 = await часовойУгол();
+  const t1 = await миг();
+  const δ = (H1 - H0)*60;                       // минуты часового угла
+  проверка(`SKY-${номер}: шаг «${шаг}» сдвинул время вперёд`,
+           t1 > t0, `${((t1 - t0)/3600000).toFixed(2)} ч`);
+  сдвиги[номер] = δ;
+  проверка(`SKY-${номер}: звезда ушла на ${ждём_мин.toFixed(2)} мин часового угла`,
+           Math.abs(δ - ждём_мин) < 0.15,
+           `сдвиг ${δ.toFixed(2)} мин при ожидаемых ${ждём_мин.toFixed(2)}`);
+  await page.screenshot({ path: resolve(ЧЕРНОВИК,
+    номер === "1.2" ? "sky1-02-stars-return-earlier.png"
+                    : "sky1-03-solar-vs-sidereal-day.png") });
+}
+/* И главное различие двух сюжетов — числом, а не словом: разница между
+   двумя шагами и есть те самые 3м56с, из-за которых звёзды приходят
+   раньше. Проверка «true» здесь была бы украшением. */
+проверка("наши сутки и звёздные расходятся ровно на 3м56с",
+         Math.abs((сдвиги["1.2"] - сдвиги["1.3"]) - 3.9345) < 0.15,
+         `разница ${(сдвиги["1.2"] - сдвиги["1.3"]).toFixed(2)} мин`);
 
 /* ── Датчик поворота: молчание обязано быть слышным ───────────────────
    Значок «навести телефон на небо» включает датчик, которого на этом
@@ -619,9 +685,18 @@ for (const имя of ИЗВЕСТНЫЕ){
 
 console.log(`\nBROWSER  ${всего - провалов - ожидаемых} PASS`);
 console.log(`XFAIL    ${ожидаемых} expected  (${ИЗВЕСТНЫЕ.size} дефекта)`);
-console.log(`VISUAL   снимки в artifacts/mobile/ — смотреть глазами`);
+console.log(`VISUAL   снимки: artifacts/mobile (раскладка), artifacts/sky1 (сюжеты) — смотреть глазами`);
 if (провалов || протухло){
   console.log(`RESULT   RED  (${провалов} неожиданных, ${протухло} протухших записей)`);
+  console.log(`VISUAL   снимки остались в artifacts/probe — в приёмку они не идут`);
   process.exit(1);
+}
+/* Зелено — черновик становится приёмкой. Сюжеты SKY-1 живут отдельно от
+   снимков раскладки: их смотрят по-разному. */
+{
+  const { readdir, copyFile } = await import("node:fs/promises");
+  for (const имя of await readdir(ЧЕРНОВИК))
+    await copyFile(resolve(ЧЕРНОВИК, имя),
+                   resolve(имя.startsWith("sky1-") ? СЮЖЕТЫ : СНИМКИ, имя));
 }
 console.log("RESULT   GREEN");

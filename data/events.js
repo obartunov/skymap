@@ -163,6 +163,71 @@ window.EVENTS = [
     hint: { ru: "Часовой угол ноль: звезда на меридиане, выше всего за сутки.",
             en: "Hour angle zero: the star is on the meridian, highest for the day." }
   },
+  /* ── Двое суток: наши и звёздные ───────────────────────────────────
+     SKY-1.2 и SKY-1.3 — два РАЗНЫХ наблюдения на одной сцене, и это не
+     дублирование. Первое отвечает «почему звёзды каждый день приходят
+     раньше», второе — «что такое звёздные сутки и чем они отличаются от
+     наших». Действие и вывод разные, поэтому и записи две.
+
+     Обе поставлены на Вегу: летом она высоко по вечерам, рядом с ней
+     меридиан пересекает всё лето, и на ней разница в четыре минуты видна
+     без ухищрений. Срок — «сейчас»: смысл сюжета не в моменте, а в том,
+     что человек сам сделает шаг. */
+  {
+    id: "sidereal-day-shift",
+    name: { ru: "Звёзды приходят раньше", en: "Stars return earlier" },
+    note: { ru: "Запомните, где Вега стоит относительно меридиана. Прибавьте "
+              + "ровно сутки — и звезда окажется не на прежнем месте, а немного "
+              + "западнее: она пришла на меридиан на 3 минуты 56 секунд раньше. "
+              + "Причина простая: за сутки Земля не только повернулась вокруг "
+              + "оси, но и прошла кусок орбиты, и на тот же оборот относительно "
+              + "Солнца ей нужно чуть больше времени, чем относительно звёзд. За "
+              + "месяц набегает два часа, за полгода — полсуток: потому летние "
+              + "созвездия зимой и не видны.",
+            en: "Note where Vega stands relative to the meridian. Add exactly 24 "
+              + "hours — and the star is no longer in the same place but a little "
+              + "further west: it crossed the meridian 3 minutes 56 seconds "
+              + "earlier. The reason is simple: in a day the Earth not only turned "
+              + "on its axis but also moved along its orbit, so a full turn "
+              + "relative to the Sun takes slightly longer than one relative to "
+              + "the stars. A month adds up to two hours, half a year to twelve: "
+              + "that is why summer constellations are not visible in winter." },
+    /* precision: "day" — сюжету нужен сегодняшний ДЕНЬ, а час пусть
+       выберет карта: открытая в полдень, она показала бы Вегу в пяти
+       градусах над горизонтом, и разницу в четыре минуты человек искал бы
+       у самой земли. Смысл здесь не в мгновении, а в шаге, который человек
+       сделает сам. */
+    find: { kind: "now", planet: "Вега", precision: "day" },
+    set:  { dome: true, fov: 110, zoom: 1, alt: 20, aim: "Вега",
+            mer: true, day: false,
+            layers: { stars: true, fig: true, nam: true, mer: true } },
+    hint: { ru: "Выберите «сутки» и нажмите ›. Смотрите, где Вега относительно меридиана.",
+            en: "Select “24 hours” and tap ›. Watch where Vega is relative to the meridian." }
+  },
+  {
+    id: "sidereal-day-vs-solar",
+    name: { ru: "Сутки наши и звёздные", en: "Our day and the sidereal day" },
+    note: { ru: "Единиц времени здесь две. Наши сутки — оборот Земли относительно "
+              + "СОЛНЦА, ровно 24 часа. Звёздные — оборот относительно ЗВЁЗД, 23 "
+              + "часа 56 минут 4 секунды. Прибавьте сутки: рисунок звёзд сдвинулся. "
+              + "Прибавьте звёздные сутки: звёзды вернулись на прежнее место, а вот "
+              + "Солнце, Луна и планеты — нет, они за это время и правда сместились "
+              + "среди звёзд. Звёздные сутки возвращают не всё небо, а его звёздную "
+              + "рамку.",
+            en: "There are two units of time here. Our day is one turn of the Earth "
+              + "relative to the SUN, exactly 24 hours. The sidereal day is one turn "
+              + "relative to the STARS, 23 hours 56 minutes 4 seconds. Add a day: the "
+              + "star pattern has shifted. Add a sidereal day: the stars are back "
+              + "where they were — but the Sun, the Moon and the planets are not, "
+              + "they really did move among the stars. A sidereal day returns not "
+              + "the whole sky but its stellar frame." },
+    find: { kind: "now", planet: "Вега", precision: "day" },
+    set:  { dome: true, fov: 110, zoom: 1, alt: 20, aim: "Вега",
+            mer: true, day: false,
+            layers: { stars: true, fig: true, nam: true, mer: true, pl: true } },
+    hint: { ru: "Шаг «сутки», ›, потом ‹ обратно; смените шаг на «з.сутки» и снова ›.",
+            en: "Step “24 hours”, ›, then ‹ back; switch the step to “sidereal day” and tap › again." }
+  },
   /* ── Сами мгновения ───────────────────────────────────────────────
      Равноденствие и солнцестояние — не место на небе, а МИГ: Солнце
      приходит в нужную долготу эклиптики. Миг один на всю Землю, и
