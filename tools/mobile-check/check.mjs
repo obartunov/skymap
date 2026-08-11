@@ -346,6 +346,88 @@ for (const id of РЯД)
            `${Math.round(д.органы[id].x)}..${Math.round(д.органы[id].right)} при 360`);
 await page.evaluate(() => setTimeScale(ШАГИ.find(п => п.label === "час")));
 
+/* ── Поведение под настоящим пальцем ──────────────────────────────────
+   До сих пор тап и удержание доказывались стендами на поддельном
+   документе: там нет ни CSS, ни настоящих событий указателя, и порог
+   удержания меряется не временем, а вызовом таймера. Здесь настоящие
+   касания в настоящем браузере — и порог проверяется с обеих сторон,
+   иначе короткое нажатие однажды начнёт незаметно превращаться в
+   фильм. */
+console.log("\nкасания: нажатие, удержание, порог");
+await page.setViewport({ width: 412, height: 915, deviceScaleFactor: 3,
+                         hasTouch: true, isMobile: true });
+await new Promise(r => setTimeout(r, 400));
+
+const центр = async (id) => page.evaluate((i)=>{
+  const r = document.getElementById(i).getBoundingClientRect();
+  return { x: r.left + r.width/2, y: r.top + r.height/2 };
+}, id);
+const миг    = () => page.evaluate(() => +cam.date);
+const идёт   = () => page.evaluate(() => state.playback.running);
+const мигает = () => page.evaluate(() => !!state.time.blink);
+const выбрать = (метка) => page.evaluate((м)=> setTimeScale(ШАГИ.find(п => п.label === м)), метка);
+const ждём = (мс) => new Promise(r => setTimeout(r, мс));
+/* Касание с выдержкой: touchStart, держим, touchEnd. Порог решает время,
+   поэтому и в стенде он должен решаться временем. */
+async function касание(id, держать){
+  const т = await центр(id);
+  await page.touchscreen.touchStart(т.x, т.y);
+  await ждём(держать);
+  await page.touchscreen.touchEnd();
+}
+
+await выбрать("час");
+const t0 = await миг();
+await касание("navNext", 80);
+await ждём(200);
+const после = await миг();
+проверка("тап «›» — ровно час", после - t0 === 3600000,
+         `${((после - t0)/60000).toFixed(1)} мин`);
+проверка("тап не запустил ход", !(await идёт()));
+await касание("navPrev", 80);
+await ждём(200);
+проверка("тап «‹» вернул в тот же миг", (await миг()) === t0,
+         `${(((await миг()) - t0)/60000).toFixed(1)} мин от начала`);
+
+/* Удержание дольше порога: идёт ход, и он не начинается прыжком на шаг. */
+const доУдержания = await миг();
+await page.touchscreen.touchStart((await центр("navNext")).x, (await центр("navNext")).y);
+await ждём(900);
+const наХоду = await идёт();
+const мигНаХоду = await миг();
+await page.touchscreen.touchEnd();
+await ждём(300);
+const послеОтпуска = await миг();
+await ждём(400);
+проверка("удержание «›» пустило ход", наХоду);
+проверка("ход не начался прыжком на шаг",
+         мигНаХоду - доУдержания > 0 && мигНаХоду - доУдержания < 3600000,
+         `за удержание прошло ${((мигНаХоду - доУдержания)/60000).toFixed(1)} мин`);
+проверка("отпустил — время встало",
+         !(await идёт()) && Math.abs((await миг()) - послеОтпуска) < 2,
+         `после отпускания миг ещё двигался`);
+
+/* Крупный промежуток: не фильм, а мигание ровно между двумя эпохами. */
+await выбрать("100 лет");
+const годА = await page.evaluate(() => cam.date.getUTCFullYear());
+await page.touchscreen.touchStart((await центр("navNext")).x, (await центр("navNext")).y);
+await ждём(700);
+const мигал = await мигает();
+const годы = new Set();
+for (let i = 0; i < 12; i++){ годы.add(await page.evaluate(() => cam.date.getUTCFullYear())); await ждём(180); }
+await page.touchscreen.touchEnd();
+await ждём(400);
+проверка("удержание на крупном промежутке — мигание", мигал);
+проверка("миг чередуется ровно между двумя эпохами", годы.size === 2,
+         `за две секунды побывали в ${[...годы].sort().join(", ")}`);
+проверка("эпохи расходятся ровно на промежуток",
+         годы.size === 2 && Math.abs([...годы][0] - [...годы][1]) === 100,
+         `${[...годы].sort().join(" и ")}`);
+проверка("отпустил — вернулись, откуда смотрели",
+         !(await мигает()) && (await page.evaluate(() => cam.date.getUTCFullYear())) === годА,
+         `остались в ${await page.evaluate(() => cam.date.getUTCFullYear())}`);
+await выбрать("час");
+
 /* Поворот проверяется НА ТОЙ ЖЕ странице: беда обычно сидит именно в
    пути пересчёта раскладки, а не в свежей загрузке. */
 console.log("\nповорот portrait → landscape → portrait");
