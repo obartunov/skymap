@@ -480,7 +480,11 @@
     color:var(--ink);font-size:13px;line-height:1;padding:7px 10px;cursor:pointer;
   }
   #timedock .nb.wide{min-width:74px;font-size:11px;color:var(--ink-dim)}
-  #timedock .drop.nav{margin-left:auto;position:relative}
+  /* Общее правило .drop даёт разделительную черту сверху и отступ 9 px —
+     это про разделы панели. В полосе времени они лишние: они опускали
+     выпадающие органы на 10 px ниже соседних кнопок, и ряд стоял на двух
+     уровнях. */
+  #timedock .drop.nav{margin-left:auto;position:relative;border-top:0;padding-top:0}
   #timedock .drop.nav>summary{
     list-style:none;border:1px solid var(--rule);border-radius:3px;
     padding:7px 10px;font-size:12px;cursor:pointer;
@@ -561,8 +565,25 @@
     font-size:10px;letter-spacing:.09em;color:var(--ink-dim);text-align:right;
     pointer-events:none;transition:opacity .5s ease;
   }
+  @media (max-width:430px){
+    /* Ряд из девяти органов на узком экране не помещается: как только
+       «100 лет» перестало переноситься на вторую строку, последняя кнопка
+       уехала за правый край (388 + 33 при ширине 412). Ужимаем боковые
+       отступы и зазор — это приведение нынешней полосы к корректности, а
+       не отделка: саму двухприборность низа снимает TIME-STEP-0. */
+    #timedock .row{gap:4px}
+    #timedock .nb{padding:7px 7px}
+    #timedock .drop.nav>summary{padding:7px 7px}
+  }
+
   @media (max-width:520px){
-    #hud .dir{font-size:22px}
+    /* Показания — три поля постоянной ширины (направление padEnd(3)+3 знака,
+       часы, звёздное время) моноширинным начертанием, поэтому их ширина
+       считается прямо из кегля: 13.5·F + 22 px на два зазора. Справа стоит
+       ⛶, и шапке туда нельзя — места ровно 100vw − 115 px. Отсюда предел
+       кегля (100vw − 145) / 14, с запасом. Прибивать кегль числом нельзя:
+       на 360 px то же число снова заедет под кнопку. */
+    #hud .dir{font-size:min(22px, calc((100vw - 145px)/14))}
     .hint{display:none}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
