@@ -1,0 +1,8 @@
+[
+  {
+    "id": "betelgeuse-meridian",
+    "event": "star-meridian-transit",
+    "capability": "find",
+    "why": "hour angle zero is a moment you can find, not a date you look up"
+  }
+]
