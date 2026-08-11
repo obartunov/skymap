@@ -147,13 +147,13 @@ let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
 src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,opt,draw,rebuildFrame,trailEngine,magLimit:()=>state.display.magnitudeLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>state.playback.running,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,BSC,STARS,
-        NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,syncT:syncToggles,
+        NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,createEarthObserver,syncT:syncToggles,
         EVENTS:window.EVENTS,showEvent,placeMatch,путиЯвления,setPhenomenon,deriveLuminaryMarks,
         currentSceneUrl,decodeScene,currentScene,показания,syncTimeInputs,
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setTimeScale,ШАГИ,tr,setLang,formatDuration,startPlay,setLayer,EVENTS:(window.EVENTS||[]),eventDate,showEvent,stopPlay,navSpanLabel,setCustomStep,окноДляШага,разобратьШаг,setTimeStep,stepTime,крупныйШаг,блинкШагом,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setTimeScale,ШАГИ,tr,setLang,formatDuration,гдеНаНебе,startPlay,setLayer,EVENTS:(window.EVENTS||[]),eventDate,showEvent,stopPlay,navSpanLabel,setCustomStep,окноДляШага,разобратьШаг,setTimeStep,stepTime,крупныйШаг,блинкШагом,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardPick:(x,y)=>globalThis.__card.pick(x,y),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -3014,23 +3014,33 @@ check("мгновения равноденствий", "срок вычисля�
     while (δ < -180) δ += 360;
     must(Math.abs(δ) < 0.02,
          `«${я.name}»: долгота Солнца ${λ.toFixed(2)}°, а надо ${я.find.target}°`);
-    /* Миг один на всю Землю, и у наблюдателя в эту минуту может быть ночь
-       — тогда Солнце под горизонтом. Прежде подсказка просила сдвинуть
-       время к полудню, то есть уйти от того самого мига, которым событие и
-       определено. Теперь сюжет показан в КАРТЕ: там небо показано как
-       небесная сфера, и подгоризонтное видно. Сдвигать ничего не надо, и
-       подсказка про это и говорит. */
+    /* Миг один на всю Землю, и у наблюдателя в эту минуту чаще всего ночь.
+       Прежде подсказка просила сдвинуть время к полудню — то есть уйти от
+       того самого мига, которым событие и определено. Теперь переносится
+       МЕСТО: карта ставит человека туда, где в этот самый миг Солнце в
+       зените. Время и найденный миг нетронуты, небо честное дневное. */
     P.rebuildFrame(); P.draw();
     must(я.set && я.set.dome === false, `«${P.tr(я.name)}»: мгновение показано куполом`);
     must(!/полудню|move the time/i.test(P.tr(я.hint) || ""),
          `«${P.tr(я.name)}»: подсказка всё ещё просит сдвинуть время`);
+    must(я.set.under === "sun", `«${P.tr(я.name)}»: рецепт не ставит человека под Солнце`);
+    /* Имя для астрономии — машинное. Прежде неизвестное имя молча давало
+       точку (0, 0): «Солнце» вместо «sun» превращалось в высоту около
+       нуля, и сюжет с Солнцем в зените сообщал «тело низко над
+       горизонтом». Ответ на непонятое имя — отказ, а не правдоподобное
+       число. */
+    let отказ = null;
+    try { P.гдеНаНебе({ kind: "body", name: "Солнце" }, +P.cam.date); }
+    catch (e){ отказ = e.message; }
+    must(отказ && /Солнце/.test(отказ),
+         `неизвестная цель принята молча: ${отказ === null ? "без отказа" : отказ}`);
+    must(Math.abs(К().sky.sun.alt - 90) < 0.5,
+         `«${P.tr(я.name)}»: Солнце на ${К().sky.sun.alt.toFixed(1)}° вместо зенита`);
+    const С = P.sunSeen(P.julianDay(P.cam.date), P.state.observer);
+    must(Math.abs(P.state.observer.latitudeDeg - С.dec) < 0.05,
+         `«${P.tr(я.name)}»: широта ${P.state.observer.latitudeDeg.toFixed(2)}° `
+       + `не равна склонению Солнца ${С.dec.toFixed(2)}°`);
     const было = new Date(P.cam.date);
-    P.cam.date = new Date(Date.UTC(было.getUTCFullYear(), было.getUTCMonth(),
-                                   было.getUTCDate(), 12 - Math.round(37.6/15), 0));
-    P.rebuildFrame(); P.draw();
-    must(К().sky.sun.alt > 0,
-         `«${я.name}»: в местный полдень Солнце на ${К().sky.sun.alt.toFixed(0)}°`);
-    P.cam.date = было;
     итоги.push(`${я.name}: ${P.cam.date.toISOString().slice(0,10)}`);
   }
   /* Сроки должны идти по календарю в правильные месяцы. */
@@ -3047,17 +3057,28 @@ check("знак эклиптики нажимается сам", "карточк
   P.opt.ecl = true; P.opt.nam = true; P.opt.stars = true;
   P.cam.dome = false; P.cam.fov = 60; P.cam.altitudeDeg = 20;
   P.cam.lat = 55.75; P.cam.longitudeEastDeg = 37.6;
-  /* Миг равноденствия глобален, и в Москве он приходится на ночь — тогда
-     точка под горизонтом и нажимать не на что по-честному. Берём местный
-     полдень тех же суток: Солнце на юге и лежит ровно на знаке. */
+  /* Берём равноденствие и смотрим на точку СОЛНЦЕСТОЯНИЯ. В сам миг
+     равноденствия Солнце стоит ровно на своей точке, и указатель честно
+     отдал бы Солнце; противоположная точка эклиптики тоже не годится —
+     сюжет ставит человека под Солнце, и она приходится ровно под ноги
+     (высота −90°). Точка в 90° от Солнца лежит у горизонта и свободна. */
   P.showEvent((P.EVENTS || []).find(e => e.id === "equinox-autumn"));
-  const д = new Date(P.cam.date);
-  P.cam.date = new Date(Date.UTC(д.getUTCFullYear(), д.getUTCMonth(), д.getUTCDate(),
-                                 12 - Math.round(37.6/15), 0));
-  P.cam.azimuthNorthDeg = 180; P.cam.altitudeDeg = 25;
+  /* Место возвращаем своё: сюжет ставит человека под Солнце, а стенд не
+     про сюжет — ему нужна любая точка эклиптики, на которой нет Солнца и
+     которая стоит над горизонтом. Миг оставляем как есть. */
+  Object.assign(P.state.observer,
+    P.createEarthObserver({ latitudeDeg: 55.75, longitudeEastDeg: 37.6 }));
+  P.rebuildFrame();
+  const свободная = P.эклиптическиеТочки(К())
+    .filter(т => т.l !== 180)
+    .map(т => ({ т, г: P.horizontal(т.ra, т.dec, true) }))
+    .sort((a, b) => b.г.alt - a.г.alt)[0];
+  const г = свободная.г;
+  must(г.alt > 5, `все свободные точки эклиптики под горизонтом (лучшая ${г.alt.toFixed(1)}°)`);
+  P.cam.azimuthNorthDeg = ((г.az % 360) + 360) % 360;
+  P.cam.altitudeDeg = Math.max(-80, Math.min(80, г.alt));
   P.syncTimeInputs(); P.rebuildFrame(); P.draw();
-  const точки = P.эклиптическиеТочки(К());
-  const осень = точки.find(т => т.l === 180);
+  const осень = P.эклиптическиеТочки(К()).find(т => т.l === свободная.т.l);
   const v = К().xf.ofDateToCamera(осень.ra, осень.dec);
   must(v.alt > -90, "точка не считается");
   const p = {x:0,y:0}; К().xf.project(v, p);
@@ -3066,8 +3087,11 @@ check("знак эклиптики нажимается сам", "карточк
      событие, и на холсте их два. */
   const dpr = К().viewport.dpr;
   const о = P.cardPick(p.x/dpr, p.y/dpr);
-  must(о && о.kind === "точка эклиптики", `по знаку указатель дал «${о && о.kind}»`);
-  must(о && о.entityId === "ecliptic:180", `указана точка ${о && о.entityId}`);
+  must(о && о.kind === "точка эклиптики",
+       `по знаку указатель дал «${о && о.kind}»; точка alt ${г.alt.toFixed(1)} az ${г.az.toFixed(1)}, `
+     + `экран ${p.x.toFixed(0)},${p.y.toFixed(0)} при холсте ${К().xf.w}x${К().xf.h}`);
+  must(о && о.entityId === `ecliptic:${свободная.т.l}`,
+       `указана точка ${о && о.entityId}, а смотрели на ecliptic:${свободная.т.l}`);
   /* и погашенная эклиптика нажатий не ловит */
   P.opt.ecl = false; P.rebuildFrame(); P.draw();
   const о2 = P.cardPick(p.x/dpr, p.y/dpr);
@@ -3075,7 +3099,7 @@ check("знак эклиптики нажимается сам", "карточк
   P.opt.ecl = true;
   P.cam.dome = true; P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   P.syncTimeInputs(); P.rebuildFrame();
-  return "тап по знаку открывает карточку точки, даже когда на нём Солнце";
+  return `тап по знаку открывает карточку точки (ecliptic:${свободная.т.l}), и погашенная эклиптика нажатий не ловит`;
 });
 check("поиск сроков — данными", "одно условие, один решатель", () => {
   /* Прежде каждое «когда это бывает» было своей веткой кода. Теперь
