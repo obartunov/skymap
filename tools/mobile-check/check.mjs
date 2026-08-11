@@ -346,6 +346,63 @@ for (const id of РЯД)
            `${Math.round(д.органы[id].x)}..${Math.round(д.органы[id].right)} при 360`);
 await page.evaluate(() => setTimeScale(ШАГИ.find(п => п.label === "час")));
 
+/* ── Выпадающий список и редактор на низком экране ────────────────────
+   Список из тринадцати промежутков в альбом и в короткий телефон по
+   высоте не помещается. Он обязан прокручиваться, а не уезжать за край, и
+   редактор не должен показываться, пока его не позвали. Обе беды видны
+   только в настоящем браузере: у поддельного документа нет ни высот, ни
+   правил CSS. */
+console.log("\nсписок промежутков на низком экране (740×360)");
+await page.setViewport({ width: 740, height: 360, deviceScaleFactor: 2,
+                         hasTouch: true, isMobile: true });
+await new Promise(r => setTimeout(r, 500));
+const список = async () => page.evaluate(() => {
+  const l = document.getElementById("navSpanList"), r = l.getBoundingClientRect();
+  const f = document.getElementById("navFree").getBoundingClientRect();
+  const в = document.getElementById("navFreeText").getBoundingClientRect();
+  const к = document.getElementById("navFreeOk").getBoundingClientRect();
+  const дети = [...l.children].map(e => e.getBoundingClientRect());
+  return { верх: r.top, низ: r.bottom, видно: l.clientHeight, всего: l.scrollHeight,
+           штук: дети.length, первый: дети[0] && дети[0].top,
+           последний: дети[дети.length-1] && дети[дети.length-1].bottom,
+           поле: { w: в.width, h: в.height, cy: в.top + в.height/2, x: в.left },
+           кнопка: { w: к.width, h: к.height, cy: к.top + к.height/2, right: к.right },
+           редактор: { w: f.width, h: f.height, x: f.left, right: f.right } };
+});
+await page.evaluate(() => document.getElementById("navSpan").setAttribute("open", ""));
+await new Promise(r => setTimeout(r, 300));
+const сп = await список();
+проверка("список не уезжает за края экрана",
+         сп.верх >= -1 && сп.низ <= 360 + 1, `${Math.round(сп.верх)}..${Math.round(сп.низ)} при 360`);
+проверка("список прокручивается, а не сжимается",
+         сп.всего > сп.видно, `видно ${сп.видно} из ${сп.всего}`);
+/* Колонка одна: у панельных .toggles стоит flex-wrap, и на низком экране
+   список молча складывался во ВТОРОЙ столбец за краем окошка. Признак —
+   кнопки перестают занимать всю высоту содержимого. Допуск 16 px это
+   отступы окошка сверху и снизу, а не «примерно». */
+проверка("промежутки идут одной колонкой",
+         сп.последний - сп.первый >= сп.всего - 16,
+         `${сп.штук} кнопок укладываются в ${Math.round(сп.последний - сп.первый)} px при высоте содержимого ${сп.всего}`);
+проверка("редактор не показан, пока его не позвали",
+         сп.редактор.w === 0 && сп.редактор.h === 0,
+         `${Math.round(сп.редактор.w)}×${Math.round(сп.редактор.h)}`);
+
+await page.evaluate(() => document.getElementById("navCustom").click());
+await new Promise(r => setTimeout(r, 300));
+const ред = await список();
+проверка("«Свой…» открыл редактор", ред.редактор.w > 0 && ред.редактор.h > 0);
+проверка("поле и «Готово» стоят в одну строку",
+         Math.abs(ред.поле.cy - ред.кнопка.cy) <= 2,
+         `середины ${Math.round(ред.поле.cy)} и ${Math.round(ред.кнопка.cy)}`);
+проверка("поле и кнопка внутри окошка и экрана",
+         ред.поле.x >= ред.редактор.x - 1 && ред.кнопка.right <= ред.редактор.right + 1 &&
+         ред.редактор.x >= -1 && ред.редактор.right <= 740 + 1,
+         `окошко ${Math.round(ред.редактор.x)}..${Math.round(ред.редактор.right)}`);
+await page.evaluate(() => {
+  document.getElementById("navCustom").click();
+  document.getElementById("navSpan").removeAttribute("open");
+});
+
 /* ── Поведение под настоящим пальцем ──────────────────────────────────
    До сих пор тап и удержание доказывались стендами на поддельном
    документе: там нет ни CSS, ни настоящих событий указателя, и порог

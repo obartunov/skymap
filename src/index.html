@@ -264,11 +264,15 @@
       <!-- Свой промежуток — по частям, а не строкой: «1 год 2 месяца»
            разбирать из текста значило бы гадать, а поля спрашивают ровно
            то, что нужно. Пустое поле — ноль. -->
+      <!-- «Готово» стоит РЯДОМ с полем, а не под ним: кнопка внизу отдельной
+           строкой читается как «готово со всем списком», и это смущает. -->
       <div id="navFree" hidden>
-        <input id="navFreeText" type="text" placeholder="1 год 2 месяца"
-               autocomplete="off" autocorrect="off" spellcheck="false"
-               aria-label="Свой промежуток словами">
-        <button class="t" id="navFreeOk">Готово</button>
+        <div class="p">
+          <input id="navFreeText" type="text" placeholder="1ч30м"
+                 autocomplete="off" autocorrect="off" spellcheck="false"
+                 aria-label="Свой промежуток словами">
+          <button class="t" id="navFreeOk">Готово</button>
+        </div>
       </div>
     </details>
     <button class="nb" id="navNext" aria-label="Шаг вперёд; удерживать — смотреть">&#10095;</button>

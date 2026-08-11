@@ -499,25 +499,49 @@
     background:var(--panel);backdrop-filter:blur(14px);
     border:1px solid var(--rule);border-radius:3px;
     padding:6px;display:flex;flex-direction:column;gap:4px;min-width:120px;
+    /* На низком экране (альбом, короткий телефон) весь список по высоте не
+       помещается и уезжает за верхний край. Ограничиваем его свободным
+       местом над полосой и даём прокрутку — от той же величины --dock-h,
+       которой меряется низ у всех. */
+    max-height:calc(100vh - var(--dock-h, 96px) - 20px);
+    overflow-y:auto;overscroll-behavior:contain;
   }
+  /* Иначе кнопки СЖИМАЮТСЯ по высоте вместо переполнения: у колонки-флекса
+     дети ужимаются по умолчанию, список молча становится плоским, а
+     прокрутки не появляется вовсе. */
+  #timedock .drop.nav[open]>.toggles>.t{flex:0 0 auto}
+  /* И никакого переноса: у панельных .toggles стоит flex-wrap, и на низком
+     экране колонка молча складывалась во ВТОРОЙ столбец за краем окошка —
+     прокрутки при этом не появлялось, потому что по высоте всё «влезало». */
+  #timedock .drop.nav[open]>.toggles{flex-wrap:nowrap}
   /* Свой промежуток по частям. Редактор живёт в том же выпадающем окне,
      что и список: одно место, где задают величину. */
   #timedock .drop.nav[open] #navFree{
     position:absolute;bottom:100%;right:0;margin-bottom:6px;
     background:var(--panel);backdrop-filter:blur(14px);
     border:1px solid var(--rule);border-radius:3px;
-    padding:8px;display:flex;flex-direction:column;gap:5px;width:172px;
+    padding:8px;display:flex;flex-direction:column;gap:5px;width:212px;
   }
   /* ЛОВУШКА: у раскрытого списка своё display:flex, и оно сильнее
      умолчания [hidden]{display:none} — без этой строки список остаётся на
      экране под редактором, хотя код его спрятал. */
-  #timedock #navFree[hidden], #timedock .drop.nav[open]>.toggles[hidden]{display:none}
+  /* Обе строки — с той же силой отбора, что и правила показа выше: у
+     `.drop.nav[open] #navFree` класс и атрибут, и без них умолчание
+     [hidden]{display:none} проигрывает по специфичности. Редактор тогда
+     торчит на экране, хотя код его спрятал. */
+  #timedock .drop.nav[open] #navFree[hidden],
+  #timedock .drop.nav[open]>.toggles[hidden]{display:none}
+  /* Поле ввода светлее фона: иначе рамка теряется на карте и непонятно,
+     что сюда пишут. */
+  #timedock #navFree .p{display:flex;align-items:center;gap:5px}
   #timedock #navFree input{
-    width:100%;box-sizing:border-box;background:none;
-    border:1px solid var(--rule);border-radius:3px;
+    flex:1 1 auto;min-width:0;box-sizing:border-box;
+    background:rgba(255,255,255,.09);
+    border:1px solid var(--ink-dim);border-radius:3px;
     color:var(--ink);font:inherit;font-size:12px;padding:6px 7px;
   }
-  #timedock #navFree .t{margin-top:2px}
+  #timedock #navFree input::placeholder{color:var(--ink-dim)}
+  #timedock #navFree .t{flex:0 0 auto}
   #timedock .mid{display:flex;gap:6px;align-items:center}
   /* Дорожка времени: зона захвата под палец (40 px), видимая линия
      тонкая. Толстая полоса не нужна — нужна толстая цель. */
