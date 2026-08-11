@@ -22,5 +22,11 @@
     "event": "moon-rise-points",
     "capability": "phenomenon",
     "why": "the rise point differs every day; a calendar month shows the whole range"
+  },
+  {
+    "id": "sun-rise-points-year",
+    "event": "sun-rise-points-year",
+    "capability": "phenomenon",
+    "why": "the sunrise point travels north and back over a year; the Moon does the same in a month"
   }
 ]

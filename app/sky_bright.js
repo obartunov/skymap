@@ -411,10 +411,14 @@ function drawPhenomenonLayer(c, frame, state){
   if (!пути.length) return;
   const палитра = currentPathPalette(frame);
   const преобразование = horizontalPolyTransform(frame.xf);
-  for (const { trace, styleRole } of пути){
+  for (const { trace, styleRole, kind } of пути){
     const стиль = палитра.roles[styleRole] || палитра.roles["comparison"];
-    drawPolysWith(c, frame.xf, tracePolys(trace), стиль.strokeStyle,
-                  стиль.lineWidth, преобразование);
+    if (kind === "points")
+      drawPointsWith(c, frame.xf, tracePolys(trace), стиль.strokeStyle,
+                     стиль.lineWidth, преобразование);
+    else
+      drawPolysWith(c, frame.xf, tracePolys(trace), стиль.strokeStyle,
+                    стиль.lineWidth, преобразование);
   }
 }
 
@@ -563,6 +567,30 @@ function drawPolysWith(c, xf, polys, style, width, transform){
       px=p.x; py=p.y;
     }
     c.stroke();
+  }
+}
+
+/* Те же точки, но БЕЗ соединяющих отрезков. Отсечение — то же самое, что
+   у ломаной: под горизонтом и за спиной точки не рисуются.
+
+   Размер точки ЭКРАННЫЙ, а не угловой: точка означает «здесь случилось
+   событие», а не «объект такого размера». Он привязан к толщине линии
+   роли, чтобы у разных ролей не заводилось второй шкалы размеров.
+
+   Рисовальщик по-прежнему не знает ни Луны, ни восхода, ни месяца: ему
+   дают точки и стиль. */
+function drawPointsWith(c, xf, polys, style, width, transform){
+  c.fillStyle = style;
+  const p = { x: 0, y: 0 }, r = Math.max(2, width*1.6);
+  for (const poly of polys){
+    for (let i = 0; i < poly.ra.length; i++){
+      const v = transform(poly.ra[i], poly.dec[i]);
+      if (v.alt < -0.02 || v.y <= xf.cut) continue;
+      xf.project(v, p);
+      c.beginPath();
+      c.arc(p.x, p.y, r, 0, 6.283185307179586);
+      c.fill();
+    }
   }
 }
 

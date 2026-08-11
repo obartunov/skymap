@@ -207,6 +207,39 @@ window.EVENTS = [
     hint: { ru: "Взгляд на восток: каждая точка — настоящий восход Луны в свой день месяца.",
             en: "Looking east: every point is a real moonrise on its own day of the month." }
   },
+  /* ── SKY-1.5: где восходит Солнце за год ───────────────────────────
+     Тот же показ точками, что и у восходов Луны, и НИ ОДНОЙ строки нового
+     кода под него: описание sun.sunrise-year уже было, ему дописано одно
+     слово kind. Это и есть проверка общности примитива — второй сюжет
+     обошёлся данными.
+
+     Луна пробегает тот же размах за месяц, Солнце — за год: одно и то же
+     наблюдение в двух временных масштабах, и рядом они читаются как пара. */
+  {
+    id: "sun-rise-points-year",
+    name: { ru: "Где восходит Солнце за год", en: "Where the Sun rises through the year" },
+    note: { ru: "Каждый день Солнце восходит не там, где вчера. За год точка "
+              + "восхода уходит от самой северной (солнцестояние в июне) до "
+              + "самой южной (декабрь) и возвращается; в равноденствия она "
+              + "проходит точку востока. Размах зависит от широты: у экватора "
+              + "он невелик, а за полярным кругом дуга разрывается — там есть "
+              + "дни, когда восхода нет вовсе, и такие дни просто пропущены. "
+              + "Тот же размах Луна обегает не за год, а за месяц.",
+            en: "The Sun does not rise where it rose yesterday. Over a year the "
+              + "rising point travels from its northernmost place (the June "
+              + "solstice) to its southernmost (December) and back; at the "
+              + "equinoxes it passes due east. The span depends on latitude: it "
+              + "is small at the equator, and beyond the polar circle the arc "
+              + "breaks — there are days with no sunrise at all, and those days "
+              + "are simply skipped. The Moon covers the same span in a month, "
+              + "not in a year." },
+    find: { kind: "now", precision: "day" },
+    set:  { dome: false, fov: 110, alt: 20, az: 90, aim: false, day: false,
+            phenomenon: "sun.sunrise-year",
+            layers: { stars: true, nam: true, sun: true } },
+    hint: { ru: "Взгляд на восток: каждая точка — восход Солнца в свой день года.",
+            en: "Looking east: every point is a sunrise on its own day of the year." }
+  },
   /* ── Двое суток: наши и звёздные ───────────────────────────────────
      SKY-1.2 и SKY-1.3 — два РАЗНЫХ наблюдения на одной сцене, и это не
      дублирование. Первое отвечает «почему звёзды каждый день приходят

@@ -69,7 +69,15 @@ const Д = new Date(Date.UTC(2026,5,21,12));
       must(п.trace.samples.length > 1, `${оп.id}: выборка из ${п.trace.samples.length} точек`);
       must(typeof п.styleRole === "string" && п.styleRole[0] !== "$",
            `${оп.id}: роль показа не разрешилась («${п.styleRole}»)`);
-      must(Object.keys(п).length === 2, `${оп.id}: в канале едет лишнее`);
+      /* В канале едет только форма показа: траектория, роль стиля и —
+         если описание так сказало — чем рисовать (линией или точками).
+         Ничего больше: канал не место для полуфабрикатов. */
+      for (const ключ of Object.keys(п))
+        must(["trace", "styleRole", "kind"].includes(ключ),
+             `${оп.id}: в канале едет лишнее — «${ключ}»`);
+      if (п.kind !== undefined)
+        must(п.kind === "points" || п.kind === "line",
+             `${оп.id}: неизвестный вид показа «${п.kind}»`);
     }
     итог.push(`${оп.id}:${пути.length}`);
   }

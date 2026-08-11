@@ -315,6 +315,8 @@
         "view": "horizon",
         "altitudeDeg": 35,
         "zoom": "floor"
+      ,
+        "kind": "points"
       },
       "geometry": {
         "op": "locus",
@@ -781,6 +783,8 @@
         "view": "horizon",
         "altitudeDeg": 20,
         "zoom": "floor"
+      ,
+        "kind": "points"
       },
       "geometry": {
         "op": "locus",

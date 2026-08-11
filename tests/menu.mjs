@@ -42,7 +42,7 @@ for (const m of ["save","restore","beginPath","closePath","ellipse","rect",
   FakeCtx.prototype[m]=function(){};
 /* счётчик рисующих вызовов — обёрткой поверх готовых, чтобы не отнять у
    стенда его собственные счётчики точек, обводок и подписей */
-let ops = 0, fills = 0;
+let ops = 0, fills = 0, заливок = 0;
 { /* заливки холста считаем отдельно: по ним видно, стирается ли кадр */
   const prev = FakeCtx.prototype.fillRect || function(){};
   FakeCtx.prototype.fillRect = function(...a){ fills++; return prev.apply(this, a); };
@@ -50,6 +50,11 @@ let ops = 0, fills = 0;
 for (const m of ["fill","fillRect","stroke","drawImage","arc","fillText"]){
   const prev = FakeCtx.prototype[m] || function(){};
   FakeCtx.prototype[m] = function(...a){ ops++; return prev.apply(this, a); };
+}
+{ /* заливки фигур считаем отдельно от заливок холста: точками рисуют
+     именно ими, и по их числу видно, сколько точек показано */
+  const prev = FakeCtx.prototype.fill;
+  FakeCtx.prototype.fill = function(...a){ заливок++; return prev.apply(this, a); };
 }
 const main = new FakeCtx();
 
@@ -177,8 +182,8 @@ function setSpan(sec){
 }
 function toDome(on){ if (P.cam.dome !== on) fire("tView","click"); }
 function toReal(on){ setLight(on ? "real" : "night"); }
-function frame(){ arcs=0; texts=[]; images=0; strokes=0; moves=0; styles=[]; P.draw();
-  return {arcs, texts:[...texts], images, strokes, moves,
+function frame(){ arcs=0; texts=[]; images=0; strokes=0; moves=0; styles=[]; заливок=0; P.draw();
+  return {arcs, texts:[...texts], images, strokes, moves, fills: заливок,
           styles:(()=>{ const c={}; for (const v of styles) c[v]=(c[v]||0)+1;
                           return Object.keys(c).sort().map(k=>k+':'+c[k]).join(','); })()}; }
 function fire(id, ev){
@@ -2047,12 +2052,20 @@ check("явление показывается общим каналом", "ре
   must(пути().length === 0, "канал не погас");
   must(сЛестницей - без2 === 5,
        `лестница широт дала ${сЛестницей - без2} штрихов вместо пяти`);
-  /* и явление, добавленное одной правкой описаний, тоже доходит до холста */
+  /* И явление, добавленное одной правкой описаний, тоже доходит до холста.
+     Оно показывается ТОЧКАМИ, а не линией: у ряда восходов Луны все точки
+     лежат на высоте ноль, и ломаная через них слилась бы с самой линией
+     горизонта. Поэтому здесь считаются не штрихи, а заливки — по одной на
+     точку. */
   P.setPhenomenon("moon.rise-points-month");
-  const сЛуной = frame().strokes;
+  const сЛуной = frame();
+  const штриховЛуна = сЛуной.strokes, заливокЛуна = сЛуной.fills;
   P.setPhenomenon(null);
-  must(сЛуной - frame().strokes === 1,
-       `явление из одного описания дало ${сЛуной - frame().strokes} штрихов вместо одного`);
+  const без3 = frame();
+  must(штриховЛуна - без3.strokes === 0,
+       `ряд восходов нарисован линией: ${штриховЛуна - без3.strokes} штрихов`);
+  must(заливокЛуна - без3.fills >= 25,
+       `ряд восходов дал ${заливокЛуна - без3.fills} точек, а восходов около тридцати`);
   /* Стенд не оставляет за собой чужую сцену: рецепты меняют время, слои,
      камеру и посуточную выборку, и следующие проверки не должны это
      разгребать. */
