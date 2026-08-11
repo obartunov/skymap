@@ -474,6 +474,7 @@ function renderCanvas(frame, display){
   drawBoundariesLayer(ctx, frame, display);
   /* фигуры — тот же образец, что границы */
   drawEclipticLayer(ctx, frame, display);
+  drawEquatorLayer(ctx, frame, display);
   drawMeridianLayer(ctx, frame, display);
   drawPhenomenonLayer(ctx, frame, state);
   /* Линии фигур идут по каталожным местам без собственных движений: к

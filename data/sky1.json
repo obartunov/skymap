@@ -28,5 +28,17 @@
     "event": "sun-rise-points-year",
     "capability": "phenomenon",
     "why": "the sunrise point travels north and back over a year; the Moon does the same in a month"
+  },
+  {
+    "id": "equinox",
+    "event": "equinox-spring",
+    "capability": "find",
+    "why": "the day is defined by geometry: the Sun stands where the ecliptic crosses the celestial equator"
+  },
+  {
+    "id": "solstice",
+    "event": "solstice-summer",
+    "capability": "find",
+    "why": "same two lines, but the Sun is farthest from the equator instead of on it"
   }
 ]

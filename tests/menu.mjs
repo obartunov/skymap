@@ -153,7 +153,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setTimeScale,ШАГИ,tr,setLang,formatDuration,startPlay,EVENTS:(window.EVENTS||[]),eventDate,showEvent,stopPlay,navSpanLabel,setCustomStep,окноДляШага,разобратьШаг,setTimeStep,stepTime,крупныйШаг,блинкШагом,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setTimeScale,ШАГИ,tr,setLang,formatDuration,startPlay,setLayer,EVENTS:(window.EVENTS||[]),eventDate,showEvent,stopPlay,navSpanLabel,setCustomStep,окноДляШага,разобратьШаг,setTimeStep,stepTime,крупныйШаг,блинкШагом,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardPick:(x,y)=>globalThis.__card.pick(x,y),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -755,6 +755,37 @@ try {
 } catch(e){ console.log(`  ПРОВАЛ двойной тап: ${e.message}`); fails++; }
 
 checked.add("pauseHere");
+check("небесный экватор", "вторая линия и правило вида", () => {
+  /* Экватор — одна окружность склонения ноль, а не сетка: сетка отвечает
+     «какие тут координаты», а сюжету нужно ПЕРЕСЕЧЕНИЕ с эклиптикой. */
+  checked.add("tEq");
+  must(/id="tEq"/.test(html), "кнопки экватора нет в панели");
+  /* Старая экваториальная сетка (часовые круги и параллели) остаётся
+     выключенной: её вызовы закомментированы, и вернуть их — значит
+     ответить не на тот вопрос. Ищем ЖИВОЙ вызов, а не тело функции. */
+  must(!/^\s*(if\s*\(opt\.grid|drawGrid\()/m.test(html.split("\n")
+        .filter(л => !л.trim().startsWith("//")).join("\n")),
+       "вернулся живой вызов экваториальной сетки — а нужна одна линия");
+  P.setLayer("eq", true); P.setLayer("ecl", true);
+  P.cam.dome = false; P.cam.date = new Date(Date.UTC(2027, 2, 20, 20, 21));
+  const сОбеими = frame().strokes;
+  P.setLayer("eq", false);
+  const безЭкватора = frame().strokes;
+  must(сОбеими - безЭкватора === 1, `экватор дал ${сОбеими - безЭкватора} штрихов вместо одного`);
+  P.setLayer("eq", true);
+
+  /* Правило горизонта — про ВИД, а не про небо. В Карте земля не
+     закрашивает подгоризонтную половину: иначе обе линии, пересечение
+     которых и есть равноденствие, скрывались бы ровно в точке
+     пересечения — они рисовались и тут же закрашивались. */
+  const вКарте = frame().fills;
+  P.cam.dome = true; P.rebuildFrame();
+  const вГоризонте = frame().fills;
+  must(вГоризонте > вКарте, "земля рисуется в обоих видах — в Карте она лишняя");
+  P.cam.dome = false; P.rebuildFrame();
+  return "экватор — одна линия; земля только в Горизонте";
+});
+
 check("точность срока", "точный миг переживает установку сцены", () => {
   /* SKY-1.1 вскрыл, что найденный миг терялся по дороге: искатель находил
      кульминацию с точностью до секунды, а показ переставлял час «как
@@ -2525,6 +2556,38 @@ check("координаты в карточке", "α и δ есть у кажд
   }
   return итоги.join("; ");
 });
+check("tEq", "небесный экватор: одна окружность склонения ноль", () => {
+  /* Экватор — разметка неба, как эклиптика, и стоит рядом с ней: их
+     пересечение и есть точка равноденствия, врозь эти две линии смысла не
+     имеют. Это ОДНА окружность, а не экваториальная сетка: сетка отвечает
+     на другой вопрос — где какие координаты. */
+  const списокСлоёв = html.slice(html.indexOf('id="layers"'), html.indexOf('id="extra"'));
+  must(/id="tEq"/.test(списокСлоёв), "кнопки экватора нет в «Что показывать»");
+  must(списокСлоёв.indexOf('id="tEq"') > списокСлоёв.indexOf('id="tEcl"'),
+       "экватор стоит не рядом с эклиптикой");
+  P.cam.dome = false; P.cam.fov = 120; P.cam.altitudeDeg = 20; P.cam.azimuthNorthDeg = 180;
+  P.cam.date = new Date(Date.UTC(2027, 2, 20, 20, 21, 7));
+  P.opt.eq = false; P.rebuildFrame();
+  const штрихиБез = (() => { strokes = 0; P.draw(); return strokes; })();
+  fire("tEq","click"); P.rebuildFrame();
+  strokes = 0; P.draw();
+  must(P.opt.eq === true, "кнопка не включила слой");
+  must(strokes > штрихиБез, "экватор не добавил ни одного штриха");
+  /* И это именно склонение ноль в координатах ДАТЫ, той же дверью, что
+     эклиптика: иначе две линии разошлись бы на прецессию и пересекались
+     бы не там, где Солнце в равноденствие. */
+  const К0 = К();
+  const наЭкваторе = (ra) => { const v = К0.xf.ofDateToCamera(ra, 0); const p = {x:0,y:0};
+                               К0.xf.project(v, p); return { v, p }; };
+  /* Солнце отдаётся сразу в координатах ДАТЫ — прогонять его через
+     j2000ToOfDate значило бы применить прецессию второй раз. */
+  const S = P.sunSeen(P.julianDay(P.cam.date), P.state.observer);
+  must(Math.abs(S.dec) < 0.02, `склонение Солнца ${S.dec.toFixed(3)}° — это не равноденствие`);
+  const солнце = наЭкваторе(S.ra);
+  must(солнце.v.alt !== undefined, "точка экватора не построилась");
+  return "одна окружность δ=0 в координатах даты, рядом с эклиптикой";
+});
+
 check("tMer", "меридиан: линия север — зенит — юг и подпись со звёздным временем", () => {
   /* Меридиан — разметка неба, как эклиптика: тот круг, который каждый
      объект пересекает раз в сутки, и как раз тогда стоит выше всего.
@@ -2924,13 +2987,13 @@ check("явления названы понятно", "в списке — ра�
      видно во время равноденствий и солнцестояний, стоит чуть отодвинуться
      от Солнца, а строки в меню они занимали зря. Остались четыре
      мгновения. */
-  const имена = (P.EVENTS || []).map(e => e.name);
+  const имена = (P.EVENTS || []).map(e => P.tr(e.name));
   must(!имена.some(н => /^Точка |точка на горизонте/.test(н)),
        `в списке остались точки: ${имена.filter(н => /Точка|точка/.test(н)).join(", ")}`);
   const мгновения = (P.EVENTS || []).filter(e => e.find && e.find.value && e.find.value.op === "solar-longitude");
   must(мгновения.length === 4, `мгновений ${мгновения.length}, ждали четыре`);
   for (const я of мгновения){
-    must(/равноденствие|солнцестояние/.test(я.name), `«${я.name}» — не по-человечески`);
+    must(/равноденствие|солнцестояние/.test(P.tr(я.name)), `«${P.tr(я.name)}» — не по-человечески`);
     must(!/восходит/.test(я.name), `в «${я.name}» осталось «восходит»`);
   }
   return мгновения.map(я => я.name).join(", ");
@@ -2951,12 +3014,16 @@ check("мгновения равноденствий", "срок вычисля�
     while (δ < -180) δ += 360;
     must(Math.abs(δ) < 0.02,
          `«${я.name}»: долгота Солнца ${λ.toFixed(2)}°, а надо ${я.find.target}°`);
-    /* Миг один на всю Землю, и у наблюдателя в эту минуту может быть
-       ночь — тогда Солнце под горизонтом, и это правда, а не сбой. Но
-       НЕБО показано: кадр строится, и в полдень тех же суток Солнце на
-       месте. Подсказка явления про это и говорит. */
+    /* Миг один на всю Землю, и у наблюдателя в эту минуту может быть ночь
+       — тогда Солнце под горизонтом. Прежде подсказка просила сдвинуть
+       время к полудню, то есть уйти от того самого мига, которым событие и
+       определено. Теперь сюжет показан в КАРТЕ: там небо показано как
+       небесная сфера, и подгоризонтное видно. Сдвигать ничего не надо, и
+       подсказка про это и говорит. */
     P.rebuildFrame(); P.draw();
-    must(/полудню/.test(я.hint || ""), `«${я.name}»: подсказка молчит про ночь`);
+    must(я.set && я.set.dome === false, `«${P.tr(я.name)}»: мгновение показано куполом`);
+    must(!/полудню|move the time/i.test(P.tr(я.hint) || ""),
+         `«${P.tr(я.name)}»: подсказка всё ещё просит сдвинуть время`);
     const было = new Date(P.cam.date);
     P.cam.date = new Date(Date.UTC(было.getUTCFullYear(), было.getUTCMonth(),
                                    было.getUTCDate(), 12 - Math.round(37.6/15), 0));

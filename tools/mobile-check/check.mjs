@@ -707,6 +707,83 @@ await page.screenshot({ path: resolve(ЧЕРНОВИК, снимок) });
 }
 
 
+/* ── SKY-1.6 и SKY-1.7: равноденствие и солнцестояние ─────────────────
+   Один сюжет отвечает «что именно делает этот день равноденствием», другой
+   — «почему это называется солнцестоянием». Обоим нужны две линии на небе:
+   эклиптика и небесный экватор. Показываются они В КАРТЕ, потому что миг
+   один на всю Землю, а у наблюдателя в этот час чаще всего ночь: сдвигать
+   время нельзя (уйдёт от точки), переносить наблюдателя нельзя (место —
+   часть сцены), а в Карте небо показано как небесная сфера. */
+for (const [номер, id, снимок, ждёмСклонение] of
+     [["1.6", "equinox-spring", "sky1-06-equinox.png", 0],
+      ["1.7", "solstice-summer", "sky1-07-solstice.png", 23.44]]){
+  console.log(`\nSKY-${номер} ${id}`);
+  await page.evaluate(() => { document.getElementById("panel").hidden = false;
+                              document.getElementById("events").setAttribute("open", ""); });
+  await ждём(300);
+  const доСюжета = await page.evaluate(() => JSON.stringify(state.observer));
+  await касание("ev-" + id, 80);
+  await ждём(1200);
+  await page.evaluate(() => document.getElementById("panel").hidden = true);
+  await ждём(500);
+  const с = await page.evaluate(() => {
+    const S = sunSeen(julianDay(cam.date), state.observer);
+    const л = frame.scene.luminaries && frame.scene.luminaries.sun;
+    const ctx2 = deriveSkyContext(cam.date, state.observer);
+    const г = horizontalIn(ctx2, S.ra, S.dec, true);
+    /* Расстояние от Солнца до обеих линий — В ГРАДУСАХ, а не в пикселях:
+       на экране одно и то же число значит разное при разном поле. */
+    const доЭкватора = Math.abs(S.dec);
+    const λ = solarLon(cam.date);
+    return { склонение: S.dec, долгота: λ, высотаНадГоризонтом: г.alt,
+             нарисовано: !!(л && л.glyph !== "hidden"), почемуСкрыто: л && л.hiddenReason,
+             экран: л && л.screen ? { x: л.screen.x, y: л.screen.y } : null,
+             купол: frame.xf.dome, экватор: !!opt.eq, эклиптика: !!opt.ecl,
+             наблюдатель: JSON.stringify(state.observer), доЭкватора };
+  });
+  проверка(`SKY-${номер}: миг точен (склонение ${ждёмСклонение}°)`,
+           Math.abs(Math.abs(с.склонение) - ждёмСклонение) < 0.02,
+           `склонение ${с.склонение.toFixed(3)}°`);
+  проверка(`SKY-${номер}: обе линии показаны`, с.экватор && с.эклиптика,
+           `экватор ${с.экватор}, эклиптика ${с.эклиптика}`);
+  проверка(`SKY-${номер}: показ в Карте, а не куполом`, с.купол === false);
+  проверка(`SKY-${номер}: Солнце нарисовано, хотя высота ${с.высотаНадГоризонтом.toFixed(0)}°`,
+           с.нарисовано && с.экран,
+           `скрыто по причине «${с.почемуСкрыто}»`);
+  проверка(`SKY-${номер}: наблюдатель не тронут`, с.наблюдатель === доСюжета);
+  if (номер === "1.6")
+    проверка("SKY-1.6: Солнце ровно на экваторе", с.доЭкватора < 0.02,
+             `${(с.доЭкватора*60).toFixed(1)}′ от экватора`);
+  else
+    проверка("SKY-1.7: Солнце дальше всего от экватора", с.доЭкватора > 23.4,
+             `${с.доЭкватора.toFixed(2)}° от экватора`);
+  /* И третий уровень: линии не просто включены, а ВИДНЫ рядом с Солнцем.
+     Раньше они рисовались и тут же закрашивались землёй — «слой включён»
+     это доказывало, а глаз опровергал. Сравниваем пятачок вокруг Солнца
+     со слоями и без них. */
+  const рядом = await page.evaluate(async () => {
+    const кадр = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const c = document.querySelector("canvas"), g = c.getContext("2d");
+    const л = frame.scene.luminaries.sun;
+    const R = 220;
+    const x = Math.max(0, Math.round(л.screen.x - R)), y = Math.max(0, Math.round(л.screen.y - R));
+    const w = Math.min(c.width - x, 2*R), h = Math.min(c.height - y, 2*R);
+    const снять = () => { const d = g.getImageData(x, y, w, h).data;
+                          let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i]+d[i+1]+d[i+2];
+                          return s; };
+    renderNow(); await кадр();
+    const сЛиниями = снять();
+    setLayer("ecl", false); setLayer("eq", false); renderNow(); await кадр();
+    const без = снять();
+    setLayer("ecl", true); setLayer("eq", true); renderNow(); await кадр();
+    return { сЛиниями, без };
+  });
+  проверка(`SKY-${номер}: линии видны рядом с Солнцем, а не закрашены`,
+           рядом.сЛиниями !== рядом.без,
+           `пятачок вокруг Солнца одинаков со слоями и без них`);
+  await page.screenshot({ path: resolve(ЧЕРНОВИК, снимок) });
+}
+
 /* ── Датчик поворота: молчание обязано быть слышным ───────────────────
    Значок «навести телефон на небо» включает датчик, которого на этом
    устройстве может и не быть. Самый частый отказ — молчание: разрешения

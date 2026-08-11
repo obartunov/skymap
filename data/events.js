@@ -313,61 +313,107 @@ window.EVENTS = [
      про срок. */
   {
     id: "equinox-spring",
-    name: "Весеннее равноденствие",
-    note: "Миг, когда Солнце пересекает небесный экватор с юга на север: "
-        + "долгота по эклиптике ноль. В этот день оно восходит точно на востоке и "
-        + "заходит точно на западе всюду на Земле, а день равен ночи. Дальше "
-        + "склонение Солнца растёт, и дни в северном полушарии становятся длиннее.",
+    name: { ru: "Весеннее равноденствие", en: "March equinox" },
+    note: { ru: "Миг, когда Солнце пересекает небесный экватор с юга на север: "
+              + "долгота по эклиптике ноль. Две линии на карте — эклиптика и "
+              + "небесный экватор — пересекаются в двух точках, и в этот миг "
+              + "Солнце стоит ровно в одной из них. В этот день оно восходит "
+              + "точно на востоке и заходит точно на западе всюду на Земле, а "
+              + "день равен ночи. Дальше склонение Солнца растёт, и дни в "
+              + "северном полушарии становятся длиннее.",
+            en: "The moment the Sun crosses the celestial equator going north: "
+              + "its ecliptic longitude is zero. Two lines on the map — the "
+              + "ecliptic and the celestial equator — cross at two points, and at "
+              + "this moment the Sun stands exactly at one of them. On this day it "
+              + "rises due east and sets due west everywhere on Earth, and day "
+              + "equals night. After it the Sun's declination grows and days in "
+              + "the northern hemisphere get longer." },
     find: { op: "crossing",
             value: { op: "solar-longitude" },
             target: 0, direction: "increasing" },
+    /* Вид — КАРТА, и это существенно, а не оформление. Миг равноденствия
+       один на всю Землю, и у наблюдателя карты Солнце в этот час чаще
+       всего под горизонтом (для Москвы −32°). Сдвигать время к полудню
+       нельзя: Солнце уйдёт от точки пересечения, и сюжет станет ложью.
+       Переносить наблюдателя тоже нельзя — место часть сцены. В Карте
+       небо показано как небесная сфера, и подгоризонтное там видно. */
     set:  { dome: false, fov: 100, zoom: 1, aim: "sun", day: true,
             span: 3600,
-            layers: { stars: true, ecl: true, nam: true, sun: true, pl: true } },
-    hint: "Солнце ровно на пересечении эклиптики с небесным экватором. Миг один на всю Землю: если у тебя в это время ночь, подвинь время к полудню."
+            layers: { stars: true, ecl: true, eq: true, nam: true, sun: true, pl: true } },
+    hint: { ru: "Солнце ровно в пересечении эклиптики и небесного экватора. Миг один на всю Землю — в Карте он виден и тогда, когда у тебя ночь.",
+            en: "The Sun sits exactly where the ecliptic crosses the celestial equator. The moment is the same for the whole Earth — on the map you see it even when it is night where you are." }
   },
   {
     id: "solstice-summer",
-    name: "Летнее солнцестояние",
-    note: "Миг наибольшего склонения Солнца, +23.4°: долгота 90°. Самый долгий "
-        + "день северного полушария и самая высокая полуденная высота в году — на "
-        + "широте Москвы около 57°. За полярным кругом Солнце в этот день не "
-        + "заходит вовсе.",
+    name: { ru: "Летнее солнцестояние", en: "June solstice" },
+    note: { ru: "Миг наибольшего склонения Солнца, +23.4°: долгота 90°. На карте "
+              + "видно то же самое иначе: Солнце стоит там, где эклиптика дальше "
+              + "всего отходит от небесного экватора к северу — ровно посередине "
+              + "между двумя точками равноденствий. Самый долгий день северного "
+              + "полушария и самая высокая полуденная высота в году — на широте "
+              + "Москвы около 57°. За полярным кругом Солнце в этот день не "
+              + "заходит вовсе.",
+            en: "The moment of the Sun's greatest declination, +23.4°: longitude "
+              + "90°. The map shows the same thing differently: the Sun stands "
+              + "where the ecliptic runs farthest north of the celestial equator — "
+              + "exactly midway between the two equinox points. The longest day of "
+              + "the northern hemisphere and the highest noon altitude of the year "
+              + "— about 57° at the latitude of Moscow. Beyond the polar circle the "
+              + "Sun does not set at all on this day." },
     find: { op: "crossing",
             value: { op: "solar-longitude" },
             target: 90, direction: "increasing" },
     set:  { dome: false, fov: 100, zoom: 1, aim: "sun", day: true,
             span: 3600,
-            layers: { stars: true, ecl: true, nam: true, sun: true, pl: true } },
-    hint: "Солнце в самой северной точке эклиптики. Миг один на всю Землю: если у тебя ночь, подвинь время к полудню."
+            layers: { stars: true, ecl: true, eq: true, nam: true, sun: true, pl: true } },
+    hint: { ru: "Солнце в самой северной точке эклиптики, дальше всего от экватора. Миг один на всю Землю — в Карте он виден и ночью.",
+            en: "The Sun is at the northernmost point of the ecliptic, farthest from the equator. The moment is the same for the whole Earth — on the map you see it at night too." }
   },
   {
     id: "equinox-autumn",
-    name: "Осеннее равноденствие",
-    note: "Солнце пересекает небесный экватор обратно, с севера на юг: долгота "
-        + "180°. Снова восход точно на востоке и заход точно на западе, снова день "
-        + "равен ночи — и дальше в северном полушарии ночь становится длиннее дня.",
+    name: { ru: "Осеннее равноденствие", en: "September equinox" },
+    note: { ru: "Солнце пересекает небесный экватор обратно, с севера на юг: "
+              + "долгота 180°. Это вторая точка пересечения тех же двух линий — "
+              + "эклиптики и небесного экватора. Снова восход точно на востоке и "
+              + "заход точно на западе, снова день равен ночи — и дальше в "
+              + "северном полушарии ночь становится длиннее дня.",
+            en: "The Sun crosses the celestial equator back, going south: "
+              + "longitude 180°. This is the second crossing point of the same two "
+              + "lines — the ecliptic and the celestial equator. Again it rises due "
+              + "east and sets due west, again day equals night — and after it the "
+              + "night grows longer than the day in the northern hemisphere." },
     find: { op: "crossing",
             value: { op: "solar-longitude" },
             target: 180, direction: "increasing" },
     set:  { dome: false, fov: 100, zoom: 1, aim: "sun", day: true,
             span: 3600,
-            layers: { stars: true, ecl: true, nam: true, sun: true, pl: true } },
-    hint: "Солнце снова на небесном экваторе, но идёт к югу. Миг один на всю Землю: если у тебя ночь, подвинь время к полудню."
+            layers: { stars: true, ecl: true, eq: true, nam: true, sun: true, pl: true } },
+    hint: { ru: "Солнце снова в пересечении эклиптики и экватора, но идёт к югу. Миг один на всю Землю — в Карте он виден и ночью.",
+            en: "The Sun is again where the ecliptic crosses the equator, now going south. The moment is the same for the whole Earth — on the map you see it at night too." }
   },
   {
     id: "solstice-winter",
-    name: "Зимнее солнцестояние",
-    note: "Миг наименьшего склонения Солнца, −23.4°: долгота 270°. Самый короткий "
-        + "день северного полушария и самая низкая полуденная высота — на широте "
-        + "Москвы около 11°. За полярным кругом Солнце в этот день не восходит.",
+    name: { ru: "Зимнее солнцестояние", en: "December solstice" },
+    note: { ru: "Миг наименьшего склонения Солнца, −23.4°: долгота 270°. На карте "
+              + "видно то же самое иначе: Солнце стоит там, где эклиптика дальше "
+              + "всего отходит от небесного экватора к югу. Самый короткий день "
+              + "северного полушария и самая низкая полуденная высота — на широте "
+              + "Москвы около 11°. За полярным кругом Солнце в этот день не "
+              + "восходит.",
+            en: "The moment of the Sun's lowest declination, −23.4°: longitude "
+              + "270°. The map shows the same thing differently: the Sun stands "
+              + "where the ecliptic runs farthest south of the celestial equator. "
+              + "The shortest day of the northern hemisphere and the lowest noon "
+              + "altitude — about 11° at the latitude of Moscow. Beyond the polar "
+              + "circle the Sun does not rise on this day." },
     find: { op: "crossing",
             value: { op: "solar-longitude" },
             target: 270, direction: "increasing" },
     set:  { dome: false, fov: 100, zoom: 1, aim: "sun", day: true,
             span: 3600,
-            layers: { stars: true, ecl: true, nam: true, sun: true, pl: true } },
-    hint: "Солнце в самой южной точке эклиптики. Миг один на всю Землю: если у тебя ночь, подвинь время к полудню."
+            layers: { stars: true, ecl: true, eq: true, nam: true, sun: true, pl: true } },
+    hint: { ru: "Солнце в самой южной точке эклиптики, дальше всего от экватора. Миг один на всю Землю — в Карте он виден и ночью.",
+            en: "The Sun is at the southernmost point of the ecliptic, farthest from the equator. The moment is the same for the whole Earth — on the map you see it at night too." }
   },
   /* ── Меркурий и Венера: почему сезон решает ────────────────────────
      Те же четыре опорные точки, но взятые в тот миг, когда они выходят
