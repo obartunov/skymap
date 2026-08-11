@@ -768,19 +768,28 @@ for (const [номер, id, снимок, ждёмСклонение] of
     const R = 220;
     const x = Math.max(0, Math.round(л.screen.x - R)), y = Math.max(0, Math.round(л.screen.y - R));
     const w = Math.min(c.width - x, 2*R), h = Math.min(c.height - y, 2*R);
-    const снять = () => { const d = g.getImageData(x, y, w, h).data;
-                          let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i]+d[i+1]+d[i+2];
-                          return s; };
+    const снять = () => g.getImageData(x, y, w, h).data;
     renderNow(); await кадр();
-    const сЛиниями = снять();
+    const A = снять();
     setLayer("ecl", false); setLayer("eq", false); renderNow(); await кадр();
-    const без = снять();
+    const B = снять();
     setLayer("ecl", true); setLayer("eq", true); renderNow(); await кадр();
-    return { сЛиниями, без };
+    /* Не «сумма отличается», а НАСКОЛЬКО отличается самый яркий пиксель
+       линии от того, что под ним. Разница в сумме проходила и тогда, когда
+       линию на дневном небе не разглядеть: наибольший контраст экватора
+       был 15 из 765 — формально не ноль, а глазами пусто. */
+    let макс = 0, заметных = 0;
+    for (let i = 0; i < A.length; i += 4){
+      const d = Math.abs(A[i]-B[i]) + Math.abs(A[i+1]-B[i+1]) + Math.abs(A[i+2]-B[i+2]);
+      if (d > макс) макс = d;
+      if (d > 40) заметных++;
+    }
+    return { макс, заметных, небо: frame.sky.level };
   });
-  проверка(`SKY-${номер}: линии видны рядом с Солнцем, а не закрашены`,
-           рядом.сЛиниями !== рядом.без,
-           `пятачок вокруг Солнца одинаков со слоями и без них`);
+  проверка(`SKY-${номер}: линии видны рядом с Солнцем, а не закрашены и не выцвели`,
+           рядом.макс >= 60 && рядом.заметных >= 100,
+           `наибольший контраст ${рядом.макс} из 765, заметных пикселей ${рядом.заметных}, `
+         + `яркость неба ${рядом.небо.toFixed(2)}`);
   await page.screenshot({ path: resolve(ЧЕРНОВИК, снимок) });
 }
 
