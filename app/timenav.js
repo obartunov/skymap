@@ -29,72 +29,66 @@
    Границы считаются в ЧАСАХ ПОКАЗА (SCENE-0.1): сутки наблюдателя, а не
    гринвичские. Астрономия по-прежнему видит только абсолютный миг. */
 
-/* Масштаб хода — он же окно ручной оси. Одно слово говорит, в каком
-   масштабе времени человек сейчас живёт: час — смотрю, как поворачивается
-   небо; сутки — те же сутки быстрее; месяц — звёзды становятся фоном, а
-   Луна и планеты живут на нём; год — сижу и смотрю на Солнечную систему.
+/* ── Один промежуток Δt ───────────────────────────────────────────────
+   Прежде внизу жили три пользовательских понятия: фильм со своим
+   масштабом, шаг и эпоха со своим списком лет. Разными они были только
+   внутри — снаружи это одна величина: НАСКОЛЬКО двигаемся.
 
-   Ход при этом не идёт «из точки в точку»: он идёт, пока не остановят.
-   Выбранный промежуток проходит за двадцать секунд показа — это число
-   проверено глазами и потому оставлено как было. */
-const NAV_PRESETS = [
-  { label: "час",   value: 1, unit: "hour",  spanSec: 3600 },
-  { label: "сутки", value: 1, unit: "day",   spanSec: 86400 },
-  { label: "месяц", value: 1, unit: "month", spanSec: 2629800 },
-  { label: "год",   value: 1, unit: "year",  spanSec: 31557600 },
-  /* Два шага, которые показывают одно и то же с двух сторон: снимок раз
-     в сутки, но сутки разные.
+   Теперь она одна. Короткое нажатие «‹» и «›» переносит ровно на Δt,
+   долгое — показывает, что за этот Δt меняется. Малый промежуток
+   показывается ходом, большой — миганием между двумя эпохами; человеку
+   про эту разницу знать не нужно.
 
-       звёздные   — оборот Земли относительно звёзд, 23ч56м04с. Звёзды
-                    стоят как вкопанные, а Солнце каждый снимок уползает
-                    на четыре минуты вперёд по часам;
-       солнечные  — ровно 24 часа. Теперь наоборот: Солнце стоит на месте
-                    в тот же час, а звёзды каждый снимок сдвигаются на
-                    те же четыре минуты.
-
-     Из этой пары и видно, почему звёздные сутки короче: за сутки Земля
-     успевает и повернуться, и заметно сдвинуться по орбите. */
-  /* Короткие имена: на оси место дорого, а «звёздные сутки» рядом с
-     «сутки» ещё и путались — обе показывались одинаково. */
-  { label: "з.сутки", full: "звёздные сутки", value: 1, unit: "day",
-    spanSec: 86400, sample: SID_DAY/1000 },
-  { label: "с.сутки", full: "солнечные сутки", value: 1, unit: "day",
-    spanSec: 86400, sample: 86400 },
+   step  — сам промежуток, структурно и календарно (месяц не средние
+           секунды, а месяц);
+   окно  — какую страницу показывает ось под кнопками;
+   spanSec — сколько неба проходит за двадцать секунд удержания;
+   sample — ход не непрерывный, а ровно этими шагами (звёздные сутки:
+           звёзды стоят, Солнце уползает на четыре минуты за снимок). */
+const ШАГИ = [
+  { label: "15 минут", step: { minutes: 15 }, окно: { value: 1, unit: "hour" },  spanSec: 900 },
+  { label: "час",      step: { hours: 1 },    окно: { value: 1, unit: "hour" },  spanSec: 3600 },
+  { label: "6 часов",  step: { hours: 6 },    окно: { value: 1, unit: "day" },   spanSec: 21600 },
+  { label: "сутки",    step: { days: 1 },     окно: { value: 1, unit: "day" },   spanSec: 86400 },
+  { label: "з.сутки",  full: "звёздные сутки", step: { sidereal: 1 },
+    окно: { value: 1, unit: "day" }, spanSec: 86400, sample: SID_DAY/1000 },
+  { label: "с.сутки",  full: "солнечные сутки", step: { days: 1 },
+    окно: { value: 1, unit: "day" }, spanSec: 86400, sample: 86400 },
+  { label: "неделя",   step: { days: 7 },     окно: { value: 1, unit: "month" }, spanSec: 604800 },
+  { label: "месяц",    step: { months: 1 },   окно: { value: 1, unit: "month" }, spanSec: 2629800 },
+  { label: "год",      step: { years: 1 },    окно: { value: 1, unit: "year" },  spanSec: 31557600 },
+  { label: "10 лет",   step: { years: 10 },   окно: { value: 10, unit: "year" },   spanSec: 10*31557600 },
+  { label: "100 лет",  step: { years: 100 },  окно: { value: 100, unit: "year" },  spanSec: 100*31557600 },
+  { label: "1000 лет", step: { years: 1000 }, окно: { value: 1000, unit: "year" }, spanSec: 1000*31557600 },
+  { label: "10 тыс. лет", step: { years: 10000 }, окно: { value: 10000, unit: "year" },
+    spanSec: 10000*31557600 },
 ];
 
-/* Шаг эпохи — не показ движения, а переход в небо другого времени.
-   Ни хода, ни промежуточных кадров: один шаг — один точный кадр. */
-const EPOCH_STEPS = [["10 лет", 10], ["100 лет", 100],
-                     ["1000 лет", 1000], ["10 000 лет", 10000]];
-/* Скорости хода — те же, что были в панели: за экранную секунду проходит
-   названный промежуток. Величина эта своя и с окном оси не связана. */
-/* Автопоказ: что пройти и за сколько показать. Обе величины —
-   пользовательские и по смыслу; скорость из них вычисляется и наружу не
-   выходит. Шага вычисления в этом списке нет и быть не может. */
-const NAV_RANGES = [["сутки", 86400], ["месяц", 2629800], ["год", 31557600],
-                    ["10 лет", 10*31557600], ["100 лет", 100*31557600],
-                    ["1000 лет", 1000*31557600], ["10 000 лет", 10000*31557600]];
-const NAV_SHOWS  = [["10 с", 10], ["30 с", 30], ["1 мин", 60], ["5 мин", 300]];
+/* Граница между «показать ходом» и «показать миганием». Фильма через
+   промежуточные эпохи не бывает: за десять лет между двумя кадрами небо
+   меняется меньше, чем на глаз видно, а кадров пришлось бы тысячи.
+   Считаем сам промежуток в годах, а не смотрим на подпись. */
+const ФИЛЬМ_ДО_ЛЕТ = 2;
+function шагВГодах(ш){
+  return (ш.years || 0) + (ш.months || 0)/12
+       + ((ш.days || 0) + (ш.sidereal || 0))/365.25
+       + ((ш.hours || 0)*3600 + (ш.minutes || 0)*60 + (ш.seconds || 0))/31557600;
+}
+function крупныйШаг(ш){ return шагВГодах(ш) >= ФИЛЬМ_ДО_ЛЕТ; }
 
-/* Масштаб хода: одна дверь на две величины — скорость непрерывного хода
-   и окно ручной оси. Промежуток проходит за двадцать секунд показа. */
-function setWatchScale(п){
+/* Одна дверь: выбор промежутка задаёт и шаг стрелок, и окно оси, и
+   скорость удержания. Второй величины, которую надо выбирать отдельно,
+   больше нет. */
+function setTimeScale(п){
+  setTimeStep(п.step);
   setSpan(п.spanSec);                 // он же снимает прежнюю выборку
   if (п.sample) state.playback.sampleStepSec = п.sample;
   state.time.watchScale = п.label;    // подпись говорит выбранное, а не выведенное
-  setNavSpan({ value: п.value, unit: п.unit });
+  setNavSpan(п.окно);
   syncNav();
   return п;
 }
 
-/* Шаг эпохи и сам переход. Ход не запускается: один точный кадр другой
-   эпохи, а прежний миг отмечается для сравнения — тем же «Отметить», что
-   и всегда, а не новым механизмом. */
-function setEpochStep(лет){
-  state.time.epochStepYears = Math.max(1, Math.round(лет));
-  syncNav();
-  return state.time.epochStepYears;
-}
 /* Приведение двух снимков к одной системе сравнения. Прибавь к мигу
    ровно сто календарных лет — и Земля окажется повёрнутой чуть иначе:
    всё небо прыгнет разом, и за этим общим сдвигом пропадёт то, ради чего
@@ -114,19 +108,15 @@ function привестиКФазе(миг, образец){
   return миг + δ*(оборот/24);
 }
 
-function stepEpoch(dir){
-  stopPlay();
-  stopBlink();
-  const было = new Date(cam.date);
-  markEpoch(true);                          // прежняя эпоха становится образцом
-  const d = new Date(cam.date);
-  d.setUTCFullYear(d.getUTCFullYear() + dir*state.time.epochStepYears);
-  cam.date = new Date(Math.round(привестиКФазе(d.getTime(), было.getTime())));
-  syncTimeInputs();
-  renderNow();
-  note(`Сравнение: ${было.getUTCFullYear()} → ${cam.date.getUTCFullYear()}. `
-     + `Нажми ⇄, чтобы мигать между ними`, 4500);
-  return cam.date;
+/* Долгое нажатие на крупном промежутке: не переход, а сравнение. A —
+   эпоха, в которой стоим, B — та же ± Δt, приведённая к той же звёздной
+   фазе. Отпустил — вернулись в A: удержание показывает изменение, а не
+   переносит. Переносит короткое нажатие. */
+function блинкШагом(dir){
+  const A = cam.date.getTime();
+  const B = привестиКФазе(+сдвинутьНаШаг(cam.date, state.time.step, dir), A);
+  cmpDate = new Date(Math.round(B));      // вторая пластинка
+  return startBlink();
 }
 
 /* ── Блинк-компаратор ─────────────────────────────────────────────────
@@ -338,9 +328,24 @@ function setTimeStep(ш){
 function stepTime(знак){
   if (шагПусто(state.time.step)) return cam.date;
   stopPlay(); stopBlink();
-  cam.date = сдвинутьНаШаг(cam.date, state.time.step, знак);
+  const было = new Date(cam.date);
+  let t = +сдвинутьНаШаг(было, state.time.step, знак);
+  /* Крупный шаг — это переход в небо другого времени, и с ним связаны две
+     вещи, которых мелкому шагу не нужно. Прежний миг остаётся отметкой:
+     иначе сравнивать новое небо будет не с чем. И миг приводится к той же
+     местной звёздной фазе — прибавь ровно сто календарных лет, и Земля
+     окажется повёрнутой иначе, всё небо прыгнет разом, а за этим общим
+     сдвигом пропадёт то, ради чего переходили. */
+  if (крупныйШаг(state.time.step)){
+    markEpoch(true);
+    t = привестиКФазе(t, +было);
+  }
+  cam.date = new Date(Math.round(t));
   syncTimeInputs();
   renderNow();
+  if (крупныйШаг(state.time.step))
+    note(`Сравнение: ${было.getUTCFullYear()} → ${cam.date.getUTCFullYear()}. `
+       + `Удержи «›» или «‹», чтобы мигать между ними`, 4500);
   return cam.date;
 }
 
@@ -358,6 +363,14 @@ function setPlayPlan(rangeSec, screenSec){
   syncNav();
   return state.playback.plan;
 }
+
+/* Названия величин прежнего плана «пройти столько-то за столько-то».
+   Прибором он не пользуется с af8034b; остались только для стендов,
+   которые сторожат, что план не вернулся в прибор. */
+const NAV_RANGES = [["сутки", 86400], ["месяц", 2629800], ["год", 31557600],
+                    ["10 лет", 10*31557600], ["100 лет", 100*31557600],
+                    ["1000 лет", 1000*31557600], ["10 000 лет", 10000*31557600]];
+const NAV_SHOWS  = [["10 с", 10], ["30 с", 30], ["1 мин", 60], ["5 мин", 300]];
 
 /* Что сказать про автопоказ словами: «100 лет за 30 с». */
 function планПодпись(пл){
@@ -546,33 +559,6 @@ function navScrub(доля){
   return cam.date;
 }
 
-/* Страница вперёд или назад: миг переносится на ту же долю в соседней. */
-/* Шаг вместо хода. Смотреть можно не только пуском: «‹» и «›» двигают
-   время ровно на то, что выбрано, — снимок за снимком, в своём темпе.
-   Так и сравнивают: поставил, разглядел, шагнул.
-
-   Когда выбраны звёздные или солнечные сутки, шаг равен ИМ, а не
-   календарной странице: в этом вся разница между 23ч56м и 24 часами, и
-   потерять её тут значило бы потерять смысл выбора. */
-function navPageStep(dir){
-  stopPlay();
-  const выборка = state.playback.sampleStepSec;
-  if (выборка){
-    cam.date = new Date(cam.date.getTime() + dir*выборка*1000);
-    syncTimeInputs();
-    renderNow();
-    return cam.date;
-  }
-  const p = navPage(cam.date);
-  const доля = navPosition(cam.date, null);
-  const край = dir > 0 ? p.end : p.start - 1;
-  const соседняя = navPage(new Date(край));
-  cam.date = new Date(Math.round(соседняя.start + доля*(соседняя.end - соседняя.start)));
-  syncTimeInputs();
-  renderNow();
-  return cam.date;
-}
-
 /* Смена масштаба миг НЕ трогает: это временной зум, а не перемотка. */
 function setNavSpan(span){
   state.time.navSpan = { value: span.value, unit: span.unit };
@@ -580,17 +566,19 @@ function setNavSpan(span){
   return state.time.navSpan;
 }
 
-/* Подпись окна: то же слово, каким его называют в списке. */
+/* Подпись прибора: тем же словом, каким промежуток назван в списке. Она
+   говорит ВЫБРАННОЕ, а не выведенное обратно из окна: у суток и звёздных
+   суток окно одно, а шаг разный, и по окну их не различить. */
 function navSpanLabel(span){
-  const s = span || navSpan();
-  /* Что выбрано, то и написано. Прежде подпись собиралась обратно из
-     величины окна, и «звёздные сутки» показывались как «сутки»: окно у
-     них одно, а шаг разный — по величине их не различить. */
-  if (!span && state.time.watchScale){
-    const выбрано = NAV_PRESETS.find(p => p.label === state.time.watchScale);
-    if (выбрано) return выбрано.label;
+  if (!span){
+    if (state.time.watchScale){
+      const выбрано = ШАГИ.find(p => p.label === state.time.watchScale);
+      if (выбрано) return выбрано.label;
+    }
+    return шагПодпись(state.time.step);
   }
-  const готовое = NAV_PRESETS.find(p => p.value === s.value && p.unit === s.unit);
+  const s = span;
+  const готовое = ШАГИ.find(p => p.окно.value === s.value && p.окно.unit === s.unit);
   if (готовое) return готовое.label;
   const меры = { second: "с", minute: "мин", hour: "ч", day: "сут",
                  month: "мес", year: "лет" };
@@ -635,54 +623,21 @@ function шагХодаПодпись(мс){
   const here  = document.getElementById("navHere");
   const prev  = document.getElementById("navPrev");
   const next  = document.getElementById("navNext");
-  const play  = document.getElementById("navPlay");
-  const back  = document.getElementById("navBack");
   const pick  = document.getElementById("navSpan");
   const now   = document.getElementById("navSpanNow");
   const list  = document.getElementById("navSpanList");
   const шагЛинии = document.getElementById("navStep");
-  const epick = document.getElementById("epochPick");
-  const enow  = document.getElementById("epochNow");
-  const elist = document.getElementById("epochList");
-  const efree = document.getElementById("epochFree");
-  const eback = document.getElementById("epochBack");
-  const efwd  = document.getElementById("epochFwd");
-  const eblink = document.getElementById("epochBlink");
 
-  /* Масштаб хода — одним словом, и оно же задаёт окно ручной оси.
-     Третьей независимой величины больше нет: выбрал «год» — и ход идёт
-     годовым масштабом, и рукой ходишь по году. */
-  for (const п of NAV_PRESETS){
+  /* Список промежутков. Один выбор задаёт всё: на сколько шагают стрелки,
+     какую страницу показывает ось и с какой скоростью идёт удержание. */
+  for (const п of ШАГИ){
     const b = document.createElement("button");
-    b.className = "t"; b.id = "nav-" + п.unit + "-" + п.value;
+    b.className = "t"; b.id = "step-" + п.label.replace(/[^0-9a-zа-я]+/gi, "-");
     b.textContent = п.label;
-    b.addEventListener("click", ()=>{ setWatchScale(п); pick.removeAttribute("open"); });
+    b.title = п.full || п.label;
+    b.addEventListener("click", ()=>{ setTimeScale(п); pick.removeAttribute("open"); });
     list.appendChild(b);
   }
-  /* Шаг эпохи. Хода тут нет вовсе: нажал — один точный переход, прежний
-     миг остался отметкой, и «Сравнить» показывает разницу. Повторное
-     нажатие делает следующий такой же шаг. */
-  for (const [подпись, лет] of EPOCH_STEPS){
-    const b = document.createElement("button");
-    b.className = "t"; b.id = "epoch-" + лет;
-    b.textContent = подпись;
-    b.addEventListener("click", ()=>{ setEpochStep(лет); epick.removeAttribute("open"); });
-    elist.appendChild(b);
-  }
-  efree.addEventListener("keydown", e => e.stopPropagation());
-  efree.addEventListener("change", ()=>{
-    const п = parseTimeSpan(efree.value);
-    if (!п || п.unit !== "year"){
-      if (efree.value.trim()) note("Шаг эпохи задаётся в годах: например, 5000 лет", 3000);
-      return;
-    }
-    setEpochStep(Math.max(1, Math.round(п.value)));
-    efree.value = "";
-    epick.removeAttribute("open");
-  });
-  eback.addEventListener("click", ()=> stepEpoch(-1));
-  efwd .addEventListener("click", ()=> stepEpoch(+1));
-  eblink.addEventListener("click", ()=> state.time.blink ? stopBlink() : startBlink());
 
   /* Своя дорожка. Родной input[type=range] пересчитывает значение от
      положения пальца при каждом движении, поэтому пересадить страницу
@@ -734,18 +689,54 @@ function шагХодаПодпись(мс){
     showInfoCard({ kind: "шаг хода", entityId: "quantum" }, r.left + 8, r.top - 8);
     e.stopPropagation();
   });
-  prev.addEventListener("click", ()=> navPageStep(-1));
-  next.addEventListener("click", ()=> navPageStep(+1));
-  play.addEventListener("click", ()=>{
-    if (state.playback.running && state.playback.direction > 0) return stopPlay();
-    state.playback.direction = 1;
-    if (!state.playback.running) startPlay(); else syncNav();
-  });
-  back.addEventListener("click", ()=>{
-    if (state.playback.running && state.playback.direction < 0) return stopPlay();
-    state.playback.direction = -1;
-    if (!state.playback.running) startPlay(); else syncNav();
-  });
+  /* ── Одно нажатие и удержание ──────────────────────────────────────
+     Короткое — перенос ровно на Δt, один точный кадр без промежуточных.
+     Долгое — то же самое, но наблюдаемое: малый промежуток показывается
+     ходом, крупный — миганием между «здесь» и «здесь ± Δt».
+
+     Порог решает ВРЕМЯ удержания, а не отдельная кнопка. И одно другого
+     не удваивает: если удержание началось, короткого шага уже не будет,
+     иначе каждый фильм начинался бы прыжком. */
+  const ПОРОГ_МС = 400;
+  let держим = null;                    // {dir, таймер, пошло}
+
+  function начатьУдержание(dir){
+    отпуститьСтрелку();                        // на всякий случай: два пальца не держим
+    держим = { dir, пошло: false, таймер: null };
+    держим.таймер = setTimeout(()=>{
+      if (!держим) return;
+      держим.пошло = true;
+      держим.таймер = null;
+      if (крупныйШаг(state.time.step)) блинкШагом(держим.dir);
+      else { state.playback.direction = держим.dir; if (!state.playback.running) startPlay(); }
+    }, ПОРОГ_МС);
+  }
+  function отпуститьСтрелку(){
+    if (!держим) return;
+    const д = держим;
+    держим = null;
+    if (д.таймер) clearTimeout(д.таймер);
+    if (!д.пошло){ stepTime(д.dir); return; }   // короткое — ровно один шаг
+    stopPlay();
+    stopBlink();                                 // из мигания возвращаемся в A
+  }
+
+  function кнопкаШага(el, dir){
+    el.addEventListener("pointerdown", (e)=>{
+      начатьУдержание(dir);
+      if (el.setPointerCapture && e.pointerId !== undefined) el.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    el.addEventListener("pointerup", отпуститьСтрелку);
+    el.addEventListener("pointercancel", отпуститьСтрелку);
+    el.addEventListener("pointerleave", ()=>{ if (держим && держим.пошло) отпуститьСтрелку(); });
+    /* Клавиатура и мышь без указателя: одно нажатие — один шаг. Стенды
+       тоже ходят этим путём, поэтому он обязан быть настоящим, а не
+       запасным. */
+    el.addEventListener("click", (e)=>{ if (!e.detail && !держим) stepTime(dir); });
+  }
+  кнопкаШага(prev, -1);
+  кнопкаШага(next, +1);
 
   /* Окно оси и скорость хода независимы, и это правильно: рассматривать
      сутки, пока проходит век, — законное желание. Но если за экранную
@@ -810,19 +801,12 @@ function шагХодаПодпись(мс){
     here.textContent = `${ч.dd} ${MONTHS_GEN[ч.mo]} ${ч.y}, ${WEEKDAYS[ч.wd]}`
                      + `  ·  ${p2(ч.h)}:${p2(ч.mi)}`;
     now.textContent = navSpanLabel();
-    const пл = state.playback.plan;
-    enow.textContent = state.time.epochStepYears >= 10000
-      ? (state.time.epochStepYears/1000).toFixed(0) + " тыс. лет"
-      : state.time.epochStepYears + " лет";
-    play.textContent = (state.playback.running && state.playback.direction > 0) ? "\u275A\u275A" : "\u25B6";
-    back.textContent = (state.playback.running && state.playback.direction < 0) ? "\u275A\u275A" : "\u25C0";
     /* Пока мигаем — говорим, между чем: иначе прыгающие звёзды выглядят
        поломкой, а не прибором. */
     const м = state.time.blink;
     шагЛинии.hidden = !м;
     if (м) шагЛинии.textContent = `мигаю ${new Date(м.a).getUTCFullYear()}`
       + ` ⇄ ${new Date(м.b).getUTCFullYear()} — нажми, чтобы остановить`;
-    eblink.setAttribute("aria-pressed", String(!!м));
     dock.hidden = false;
     publishDockHeight();
   };

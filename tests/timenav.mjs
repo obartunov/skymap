@@ -54,10 +54,10 @@ function поднять(hash, пояс){
               .replace('window.SKYDATA','globalThis.SKYDATA');
   src += `\nglobalThis.__p={state,cam,opt,currentScene,encodeScene,decodeScene,applyScene,
           currentSceneUrl,applySceneFromLocation,кадр:()=>frame,syncTimeInputs,показания,
-          navPage,navPosition,navScrub,navPageStep,setNavSpan,navSpan,navSpanLabel,NAV_PRESETS,
+          navPage,navPosition,navScrub,setNavSpan,navSpan,navSpanLabel,ШАГИ,
           navGrab,navRelease,normalizeNavSpan,
           parseTimeSpan,parseSpan,startPlay,stopPlay,setSpan,playing:()=>state.playback.running,
-          планРежим,планСпособ,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,NAV_PRESETS,navSpanLabel,setTimeStep,stepTime,шагПодпись,сдвинутьНаШаг,
+          планРежим,планСпособ,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,setTimeScale,блинкШагом,крупныйШаг,startBlink,stopBlink,ШАГИ,navSpanLabel,setTimeStep,stepTime,шагПодпись,сдвинутьНаШаг,
           EVENTS:window.EVENTS,opt,cmpDate:()=>cmpDate,
           кадр:()=>frame,
           rebuildFrame,draw,note:(t)=>t,последняяЗаметка:()=>_заметка,EVENTS:window.EVENTS,
@@ -463,13 +463,13 @@ function прокрутить(P, кадры){
   console.log(`  два пути рядом: план и скорость сменяют друг друга, хозяин один`);
 }
 
-/* 19. Прибор: ход — непрерывный, со своим масштабом; шаг эпохи — один
-   точный переход без всякого хода. Два разных дела, и объединять их
-   одним проигрывателем оказалось неверно. */
+/* 19. Прибор: одна величина Δt. Удержание идёт ходом, пока не отпустят;
+   нажатие переносит ровно на промежуток, без хода и промежуточных
+   кадров. Крупный шаг вдобавок отмечает прежнюю эпоху. */
 {
   const { P, прокрутить: крутить } = поднять(undefined, "UTC");
   /* Масштаб хода — одно слово, и оно же окно ручной оси. */
-  P.setWatchScale({ value: 1, unit: "year", spanSec: 31557600 });
+  P.setTimeScale(P.ШАГИ.find(x => x.label === "год"));
   must(P.navSpan().unit === "year", "масштаб хода не задал окно оси");
   must(P.state.playback.spanSec === 31557600, "масштаб хода не задал ход");
   must(P.state.playback.plan === null, "ход снова пошёл планом");
@@ -486,20 +486,20 @@ function прокрутить(P, кадры){
        `за пятнадцать секунд показа прошло ${прошло.toFixed(2)} года, ждали около трёх четвертей`);
   P.stopPlay();
 
-  /* Шаг эпохи: ни хода, ни промежуточных кадров. */
+  /* Крупный шаг: ни хода, ни промежуточных кадров. */
   P.cam.date = new Date(Date.UTC(2026, 0, 1));
-  P.setEpochStep(100);
-  P.stepEpoch(+1);
-  must(!P.playing(), "шаг эпохи запустил ход");
+  P.setTimeStep({ years: 100 });
+  P.stepTime(+1);
+  must(!P.playing(), "шаг запустил ход");
   must(P.cam.date.getUTCFullYear() === 2126, `шаг привёл в ${P.cam.date.getUTCFullYear()}`);
   must(P.opt.cmp === true && P.cmpDate().getUTCFullYear() === 2026,
        "прежний миг не отмечен для сравнения");
-  P.stepEpoch(+1);
+  P.stepTime(+1);
   must(P.cam.date.getUTCFullYear() === 2226, "второй шаг не сделал следующие сто лет");
-  P.stepEpoch(-1);
+  P.stepTime(-1);
   must(P.cam.date.getUTCFullYear() === 2126, "шаг назад не вернул");
   P.opt.cmp = false;
-  console.log(`  прибор: ход без конца по масштабу, эпоха — 2026 → 2126 → 2226 → 2126`);
+  console.log(`  прибор: ход без конца, шаг веком — 2026 → 2126 → 2226 → 2126`);
 }
 
 /* 21. Компаратор эпох: снимки обязаны быть сопоставимы. Прибавь ровно
@@ -515,9 +515,9 @@ function прокрутить(P, кадры){
                               return Math.min(δ, 24 - δ); };
   for (const шаг of [100, 1000, 10000]){
     P.cam.date = new Date(Date.UTC(2026, 7, 9, 17, 30));
-    P.setEpochStep(шаг);
+    P.setTimeStep({ years: шаг });
     const было = new Date(P.cam.date);
-    P.stepEpoch(+1);
+    P.stepTime(+1);
     must(разница(P.cam.date, было) < 0.02,
          `${шаг} лет: фазы разошлись на ${(разница(P.cam.date, было)*60).toFixed(1)} мин`);
     /* Шаг календарный: разницу считаем по годам календаря, а не делением
@@ -537,9 +537,9 @@ function прокрутить(P, кадры){
   /* И каждый следующий шаг делает прежнюю эпоху образцом: мигаем всегда
      между двумя соседними. */
   P.cam.date = new Date(Date.UTC(2026, 7, 9, 17, 30));
-  P.setEpochStep(100);
-  P.stepEpoch(+1); const б1 = new Date(P.cam.date);
-  P.stepEpoch(+1);
+  P.setTimeStep({ years: 100 });
+  P.stepTime(+1); const б1 = new Date(P.cam.date);
+  P.stepTime(+1);
   must(P.cmpDate().getTime() === б1.getTime(), "образцом осталась позапрошлая эпоха");
   must(P.cam.date.getUTCFullYear() === 2226, `второй шаг привёл в ${P.cam.date.getUTCFullYear()}`);
   P.opt.cmp = false;
@@ -556,10 +556,10 @@ function прокрутить(P, кадры){
   const часы = (d) => d.getUTCHours() + d.getUTCMinutes()/60 + d.getUTCSeconds()/3600;
 
   const прогон = (метка) => {
-    const п = P.NAV_PRESETS.find(x => x.full === метка || x.label === метка);
+    const п = P.ШАГИ.find(x => x.full === метка || x.label === метка);
     must(п && п.sample, `в списке нет «${метка}»`);
     P.cam.date = new Date(Date.UTC(2026, 7, 9, 21, 0)); P.syncTimeInputs();
-    P.setWatchScale(п);
+    P.setTimeScale(п);
     must(P.state.playback.sampleStepSec === п.sample,
          `«${метка}»: шаг выборки ${P.state.playback.sampleStepSec}`);
     const было = new Date(P.cam.date);
@@ -601,39 +601,39 @@ function прокрутить(P, кадры){
   const фаза = (d) => ((P.lst(d, -37.6)%24)+24)%24;
 
   P.cam.date = new Date(Date.UTC(2026, 7, 9, 21, 0)); P.syncTimeInputs();
-  P.setWatchScale(P.NAV_PRESETS.find(x => x.full === "звёздные сутки"));
+  P.setTimeScale(P.ШАГИ.find(x => x.full === "звёздные сутки"));
   const было = new Date(P.cam.date);
-  P.navPageStep(+1);
+  P.stepTime(+1);
   const шаг = (P.cam.date - было)/1000;
   must(Math.abs(шаг - 86164.0905) < 1,
        `шаг звёздными сутками вышел ${шаг.toFixed(0)} с`);
   must(Math.abs(фаза(P.cam.date) - фаза(было)) < 0.005,
        "после шага звёздными сутками звёзды сдвинулись");
-  P.navPageStep(-1);
+  P.stepTime(-1);
   must(Math.abs(P.cam.date - было) < 1000, "шаг назад не вернул");
 
   /* Солнечные сутки — ровно 24 часа, и часы стоят на месте. Время
      ставим заново: шаг туда-обратно оставляет миллисекунду округления. */
   P.cam.date = new Date(Date.UTC(2026, 7, 9, 21, 0)); P.syncTimeInputs();
-  P.setWatchScale(P.NAV_PRESETS.find(x => x.full === "солнечные сутки"));
-  P.navPageStep(+1);
+  P.setTimeScale(P.ШАГИ.find(x => x.full === "солнечные сутки"));
+  P.stepTime(+1);
   must((P.cam.date - Date.UTC(2026, 7, 9, 21, 0))/1000 === 86400,
        `солнечный шаг ${(P.cam.date - Date.UTC(2026,7,9,21,0))/1000} с`);
   must(P.cam.date.getUTCHours() === 21, "часы после солнечных суток уехали");
 
   /* А без выборки «‹» и «›» листают страницу выбранного масштаба. */
-  P.setWatchScale(P.NAV_PRESETS.find(x => x.label === "сутки"));
+  P.setTimeScale(P.ШАГИ.find(x => x.label === "сутки"));
   /* Подпись обязана говорить выбранное: у «суток» и «з.суток» окно одно,
      и по величине их не различить. */
   must(P.navSpanLabel() === "сутки", `подпись «${P.navSpanLabel()}»`);
-  P.setWatchScale(P.NAV_PRESETS.find(x => x.full === "звёздные сутки"));
+  P.setTimeScale(P.ШАГИ.find(x => x.full === "звёздные сутки"));
   must(P.navSpanLabel() === "з.сутки", `после звёздных суток подпись «${P.navSpanLabel()}»`);
-  P.setWatchScale(P.NAV_PRESETS.find(x => x.label === "сутки"));
+  P.setTimeScale(P.ШАГИ.find(x => x.label === "сутки"));
   P.cam.date = new Date(Date.UTC(2026, 7, 9, 21, 0)); P.syncTimeInputs();
-  P.navPageStep(+1);
+  P.stepTime(+1);
   must(P.cam.date.getUTCDate() === 10, `страница дала ${P.cam.date.toISOString()}`);
   /* И ход при шаге останавливается: рука главнее. */
-  P.startPlay(); P.navPageStep(+1);
+  P.startPlay(); P.stepTime(+1);
   must(!P.playing(), "шаг не остановил ход");
   console.log(`  шаг вместо хода: звёздные сутки 86164 с при неподвижных звёздах, `
             + `солнечные 86400 при неподвижных часах`);

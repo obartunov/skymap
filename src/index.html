@@ -245,44 +245,19 @@
      Окно навигации (что видно на оси) и скорость хода — величины
      разные, и путать их нельзя. -->
 <div id="timedock" hidden>
+  <!-- Один прибор вместо двух. Прежде внизу стояли рядом два разных
+       набора органов — ход с масштабом и эпоха со своим шагом, — и
+       человеку приходилось знать, каким из них пользоваться. Теперь
+       величина одна: выбранный промежуток Δt. Короткое нажатие «‹» и «›»
+       переносит на него, долгое — показывает, что за него меняется. -->
   <div class="row">
-    <!-- Листание окна и ход времени — разные вещи, и стоят они порознь:
-         ‹ › по краям листают страницы, ◀ ▶ посередине пускают время. -->
-    <button class="nb" id="navPrev" aria-label="Предыдущая страница времени">&#10094;</button>
-    <span class="mid">
-      <button class="nb" id="navBack" aria-label="Пуск назад">&#9664;</button>
-      <button class="nb" id="navPlay" aria-label="Пуск вперёд или пауза">&#9654;</button>
-      <!-- Ход — не путешествие из точки в точку, а непрерывное движение
-           выбранного масштаба: час, сутки, месяц, год. Идёт, пока не
-           остановят. Тот же выбор задаёт и окно ручной оси: одно слово
-           говорит, в каком масштабе времени человек сейчас живёт. -->
-      <details class="drop nav" id="navSpan">
-        <summary id="navSpanNow">час</summary>
-        <div class="toggles col" id="navSpanList"></div>
-      </details>
-      <button class="nb" id="navNext" aria-label="Шаг вперёд">&#10095;</button>
-    </span>
-    <!-- Эпоха — совсем другое дело: не показать движение, а показать небо
-         другого времени. Ни хода, ни промежуточных кадров: один шаг —
-         один точный кадр, а прежний миг остаётся отметкой для сравнения. -->
-    <span class="mid">
-      <button class="nb" id="epochBack" aria-label="Эпоха назад">&#8722;</button>
-      <details class="drop nav" id="epochPick">
-        <summary id="epochNow">100 лет</summary>
-        <div class="toggles col" id="epochList"></div>
-        <input id="epochFree" placeholder="своё: 5000 лет" inputmode="text">
-      </details>
-      <button class="nb" id="epochFwd" aria-label="Эпоха вперёд">+</button>
-      <!-- Блинк-компаратор: карта попеременно показывает две эпохи в одном
-           поле зрения. Сдвинувшееся начинает прыгать, неподвижное стоит —
-           так искали Плутон и сверхновые, и глазу ничего искать не надо. -->
-      <button class="nb" id="epochBlink" aria-label="Мигать между эпохами">&#8646;</button>
-    </span>
+    <button class="nb" id="navPrev" aria-label="Шаг назад; удерживать — смотреть">&#10094;</button>
+    <details class="drop nav" id="navSpan">
+      <summary id="navSpanNow">час</summary>
+      <div class="toggles col" id="navSpanList"></div>
+    </details>
+    <button class="nb" id="navNext" aria-label="Шаг вперёд; удерживать — смотреть">&#10095;</button>
   </div>
-  <!-- Своя дорожка, а не input[type=range]: родной ползунок пересчитывает
-       значение от пальца при каждом движении, и удержать непрерывность
-       при переходе через край страницы им нельзя. Зона захвата шире
-       видимой линии — палец толще пикселя. -->
   <div id="navTrack" role="slider" tabindex="0" aria-label="Время внутри окна">
     <div id="navLine"></div><div id="navThumb"></div>
   </div>

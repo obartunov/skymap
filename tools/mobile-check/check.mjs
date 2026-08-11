@@ -136,12 +136,11 @@ function проверка(имя, годно, пояснение = "", дефе�
 
 /* ── Что должно быть нажимаемо ──────────────────────────────────────── */
 const ОРГАНЫ = ["menu", "fsTop", "shotTop", "shareTop",
-                "navPrev", "navBack", "navPlay", "navSpanNow", "navNext",
-                "epochBack", "epochNow", "epochFwd", "epochBlink", "navTrack"];
+                "navPrev", "navSpanNow", "navNext", "navTrack"];
 /* Первый ряд полосы времени — те органы, что обязаны стоять в одну
-   строку и не наезжать друг на друга. */
-const РЯД = ["navPrev", "navBack", "navPlay", "navSpanNow", "navNext",
-             "epochBack", "epochNow", "epochFwd", "epochBlink"];
+   строку и не наезжать друг на друга. После TIME-STEP-0 их три: две
+   стрелки и промежуток между ними. */
+const РЯД = ["navPrev", "navSpanNow", "navNext"];
 const ЗАЗОР = 8;      // сколько CSS-пикселей обязано остаться между шапкой и ⛶
 
 /* Геометрия снимается ОДНИМ проходом в странице: два прохода дали бы
@@ -325,8 +324,27 @@ const ушло = await ждать(с => !с.есть || !с.видно, 15000);
          "сообщение всё ещё висит — цели ниже мерить нельзя");
 
 const п1 = await экран(page, { имя: "portrait", w: 412, h: 915, dpr: 3 });
+const узкий = await экран(page, { имя: "narrow", w: 360, h: 800, dpr: 3 });
 const л  = await экран(page, { имя: "landscape", w: 915, h: 412, dpr: 3 });
 const п2 = await экран(page, { имя: "portrait-back", w: 412, h: 915, dpr: 3 });
+
+/* Самая длинная подпись промежутка — на самом узком экране. Ряд обязан
+   помещаться без переноса и без вылета: новый прибор проще старого
+   настолько, что экстремального ужимания для этого не нужно. */
+console.log("\nсамый узкий экран и самая длинная подпись");
+await page.setViewport({ width: 360, height: 800, deviceScaleFactor: 3,
+                         hasTouch: true, isMobile: true });
+await page.evaluate(() => setTimeScale(ШАГИ[ШАГИ.length - 1]));
+await new Promise(r => setTimeout(r, 400));
+const д = await page.evaluate(снятьГеометрию, ОРГАНЫ);
+await page.screenshot({ path: resolve(СНИМКИ, "mobile-narrow-longest.png") });
+проверка("подпись самая длинная", д.органы.navSpanNow.строк <= 1,
+         `«${await page.evaluate(() => document.getElementById("navSpanNow").textContent)}» в ${д.органы.navSpanNow.строк} строк`);
+for (const id of РЯД)
+  проверка(`${id}: помещается при длинной подписи`,
+           д.органы[id].x >= -1 && д.органы[id].right <= 360 + 1,
+           `${Math.round(д.органы[id].x)}..${Math.round(д.органы[id].right)} при 360`);
+await page.evaluate(() => setTimeScale(ШАГИ.find(п => п.label === "час")));
 
 /* Поворот проверяется НА ТОЙ ЖЕ странице: беда обычно сидит именно в
    пути пересчёта раскладки, а не в свежей загрузке. */

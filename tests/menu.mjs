@@ -148,7 +148,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setWatchScale,NAV_PRESETS,setEpochStep,stepEpoch,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setTimeScale,ШАГИ,startPlay,stopPlay,navSpanLabel,setTimeStep,stepTime,крупныйШаг,блинкШагом,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardPick:(x,y)=>globalThis.__card.pick(x,y),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -189,6 +189,12 @@ function fire(id, ev){
 function slide(id, v, ev="input"){ els[id].value = String(v); fire(id, ev); }
 
 let fails = 0, checked = new Set();
+/* Отдельных кнопок «Пуск» и «⇄» в приборе больше нет: ход — это удержание
+   стрелки, мигание — то же удержание на крупном промежутке. Стенды, где
+   нужен просто идущий ход, зовут прибор напрямую. */
+const пуск   = () => P.playing() ? P.stopPlay()
+                                : (P.state.playback.direction = 1, P.startPlay());
+const мигать = () => P.state.time.blink ? P.stopBlink() : P.startBlink();
 function check(id, name, fn){
   checked.add(id);
   try {
@@ -465,22 +471,68 @@ check("navBar-один", "скруббер времени во всём приб
 });
 
 /* ── ход ── */
-check("navPlay", "«Пуск» и «Пауза» на оси времени", () => {
-  /* Кнопок хода в панели больше нет: ход, направление и скорость живут
-     на оси внизу. Подпись кнопки называет, что она сделает сейчас. */
-  if (P.playing()) fire("navPlay","click");
-  frames = []; fire("navPlay","click");
-  must(P.playing(), "не запустился");
-  const onLab = els["navPlay"].textContent;
+check("navStep", "‹ и ›: нажатие переносит, удержание показывает", () => {
+  /* Один прибор вместо двух. Прежде внизу стояли ход со своим масштабом и
+     эпоха со своим шагом лет; теперь величина одна — выбранный Δt.
+     Короткое нажатие переносит ровно на него, долгое показывает, что за
+     него меняется: малый промежуток ходом, крупный миганием. */
+  checked.add("navPrev"); checked.add("navNext");
+  if (P.playing()) пуск();
+  P.setTimeScale(P.ШАГИ.find(x => x.label === "час"));
+  const t0 = Date.UTC(2026, 6, 30, 21, 0);
+  P.cam.date = new Date(t0);
+  fire("navNext","click");
+  must(P.cam.date.getTime() - t0 === 3600000,
+       `нажатие дало ${(P.cam.date.getTime() - t0)/60000} мин вместо часа`);
+  fire("navPrev","click");
+  must(P.cam.date.getTime() === t0, "нажатие назад не вернуло в тот же миг");
+
+  /* Короткое нажатие пальцем — ровно один шаг, и никакого хода. */
+  fire("navNext","pointerdown"); fire("navNext","pointerup");
+  must(P.cam.date.getTime() - t0 === 3600000 && !P.playing(),
+       "короткое нажатие дало не ровно шаг");
+  P.cam.date = new Date(t0);
+
+  /* Долгое — ход, и он не удваивается шагом: фильм не начинается прыжком. */
+  frames = [];
+  fire("navNext","pointerdown"); flushTimers();
+  must(P.playing() && P.state.playback.direction > 0, "удержание не пустило ход");
   let f = frames.pop(); f(0); f = frames.pop(); f(500);
-  fire("navPlay","click");
-  must(!P.playing(), "не остановился");
-  const offLab = els["navPlay"].textContent;
-  must(onLab !== offLab, `подпись не изменилась: «${onLab}»`);
-  must(!/id="play"/.test(html) && !/id="playBack"/.test(html),
+  const находу = P.cam.date.getTime();
+  must(находу > t0 && находу - t0 < 3600000,
+       `за удержание время прошло ${(находу - t0)/60000} мин — похоже на шаг, а не на ход`);
+  fire("navNext","pointerup");
+  must(!P.playing(), "отпустил, а ход идёт");
+
+  frames = [];
+  fire("navPrev","pointerdown"); flushTimers();
+  must(P.playing() && P.state.playback.direction < 0, "удержание «‹» не увело время назад");
+  fire("navPrev","pointerup");
+
+  /* Крупный промежуток фильмом не показывают: за сто лет между кадрами
+     небо меняется меньше, чем видно глазу. Показывают миганием. */
+  P.setTimeScale(P.ШАГИ.find(x => x.label === "100 лет"));
+  P.cam.date = new Date(Date.UTC(2026, 0, 1)); P.syncTimeInputs();
+  P.opt.cmp = false; P.setCmpDate(null);
+  fire("navNext","pointerdown"); flushTimers();
+  must(P.state.time.blink, "на крупном промежутке удержание не замигало");
+  must(!P.playing(), "крупный промежуток пошёл фильмом");
+  const м = P.state.time.blink;
+  const δлет = Math.abs(new Date(м.a).getUTCFullYear() - new Date(м.b).getUTCFullYear());
+  must(δлет === 100, `мигаем между эпохами в ${δлет} лет`);
+  fire("navNext","pointerup");
+  must(!P.state.time.blink, "отпустил, а мигание идёт");
+  must(P.cam.date.getUTCFullYear() === 2026,
+       `после удержания остались в ${P.cam.date.getUTCFullYear()} — удержание переносит, а должно показывать`);
+
+  /* Старой модели в разметке не остаётся вовсе — ни видимой, ни скрытой. */
+  must(!/id="navPlay"|id="navBack"|id="epochPick"|id="epochBack"|id="epochFwd"|id="epochBlink"|id="epochNow"|id="epochList"|id="epochFree"/.test(html),
+       "органы прежней модели времени остались в разметке");
+  must(!/id="play"|id="playBack"|id="spanPick"/.test(html),
        "кнопки хода вернулись в панель — это второе место для одной величины");
-  must(!/id="spanPick"/.test(html), "список скоростей вернулся в панель");
-  return "пуск и пауза на оси, в панели их нет";
+  P.setTimeScale(P.ШАГИ.find(x => x.label === "сутки"));
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  return "нажатие — точный шаг, удержание — ход или мигание по величине Δt";
 });
 check("время рядом с градусами", "порядок показаний", () => {
   /* Направление, час и звёздное время — одной строкой; подстрочник с
@@ -568,7 +620,7 @@ check("nowTime", "кнопка «Время»", () => {
 check("run", "показ даты и времени над картой", () => {
   const box = document.getElementById("run");
   must(!box.hidden, "показ спрятан");
-  if (P.playing()) fire("navPlay","click");
+  if (P.playing()) пуск();
   P.cam.date = new Date(2026, 7, 13, 23, 45, 7);
   P.syncTimeInputs();
   /* Дата со днём недели ушла вниз, к оси времени: в шапке остались час и
@@ -582,10 +634,10 @@ check("run", "показ даты и времени над картой", () => 
   must(/^S \d/.test(els["hudSt"].textContent),
        `в шапке рядом с часом не звёздное время: «${els["hudSt"].textContent}»`);
   /* и на ходу остаётся, и после остановки не пропадает */
-  frames = []; fire("navPlay","click");
+  frames = []; пуск();
   must(!box.hidden, "при ходе показ пропал");
   const f = frames.pop(); f(0);
-  fire("navPlay","click");
+  пуск();
   must(!box.hidden, "после остановки показ пропал");
   return `${d}, ${t}`;
 });
@@ -684,7 +736,7 @@ try {
   const pan = document.getElementById("panel");
   /* ход запущен: если бы первый тап двойного просочился как одинарный,
      он поставил бы паузу — это и есть наблюдаемая утечка */
-  if (!P.playing()) fire("navPlay","click");
+  if (!P.playing()) пуск();
   const was = pan.hidden;
   tapSky(2);                                   // двойной: меню переключается сразу
   must(pan.hidden === !was, `двойной тап не переключил меню (hidden ${pan.hidden})`);
@@ -693,63 +745,37 @@ try {
   must(pan.hidden === !was, "отложенное действие сбило состояние меню");
   tapSky(2); flushTimers();
   must(pan.hidden === was, "повторный двойной тап не вернул меню");
-  fire("navPlay","click");                        // вернуть ход в исходное состояние
+  пуск();                        // вернуть ход в исходное состояние
   console.log("  ok    двойной тап по небу показывает и прячет меню");
 } catch(e){ console.log(`  ПРОВАЛ двойной тап: ${e.message}`); fails++; }
 
 checked.add("pauseHere");
-check("navSpan", "ход: масштаб одним словом, эпоха — отдельным шагом", () => {
-  /* Два разных дела. Ход — непрерывное движение выбранного масштаба, без
-     конца, пока не остановят; и тот же выбор задаёт окно ручной оси.
-     Эпоха — не показ движения, а переход в небо другого времени: один
-     нажим, один точный кадр, прежний миг остаётся отметкой сравнения. */
-  checked.add("navBack"); checked.add("epochPick"); checked.add("epochFree");
-  checked.add("epochBack"); checked.add("epochFwd");
-  if (P.playing()) fire("navPlay","click");
-  fire("navPlay","click");
-  must(P.playing() && P.state.playback.direction > 0, "▶ не пустил время вперёд");
-  fire("navBack","click");
-  must(P.playing() && P.state.playback.direction < 0, "◀ не развернул время");
-  fire("navBack","click");
-  must(!P.playing(), "второе нажатие ◀ не остановило ход");
-  must(P.state.playback.plan === null, "ход снова пошёл планом, а не масштабом");
-
-  /* масштаб задаёт и ход, и окно оси */
-  P.setWatchScale({ value: 1, unit: "year", spanSec: 31557600 });
+check("navSpan", "промежуток одним словом — и он задаёт всё", () => {
+  /* Одно слово говорит, чем шагают стрелки, какую страницу показывает ось
+     и с какой скоростью идёт удержание. Второй величины, которую надо
+     выбирать отдельно, в приборе нет. */
+  P.setTimeScale(P.ШАГИ.find(x => x.label === "год"));
   P.rebuildFrame(); P.draw();
   must(P.navSpan().unit === "year" && P.state.playback.spanSec === 31557600,
-       "слово масштаба задало не обе величины");
+       "слово промежутка задало не обе величины");
+  must(P.state.time.step.years === 1, `шаг стрелок ${JSON.stringify(P.state.time.step)}`);
   must(els["navSpanNow"].textContent === "год", `на оси «${els["navSpanNow"].textContent}»`);
   /* Подпись говорит ВЫБРАННОЕ: у «суток» и «з.суток» окно одно, различает
      их только шаг, и по величине окна подпись восстановить нельзя. */
-  P.setWatchScale(P.NAV_PRESETS.find(x => x.full === "звёздные сутки"));
+  P.setTimeScale(P.ШАГИ.find(x => x.full === "звёздные сутки"));
   P.rebuildFrame(); P.draw();
   must(els["navSpanNow"].textContent === "з.сутки",
        `после звёздных суток на оси «${els["navSpanNow"].textContent}»`);
-  /* И шаг вперёд стоит рядом с выбором, а не у самого края полосы: между
-     ними ничего чужого. */
+  /* Выбор стоит между стрелками, а не с краю: прибор читается одной строкой. */
   const полоса = html.slice(html.indexOf('id="timedock"'));
-  must(полоса.indexOf('id="navNext"') < полоса.indexOf('id="epochBack"'),
-       "шаг вперёд оторван от выбора шага кнопками эпохи");
-
-  /* эпоха: шаг, отметка и заметка */
-  P.cam.date = new Date(Date.UTC(2026, 0, 1)); P.syncTimeInputs();
-  P.setEpochStep(100); P.rebuildFrame(); P.draw();
-  must(els["epochNow"].textContent === "100 лет", `шаг эпохи «${els["epochNow"].textContent}»`);
-  els["note"].textContent = "";
-  fire("epochFwd","click");
-  must(!P.playing(), "шаг эпохи запустил ход");
-  must(P.cam.date.getUTCFullYear() === 2126, `перешли в ${P.cam.date.getUTCFullYear()}`);
-  must(P.opt.cmp === true, "сравнение не включилось");
-  must(/2026 → 2126/.test(els["note"].textContent), `сказано «${els["note"].textContent}»`);
-  fire("epochBack","click");
-  must(P.cam.date.getUTCFullYear() === 2026, "шаг назад не вернул");
-  P.opt.cmp = false;
-  /* и в приборе больше нет речи ни про «за сколько показать», ни про шаг */
+  must(полоса.indexOf('id="navPrev"') < полоса.indexOf('id="navSpanNow"') &&
+       полоса.indexOf('id="navSpanNow"') < полоса.indexOf('id="navNext"'),
+       "выбор промежутка стоит не между стрелками");
+  /* И в приборе нет речи ни про «за сколько показать», ни про шаг. */
   const дока = html.slice(html.indexOf('id="timedock"'), html.indexOf("</div>", html.indexOf('id="navHere"')));
   must(!/за 30 с|изменение за|ч\/с|шаг:/.test(дока), `в оси осталось лишнее: ${дока.slice(0,120)}`);
-  P.setWatchScale({ value: 1, unit: "day", spanSec: 86400 });
-  return "масштаб задаёт ход и окно, эпоха переносит без хода";
+  P.setTimeScale(P.ШАГИ.find(x => x.label === "сутки"));
+  return "одно слово задаёт шаг, окно и скорость удержания";
 });
 check("build", "отметка сборки видна", () => {
   /* Половина разбирательства уходила на то, что открыт вчерашний файл:
@@ -822,13 +848,13 @@ check("рецепт ставит всё, что обещал", "и панель 
      посуточными скачками до перезагрузки. Выбор промежутка и сброс её
      снимают. */
   setSpan(3600);
-  if (P.playing()) fire("navPlay","click");
-  frames = []; fire("navPlay","click");
+  if (P.playing()) пуск();
+  frames = []; пуск();
   let f = frames.pop(); f(0);
   const t0 = P.cam.date.getTime();
   f = frames.pop(); f(16.7);
   const шаг = Math.abs(P.cam.date.getTime() - t0);
-  fire("navPlay","click");
+  пуск();
   must(шаг < 86400000/10, `после аналеммы кадр двигает время на ${(шаг/3600000).toFixed(1)} ч — выборка залипла`);
   fire("resetLayers","click");
   /* Возвращаем обстановку: показ увёл карту в Карту и в дневной час, а
@@ -857,7 +883,7 @@ check("показ явлений", "идемпотентность, чередо
     rate: P.playRate()});
   /* показ при идущем ходе: ход обязан остановиться — сцена ставится на
      стоящем времени, пуск за пользователем */
-  if (!P.playing()) fire("navPlay","click");
+  if (!P.playing()) пуск();
   must(P.playing(), "ход не запустился перед пробой");
   P.showEvent(анал);
   must(!P.playing(), "показ не остановил идущий ход");
@@ -903,8 +929,8 @@ check("показ явлений", "идемпотентность, чередо
        "отметка не на дате показа");
   const метка = P.cmpDate().getTime();
   // выборка аналеммы не должна пережить показ Марса: кадр движется ходом
-  if (P.playing()) fire("navPlay","click");
-  frames = []; fire("navPlay","click");
+  if (P.playing()) пуск();
+  frames = []; пуск();
   let f = frames.pop(); f(0);
   const т0 = P.cam.date.getTime();
   /* на годовом ходу за кадр 16.7 мс набегает лишь 0.3 звёздных суток и
@@ -912,13 +938,13 @@ check("показ явлений", "идемпотентность, чередо
      предел step), за восемь кадров обязаны пройти целые сутки не раз */
   for (let i = 1; i <= 8; i++){ f = frames.pop(); f(i*250); }
   const шаг = Math.abs(P.cam.date.getTime() - т0);
-  fire("navPlay","click");
+  пуск();
   must(шаг > 86400000, `после аналеммы за 2 с хода Марс прошёл ${(шаг/86400000).toFixed(2)} сут — не годовой ход`);
   /* ход только что шёл с включённым сравнением — и отметку не тронул */
   must(P.cmpDate().getTime() === метка, "Пуск перетёр явную отметку показа");
   /* и Пуск с совсем другой даты её тоже не трогает */
   P.cam.date = new Date(P.cam.date.getTime() + 30*86400000);
-  frames = []; fire("navPlay","click"); f = frames.pop(); f(0); fire("navPlay","click");
+  frames = []; пуск(); f = frames.pop(); f(0); пуск();
   must(P.cmpDate().getTime() === метка, "Пуск перетёр явную отметку показа");
   /* прибираем за собой */
   P.opt.cmp = false;
@@ -1494,12 +1520,12 @@ check("на ходу тяжёлые слои грубее", "работа за �
   P.cam.dome = true; P.cam.altitudeDeg = 90;
   P.cam.date = new Date(Date.UTC(2026,6,30,20,0));
   P.rebuildFrame();
-  if (P.playing()) fire("navPlay","click");
+  if (P.playing()) пуск();
   const drawOps = () => { ops = 0; P.draw(); return ops; };
   const stop = drawOps();
-  frames = []; fire("navPlay","click");
+  frames = []; пуск();
   const go = drawOps();
-  fire("navPlay","click");
+  пуск();
   const after = drawOps();
   must(go < stop*0.9, `на ходу ${go} операций против ${stop} в покое — не легче`);
   must(after === stop, `после остановки ${after} против ${stop} — полное качество не вернулось`);
@@ -1513,7 +1539,7 @@ check("отметка без кнопок", "отмечает шаг эпохи,
   must(!/id="mark"|id="tCmp"/.test(html), "кнопки отметки и сравнения вернулись в панель");
   P.cam.date = new Date(Date.UTC(2026, 0, 1)); P.syncTimeInputs();
   P.opt.cmp = false; P.setCmpDate(null);
-  P.setEpochStep(100); fire("epochFwd","click");
+  P.setTimeStep({ years: 100 }); P.stepTime(+1);
   must(P.cmpDate() && P.cmpDate().getUTCFullYear() === 2026,
        `отмечен ${P.cmpDate() && P.cmpDate().getUTCFullYear()}`);
   must(P.opt.cmp === true, "слой сравнения не включился вместе с отметкой");
@@ -1526,13 +1552,13 @@ check("авто-отметка", "начало хода — точка срав�
      пока сравнение выключено: явную «Отметить» пуск не затирает */
   P.opt.cmp = false;
   P.cam.date = new Date(Date.UTC(2026,6,20,22,0));
-  fire("navPlay","click"); fire("navPlay","click");       // пуск и остановка
+  пуск(); пуск();       // пуск и остановка
   const auto = P.cmpDate();
   must(auto && auto.getTime() === Date.UTC(2026,6,20,22,0),
        "момент пуска не запомнился");
   P.opt.cmp = true;                                  // как после «Отметить»
   P.cam.date = new Date(Date.UTC(2027,0,1,0,0));
-  fire("navPlay","click"); fire("navPlay","click");
+  пуск(); пуск();
   must(P.cmpDate().getTime() === auto.getTime(), "пуск хода затёр явную отметку");
   P.opt.cmp = false;
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
@@ -1543,7 +1569,7 @@ check("что меняется на каждой скорости", "догов�
      часов, сезон и форму созвездий. Форму меряем относительно — угловым
      расстоянием между двумя звёздами: иначе общий прецессионный сдвиг
      сойдёт за перестройку рисунка. */
-  if (P.playing()) fire("navPlay","click");
+  if (P.playing()) пуск();
   /* Арктур и Алиот: расстояние между ними меряем по местам с
      собственными движениями — по каталожным оно от прецессии не
      меняется вовсе, поворот углов не трогает */
@@ -1562,10 +1588,10 @@ check("что меняется на каждой скорости", "догов�
     setSpan(span);
     P.rebuildFrame();
     const t0 = P.cam.date.getTime(), g0 = gap();
-    frames = []; fire("navPlay","click");
+    frames = []; пуск();
     let f = frames.pop(); f(0);
     for (let k = 1; k <= 40; k++){ f = frames.pop(); f(k*250); }
-    fire("navPlay","click");
+    пуск();
     P.rebuildFrame();
     const d = P.cam.date;
     return {days: (d.getTime()-t0)/86400000,
@@ -1590,11 +1616,11 @@ check("небо не прыгает на крупных скоростях", "п
      90 градусов, хотя время суток стояло. Шагаем целыми звёздными
      сутками (звёзды стоят точно), а когда и Солнце начинает мелькать —
      целым годом. */
-  if (P.playing()) fire("navPlay","click");
+  if (P.playing()) пуск();
   const turn = span => {
     P.cam.date = new Date(Date.UTC(2026,6,30,21,0));
     setSpan(span);
-    frames = []; fire("navPlay","click");
+    frames = []; пуск();
     let f = frames.pop(); f(0);
     let prev = null, worst = 0;
     for (let k = 1; k <= 10; k++){
@@ -1603,7 +1629,7 @@ check("небо не прыгает на крупных скоростях", "п
       if (prev !== null){ let d = Math.abs(s - prev); if (d > 12) d = 24 - d; worst = Math.max(worst, d); }
       prev = s;
     }
-    fire("navPlay","click");
+    пуск();
     return worst*15;
   };
   for (const span of [2629800, 3155760000, 31557600000])
@@ -1619,15 +1645,15 @@ check("шаг веками", "экранное время и мелькание"
      мелькания: пока за кадр небо поворачивается меньше чем на градус,
      идёт непрерывное время и сутки видны; выше порога суточное вращение
      не показываем вовсе, время идёт целыми сутками. */
-  if (P.playing()) fire("navPlay","click");
+  if (P.playing()) пуск();
   const t0 = new Date(Date.UTC(2026,6,30,21,0));
   const run = (span, frames_) => {
     P.cam.date = new Date(t0);
     setSpan(span);
-    frames = []; fire("navPlay","click");
+    frames = []; пуск();
     let f = frames.pop(); f(0);
     for (let k = 1; k <= frames_; k++){ f = frames.pop(); f(k*250); }
-    fire("navPlay","click");
+    пуск();
     return P.cam.date;
   };
   const cent = run(3155760000, 8);
@@ -1647,54 +1673,17 @@ check("шаг веками", "экранное время и мелькание"
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return `век — целыми сутками, сутки — непрерывно`;
 });
-check("navBack", "«◀» на оси уводит время назад", () => {
-  /* Сторона задаётся самой кнопкой; требуем, чтобы время именно
-     убывало, а не просто менялась нажатость. */
-  if (P.playing()) fire("navPlay","click");
-  const t0 = new Date(Date.UTC(2026,6,30,21,0));
-  P.cam.date = new Date(t0);
-  frames = []; fire("navBack","click");
-  must(P.playing(), "не пошёл");
-  let f = frames.pop(); f(0); f = frames.pop(); f(1000);
-  const back = P.cam.date.getTime();
-  must(back < t0.getTime(), `время не убыло: ${P.cam.date.toISOString()}`);
-  must(P.state.playback.direction < 0, "направление не переехало назад");
-  /* идущая кнопка показывает паузу, соседняя остаётся пуском */
-  must(/\u275A/.test(els["navBack"].textContent), `идущая кнопка: «${els["navBack"].textContent}»`);
-  must(/\u25B6/.test(els["navPlay"].textContent), `соседняя кнопка: «${els["navPlay"].textContent}»`);
-  fire("navBack","click");
-  must(!P.playing(), "та же кнопка не остановила");
-  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
-  return `за секунду назад на ${((t0.getTime()-back)/60000).toFixed(0)} минут`;
-});
-check("разворот на ходу", "соседняя кнопка не останавливает время", () => {
-  /* Разворот на ходу время не останавливает: смотреть, как небо пошло
-     обратно, интереснее, чем нажимать дважды. */
-  if (P.playing()) fire("navPlay","click");
-  frames = []; fire("navPlay","click");
-  let f = frames.pop(); f(0); f = frames.pop(); f(1000);
-  const t1 = P.cam.date.getTime();
-  fire("navBack","click");
-  must(P.playing(), "разворот остановил ход");
-  must(P.state.playback.direction < 0, "направление не переехало");
-  f = frames.pop(); f(2000);
-  must(P.cam.date.getTime() < t1, "после разворота время не пошло назад");
-  fire("navBack","click");
-  must(!P.playing(), "не остановился");
-  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
-  return "разворот на ходу, время идёт обратно";
-});
 check("быстрый ход на Луне", "шаг оборотами своего тела", () => {
   /* Квант шага — период вращения ТЕЛА, на котором стоим. Звёздные сутки
      это период Земли: шагни ими на Луне, и небо повернётся на 13° за шаг,
      а на веку — на четыре сотни градусов за кадр. Сплошное мельтешение,
      хотя на Земле в тот же миг всё стоит. */
   toReal(false);
-  if (P.playing()) fire("navPlay","click");
+  if (P.playing()) пуск();
   const поворотЗаКадр = () => {
     /* меряем, насколько уходит звезда между двумя кадрами хода */
     const i = 0;
-    frames = []; fire("navPlay","click");
+    frames = []; пуск();
     let f = frames.pop(); f(0);
     P.rebuildFrame();
     const t0 = P.cam.date.getTime();
@@ -1703,7 +1692,7 @@ check("быстрый ход на Луне", "шаг оборотами свое
     f = frames.pop(); f(16.7);
     P.rebuildFrame();
     const b = P.j2000ToCamera(P.starRAAt(i, P.years()), P.starDecAt(i, P.years()));
-    fire("navPlay","click");
+    пуск();
     const c = было.x*b.x + было.y*b.y + было.z*b.z;
     const у = Math.acos(Math.max(-1,Math.min(1,c)))*180/Math.PI;
     return у;
@@ -1739,16 +1728,16 @@ check("светила на быстром ходе", "мельтешение в�
   P.opt.sun = true; P.opt.moon = true; P.opt.pl = true;
   const светила = () => { P.rebuildFrame(); texts = []; P.draw();
     return texts.filter(t => /^(Солнце|Луна|Венера|Марс|Юпитер|Сатурн|Меркурий)/.test(t)).length; };
-  if (P.playing()) fire("navPlay","click");
+  if (P.playing()) пуск();
   const стоя = светила();
   must(стоя > 0, "светил нет в кадре даже без хода — проверять нечего");
-  setSpan(3600); fire("navPlay","click");
+  setSpan(3600); пуск();
   must(светила() > 0, `на часовом ходе светила пропали`);
-  fire("navPlay","click");
+  пуск();
   // а на веку — гасим
-  P.setSpan(3155760000); fire("navPlay","click");
+  P.setSpan(3155760000); пуск();
   must(светила() === 0, `на веку светила всё ещё рисуются: ${светила()}`);
-  fire("navPlay","click");
+  пуск();
   must(светила() > 0, "после остановки светила не вернулись");
   setSpan(3600);
   return `в покое ${стоя} подписей, на часовом ходе рисуются, на веку гаснут`;
@@ -1760,11 +1749,11 @@ check("плавность на больших промежутках", "шаго
      выходило 0.08 шага за кадр, то есть двенадцать кадров неподвижности,
      потом скачок на год. Требуем хотя бы один шаг за кадр. */
   toReal(false);                                   // «Всегда ночь»
-  if (P.playing()) fire("navPlay","click");
+  if (P.playing()) пуск();
   const проба = (span) => {
     setSpanRate(span);
-    if (P.playing()) fire("navPlay","click");
-    frames = []; fire("navPlay","click");
+    if (P.playing()) пуск();
+    frames = []; пуск();
     let f = frames.pop(); f(0);
     const t0 = P.cam.date.getTime();
     let шагов = 0, кадров = 0;
@@ -1774,7 +1763,7 @@ check("плавность на больших промежутках", "шаго
       кадров++;
       if (P.cam.date.getTime() !== прежде) шагов++;
     }
-    fire("navPlay","click");
+    пуск();
     return { доля: шагов/кадров, всего: P.cam.date.getTime()-t0 };
   };
   const итоги = [];
@@ -1805,17 +1794,21 @@ check("плавность на больших промежутках", "шаго
   setSpan(3600);
   return итоги.join("; ");
 });
-check("span", "масштабы хода — списком на оси", () => {
-  must(/id="navSpanList"/.test(html), "списка масштабов на оси нет");
+check("span", "промежутки — списком на оси", () => {
+  must(/id="navSpanList"/.test(html), "списка промежутков на оси нет");
   must(!/id="navRangeList"|id="navShowList"|id="spanPick"/.test(html),
        "списки автопоказа остались");
-  for (const [ед, сек] of [["hour", 3600], ["day", 86400], ["month", 2629800], ["year", 31557600]]){
-    P.setWatchScale({ value: 1, unit: ед, spanSec: сек });
-    must(P.state.playback.spanSec === сек && P.navSpan().unit === ед,
-         `масштаб ${ед} задал ${P.state.playback.spanSec}`);
+  for (const п of P.ШАГИ){
+    P.setTimeScale(п);
+    must(P.state.playback.spanSec === п.spanSec && P.navSpan().unit === п.окно.unit,
+         `промежуток «${п.label}» задал ${P.state.playback.spanSec}`);
+    must(P.navSpanLabel() === п.label, `подпись «${P.navSpanLabel()}» вместо «${п.label}»`);
   }
-  P.setWatchScale({ value: 1, unit: "day", spanSec: 86400 });
-  return "час, сутки, месяц, год — и каждый задаёт обе величины";
+  /* Крупные показываются миганием, малые — ходом, и граница названа. */
+  must(!P.крупныйШаг({ years: 1 }) && P.крупныйШаг({ years: 10 }),
+       "граница «фильм или мигание» проведена не там");
+  P.setTimeScale(P.ШАГИ.find(x => x.label === "сутки"));
+  return `${P.ШАГИ.length} промежутков, каждый задаёт шаг, окно и скорость`;
 });
 check("умолчание хода", "ход по умолчанию", () => {
   /* Час: за экранную секунду небо поворачивается на пятнадцать градусов,
@@ -2145,7 +2138,7 @@ check("navBar", "ось времени: одна ручка на всё врем
   fire("navPrev","click");
   must(P.cam.date.getTime() === после, "«назад» не вернуло туда же");
   /* ход: та же ручка, тот же миг */
-  fire("navPlay","click");
+  пуск();
   must(P.state.playback.running, "«Пуск» на оси не запустил ход");
   P.navGrab(); P.navScrub(0.5); P.navRelease();
   must(!P.state.playback.running, "рука не остановила ход");
@@ -2454,9 +2447,9 @@ check("навигация: соразмерность окна и скорост
      скорость», а не каждый кадр. */
   P.setNavSpan({ value: 1, unit: "day" });
   setSpan(3600);
-  if (P.playing()) fire("navPlay","click");
+  if (P.playing()) пуск();
   els["note"].textContent = "";
-  fire("navPlay","click"); P.rebuildFrame(); P.draw();
+  пуск(); P.rebuildFrame(); P.draw();
   must(!/мечется/.test(els["note"].textContent),
        `час в сутках — соразмерно, а сказано: «${els["note"].textContent}»`);
   /* век за секунду в суточном окне — уже нет */
@@ -2473,7 +2466,7 @@ check("навигация: соразмерность окна и скорост
   P.draw(); P.draw();
   must(!/мечется/.test(els["note"].textContent),
        `век в тысячелетнем окне — соразмерно, а сказано: «${els["note"].textContent}»`);
-  fire("navPlay","click"); setSpan(3600); P.setNavSpan({ value: 1, unit: "day" });
+  пуск(); setSpan(3600); P.setNavSpan({ value: 1, unit: "day" });
   return "час в сутках молчит, век в сутках предупреждает один раз";
 });
 check("navStep", "быстрый ход: шаг назван, ручка не мельтешит", () => {
@@ -2483,13 +2476,13 @@ check("navStep", "быстрый ход: шаг назван, ручка не м
      идём, ручка приглушается и переставляется редко, а на паузе сразу
      встаёт на точный миг. */
   P.setNavSpan({ value: 1, unit: "day" });
-  if (P.playing()) fire("navPlay","click");
+  if (P.playing()) пуск();
   setSpan(3600); P.draw();
   must(els["navStep"].hidden, "на остановленном ходе строка шага показана");
 
   /* век за секунду: ход обязан пойти квантом */
   setSpan(3155760000);
-  frames = []; fire("navPlay","click");
+  frames = []; пуск();
   let f = frames.pop(); f(0); f = frames.pop(); f(300); P.draw();
   must(P.state.playback.quantumMs > 0, "быстрый ход идёт без кванта");
   must(els["navStep"].hidden, "без плана строка автопоказа показана");
@@ -2503,7 +2496,7 @@ check("navStep", "быстрый ход: шаг назван, ручка не м
   must(где() === было, "ручка мельтешит: переставляется на каждом кадре");
 
   /* пауза — ручка немедленно на точном мгновении */
-  fire("navPlay","click"); P.draw();
+  пуск(); P.draw();
   const p = P.navPage(P.cam.date);
   const доля = (P.cam.date - p.start)/(p.end - p.start);
   must(Math.abs(parseFloat(где()) - доля*100) < 0.01,
@@ -2512,19 +2505,19 @@ check("navStep", "быстрый ход: шаг назван, ручка не м
   must(els["navStep"].hidden, "после паузы строка шага осталась");
   must(P.state.playback.quantumMs === 0, "после паузы квант не снят");
 
-  fire("navPlay","click"); setSpan(3600); P.draw();
+  пуск(); setSpan(3600); P.draw();
   return "шаг назван, ручка тиха и редка, пауза ставит её точно";
 });
 check("epochBlink", "блинк-компаратор: две эпохи попеременно", () => {
   /* Прибор, которым нашли Плутон: два неба показываются в одном поле
      зрения по очереди. Сдвинувшееся прыгает и само бросается в глаза,
      неподвижное стоит — искать глазом ничего не надо. */
-  if (P.playing()) fire("navPlay","click");
+  if (P.playing()) пуск();
   P.cam.date = new Date(Date.UTC(2026, 0, 1)); P.syncTimeInputs();
   /* Без второй эпохи мигать нечем — и об этом сказано. */
   P.setCmpDate(null); P.opt.cmp = false;
   els["note"].textContent = "";
-  fire("epochBlink","click");
+  мигать();
   must(!P.state.time.blink, "мигание пошло без второй эпохи");
   must(/Отметить|отметьте/i.test(els["note"].textContent),
        `сказано «${els["note"].textContent}»`);
@@ -2533,14 +2526,14 @@ check("epochBlink", "блинк-компаратор: две эпохи попе
      приводится к той же местной звёздной фазе: иначе Земля окажется
      повёрнута иначе, всё небо прыгнет разом и за общим сдвигом пропадёт
      то, ради чего сравнивают. */
-  P.setEpochStep(100); fire("epochFwd","click");
+  P.setTimeStep({ years: 100 }); P.stepTime(+1);
   const фаза = (d) => ((P.lst(d, -P.state.observer.longitudeEastDeg)%24)+24)%24;
   const δ = Math.abs(фаза(P.cam.date) - фаза(P.cmpDate()));
   must(Math.min(δ, 24-δ) < 0.02,
        `звёздная фаза снимков разошлась на ${(Math.min(δ,24-δ)*60).toFixed(1)} мин`);
   must(Math.abs(P.cam.date.getTime() - Date.UTC(2126, 0, 1)) < 12*3600*1000,
        `приведение увело больше чем на полсуток: ${P.cam.date.toISOString()}`);
-  fire("epochBlink","click");
+  мигать();
   const м = P.state.time.blink;
   must(м, "мигание не пошло");
   must(new Date(м.a).getUTCFullYear() === 2026 && new Date(м.b).getUTCFullYear() === 2126,
@@ -2566,11 +2559,11 @@ check("epochBlink", "блинк-компаратор: две эпохи попе
      оси, пуск хода и смена наблюдения. */
   tapSky(1); flushTimers();
   must(!P.state.time.blink, "тап по небу не остановил мигание");
-  fire("epochBlink","click");
+  мигать();
   must(P.state.time.blink, "мигание не пошло снова");
   fire("navStep","click");
   must(!P.state.time.blink, "строка под осью не остановила мигание");
-  fire("epochBlink","click");
+  мигать();
   P.rebuildFrame(); P.draw();
   must(/остановить/.test(els["navStep"].textContent),
        `строка не зовёт остановиться: «${els["navStep"].textContent}»`);
@@ -2580,8 +2573,8 @@ check("epochBlink", "блинк-компаратор: две эпохи попе
   must(!P.state.time.blink, "рука не остановила мигание");
 
   /* И смена наблюдения гасит: сравнивать два разных наблюдения нельзя. */
-  P.setEpochStep(100); fire("epochFwd","click");
-  fire("epochBlink","click");
+  P.setTimeStep({ years: 100 }); P.stepTime(+1);
+  мигать();
   must(P.state.time.blink, "мигание не пошло перед пробой камеры");
   P.cam.azimuthNorthDeg = P.cam.azimuthNorthDeg + 30;
   const f2 = frames.pop(); if (f2) f2(9000);
@@ -2589,9 +2582,9 @@ check("epochBlink", "блинк-компаратор: две эпохи попе
 
   /* И повторное нажатие возвращает туда, откуда начали. */
   P.cam.date = new Date(Date.UTC(2126, 0, 1)); P.syncTimeInputs();
-  fire("epochBlink","click");
+  мигать();
   must(P.state.time.blink, "мигание не пошло второй раз");
-  fire("epochBlink","click");
+  мигать();
   must(!P.state.time.blink, "мигание не остановилось");
   must(P.cam.date.getUTCFullYear() === 2126,
        `после остановки оказались в ${P.cam.date.getUTCFullYear()}`);
@@ -2628,11 +2621,11 @@ check("совмещение пластинок", "поле садится на �
      четырнадцать — в этом общем сдвиге собственное движение звезды не
      разглядеть. Пластинка здесь камера: вторую эпоху доворачиваем так,
      чтобы опорная точка поля вернулась на своё место. */
-  if (P.state.time.blink) fire("epochBlink","click");
+  if (P.state.time.blink) мигать();
   P.cam.dome = false; P.cam.fov = 30; P.cam.altitudeDeg = 40;
   P.cam.azimuthNorthDeg = 180;
   P.cam.date = new Date(Date.UTC(2026, 7, 9, 21, 0)); P.syncTimeInputs();
-  P.setEpochStep(1000); fire("epochFwd","click");
+  P.setTimeStep({ years: 1000 }); P.stepTime(+1);
   P.rebuildFrame(); P.draw();
 
   /* Где опорная точка поля на каждой пластинке — считаем сами, теми же
@@ -2642,7 +2635,7 @@ check("совмещение пластинок", "поле садится на �
     if (!о) return null;
     const v = К().xf.j2000ToCamera(о.ra, о.dec);
     const p = {x:0,y:0}; К().xf.project(v, p); return p; };
-  fire("epochBlink","click");
+  мигать();
   const м = P.state.time.blink;
   must(м && м.сдвиг && м.сдвиг.опора, "совмещения нет");
   must(Math.abs(м.сдвиг.az) > 0.5 || Math.abs(м.сдвиг.alt) > 0.5,
@@ -2664,7 +2657,7 @@ check("совмещение пластинок", "поле садится на �
   must(P.state.time.blink, "прибор погас от собственного совмещения");
 
   /* Остановка возвращает камеру туда, где она стояла. */
-  fire("epochBlink","click");
+  мигать();
   must(Math.abs(P.cam.azimuthNorthDeg - 180) < 1e-6 &&
        Math.abs(P.cam.altitudeDeg - 40) < 1e-6,
        `после остановки камера на ${P.cam.azimuthNorthDeg.toFixed(1)}°, ${P.cam.altitudeDeg.toFixed(1)}°`);
@@ -2678,7 +2671,7 @@ check("сравнение идёт за звёздами", "погасли зв�
      списке «Что показывать», поэтому, погасив там всё, человек оставался
      с синеватыми точками неизвестно чего и не мог их убрать. */
   P.cam.date = new Date(Date.UTC(2026, 0, 1)); P.syncTimeInputs();
-  P.opt.stars = true; P.setEpochStep(1000); fire("epochFwd","click");
+  P.opt.stars = true; P.setTimeStep({ years: 1000 }); P.stepTime(+1);
   P.rebuildFrame(); P.draw();
   const отрезков = () => К().scene.compare.segments.length;
   must(отрезков() > 5, `при звёздах сравнение даёт ${отрезков()} отрезков`);

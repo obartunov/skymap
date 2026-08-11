@@ -474,7 +474,11 @@
     border-top:1px solid var(--rule);padding:6px 10px 8px;
   }
   #timedock[hidden]{display:none}
-  #timedock .row{display:flex;gap:6px;align-items:center}
+  /* Прибор читается одной строкой посередине: «‹ промежуток ›». Прежде
+     выбор прижимался к правому краю (margin-left:auto), потому что слева
+     от него стояли ход и пуск, а справа — эпоха. Ни того, ни другого
+     больше нет. */
+  #timedock .row{display:flex;gap:6px;align-items:center;justify-content:center}
   #timedock .nb{
     background:none;border:1px solid var(--rule);border-radius:3px;
     color:var(--ink);font-size:13px;line-height:1;padding:7px 10px;cursor:pointer;
@@ -484,10 +488,10 @@
      это про разделы панели. В полосе времени они лишние: они опускали
      выпадающие органы на 10 px ниже соседних кнопок, и ряд стоял на двух
      уровнях. */
-  #timedock .drop.nav{margin-left:auto;position:relative;border-top:0;padding-top:0}
+  #timedock .drop.nav{position:relative;border-top:0;padding-top:0;min-width:96px}
   #timedock .drop.nav>summary{
     list-style:none;border:1px solid var(--rule);border-radius:3px;
-    padding:7px 10px;font-size:12px;cursor:pointer;
+    padding:7px 10px;font-size:12px;cursor:pointer;text-align:center;
   }
   #timedock .drop.nav>summary::-webkit-details-marker{display:none}
   #timedock .drop.nav[open]>.toggles{
