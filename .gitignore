@@ -4,3 +4,6 @@ __pycache__/
 node_modules/
 target.html
 artifacts/
+# бандл репозитория внутри самого репозитория: 248 КБ, растущие с каждой
+# выдачей. Бандлы отдаются через /mnt/user-data/outputs, в дереве им не место
+*.gitbundle
