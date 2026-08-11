@@ -1,0 +1,320 @@
+/* ══════════════════════════════════════════════════════════════════════
+   MOBILE-CHECK-0 — проверка карты в НАСТОЯЩЕМ браузере с мобильным
+   экраном и касаниями.
+
+   Зачем отдельно от tests/*.mjs. Стенды поднимают карту в поддельном
+   документе, который отдаёт элемент на ЛЮБОЙ getElementById. Пропажу
+   разметки таким документом не поймать: однажды карта падала при
+   загрузке, а все стенды были зелёные. Здесь настоящий Chromium,
+   настоящие CSS и события, и первый же гейт — «страница вообще
+   загрузилась».
+
+   Три разных статуса вместо одного «всё зелёное»:
+     UNIT     tests/*.mjs      — математика, искатели, календарный шаг
+     BROWSER  этот файл        — разметка, раскладка, попадание пальцем
+     VISUAL   artifacts/mobile — снимки, которые смотрит человек
+
+   Чего этот файл НЕ заменяет: настоящего телефона. За устройством
+   остаются размер целей под пальцем, chrome браузера и safe areas,
+   экранная клавиатура, датчик поворота, попиксельная отрисовка, jank и
+   системный лист «поделиться». Правильная формулировка результата —
+   «эмуляционный mobile-check прошёл; физический device check не
+   выполнен», а не «проверить не могу».
+
+   Браузер берётся по лесенке (первый найденный):
+     $CHROME → системный chromium/chrome → @sparticuz/chromium → FAIL.
+   Карта остаётся без единой зависимости: npm тут только у стенда.
+                                                                       */
+import { createServer } from "node:http";
+import { readFile, mkdir } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { extname, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
+import puppeteer from "puppeteer-core";
+
+const ЗДЕСЬ  = dirname(fileURLToPath(import.meta.url));
+const КОРЕНЬ = resolve(ЗДЕСЬ, "..", "..");
+const ДИСТ   = resolve(КОРЕНЬ, "dist");
+const СНИМКИ = resolve(КОРЕНЬ, "artifacts", "mobile");
+
+/* Небо для проверки задаётся ССЫЛКОЙ СЦЕНЫ — той самой дверью, которой
+   человек делится небом (SCENE-0). Миг, место, взгляд и слои прибиты,
+   поэтому ширина показаний не гуляет от запуска к запуску, а снимки
+   сравнимы между заходами. z=180 — часы автора ссылки, иначе показания
+   зависели бы от пояса машины. Внутренностей карты стенд не трогает. */
+const СЦЕНА = "#scene=v1;t=1786413420000;o=55.8333,37.6167,earth;v=h,0,180,1,150"
+            + ";p=catalog,0,stars.fig.col.ecl.nam.leg.lum.sun.moon.pl.mw.cl.dso.met.grad;z=180";
+
+/* ── Лесенка браузеров ──────────────────────────────────────────────── */
+const СИСТЕМНЫЕ = ["chromium", "chromium-browser", "google-chrome",
+                   "google-chrome-stable", "chrome"];
+
+async function найтиБраузер(){
+  if (process.env.CHROME){
+    if (!existsSync(process.env.CHROME))
+      throw new Error(`$CHROME указывает на несуществующий файл: ${process.env.CHROME}`);
+    return { путь: process.env.CHROME, откуда: "$CHROME", args: [] };
+  }
+  for (const имя of СИСТЕМНЫЕ){
+    try {
+      const п = execFileSync("which", [имя], { encoding: "utf8" }).trim();
+      if (п) return { путь: п, откуда: "системный " + имя, args: [] };
+    } catch { /* нет такого — пробуем следующий */ }
+  }
+  try {
+    const { default: sparticuz } = await import("@sparticuz/chromium");
+    const путь = await sparticuz.executablePath();
+    return { путь, откуда: "@sparticuz/chromium (dev fallback)", args: sparticuz.args };
+  } catch (e){
+    throw new Error(
+      "Браузера нет. Поставьте системный Chromium/Chrome, или укажите его\n" +
+      "  в $CHROME, или подтяните dev-fallback:\n" +
+      "      cd tools/mobile-check && npm ci\n" +
+      `  (причина: ${e.message})`);
+  }
+}
+
+/* ── Свой http-сервер: карта должна проверяться так, как её открывают ─
+   Не file://: часть путей ведёт себя там иначе (системный лист
+   «поделиться» на file:// намеренно погашен), и проверять надо не
+   особый случай. */
+function поднятьСервер(корень){
+  const типы = { ".html":"text/html; charset=utf-8", ".js":"text/javascript",
+                 ".css":"text/css", ".png":"image/png", ".json":"application/json" };
+  const s = createServer(async (req, res) => {
+    const путь = resolve(корень, decodeURIComponent(req.url.split("?")[0]).replace(/^\/+/, "") || "skymap.html");
+    if (!путь.startsWith(корень)){ res.writeHead(403); return res.end(); }
+    try {
+      const тело = await readFile(путь);
+      res.writeHead(200, { "content-type": типы[extname(путь)] || "application/octet-stream" });
+      res.end(тело);
+    } catch { res.writeHead(404); res.end("нет"); }
+  });
+  return new Promise(ok => s.listen(0, "127.0.0.1",
+    () => ok({ url: `http://127.0.0.1:${s.address().port}/skymap.html`,
+               закрыть: () => new Promise(r => s.close(r)) })));
+}
+
+/* ── Известные дефекты ──────────────────────────────────────────────────
+   Новый стенд вскрывает дефекты, которые были и до него. Из-за них дерево
+   не становится красным: они входят сюда ПОИМЁННО и считаются ожидаемыми
+   (XFAIL). Всё остальное красное — красное.
+
+   Запись не может протухнуть: если названный дефект перестал
+   воспроизводиться, стенд говорит XPASS и падает. Значит после починки
+   обязательно убрать запись — и та же проверка становится обычной
+   обязательной. Число проверок внутри одного дефекта роли не играет:
+   манифест ведётся по СМЫСЛУ, а не по строкам вывода.
+
+   Жизненный цикл:  дефект есть → XFAIL, зелено
+                    дефект починен → XPASS, красно
+                    запись убрана → PASS, зелено                        */
+const ИЗВЕСТНЫЕ = new Set([
+  "header-overlaps-fullscreen",   // шапка заходит под ⛶ (портрет)
+  "epoch-label-wraps",            // «100 лет» переносится на вторую строку
+  "timedock-row-misaligned",      // органы первого ряда стоят на разной высоте
+  /* Найден стендом уже после разбора @yoda и внесён БЕЗ решения о природе:
+     центр 📷 накрыт полосой сообщения #note. Полоса живая и на телефоне,
+     но здесь она появилась потому, что headless отказал в доступе к месту.
+     Настоящий это дефект раскладки или стенд меряет во время всплывшего
+     сообщения — решают Олег и @yoda; до решения запись держит факт. */
+  "note-covers-shot-button",
+]);
+
+/* ── Счёт проверок ──────────────────────────────────────────────────── */
+let всего = 0, провалов = 0, ожидаемых = 0;
+const дефекты = new Map();            // имя дефекта → сколько раз падал и прошёл
+function проверка(имя, годно, пояснение = "", дефект = null){
+  всего++;
+  if (дефект){
+    const с = дефекты.get(дефект) || { падал: 0, проходил: 0 };
+    годно ? с.проходил++ : с.падал++;
+    дефекты.set(дефект, с);
+  }
+  let метка;
+  if (годно) метка = "ok";
+  else if (дефект && ИЗВЕСТНЫЕ.has(дефект)){ метка = "xfail"; ожидаемых++; }
+  else { метка = "FAIL"; провалов++; }
+  const хвост = пояснение && !годно ? "  " + пояснение : "";
+  console.log(`  ${имя.padEnd(46, ".")} ${метка}${хвост}`);
+}
+
+/* ── Что должно быть нажимаемо ──────────────────────────────────────── */
+const ОРГАНЫ = ["menu", "fsTop", "shotTop", "shareTop",
+                "navPrev", "navBack", "navPlay", "navSpanNow", "navNext",
+                "epochBack", "epochNow", "epochFwd", "epochBlink", "navTrack"];
+/* Первый ряд полосы времени — те органы, что обязаны стоять в одну
+   строку и не наезжать друг на друга. */
+const РЯД = ["navPrev", "navBack", "navPlay", "navSpanNow", "navNext",
+             "epochBack", "epochNow", "epochFwd", "epochBlink"];
+const ЗАЗОР = 8;      // сколько CSS-пикселей обязано остаться между шапкой и ⛶
+
+/* Геометрия снимается ОДНИМ проходом в странице: два прохода дали бы
+   разные кадры, если между ними что-то шевельнулось. */
+const снятьГеометрию = (органы) => {
+  const прям = (el) => { const r = el.getBoundingClientRect();
+    return { x:r.left, y:r.top, w:r.width, h:r.height, right:r.right, bottom:r.bottom,
+             cx:r.left + r.width/2, cy:r.top + r.height/2 }; };
+  const из = {};
+  for (const id of органы){
+    const el = document.getElementById(id);
+    if (!el){ из[id] = null; continue; }
+    const г = прям(el);
+    const ц = document.elementFromPoint(Math.round(г.cx), Math.round(г.cy));
+    /* Сколько строк занимает подпись — по СТРОЧНЫМ БОКСАМ самого текста.
+       Считать высотой элемента нельзя: у кнопки есть отступы, и однострочная
+       подпись честно даёт «две строки». Такая проверка краснела бы всегда и
+       ничего не значила. */
+    const д = document.createRange(); д.selectNodeContents(el);
+    из[id] = { ...г,
+      попал: !!ц && (ц === el || el.contains(ц) || ц.contains(el)),
+      ктоТам: ц ? (ц.id || ц.tagName.toLowerCase()) : null,
+      строк: д.getClientRects().length };
+  }
+  const c = document.querySelector("canvas");
+  const cr = c.getBoundingClientRect();
+  const dock = document.getElementById("timedock");
+  const hud  = document.getElementById("hud");
+  return {
+    органы: из,
+    canvas: { w: c.width, h: c.height, css: { w: cr.width, h: cr.height, x: cr.left, y: cr.top } },
+    dock: dock ? { hidden: dock.hidden, ...прям(dock) } : null,
+    hud: hud ? прям(hud) : null,
+    здесь: (document.getElementById("navHere") || {}).textContent || "",
+    вид: { w: innerWidth, h: innerHeight, dpr: devicePixelRatio },
+  };
+};
+
+/* ── Один экран ─────────────────────────────────────────────────────── */
+async function экран(page, { имя, w, h, dpr }){
+  console.log(`\n${имя} — ${w}×${h}, dpr ${dpr}, касания`);
+  await page.setViewport({ width: w, height: h, deviceScaleFactor: dpr,
+                           hasTouch: true, isMobile: true });
+  await new Promise(r => setTimeout(r, 600));
+  const г = await page.evaluate(снятьГеометрию, ОРГАНЫ);
+  await page.screenshot({ path: resolve(СНИМКИ, `mobile-${имя}.png`) });
+  разобрать(имя, г, w, h);
+  return г;
+}
+
+function разобрать(имя, г, w, h){
+  /* Холст */
+  проверка("холст не нулевой", г.canvas.w > 0 && г.canvas.h > 0,
+           `${г.canvas.w}×${г.canvas.h}`);
+  проверка("холст занимает экран",
+           Math.abs(г.canvas.css.w - w) <= 1 && Math.abs(г.canvas.css.h - h) <= 1,
+           `css ${г.canvas.css.w}×${г.canvas.css.h} против ${w}×${h}`);
+  /* Полоса времени */
+  проверка("полоса времени есть и видна",
+           !!г.dock && !г.dock.hidden && г.dock.w > 0 && г.dock.h > 0);
+  проверка("полоса времени внутри экрана",
+           !!г.dock && г.dock.bottom <= h + 1 && г.dock.x >= -1);
+  /* Цели */
+  for (const id of ОРГАНЫ){
+    const о = г.органы[id];
+    if (!о){ проверка(`орган ${id} есть в разметке`, false, "нет элемента"); continue; }
+    проверка(`${id}: размер и место`,
+             о.w > 0 && о.h > 0 && о.x >= -1 && о.y >= -1 && о.right <= w + 1 && о.bottom <= h + 1,
+             `${Math.round(о.w)}×${Math.round(о.h)} @ ${Math.round(о.x)},${Math.round(о.y)}`);
+    проверка(`${id}: центр достаётся пальцем`, о.попал, `в центре ${о.ктоТам}`,
+             id === "shotTop" ? "note-covers-shot-button" : null);
+  }
+  /* Шапка не имеет права заходить под кнопку полного экрана. Снимок
+     показывает это человеку, проверка не даёт вернуться. */
+  const fs = г.органы.fsTop;
+  if (г.hud && fs)
+    проверка("шапка не заходит под ⛶",
+             г.hud.right + ЗАЗОР <= fs.x,
+             `правый край шапки ${Math.round(г.hud.right)}, ⛶ слева ${Math.round(fs.x)}, зазор ${ЗАЗОР}`,
+             "header-overlaps-fullscreen");
+  /* Первый ряд полосы: одна строка, один уровень, без наездов. */
+  const ряд = РЯД.map(id => [id, г.органы[id]]).filter(([, о]) => о);
+  for (const [id, о] of ряд)
+    проверка(`${id}: подпись в одну строку`, о.строк <= 1, `строк ${о.строк}`,
+             id === "epochNow" ? "epoch-label-wraps" : null);
+  if (ряд.length > 1){
+    const центры = ряд.map(([, о]) => о.cy);
+    const разброс = Math.max(...центры) - Math.min(...центры);
+    проверка("ряд стоит на одном уровне", разброс <= 2, `разброс ${разброс.toFixed(1)} px`,
+             "timedock-row-misaligned");
+    let наезд = null;
+    for (let i = 0; i < ряд.length && !наезд; i++)
+      for (let j = i + 1; j < ряд.length && !наезд; j++){
+        const a = ряд[i][1], b = ряд[j][1];
+        if (a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom)
+          наезд = `${ряд[i][0]} и ${ряд[j][0]}`;
+      }
+    проверка("органы ряда не наезжают друг на друга", !наезд, наезд || "");
+  }
+}
+
+/* ── Ход ────────────────────────────────────────────────────────────── */
+const БРАУЗЕР = await найтиБраузер();
+if (!existsSync(resolve(ДИСТ, "skymap.html"))){
+  console.error("Нет dist/skymap.html — сперва `make`.");
+  process.exit(2);
+}
+await mkdir(СНИМКИ, { recursive: true });
+console.log(`BROWSER  ${БРАУЗЕР.откуда}\n         ${БРАУЗЕР.путь}`);
+
+const сервер = await поднятьСервер(ДИСТ);
+const браузер = await puppeteer.launch({ executablePath: БРАУЗЕР.путь,
+                                         args: БРАУЗЕР.args, headless: "shell" });
+const page = await браузер.newPage();
+
+/* Гейт до всего остального: страница загрузилась и ничего не сказала в
+   консоль. Поддельный документ такого не докажет. */
+const ошибки = [];
+page.on("console", м => м.type() === "error" && ошибки.push("console: " + м.text()));
+page.on("pageerror", e => ошибки.push("pageerror: " + e.message));
+
+await page.setViewport({ width: 412, height: 915, deviceScaleFactor: 3,
+                         hasTouch: true, isMobile: true });
+await page.goto(сервер.url + СЦЕНА, { waitUntil: "load" });
+await new Promise(r => setTimeout(r, 1200));
+
+console.log("\nзагрузка");
+проверка("страница без ошибок консоли и страницы", ошибки.length === 0, ошибки.slice(0, 3).join(" | "));
+
+const п1 = await экран(page, { имя: "portrait", w: 412, h: 915, dpr: 3 });
+const л  = await экран(page, { имя: "landscape", w: 915, h: 412, dpr: 3 });
+const п2 = await экран(page, { имя: "portrait-back", w: 412, h: 915, dpr: 3 });
+
+/* Поворот проверяется НА ТОЙ ЖЕ странице: беда обычно сидит именно в
+   пути пересчёта раскладки, а не в свежей загрузке. */
+console.log("\nповорот portrait → landscape → portrait");
+проверка("миг пережил поворот", п1.здесь === л.здесь && л.здесь === п2.здесь,
+         `${п1.здесь} | ${л.здесь} | ${п2.здесь}`);
+проверка("раскладка вернулась к прежней",
+         Math.abs(п1.dock.h - п2.dock.h) <= 1 && Math.abs(п1.canvas.css.h - п2.canvas.css.h) <= 1);
+проверка("ошибок за весь ход нет", ошибки.length === 0, ошибки.slice(0, 3).join(" | "));
+
+await браузер.close();
+await сервер.закрыть();
+
+/* Ведомость известных дефектов. Протухшая запись — тоже провал: манифест
+   обязан говорить правду о нынешнем дереве. */
+console.log("\nизвестные дефекты");
+let протухло = 0;
+for (const имя of ИЗВЕСТНЫЕ){
+  const с = дефекты.get(имя);
+  if (!с){
+    console.log(`  XPASS mobile/${имя} — такой проверки в стенде нет: манифест протух`);
+    протухло++;
+  } else if (с.падал === 0){
+    console.log(`  XPASS mobile/${имя} — дефект не воспроизвёлся: убери запись из манифеста`);
+    протухло++;
+  } else {
+    console.log(`  XFAIL mobile/${имя}  (падает в ${с.падал} проверках из ${с.падал + с.проходил})`);
+  }
+}
+
+console.log(`\nBROWSER  ${всего - провалов - ожидаемых} PASS`);
+console.log(`XFAIL    ${ожидаемых} expected  (${ИЗВЕСТНЫЕ.size} дефекта)`);
+console.log(`VISUAL   снимки в artifacts/mobile/ — смотреть глазами`);
+if (провалов || протухло){
+  console.log(`RESULT   RED  (${провалов} неожиданных, ${протухло} протухших записей)`);
+  process.exit(1);
+}
+console.log("RESULT   GREEN");

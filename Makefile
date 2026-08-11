@@ -1,7 +1,8 @@
 # Карта звёздного неба — сборка и проверки.
 #
 #   make          собрать dist/skymap.html
-#   make check    собрать и прогнать все стенды
+#   make check    собрать и прогнать все стенды (UNIT)
+#   make mobile-check  настоящий браузер, мобильный экран, касания (BROWSER)
 #   make data     пересобрать каталоги из исходников skyc (нужен /astrodata)
 #   make dist     тарбол для раздачи
 #   make clean
@@ -23,6 +24,15 @@ check: $(OUT)
 	done; \
 	echo; [ $$fail = 0 ] && echo "все стенды прошли" || { echo "есть провалы"; exit 1; }
 
+# MOBILE-CHECK-0. Стенды поднимают карту в поддельном документе, который
+# отдаёт элемент на любой getElementById: пропажу разметки и наезды в
+# раскладке им не поймать. Здесь настоящий Chromium с мобильным экраном и
+# касаниями. Браузер берётся по лесенке: $CHROME → системный → dev-fallback
+# из npm; ничего нет — честный отказ. Карта остаётся без зависимостей:
+# npm живёт только в tools/mobile-check.
+mobile-check: $(OUT)
+	@cd tools/mobile-check && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && node check.mjs
+
 # Пересборка каталогов из дерева skyc. Требует распакованных исходников и
 # /astrodata; обычные правки кода этого не требуют.
 data:
@@ -42,4 +52,4 @@ dist: check
 clean:
 	rm -rf dist .pkg
 
-.PHONY: all check data verify-data dist clean
+.PHONY: all check mobile-check data verify-data dist clean
