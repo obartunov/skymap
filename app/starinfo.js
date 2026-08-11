@@ -5,8 +5,17 @@
 const GREEK = ["α","β","γ","δ","ε","ζ","η","θ","ι","κ","λ","μ",
                "ν","ξ","ο","π","ρ","σ","τ","υ","φ","χ","ψ","ω"];
 const SUP   = ["","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"];
-const SPECRU = {O:"голубая", B:"бело-голубая", A:"белая", F:"желто-белая",
-                G:"желтая", K:"оранжевая", M:"красная"};
+/* Цвет по спектральному классу — человеку, а не машине: сам класс (O, B,
+   A…) остаётся как есть, переводится только слово. */
+const СПЕКТР_ЦВЕТ = {
+  O: { ru: "голубая",      en: "blue" },
+  B: { ru: "бело-голубая", en: "blue-white" },
+  A: { ru: "белая",        en: "white" },
+  F: { ru: "желто-белая",  en: "yellow-white" },
+  G: { ru: "желтая",       en: "yellow" },
+  K: { ru: "оранжевая",    en: "orange" },
+  M: { ru: "красная",      en: "red" },
+};
 
 const BSC = (()=>{
   /* без префикса, как читается SKYDATA: в браузере window.BSCDATA и есть
@@ -116,9 +125,15 @@ function fmtRA(raH){
 function fmtDec(decDeg){
   return (decDeg >= 0 ? "+" : "−") + Math.abs(decDeg).toFixed(1).replace(".", ",") + "°";
 }
+/* Строка координат. Числа языка не знают: их считает астрономия, и они
+   одни и те же в обоих языках. Переводится ТОЛЬКО обрамление — и по
+   смыслу, а не калькой: «выше всего при S» это «highest at LST», а не
+   пословный перевод русской конструкции. */
 function координатыRow(raH, decDeg){
-  return { k: "α · δ", v: `${fmtRA(raH)} · ${fmtDec(decDeg)}`,
-           v2: `выше всего при S ${fmtRA(raH)}` };
+  return { k: { ru: "α · δ", en: "RA · Dec" },
+           v: `${fmtRA(raH)} · ${fmtDec(decDeg)}`,
+           v2: { ru: `выше всего при S ${fmtRA(raH)}`,
+                 en: `highest at LST ${fmtRA(raH)}` } };
 }
 
 function constelRow(raH, decDeg){
@@ -126,7 +141,11 @@ function constelRow(raH, decDeg){
   const k = BSC ? BSC.cns.indexOf(code) : -1;
   const ru = k >= 0 ? BSC.cnsRu[k] : code, lat = k >= 0 ? BSC.cnsLat[k] : code;
   const f = FOLK_CNS.get(ru);
-  return {k:"созвездие", v: `${ru} · ${lat}`, v2: f ? folkLabel(f) : ""};
+  /* По-английски — латинское имя, и только оно: русских имён созвездий в
+     каталоге два (русское и латинское), английских нет вовсе, и выдумывать
+     их здесь нельзя. Латинское — то, под которым созвездие значится у IAU. */
+  return {k: { ru: "созвездие", en: "constellation" },
+          v: { ru: `${ru} · ${lat}`, en: lat }, v2: f ? folkLabel(f) : ""};
 }
 
 /* Обозначение звезды: «α CMa» либо «9 CMa», иначе «HR 2491».
@@ -168,7 +187,7 @@ function starInfo(i){
   {
     const нд = j2000ToOfDate(starRAAt(i, лет), starDecAt(i, лет), frame.precession.jd);
     const стр = координатыRow(нд.ra, нд.dec);
-    стр.k = "α · δ на дату";
+    стр.k = { ru: "α · δ на дату", en: "RA · Dec (of date)" };
     /* Второй строкой — ИСХОДНОЕ каталожное место, без собственного
        движения и без прецессии. Прежде тут стояли starRAAt/starDecAt,
        то есть каталог с уже приложенным движением к эпохе, — среднее
@@ -176,35 +195,43 @@ function starInfo(i){
        два конца цепочки, а не её середина:
 
          каталог J2000 → собственное движение → прецессия → α, δ даты  */
-    стр.v2 = `выше всего при S ${fmtRA(нд.ra)} · J2000: `
-           + `${fmtRA(STARS.ra[i])} · ${fmtDec(STARS.dec[i])}`;
+    /* J2000 не переводится: это обозначение системы и эпохи, а не текст
+       интерфейса. Переводится только слово вокруг него. */
+    const каталог = `J2000: ${fmtRA(STARS.ra[i])} · ${fmtDec(STARS.dec[i])}`;
+    стр.v2 = { ru: `выше всего при S ${fmtRA(нд.ra)} · ${каталог}`,
+               en: `highest at LST ${fmtRA(нд.ra)} · ${каталог}` };
     out.push(стр);
   }
   const own = NAMED_BY_STAR.get(i);
   const fh = own && FOLK_STAR.get(own[0]);
   if (fh) out.push({k: fh.trad, v: folkLabel(fh)});
-  out.push({k:"величина", v: STARS.mag[i].toFixed(1) + "\u1D50"});
+  out.push({k: { ru: "величина", en: "magnitude" }, v: STARS.mag[i].toFixed(1) + "\u1D50"});
   const sp = BSC.spTab[BSC.sp[i]];
   if (sp){
-    const cl = SPECRU[sp[0]];
-    out.push({k:"спектр", v: sp + (cl ? " · " + cl : "")});
+    const cl = СПЕКТР_ЦВЕТ[sp[0]];
+    out.push({k: { ru: "спектр", en: "spectrum" },
+              v: cl ? { ru: `${sp} · ${cl.ru}`, en: `${sp} · ${cl.en}` } : sp});
   }
   const p = BSC.plx.get(i);
   if (p){
     /* параллакс в BSC догиппарховский: у далёких звёзд ошибка сравнима
        с величиной, поэтому за 25 mas расстояние даём округлённо */
     const ly = 3261.6/p;
-    out.push({k:"расстояние",
-              v: (ly < 100 ? ly.toFixed(1) : Math.round(ly/(ly<1000?10:100))*(ly<1000?10:100))
-                 + " св. лет" + (p < 25 ? " (грубо)" : "")});
+    const число = (ly < 100 ? ly.toFixed(1)
+                            : Math.round(ly/(ly<1000?10:100))*(ly<1000?10:100));
+    out.push({k: { ru: "расстояние", en: "distance" },
+              v: { ru: `${число} св. лет${p < 25 ? " (грубо)" : ""}`,
+                   en: `${число} light years${p < 25 ? " (rough)" : ""}` }});
   }
   const f = BSC.flag(i);
   const am = AMENDED.get(i);
-  if ((f & 1) || (am && am.mag === 0)) out.push({k:"", v:"кратная"});
-  if (f & 2) out.push({k:"", v:"переменная"});
+  if ((f & 1) || (am && am.mag === 0))
+    out.push({k:"", v: { ru: "кратная", en: "multiple" }});
+  if (f & 2) out.push({k:"", v: { ru: "переменная", en: "variable" }});
   out.push({k:"HR", v: String(BSC.hr[i])});
   if (am){
-    if (am.mag) out.push({k:"в BSC", v: am.bscMag.toFixed(1) + "\u1D50"});
+    if (am.mag) out.push({k: { ru: "в BSC", en: "in BSC" },
+                          v: am.bscMag.toFixed(1) + "\u1D50"});
     out.push({note: am.note, src: am.src, year: am.year, url: am.url});
   }
   const lore = LORE_BY_STAR.get(i);
@@ -404,8 +431,15 @@ function pickObjectAt(x, y, показ){
   return null;
 }
 
+/* Счётчик сборок карточки. Он здесь ради доказательства: смена языка
+   обязана переписать слова, НЕ пересчитывая астрономию заново. Иначе это
+   не поймать — числа детерминированы, и повторный счёт дал бы те же
+   значения, оставшись незамеченным. */
+let карточекСобрали = 0;
+
 /* Строки карточки для любого объекта. */
 function objectInfo(o){
+  карточекСобрали++;
   if (o.kind === "звезда") return starInfo(o.i);
   if (o.kind === "точка эклиптики"){
     /* Опорная точка — не тело, а место на эклиптике, и координаты у неё
@@ -636,9 +670,12 @@ function objectInfo(o){
     if (!shown) return;
     shown = null; box.hidden = true; box.innerHTML = "";
   }
-  function showCard(o, cx, cy, byFinger){
-    const rows = objectInfo(o);
-    if (!rows.length) return;
+  /* ЧТО показано и КАК это подписано — разные вещи. Строки карточки
+     собираются один раз (в них уже посчитана астрономия), а слова берутся
+     из них при отрисовке. Поэтому смена языка перерисовывает карточку из
+     ТЕХ ЖЕ строк: ни одного нового вычисления. */
+  let показаннаяКарточка = null;
+  function нарисоватьКарточку(rows){
     box.innerHTML = rows.map(r => {
       if (r.head !== undefined)
         return `<div class="h">${r.head}</div>` + (r.sub ? `<div class="s">${r.sub}</div>` : "");
@@ -650,10 +687,18 @@ function objectInfo(o){
            печаталось «undefined, undefined». */
         return `<div class="n">${r.note}</div>`
              + (r.src ? `<div class="src">${r.src}${r.year ? ", " + r.year : ""}</div>` : "");
-      return `<div class="r"><span>${r.k}</span><span>${r.v}`
-           + (r.v2 ? `<span class="v2">${r.v2}</span>` : "")
+      return `<div class="r"><span>${tr(r.k)}</span><span>${tr(r.v)}`
+           + (r.v2 ? `<span class="v2">${tr(r.v2)}</span>` : "")
            + `</span></div>`;
     }).join("");
+  }
+  приПереводе(() => { if (показаннаяКарточка) нарисоватьКарточку(показаннаяКарточка); });
+
+  function showCard(o, cx, cy, byFinger){
+    const rows = objectInfo(o);
+    if (!rows.length) return;
+    показаннаяКарточка = rows;
+    нарисоватьКарточку(rows);
     box.hidden = false;
     const w = box.offsetWidth || 190, h = box.offsetHeight || 90;
     /* Мышь: справа-снизу от курсора, курсор мал и ничего не закрывает.
@@ -741,5 +786,5 @@ function objectInfo(o){
   showInfoCard = (o, cx, cy) => showCard(o, cx, cy, true);
   hideInfoCard = hideCard;
   globalThis.__card = {pick: pickObject, show: showCard, hide: hideCard,
-                       shown: () => shown, box};
+                       shown: () => shown, box, собрали: () => карточекСобрали};
 }

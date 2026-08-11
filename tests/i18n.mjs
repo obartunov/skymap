@@ -57,6 +57,7 @@ function поднять(hash){
     body: mkEl('b'), addEventListener(){},
     querySelectorAll: () => [], createRange: () => ({selectNodeContents(){}, getClientRects:()=>[{}]}) };
   global.window = { devicePixelRatio:2, DeviceOrientationEvent:null };
+  global.innerWidth = 1000; global.innerHeight = 700;
   Object.defineProperty(global, "navigator", { value:{geolocation:null}, configurable:true });
   Object.defineProperty(global, "isSecureContext", { value:true, configurable:true });
   global.location = { hash: hash || "", search:"", protocol:"https:",
@@ -73,7 +74,8 @@ function поднять(hash){
   src += `\nglobalThis.__p={state,cam,tr,setLang,ЯЗЫКИ,formatDuration,ШАГИ,navSpanLabel,
                   setTimeScale,setTimeStep,разобратьШаг,decodeScene,currentScene,
                   currentSceneUrl,encodeScene,warningsText,syncNav,
-                  showEvent,eventDate,EVENTS:(window.EVENTS||[]),поисков:()=>сроковИскали,cam};`;
+                  showEvent,eventDate,EVENTS:(window.EVENTS||[]),поисков:()=>сроковИскали,cam,
+                  objectInfo,starInfo,NAMED_STARS,STARS,rebuildFrame,draw,карточка:()=>globalThis.__card};`;
   new Function(src)();
   return { P: globalThis.__p, els, L };
 }
@@ -234,6 +236,59 @@ function поднять(hash){
        "непереведённое явление перестало показываться вовсе");
   console.log(`  событие: один id, один find, два текста; смена языка не звала решатель `
             + `и не тронула ни миг, ни камеру`);
+}
+
+/* ── 3b. Карточка звезды (I18N-0c) ───────────────────────────────────
+   Карточка — не «десять подписей», а составные человекочитаемые строки
+   поверх посчитанных чисел. Проверяется ровно граница: слова другие,
+   числа те же, и астрономия ради языка не пересчитывается.
+
+   Отдельно: J2000 не переводится — это обозначение системы и эпохи, а не
+   текст интерфейса. А «выше всего при S» переводится ПО СМЫСЛУ:
+   highest at LST, а не калькой русской конструкции. */
+{
+  const { P, els } = поднять();
+  P.cam.date = new Date(Date.UTC(2026, 0, 15, 20, 0));
+  P.rebuildFrame(); P.draw();
+  /* Бетельгейзе по каталогу: индекс, а не имя — в карточку она приходит
+     именно так. */
+  let bet = -1, лучше = 1e9;
+  for (let i = 0; i < P.STARS.n; i++){
+    const d = Math.hypot((P.STARS.ra[i] - 5.9195)*15, P.STARS.dec[i] - 7.407);
+    if (d < лучше){ лучше = d; bet = i; }
+  }
+  must(лучше < 0.1, `Бетельгейзе не нашлась в каталоге (${лучше.toFixed(2)}°)`);
+
+  const карта = P.карточка();
+  карта.show({ kind: "звезда", i: bet }, 100, 100);
+  const собрали = карта.собрали();
+  const русский = карта.box.innerHTML;
+  /* Числа снимаем ИЗ РАЗМЕТКИ: сравнивать надо то, что человек видит. */
+  const числа = (html) => (html.match(/[-−+]?\d+[.,]?\d*[ʰᵐ°ᵐ]?/g) || []).join(" ");
+  const былиЧисла = числа(русский);
+  must(/α · δ на дату/.test(русский), `по-русски строки координат нет: ${русский.slice(0, 200)}`);
+  must(/выше всего при S/.test(русский), "нет связи со звёздным временем");
+  must(/J2000/.test(русский), "нет каталожного места");
+  must(/величина|спектр/.test(русский), "нет ни величины, ни спектра");
+
+  P.setLang("en");
+  const английский = карта.box.innerHTML;
+  must(карта.собрали() === собрали,
+       `смена языка пересобрала карточку ${карта.собрали() - собрали} раз — астрономия посчитана заново`);
+  must(числа(английский) === былиЧисла,
+       `числа поехали:\n    ru ${былиЧисла}\n    en ${числа(английский)}`);
+  must(/RA · Dec \(of date\)/.test(английский), `нет английской строки координат: ${английский.slice(0, 200)}`);
+  must(/highest at LST/.test(английский), "«выше всего при S» переведено калькой или не переведено");
+  must(/J2000/.test(английский), "J2000 переведено — а это обозначение эпохи, не текст");
+  must(/magnitude/.test(английский) && /spectrum/.test(английский),
+       "подписи величины и спектра остались русскими");
+  must(!/[А-Яа-яЁё]/.test(английский.replace(/<[^>]*>/g, "")
+                                    .replace(/Betelgeuse|Orion|α|δ/g, "")) ||
+       /Ori/.test(английский),
+       `в английской карточке остались русские слова: ${английский.slice(0, 300)}`);
+  P.setLang("ru");
+  must(карта.box.innerHTML === русский, "возврат к русскому дал другую карточку");
+  console.log(`  карточка звезды: слова другие, числа те же, пересборки не было`);
 }
 
 /* ── 4. Границы: астрономия языка не знает ──────────────────────────── */

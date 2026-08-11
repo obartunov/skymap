@@ -43,7 +43,7 @@ globalThis.__sne=()=>SNE;
 globalThis.__snfmt=formatSupernovaMark;
 globalThis.__dso={DSO};
 globalThis.__fig=()=>deriveFigureObjectTargets(deriveFrame(state,{w:inputVp.w,h:inputVp.h,topInset:0,botInset:0}).scene.figures, state.display, имя => { ctx.font = labelFont(13); return ctx.measureText(имя).width; });
-globalThis.__p={setInputViewport,кадр:()=>frame,_obsHelio,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,opt,
+globalThis.__p={tr,setLang,setInputViewport,кадр:()=>frame,_obsHelio,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,STARS,BSC,starLabel,starInfo,objectInfo,pickObject,cam,opt,
         rebuildFrame,draw,project,j2000ToCamera,NAMED_BY_STAR,magLimit:()=>magLimit,
         HOLES,horizontal,PLANETS,planetPos,julianDay,
         moonSeen,sunSeen,moonTopo,moonPhase,moonPos,MOON_BODY,setBodyEarth,moonOffset,earthHelio,
@@ -96,7 +96,7 @@ check("эталонные звёзды", () => {
     must(i !== undefined, `HR ${hr} нет`);
     must(P.starLabel(i) === lab, `HR ${hr}: обозначение «${P.starLabel(i)}», ожидалось «${lab}»`);
     const rows = P.starInfo(i);
-    const get = k => (rows.find(r=>r.k===k)||{}).v;
+    const get = k => P.tr((rows.find(r=>P.tr(r.k)===k)||{}).v);
     must(get("созвездие") === `${cnsRu} · ${LAT[hr]}`,
          `HR ${hr}: созвездие «${get("созвездие")}», ожидалось «${cnsRu} · ${LAT[hr]}»`);
     must(get("спектр").startsWith(sp), `HR ${hr}: спектр «${get("спектр")}», ожидалось «${sp}»`);
@@ -166,16 +166,16 @@ check("созвездие есть у каждой звезды", () => {
   let без = 0, всего = 0;
   for (let i = 0; i < P.STARS.n; i += 37){
     всего++;
-    const c = P.starInfo(i).find(r => r.k === "созвездие");
-    if (!c || !/ · /.test(c.v)) без++;
+    const c = P.starInfo(i).find(r => P.tr(r.k) === "созвездие");
+    if (!c || !/ · /.test(P.tr(c.v))) без++;
   }
   must(без === 0, `без созвездия ${без} из ${всего}`);
   /* ро Орла ушла собственным движением в Дельфина, имя осталось прежним */
   const rho = byhr.get(7724);
   const rows = P.starInfo(rho);
   must(P.starLabel(rho) === "ρ Aql", `обозначение «${P.starLabel(rho)}»`);
-  must(rows.find(r => r.k === "созвездие").v === "Дельфин · Delphinus",
-       `созвездие ро Орла: ${rows.find(r => r.k === "созвездие").v}`);
+  must(P.tr(rows.find(r => P.tr(r.k) === "созвездие").v) === "Дельфин · Delphinus",
+       `созвездие ро Орла: ${P.tr(rows.find(r => P.tr(r.k) === "созвездие").v)}`);
   return `${всего} звёзд подряд — у всех есть созвездие; ро Орла в Дельфине`;
 });
 check("безымянная звезда опознаётся по HR", () => {
@@ -184,8 +184,8 @@ check("безымянная звезда опознаётся по HR", () => {
   must(i >= 0, "все звёзды с обозначениями — так не бывает");
   must(/^HR \d+$/.test(P.starLabel(i)), `метка «${P.starLabel(i)}»`);
   const rows = P.starInfo(i);
-  must(rows.some(r=>r.k==="спектр"), "у безымянной нет спектра");
-  return `${P.starLabel(i)}, ${(rows.find(r=>r.k==="спектр")||{}).v}`;
+  must(rows.some(r=>P.tr(r.k)==="спектр"), "у безымянной нет спектра");
+  return `${P.starLabel(i)}, ${P.tr((rows.find(r=>P.tr(r.k)==="спектр")||{}).v)}`;
 });
 check("кратность и переменность", () => {
   /* байт Multiple в BSC — не «звезда двойная вообще», а метка из
@@ -195,9 +195,9 @@ check("кратность и переменность", () => {
      альфе Центавра (метка W), переменность — на Алголе. */
   const acen = byhr.get(5459), alg = byhr.get(936);
   must(acen !== undefined && alg !== undefined, "нет HR 5459 или 936");
-  must(P.starInfo(acen).some(r=>r.v==="кратная"), "альфа Центавра не отмечена кратной");
-  must(P.starInfo(alg).some(r=>r.v==="переменная"), "Алголь не отмечен переменным");
-  must(!P.starInfo(byhr.get(2491)).some(r=>r.v==="кратная"),
+  must(P.starInfo(acen).some(r=>P.tr(r.v)==="кратная"), "альфа Центавра не отмечена кратной");
+  must(P.starInfo(alg).some(r=>P.tr(r.v)==="переменная"), "Алголь не отмечен переменным");
+  must(!P.starInfo(byhr.get(2491)).some(r=>P.tr(r.v)==="кратная"),
        "у Сириуса взялся флаг кратности, которого в BSC нет");
   return "альфа Центавра кратная, Алголь переменный, у Сириуса флагов нет";
 });
@@ -209,7 +209,7 @@ check("T CrB: вспышечная величина исправлена поп�
   must(i !== undefined, "HR 5958 нет");
   must(Math.abs(P.STARS.mag[i] - 9.8) < 0.06, `величина ${P.STARS.mag[i]}, ожидалась 9.8`);
   const rows = P.starInfo(i);
-  must((rows.find(r=>r.k==="в BSC")||{}).v === "2.0\u1D50", "карточка не показывает каталожную величину");
+  must(P.tr((rows.find(r=>P.tr(r.k)==="в BSC")||{}).v) === "2.0\u1D50", "карточка не показывает каталожную величину");
   const n = rows.find(r=>r.note !== undefined);
   must(n && n.note.includes("вспышк"), "нет пояснения о вспышке");
   must(n.year >= 1992 && n.url.startsWith("http"), "у поправки нет источника с годом и ссылкой");
@@ -220,7 +220,7 @@ check("Бетельгейзе: спутник из поправки", () => {
   const i = byhr.get(2061);
   const rows = P.starInfo(i);
   must(Math.abs(P.STARS.mag[i] - 0.5) < 0.06, "величина Бетельгейзе изменилась, а не должна");
-  must(rows.some(r=>r.v === "кратная"), "не отмечена кратной");
+  must(rows.some(r=>P.tr(r.v) === "кратная"), "не отмечена кратной");
   const n = rows.find(r=>r.note !== undefined);
   must(n && n.note.includes("спутник"), "нет пояснения о спутнике");
   must(n.src.includes("ESO") && n.year === 2026, `источник «${n && n.src}», год ${n && n.year}`);
@@ -608,24 +608,24 @@ check("калмыцкие имена", () => {
   must(dub !== undefined, "нет HR 4301");
   const rows = P.starInfo(dub);
   /* каталожные имена в первой строке ячейки, народное — во второй */
-  const c = rows.find(r => r.k === "созвездие");
-  must(c && c.v === "Большая Медведица · Ursa Major", `строка созвездия: ${c && c.v}`);
+  const c = rows.find(r => P.tr(r.k) === "созвездие");
+  must(c && P.tr(c.v) === "Большая Медведица · Ursa Major", `строка созвездия: ${c && P.tr(c.v)}`);
   must(c.v2 && c.v2.includes("Долан бурхн"), `нет народного имени: ${c && c.v2}`);
   must(c.v2.includes("Семь будд"), `нет перевода: ${c.v2}`);
-  const f = {v: c.v + " " + c.v2};
+  const f = {v: P.tr(c.v) + " " + c.v2};
   /* пояснение с источником — там же, отдельной строкой */
   const n = rows.filter(r => r.note !== undefined).pop();
   must(n && n.src.includes("Бакаева") && n.year === 2020, `источник: ${n && n.src}`);
   /* у Полярной — своё имя, не по созвездию */
-  const pol = P.starInfo(byhr.get(424)).find(r => r.k === "калмыцкая");
+  const pol = P.starInfo(byhr.get(424)).find(r => P.tr(r.k) === "калмыцкая");
   must(pol && pol.v.includes("Алтн һасн"), `Полярная: ${pol && pol.v}`);
   /* у Алькора написание не сообщено — показываем один перевод, не выдумываем */
-  const alc = P.starInfo(byhr.get(5062)).find(r => r.k === "калмыцкая");
+  const alc = P.starInfo(byhr.get(5062)).find(r => P.tr(r.k) === "калмыцкая");
   must(alc && alc.v === "Украденная звезда", `Алькор: ${alc && alc.v}`);
   /* скопление */
   const C = globalThis.__cl.CLUSTERS;
   const pl = P.objectInfo({kind:"скопление", entityId: "cluster:M45"});
-  const pf = pl.find(r => r.k === "калмыцкая");
+  const pf = pl.find(r => P.tr(r.k) === "калмыцкая");
   must(pf && pf.v.includes("Мичид"), `Плеяды: ${pf && pf.v}`);
   return `${f.v}; Полярная — ${pol.v}`;
 });
@@ -659,11 +659,11 @@ check("карточка Земли с Луны", () => {
   }
   must(карточка, "Земля с Луны не ловится указателем");
   must(карточка[0].head === "Земля", `заголовок «${карточка[0].head}»`);
-  const размер = карточка.find(r => r.k === "видимый размер");
+  const размер = карточка.find(r => P.tr(r.k) === "видимый размер");
   must(размер, "в карточке нет видимого размера");
   const мин = parseFloat(размер.v);
   must(мин > 90 && мин < 140, `видимый размер ${размер.v} — с Луны Земля около 2°`);
-  must(карточка.find(r => r.k === "фаза"), "нет фазы");
+  must(карточка.find(r => P.tr(r.k) === "фаза"), "нет фазы");
   const нота = карточка.find(r => r.note && /либрац/i.test(r.note));
   must(нота && нота.src, "нет заметки о том, что Земля висит на месте, или она без источника");
   // на Земле карточки Земли нет вовсе
@@ -800,7 +800,7 @@ check("карточка сверхновой", () => {
   const rows = P.objectInfo({kind:"сверхновая", entityId: "sn:" + s[1]});
   must(rows[0].head === "SN 1054", `заголовок «${rows[0].head}»`);
   must(/1054/.test(rows[0].sub), `подпись «${rows[0].sub}»`);
-  const get = k => (rows.find(r => r.k === k) || {}).v;
+  const get = k => P.tr((rows.find(r => P.tr(r.k) === k) || {}).v);
   must(/Телец/.test(get("созвездие")), `созвездие «${get("созвездие")}»`);
   must(/-6/.test(get("в максимуме")), `блеск «${get("в максимуме")}»`);
   must(/днём/.test(get("в максимуме")), "не сказано, что была видна днём");
@@ -857,7 +857,7 @@ check("карточка созвездия", () => {
   const rows = P.objectInfo(o);
   must(rows[0].head === s.name, `заголовок «${rows[0].head}»`);
   must(rows[0].sub && rows[0].sub.length > 2, `латинское имя «${rows[0].sub}»`);
-  must(rows.some(r => r.k === "код"), "нет кода IAU");
+  must(rows.some(r => P.tr(r.k) === "код"), "нет кода IAU");
   /* у Большой Медведицы обязано быть и калмыцкое имя */
   const uma = spots.find(f => f.name === "Большая Медведица");
   if (uma){
@@ -904,7 +904,7 @@ check("галактики и туманности", () => {
   /* карточка */
   const rows = P.objectInfo({kind:"dso", entityId:"dso:M31"});
   must(rows[0].head === "Туманность Андромеды", `заголовок ${rows[0].head}`);
-  const get = k => (rows.find(r=>r.k===k)||{}).v;
+  const get = k => P.tr((rows.find(r=>P.tr(r.k)===k)||{}).v);
   must(get("тип") === "галактика", `тип ${get("тип")}`);
   must(/×/.test(get("размер")), `размер ${get("размер")} — нет второй оси`);
   /* юг: Магеллановы Облака на месте */
@@ -946,7 +946,7 @@ check("Плеяды рисуются пятном по своему размер
 check("карточка скопления", () => {
   const C = globalThis.__cl.CLUSTERS;
   const rows = P.objectInfo({kind:"скопление", entityId: "cluster:M13"});
-  const get = k => (rows.find(r=>r.k===k)||{}).v;
+  const get = k => P.tr((rows.find(r=>P.tr(r.k)===k)||{}).v);
   must(rows[0].head === "Скопление Геркулеса", `заголовок «${rows[0].head}»`);
   must(get("тип") === "шаровое скопление", `тип «${get("тип")}»`);
   must(get("величина"), "нет величины");
