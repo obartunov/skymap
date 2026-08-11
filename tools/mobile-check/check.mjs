@@ -334,17 +334,23 @@ const п2 = await экран(page, { имя: "portrait-back", w: 412, h: 915, dp
 console.log("\nсамый узкий экран и самая длинная подпись");
 await page.setViewport({ width: 360, height: 800, deviceScaleFactor: 3,
                          hasTouch: true, isMobile: true });
-await page.evaluate(() => setTimeScale(ШАГИ[ШАГИ.length - 1]));
-await new Promise(r => setTimeout(r, 400));
-const д = await page.evaluate(снятьГеометрию, ОРГАНЫ);
-await page.screenshot({ path: resolve(СНИМКИ, "mobile-narrow-longest.png") });
-проверка("подпись самая длинная", д.органы.navSpanNow.строк <= 1,
-         `«${await page.evaluate(() => document.getElementById("navSpanNow").textContent)}» в ${д.органы.navSpanNow.строк} строк`);
-for (const id of РЯД)
-  проверка(`${id}: помещается при длинной подписи`,
-           д.органы[id].x >= -1 && д.органы[id].right <= 360 + 1,
-           `${Math.round(д.органы[id].x)}..${Math.round(д.органы[id].right)} при 360`);
-await page.evaluate(() => setTimeScale(ШАГИ.find(п => п.label === "час")));
+/* В ОБОИХ языках: ряд помещался с запасом в единицы пикселей, и перевод
+   — единственный настоящий риск раскладки. «10,000 years» длиннее, чем
+   «10 тыс. лет», и увидеть это можно только настоящим шрифтом. */
+for (const язык of ["ru", "en"]){
+  await page.evaluate((я) => { setLang(я); setTimeScale(ШАГИ[ШАГИ.length - 1]); }, язык);
+  await new Promise(r => setTimeout(r, 400));
+  const д = await page.evaluate(снятьГеометрию, ОРГАНЫ);
+  await page.screenshot({ path: resolve(СНИМКИ, `mobile-narrow-longest-${язык}.png`) });
+  const слово = await page.evaluate(() => document.getElementById("navSpanNow").textContent);
+  проверка(`${язык}: подпись самая длинная в одну строку`, д.органы.navSpanNow.строк <= 1,
+           `«${слово}» в ${д.органы.navSpanNow.строк} строк`);
+  for (const id of РЯД)
+    проверка(`${язык}: ${id} помещается при «${слово}»`,
+             д.органы[id].x >= -1 && д.органы[id].right <= 360 + 1,
+             `${Math.round(д.органы[id].x)}..${Math.round(д.органы[id].right)} при 360`);
+}
+await page.evaluate(() => { setLang("ru"); setTimeScale(ШАГИ.find(п => п.id === "1h")); });
 
 /* ── Выпадающий список и редактор на низком экране ────────────────────
    Список из тринадцати промежутков в альбом и в короткий телефон по
@@ -422,7 +428,7 @@ const центр = async (id) => page.evaluate((i)=>{
 const миг    = () => page.evaluate(() => +cam.date);
 const идёт   = () => page.evaluate(() => state.playback.running);
 const мигает = () => page.evaluate(() => !!state.time.blink);
-const выбрать = (метка) => page.evaluate((м)=> setTimeScale(ШАГИ.find(п => п.label === м)), метка);
+const выбрать = (id) => page.evaluate((i)=> setTimeScale(ШАГИ.find(п => п.id === i)), id);
 const ждём = (мс) => new Promise(r => setTimeout(r, мс));
 /* Касание с выдержкой: touchStart, держим, touchEnd. Порог решает время,
    поэтому и в стенде он должен решаться временем. */
@@ -433,7 +439,7 @@ async function касание(id, держать){
   await page.touchscreen.touchEnd();
 }
 
-await выбрать("час");
+await выбрать("1h");
 const t0 = await миг();
 await касание("navNext", 80);
 await ждём(200);
@@ -478,7 +484,7 @@ await ждём(400);
          `после отпускания миг ещё двигался`);
 
 /* Крупный промежуток: не фильм, а мигание ровно между двумя эпохами. */
-await выбрать("100 лет");
+await выбрать("100y");
 const годА = await page.evaluate(() => cam.date.getUTCFullYear());
 await page.touchscreen.touchStart((await центр("navNext")).x, (await центр("navNext")).y);
 await ждём(700);
@@ -496,7 +502,7 @@ await ждём(400);
 проверка("отпустил — вернулись, откуда смотрели",
          !(await мигает()) && (await page.evaluate(() => cam.date.getUTCFullYear())) === годА,
          `остались в ${await page.evaluate(() => cam.date.getUTCFullYear())}`);
-await выбрать("час");
+await выбрать("1h");
 
 /* Поворот проверяется НА ТОЙ ЖЕ странице: беда обычно сидит именно в
    пути пересчёта раскладки, а не в свежей загрузке. */

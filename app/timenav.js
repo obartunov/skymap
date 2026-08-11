@@ -46,19 +46,35 @@
    sample — ход не непрерывный, а ровно этими шагами (звёздные сутки:
            звёзды стоят, Солнце уползает на четыре минуты за снимок). */
 const ШАГИ = [
-  { label: "15 минут", step: { minutes: 15 }, окно: { value: 1, unit: "hour" },  spanSec: 900 },
-  { label: "час",      step: { hours: 1 },    окно: { value: 1, unit: "hour" },  spanSec: 3600 },
-  { label: "6 часов",  step: { hours: 6 },    окно: { value: 1, unit: "day" },   spanSec: 21600 },
-  { label: "сутки",    step: { days: 1 },     окно: { value: 1, unit: "day" },   spanSec: 86400 },
-  { label: "з.сутки",  full: "звёздные сутки", step: { sidereal: 1 },
-    окно: { value: 1, unit: "day" }, spanSec: 86400, sample: SID_DAY/1000 },
-  { label: "неделя",   step: { days: 7 },     окно: { value: 1, unit: "month" }, spanSec: 604800 },
-  { label: "месяц",    step: { months: 1 },   окно: { value: 1, unit: "month" }, spanSec: 2629800 },
-  { label: "год",      step: { years: 1 },    окно: { value: 1, unit: "year" },  spanSec: 31557600 },
-  { label: "10 лет",   step: { years: 10 },   окно: { value: 10, unit: "year" },   spanSec: 10*31557600 },
-  { label: "100 лет",  step: { years: 100 },  окно: { value: 100, unit: "year" },  spanSec: 100*31557600 },
-  { label: "1000 лет", step: { years: 1000 }, окно: { value: 1000, unit: "year" }, spanSec: 1000*31557600 },
-  { label: "10 тыс. лет", step: { years: 10000 }, окно: { value: 10000, unit: "year" },
+  { id: "15m",  подпись: { ru: "15 минут", en: "15 minutes" },
+    step: { minutes: 15 }, окно: { value: 1, unit: "hour" },  spanSec: 900 },
+  { id: "1h",   подпись: { ru: "час", en: "hour" },
+    step: { hours: 1 },    окно: { value: 1, unit: "hour" },  spanSec: 3600 },
+  { id: "6h",   подпись: { ru: "6 часов", en: "6 hours" },
+    step: { hours: 6 },    окно: { value: 1, unit: "day" },   spanSec: 21600 },
+  /* «Сутки» по-английски именно 24 hours: солнечных суток как отдельной
+     единицы в модели больше нет (убраны в 27e0159), и вводить её обратно
+     одним лишь словом нельзя. */
+  { id: "1d",   подпись: { ru: "сутки", en: "24 hours" },
+    step: { days: 1 },     окно: { value: 1, unit: "day" },   spanSec: 86400 },
+  { id: "sid",  подпись: { ru: "з.сутки", en: "sidereal day" },
+    полностью: { ru: "звёздные сутки", en: "sidereal day" },
+    step: { sidereal: 1 }, окно: { value: 1, unit: "day" }, spanSec: 86400,
+    sample: SID_DAY/1000 },
+  { id: "1w",   подпись: { ru: "неделя", en: "week" },
+    step: { days: 7 },     окно: { value: 1, unit: "month" }, spanSec: 604800 },
+  { id: "1mo",  подпись: { ru: "месяц", en: "month" },
+    step: { months: 1 },   окно: { value: 1, unit: "month" }, spanSec: 2629800 },
+  { id: "1y",   подпись: { ru: "год", en: "year" },
+    step: { years: 1 },    окно: { value: 1, unit: "year" },  spanSec: 31557600 },
+  { id: "10y",  подпись: { ru: "10 лет", en: "10 years" },
+    step: { years: 10 },   окно: { value: 10, unit: "year" },   spanSec: 10*31557600 },
+  { id: "100y", подпись: { ru: "100 лет", en: "100 years" },
+    step: { years: 100 },  окно: { value: 100, unit: "year" },  spanSec: 100*31557600 },
+  { id: "1000y", подпись: { ru: "1000 лет", en: "1000 years" },
+    step: { years: 1000 }, окно: { value: 1000, unit: "year" }, spanSec: 1000*31557600 },
+  { id: "10000y", подпись: { ru: "10 тыс. лет", en: "10,000 years" },
+    step: { years: 10000 }, окно: { value: 10000, unit: "year" },
     spanSec: 10000*31557600 },
 ];
 
@@ -175,7 +191,7 @@ function setTimeScale(п){
   setTimeStep(п.step);
   setSpan(п.spanSec);                 // он же снимает прежнюю выборку
   if (п.sample) state.playback.sampleStepSec = п.sample;
-  state.time.watchScale = п.label;    // подпись говорит выбранное, а не выведенное
+  state.time.watchScale = п.id;       // помним выбранное, а не его подпись
   setNavSpan(п.окно);
   syncNav();
   return п;
@@ -400,17 +416,30 @@ function сдвинутьНаШаг(миг, ш, знак){
   return new Date(Math.round(t));
 }
 /* Шаг словами: «1 год», «2 г 3 мес», «з.сутки». */
-function шагПодпись(ш){
+/* Собираемая строка: словарём такое не решается — «1 г 2 мес» это части
+   и числа, а не готовая фраза. Форма КОРОТКАЯ нарочно: подпись стоит
+   между стрелками на телефоне, и полные слова («1 год 2 месяца») туда не
+   помещаются. Именно поэтому русский счёт (1 год / 2 года / 5 лет) здесь
+   не нужен: у сокращений его не бывает. Появятся полные слова — правило
+   склонения появится здесь же, а не в десяти местах. */
+const МЕРЫ_ШАГА = {
+  years:   { ru: "г",   en: "y"  },
+  months:  { ru: "мес", en: "mo" },
+  days:    { ru: "сут", en: "d"  },
+  hours:   { ru: "ч",   en: "h"  },
+  minutes: { ru: "мин", en: "min" },
+  seconds: { ru: "с",   en: "s"  },
+};
+function formatDuration(ш){
   const части = [];
-  if (ш.years)    части.push(`${ш.years} г`);
-  if (ш.months)   части.push(`${ш.months} мес`);
-  if (ш.days)     части.push(`${ш.days} сут`);
-  if (ш.hours)    части.push(`${ш.hours} ч`);
-  if (ш.minutes)  части.push(`${ш.minutes} мин`);
-  if (ш.seconds)  части.push(`${ш.seconds} с`);
-  if (ш.sidereal) части.push(ш.sidereal === 1 ? "з.сутки" : `${ш.sidereal} з.сут`);
+  for (const часть of ["years","months","days","hours","minutes","seconds"])
+    if (ш[часть]) части.push(`${ш[часть]} ${tr(МЕРЫ_ШАГА[часть])}`);
+  if (ш.sidereal)
+    части.push(ш.sidereal === 1 ? tr({ ru: "з.сутки", en: "sidereal day" })
+                                : `${ш.sidereal} ${tr({ ru: "з.сут", en: "sid.d" })}`);
   return части.join(" ") || "—";
 }
+const шагПодпись = formatDuration;
 function setTimeStep(ш){
   state.time.step = { years: 0, months: 0, days: 0, hours: 0, minutes: 0,
                       seconds: 0, sidereal: 0, ...ш };
@@ -664,17 +693,18 @@ function setNavSpan(span){
 function navSpanLabel(span){
   if (!span){
     if (state.time.watchScale){
-      const выбрано = ШАГИ.find(p => p.label === state.time.watchScale);
-      if (выбрано) return выбрано.label;
+      const выбрано = ШАГИ.find(p => p.id === state.time.watchScale);
+      if (выбрано) return tr(выбрано.подпись);
     }
-    return шагПодпись(state.time.step);
+    return formatDuration(state.time.step);
   }
   const s = span;
   const готовое = ШАГИ.find(p => p.окно.value === s.value && p.окно.unit === s.unit);
-  if (готовое) return готовое.label;
-  const меры = { second: "с", minute: "мин", hour: "ч", day: "сут",
-                 month: "мес", year: "лет" };
-  return `${s.value} ${меры[s.unit]}`;
+  if (готовое) return tr(готовое.подпись);
+  const меры = { second: { ru: "с", en: "s" }, minute: { ru: "мин", en: "min" },
+                 hour: { ru: "ч", en: "h" }, day: { ru: "сут", en: "d" },
+                 month: { ru: "мес", en: "mo" }, year: { ru: "лет", en: "y" } };
+  return `${s.value} ${tr(меры[s.unit])}`;
 }
 
 /* Подписи концов страницы — по её длине: у суток час, у века год. */
@@ -722,13 +752,13 @@ function шагХодаПодпись(мс){
 
   /* Список промежутков. Один выбор задаёт всё: на сколько шагают стрелки,
      какую страницу показывает ось и с какой скоростью идёт удержание. */
+  const кнопкиШагов = [];
   for (const п of ШАГИ){
     const b = document.createElement("button");
-    b.className = "t"; b.id = "step-" + п.label.replace(/[^0-9a-zа-я]+/gi, "-");
-    b.textContent = п.label;
-    b.title = п.full || п.label;
+    b.className = "t"; b.id = "step-" + п.id;
     b.addEventListener("click", ()=>{ setTimeScale(п); свернутьСвой(); pick.removeAttribute("open"); });
     list.appendChild(b);
+    кнопкиШагов.push([b, п]);
   }
   /* «Свой…» — такой же выбор промежутка, просто заданный по частям. Он
      объявлен в разметке (стенды и палец достают до него одинаково), а
@@ -736,6 +766,34 @@ function шагХодаПодпись(мс){
      после него было бы странно на вид. */
   const свой = document.getElementById("navCustom");
   list.appendChild(свой);
+
+  /* Подписи органов расставляются РАЗОМ и при каждой смене языка: иначе
+     язык менялся бы только у того, чего человек ещё не видел. */
+  const строкиПрибора = {
+    свой:   { ru: "Свой…", en: "Custom…" },
+    готово: { ru: "Готово", en: "Done" },
+    пример: { ru: "1ч30м", en: "1h30m" },
+    назад:  { ru: "Шаг назад; удерживать — смотреть",
+              en: "Step back; hold to watch" },
+    вперёд: { ru: "Шаг вперёд; удерживать — смотреть",
+              en: "Step forward; hold to watch" },
+    непонял:{ ru: "Не разобрал промежуток. Пишите числом и мерой: "
+                + "«1ч30м», «3 дня 12 часов», «1 год 2 месяца», «37 лет»",
+              en: "Could not read that interval. Use a number and a unit: "
+                + "\u201C1h30m\u201D, \u201C3 days 12 hours\u201D, \u201C1 year 2 months\u201D, \u201C37 years\u201D" },
+  };
+  приПереводе(() => {
+    for (const [b, п] of кнопкиШагов){
+      b.textContent = tr(п.подпись);
+      b.title = tr(п.полностью || п.подпись);
+    }
+    свой.textContent = tr(строкиПрибора.свой);
+    document.getElementById("navFreeOk").textContent = tr(строкиПрибора.готово);
+    document.getElementById("navFreeText").placeholder = tr(строкиПрибора.пример);
+    prev.setAttribute("aria-label", tr(строкиПрибора.назад));
+    next.setAttribute("aria-label", tr(строкиПрибора.вперёд));
+    syncNav();
+  });
 
   const редактор = document.getElementById("navFree");
   const строка = document.getElementById("navFreeText");
@@ -756,8 +814,7 @@ function шагХодаПодпись(мс){
   function принятьСвой(){
     const ш = разобратьШаг(строка.value);
     if (!ш || !setCustomStep(ш)){
-      note("Не разобрал промежуток. Пишите числом и мерой: "
-         + "«1ч30м», «3 дня 12 часов», «1 год 2 месяца», «37 лет»", 5000);
+      note(tr(строкиПрибора.непонял), 5000);
       return;
     }
     строка.value = "";

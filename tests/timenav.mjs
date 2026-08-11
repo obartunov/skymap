@@ -57,7 +57,7 @@ function поднять(hash, пояс){
           navPage,navPosition,navScrub,setNavSpan,navSpan,navSpanLabel,ШАГИ,
           navGrab,navRelease,normalizeNavSpan,
           parseTimeSpan,parseSpan,startPlay,stopPlay,setSpan,playing:()=>state.playback.running,
-          планРежим,планСпособ,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,setTimeScale,блинкШагом,крупныйШаг,разобратьШаг,startBlink,stopBlink,ШАГИ,navSpanLabel,setTimeStep,stepTime,шагПодпись,сдвинутьНаШаг,
+          планРежим,планСпособ,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,setTimeScale,блинкШагом,крупныйШаг,разобратьШаг,startBlink,stopBlink,ШАГИ,navSpanLabel,tr,setLang,formatDuration,setTimeStep,stepTime,шагПодпись,сдвинутьНаШаг,
           EVENTS:window.EVENTS,opt,cmpDate:()=>cmpDate,
           кадр:()=>frame,
           rebuildFrame,draw,note:(t)=>t,последняяЗаметка:()=>_заметка,EVENTS:window.EVENTS,
@@ -469,7 +469,7 @@ function прокрутить(P, кадры){
 {
   const { P, прокрутить: крутить } = поднять(undefined, "UTC");
   /* Масштаб хода — одно слово, и оно же окно ручной оси. */
-  P.setTimeScale(P.ШАГИ.find(x => x.label === "год"));
+  P.setTimeScale(P.ШАГИ.find(x => x.id === "1y"));
   must(P.navSpan().unit === "year", "масштаб хода не задал окно оси");
   must(P.state.playback.spanSec === 31557600, "масштаб хода не задал ход");
   must(P.state.playback.plan === null, "ход снова пошёл планом");
@@ -558,7 +558,7 @@ function прокрутить(P, кадры){
   const часы = (d) => d.getUTCHours() + d.getUTCMinutes()/60 + d.getUTCSeconds()/3600;
 
   const прогон = (метка) => {
-    const п = P.ШАГИ.find(x => x.full === метка || x.label === метка);
+    const п = P.ШАГИ.find(x => x.id === метка);
     must(п && п.sample, `в списке нет «${метка}»`);
     P.cam.date = new Date(Date.UTC(2026, 7, 9, 21, 0)); P.syncTimeInputs();
     P.setTimeScale(п);
@@ -575,7 +575,7 @@ function прокрутить(P, кадры){
              δчасы: часы(P.cam.date) - часы(было) };
   };
 
-  const зв = прогон("звёздные сутки");
+  const зв = прогон("sid");
   must(зв.снимков >= 8 && зв.снимков <= 16,
        `за десять секунд показа ${зв.снимков} снимков — ритм не тот`);
   must(Math.abs(зв.δфаза) < 0.01,
@@ -585,9 +585,9 @@ function прокрутить(P, кадры){
        `звёздные сутки: часы ушли на ${(зв.δчасы*60).toFixed(0)} мин, ждали ${(ждём*60).toFixed(0)}`);
 
   /* И только они идут снимками: у обычных суток выборки нет вовсе. */
-  const сут = P.ШАГИ.find(x => x.label === "сутки");
+  const сут = P.ШАГИ.find(x => x.id === "1d");
   must(!сут.sample, "у обычных суток появилась выборка — снимки вместо хода");
-  must(!P.ШАГИ.some(x => x.full === "солнечные сутки"),
+  must(!P.ШАГИ.some(x => /солнечн|apparent/i.test(JSON.stringify(x.подпись))),
        "«солнечные сутки» вернулись в список — это те же сутки");
   console.log(`  звёздные сутки: часы ушли на ${(зв.δчасы*60).toFixed(0)} мин `
             + `при неподвижных звёздах, ${зв.снимков} снимков`);
@@ -637,7 +637,7 @@ function прокрутить(P, кадры){
   const фаза = (d) => ((P.lst(d, -37.6)%24)+24)%24;
 
   P.cam.date = new Date(Date.UTC(2026, 7, 9, 21, 0)); P.syncTimeInputs();
-  P.setTimeScale(P.ШАГИ.find(x => x.full === "звёздные сутки"));
+  P.setTimeScale(P.ШАГИ.find(x => x.id === "sid"));
   const было = new Date(P.cam.date);
   P.stepTime(+1);
   const шаг = (P.cam.date - было)/1000;
@@ -651,7 +651,7 @@ function прокрутить(P, кадры){
   /* Обычные сутки — ровно 24 часа, и часы стоят на месте. Время ставим
      заново: шаг туда-обратно оставляет миллисекунду округления. */
   P.cam.date = new Date(Date.UTC(2026, 7, 9, 21, 0)); P.syncTimeInputs();
-  P.setTimeScale(P.ШАГИ.find(x => x.label === "сутки"));
+  P.setTimeScale(P.ШАГИ.find(x => x.id === "1d"));
   P.stepTime(+1);
   must((P.cam.date - Date.UTC(2026, 7, 9, 21, 0))/1000 === 86400,
        `суточный шаг ${(P.cam.date - Date.UTC(2026,7,9,21,0))/1000} с`);
@@ -660,9 +660,9 @@ function прокрутить(P, кадры){
   /* Подпись обязана говорить выбранное: у «суток» и «з.суток» окно одно,
      и по величине их не различить. */
   must(P.navSpanLabel() === "сутки", `подпись «${P.navSpanLabel()}»`);
-  P.setTimeScale(P.ШАГИ.find(x => x.full === "звёздные сутки"));
+  P.setTimeScale(P.ШАГИ.find(x => x.id === "sid"));
   must(P.navSpanLabel() === "з.сутки", `после звёздных суток подпись «${P.navSpanLabel()}»`);
-  P.setTimeScale(P.ШАГИ.find(x => x.label === "сутки"));
+  P.setTimeScale(P.ШАГИ.find(x => x.id === "1d"));
   P.cam.date = new Date(Date.UTC(2026, 7, 9, 21, 0)); P.syncTimeInputs();
   P.stepTime(+1);
   must(P.cam.date.getUTCDate() === 10, `страница дала ${P.cam.date.toISOString()}`);

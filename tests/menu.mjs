@@ -148,7 +148,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setTimeScale,ШАГИ,startPlay,stopPlay,navSpanLabel,setCustomStep,окноДляШага,разобратьШаг,setTimeStep,stepTime,крупныйШаг,блинкШагом,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setTimeScale,ШАГИ,tr,setLang,formatDuration,startPlay,stopPlay,navSpanLabel,setCustomStep,окноДляШага,разобратьШаг,setTimeStep,stepTime,крупныйШаг,блинкШагом,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardPick:(x,y)=>globalThis.__card.pick(x,y),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -478,7 +478,7 @@ check("navStep", "‹ и ›: нажатие переносит, удержан�
      него меняется: малый промежуток ходом, крупный миганием. */
   checked.add("navPrev"); checked.add("navNext");
   if (P.playing()) пуск();
-  P.setTimeScale(P.ШАГИ.find(x => x.label === "час"));
+  P.setTimeScale(P.ШАГИ.find(x => x.id === "1h"));
   const t0 = Date.UTC(2026, 6, 30, 21, 0);
   P.cam.date = new Date(t0);
   fire("navNext","click");
@@ -511,7 +511,7 @@ check("navStep", "‹ и ›: нажатие переносит, удержан�
 
   /* Крупный промежуток фильмом не показывают: за сто лет между кадрами
      небо меняется меньше, чем видно глазу. Показывают миганием. */
-  P.setTimeScale(P.ШАГИ.find(x => x.label === "100 лет"));
+  P.setTimeScale(P.ШАГИ.find(x => x.id === "100y"));
   P.cam.date = new Date(Date.UTC(2026, 0, 1)); P.syncTimeInputs();
   P.opt.cmp = false; P.setCmpDate(null);
   fire("navNext","pointerdown"); flushTimers();
@@ -530,7 +530,7 @@ check("navStep", "‹ и ›: нажатие переносит, удержан�
        "органы прежней модели времени остались в разметке");
   must(!/id="play"|id="playBack"|id="spanPick"/.test(html),
        "кнопки хода вернулись в панель — это второе место для одной величины");
-  P.setTimeScale(P.ШАГИ.find(x => x.label === "сутки"));
+  P.setTimeScale(P.ШАГИ.find(x => x.id === "1d"));
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   return "нажатие — точный шаг, удержание — ход или мигание по величине Δt";
 });
@@ -823,7 +823,7 @@ check("navCustom", "свой промежуток — строкой", () => {
        P.окноДляШага({ years: 37 }).unit === "year" &&
        P.окноДляШага({ years: 37 }).value === 100,
        "окно для своего промежутка выведено не по величине");
-  P.setTimeScale(P.ШАГИ.find(x => x.label === "сутки"));
+  P.setTimeScale(P.ШАГИ.find(x => x.id === "1d"));
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.syncTimeInputs();
   return "строкой: «1ч30м», «1 год 2 месяца 3 дня…», непонятое отвергнуто";
 });
@@ -831,7 +831,7 @@ check("navSpan", "промежуток одним словом — и он за�
   /* Одно слово говорит, чем шагают стрелки, какую страницу показывает ось
      и с какой скоростью идёт удержание. Второй величины, которую надо
      выбирать отдельно, в приборе нет. */
-  P.setTimeScale(P.ШАГИ.find(x => x.label === "год"));
+  P.setTimeScale(P.ШАГИ.find(x => x.id === "1y"));
   P.rebuildFrame(); P.draw();
   must(P.navSpan().unit === "year" && P.state.playback.spanSec === 31557600,
        "слово промежутка задало не обе величины");
@@ -839,7 +839,7 @@ check("navSpan", "промежуток одним словом — и он за�
   must(els["navSpanNow"].textContent === "год", `на оси «${els["navSpanNow"].textContent}»`);
   /* Подпись говорит ВЫБРАННОЕ: у «суток» и «з.суток» окно одно, различает
      их только шаг, и по величине окна подпись восстановить нельзя. */
-  P.setTimeScale(P.ШАГИ.find(x => x.full === "звёздные сутки"));
+  P.setTimeScale(P.ШАГИ.find(x => x.id === "sid"));
   P.rebuildFrame(); P.draw();
   must(els["navSpanNow"].textContent === "з.сутки",
        `после звёздных суток на оси «${els["navSpanNow"].textContent}»`);
@@ -851,7 +851,7 @@ check("navSpan", "промежуток одним словом — и он за�
   /* И в приборе нет речи ни про «за сколько показать», ни про шаг. */
   const дока = html.slice(html.indexOf('id="timedock"'), html.indexOf("</div>", html.indexOf('id="navHere"')));
   must(!/за 30 с|изменение за|ч\/с|шаг:/.test(дока), `в оси осталось лишнее: ${дока.slice(0,120)}`);
-  P.setTimeScale(P.ШАГИ.find(x => x.label === "сутки"));
+  P.setTimeScale(P.ШАГИ.find(x => x.id === "1d"));
   return "одно слово задаёт шаг, окно и скорость удержания";
 });
 check("build", "отметка сборки видна", () => {
@@ -1879,12 +1879,12 @@ check("span", "промежутки — списком на оси", () => {
     P.setTimeScale(п);
     must(P.state.playback.spanSec === п.spanSec && P.navSpan().unit === п.окно.unit,
          `промежуток «${п.label}» задал ${P.state.playback.spanSec}`);
-    must(P.navSpanLabel() === п.label, `подпись «${P.navSpanLabel()}» вместо «${п.label}»`);
+    must(P.navSpanLabel() === P.tr(п.подпись), `подпись «${P.navSpanLabel()}» вместо «${P.tr(п.подпись)}»`);
   }
   /* Крупные показываются миганием, малые — ходом, и граница названа. */
   must(!P.крупныйШаг({ years: 1 }) && P.крупныйШаг({ years: 10 }),
        "граница «фильм или мигание» проведена не там");
-  P.setTimeScale(P.ШАГИ.find(x => x.label === "сутки"));
+  P.setTimeScale(P.ШАГИ.find(x => x.id === "1d"));
   return `${P.ШАГИ.length} промежутков, каждый задаёт шаг, окно и скорость`;
 });
 check("умолчание хода", "ход по умолчанию", () => {
