@@ -148,7 +148,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setTimeScale,ШАГИ,tr,setLang,formatDuration,startPlay,stopPlay,navSpanLabel,setCustomStep,окноДляШага,разобратьШаг,setTimeStep,stepTime,крупныйШаг,блинкШагом,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setTimeScale,ШАГИ,tr,setLang,formatDuration,startPlay,EVENTS:(window.EVENTS||[]),eventDate,showEvent,stopPlay,navSpanLabel,setCustomStep,окноДляШага,разобратьШаг,setTimeStep,stepTime,крупныйШаг,блинкШагом,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardPick:(x,y)=>globalThis.__card.pick(x,y),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -750,6 +750,36 @@ try {
 } catch(e){ console.log(`  ПРОВАЛ двойной тап: ${e.message}`); fails++; }
 
 checked.add("pauseHere");
+check("точность срока", "точный миг переживает установку сцены", () => {
+  /* SKY-1.1 вскрыл, что найденный миг терялся по дороге: искатель находил
+     кульминацию с точностью до секунды, а показ переставлял час «как
+     удобнее смотреть». Договор: искатель говорит не только КОГДА, но и
+     насколько это КОГДА обязательно. */
+  const ev = P.EVENTS.find(e => e.id === "star-meridian-transit");
+  P.cam.date = new Date(Date.UTC(2026, 0, 15, 20, 0));
+  const срок = P.eventDate(ev);
+  must(срок && срок.precision === "instant", `точность решения уравнения «${срок && срок.precision}»`);
+  P.showEvent(ev);
+  must(Math.abs(P.cam.date.getTime() - срок.when.getTime()) < 1000,
+       `миг уехал на ${((P.cam.date - срок.when)/60000).toFixed(1)} мин`);
+
+  /* И обратное: выбор часа НЕ убит. Рецепт, которому нужен день, говорит
+     это сам, и час внутри дня по-прежнему выбирается по видимости. */
+  const дуга = P.EVENTS.find(e => e.id === "sun-day-arc");
+  must(дуга && дуга.find.precision === "day", "у дуги дня не объявлена дневная точность");
+  P.cam.date = new Date(Date.UTC(2026, 0, 24, 3, 0));
+  const дсрок = P.eventDate(дуга);
+  must(дсрок.precision === "day", `точность дуги дня «${дсрок.precision}»`);
+  P.showEvent(дуга);
+  must(Math.abs(P.cam.date.getTime() - дсрок.when.getTime()) > 3600000,
+       "час внутри дня не выбран — выбор часа убит вместе с дефектом");
+  /* Показ не смотрит ни на имя явления, ни на вид условия — только на
+     слово precision. Ветка по id вернула бы ту же беду другим путём. */
+  must(!/event\.id\s*===|ev\.id\s*===/.test(html), "в показе появилась ветка по имени явления");
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.syncTimeInputs();
+  return "миг решения уравнения нетронут, час дня по-прежнему выбирается";
+});
+
 check("navCustom", "свой промежуток — строкой", () => {
   /* Шесть полей заполнять неудобно: чтобы сказать «полтора часа», человек
      трогает два поля, а остальные четыре просят нуля. Строкой это одно
