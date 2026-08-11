@@ -470,60 +470,6 @@ function stepTime(знак){
   return cam.date;
 }
 
-/* Оставлено от опыта с планом «пройти столько-то за столько-то». Сам путь
-   в приборе больше не используется: показывать движение и показывать
-   другую эпоху — разные дела, и объединять их одним проигрывателем
-   оказалось неверно. Функция цела для стендов и для будущего разбора. */
-function setPlayPlan(rangeSec, screenSec){
-  const пл = state.playback.plan || { rangeSec: 100*31557600, screenSec: 30 };
-  state.playback.plan = { rangeSec: rangeSec || пл.rangeSec,
-                          screenSec: screenSec || пл.screenSec };
-  /* План меняли на ходу — идём заново с новым планом: доля пути считается
-     от начала, и смешивать два плана в одном пути нельзя. */
-  if (state.playback.running){ stopPlay(); startPlay(); }
-  syncNav();
-  return state.playback.plan;
-}
-
-/* Названия величин прежнего плана «пройти столько-то за столько-то».
-   Прибором он не пользуется с af8034b; остались только для стендов,
-   которые сторожат, что план не вернулся в прибор. */
-const NAV_RANGES = [["сутки", 86400], ["месяц", 2629800], ["год", 31557600],
-                    ["10 лет", 10*31557600], ["100 лет", 100*31557600],
-                    ["1000 лет", 1000*31557600], ["10 000 лет", 10000*31557600]];
-const NAV_SHOWS  = [["10 с", 10], ["30 с", 30], ["1 мин", 60], ["5 мин", 300]];
-
-/* Что сказать про автопоказ словами: «100 лет за 30 с». */
-function планПодпись(пл){
-  if (!пл) return "";
-  const что = (NAV_RANGES.find(([, с]) => с === пл.rangeSec) || [])[0]
-            || `${+(пл.rangeSec/31557600).toFixed(2)} лет`;
-  const за  = (NAV_SHOWS.find(([, с]) => с === пл.screenSec) || [])[0]
-            || `${пл.screenSec} с`;
-  return `${что} за ${за}`;
-}
-
-/* Своё окно нормализуется: календарные меры считаются целыми, иначе
-   «полтора месяца» пришлось бы делить календарь пополам — арифметики
-   дробного календаря мы не заводим. Дробное в мелких мерах законно и
-   переводится в часы. Предел — сто тысяч лет: дальше Date врёт. */
-function normalizeNavSpan(п){
-  if (!п) return null;
-  let { value, unit } = п;
-  if (["month","year","day"].includes(unit)){
-    if (!Number.isInteger(value)){
-      const часы = value * { day: 24, month: 24*30, year: 24*365 }[unit];
-      if (unit === "day"){ value = Math.round(часы); unit = "hour"; }
-      else value = Math.max(1, Math.round(value));
-    }
-  }
-  if (value <= 0) return null;
-  const сек = value * { second:1, minute:60, hour:3600, day:86400,
-                        month:2629800, year:31557600 }[unit];
-  if (!(сек >= 60 && сек <= 31557600*100000)) return null;
-  return { value, unit };
-}
-
 const NAV_UNIT_MS = { second: 1000, minute: 60000, hour: 3600000, day: 86400000 };
 
 function navSpan(){ return state.time.navSpan; }

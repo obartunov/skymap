@@ -55,9 +55,9 @@ function поднять(hash, пояс){
   src += `\nglobalThis.__p={state,cam,opt,currentScene,encodeScene,decodeScene,applyScene,
           currentSceneUrl,applySceneFromLocation,кадр:()=>frame,syncTimeInputs,показания,
           navPage,navPosition,navScrub,setNavSpan,navSpan,navSpanLabel,ШАГИ,
-          navGrab,navRelease,normalizeNavSpan,
-          parseTimeSpan,parseSpan,startPlay,stopPlay,setSpan,playing:()=>state.playback.running,
-          планРежим,планСпособ,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,setTimeScale,блинкШагом,крупныйШаг,разобратьШаг,startBlink,stopBlink,ШАГИ,navSpanLabel,tr,setLang,formatDuration,setTimeStep,stepTime,шагПодпись,сдвинутьНаШаг,
+          navGrab,navRelease,
+          parseTimeSpan,startPlay,stopPlay,setSpan,playing:()=>state.playback.running,
+          планРежим,планСпособ,мигСТойЖеФазой,lst,showEvent,setTimeScale,блинкШагом,крупныйШаг,разобратьШаг,startBlink,stopBlink,ШАГИ,navSpanLabel,tr,setLang,formatDuration,setTimeStep,stepTime,шагПодпись,сдвинутьНаШаг,
           EVENTS:window.EVENTS,opt,cmpDate:()=>cmpDate,
           кадр:()=>frame,
           rebuildFrame,draw,note:(t)=>t,последняяЗаметка:()=>_заметка,EVENTS:window.EVENTS,
@@ -171,8 +171,6 @@ const ISO = (t) => new Date(+t).toISOString().replace(".000Z","Z");
        "«17 месяцев» разобрано не месяцами");
   must(P.parseTimeSpan("90 минут").unit === "minute" && P.parseTimeSpan("2 недели").value === 14,
        "минуты или недели разобраны неверно");
-  must(P.parseSpan("500 лет") === P.parseTimeSpan("500 лет").sec,
-       "у хода и у оси разные разборщики");
   /* календарное окно не превращается в постоянное число суток: 17
      месяцев от января 2026 кончаются в июне 2027, а не через 17×30 суток */
   P.cam.date = new Date(Date.UTC(2026, 3, 10));
@@ -260,22 +258,6 @@ const ISO = (t) => new Date(+t).toISOString().replace(".000Z","Z");
   console.log(`  жест через край: ${вышло.join(", ")} — без прыжков на сутки`);
 }
 function p2(n){ return String(n).padStart(2, "0"); }
-
-/* 11. Своё окно нормализуется: календарные меры целые, дробное уходит в
-   часы, а окно длиной с историю Вселенной не принимается. */
-{
-  const { P } = поднять(undefined, "UTC");
-  const н = (текст) => P.normalizeNavSpan(P.parseTimeSpan(текст));
-  must(н("1.5 суток").unit === "hour" && н("1.5 суток").value === 36,
-       `«1.5 суток» вышло ${JSON.stringify(н("1.5 суток"))}`);
-  must(н("1.5 месяца").unit === "month" && Number.isInteger(н("1.5 месяца").value),
-       `«1.5 месяца» вышло ${JSON.stringify(н("1.5 месяца"))}`);
-  must(н("90 минут").unit === "minute" && н("90 минут").value === 90, "минуты испортились");
-  must(н("500 лет").unit === "year" && н("500 лет").value === 500, "годы испортились");
-  must(!н("1000000 лет"), "миллион лет принят — Date столько не держит");
-  must(!н("10 секунд"), "десять секунд приняты — окно короче минуты бессмысленно");
-  console.log(`  своё окно: 1.5 суток → 36 часов, календарные меры целые, пределы держатся`);
-}
 
 /* 12. Перевод часов. Часы бывают двух родов, и границы у них разные.
    25 октября 2026 в Амстердаме стрелки переводят назад: местные сутки
@@ -432,35 +414,6 @@ function прокрутить(P, кадры){
        `конец назад ${P.cam.date.toISOString()}`);
   P.state.playback.direction = 1;
   console.log(`  назад: путь и конец зеркальны`);
-}
-
-/* 18. Два пути живут рядом, и хозяин у времени в каждый миг один:
-   назвали план — идём планом, назвали скорость — прежним ходом. Так
-   старое остаётся доступным, пока новое не проверено руками. */
-{
-  const { P } = поднять(undefined, "UTC");
-  P.setPlayPlan(100*31557600, 30);
-  must(P.state.playback.plan && P.планРежим(), "план не встал");
-  /* Скорость называет РЕЦЕПТ явления, и вместе с ней снимается план:
-     хозяин у времени в каждый миг один. Снимает его сам рецепт, а не
-     setSpan: setSpan зовётся и при загрузке, и тогда он затирал бы
-     умолчание оси. */
-  const рецепт = (P.EVENTS || []).find(e => e.set && (e.set.span || e.set.sample));
-  must(рецепт, "рецепта со своей скоростью не нашлось");
-  P.showEvent(рецепт);
-  must(P.state.playback.plan === null, "рецепт со своей скоростью не снял план");
-  must(P.планРежим() === null, "после рецепта карта всё ещё идёт планом");
-  /* В приборе плана нет вовсе: ход снова непрерывный, со своим
-     масштабом. Путь по плану остаётся в коде для стендов и разбора. */
-  const свежая = поднять(undefined, "UTC");
-  must(свежая.P.state.playback.plan === null, "прибор снова завёл план");
-  P.setPlayPlan(0, 60);
-  must(P.state.playback.plan.screenSec === 60 &&
-       P.state.playback.plan.rangeSec === 100*31557600,
-       `нуль обязан значить «не трогать»: ${JSON.stringify(P.state.playback.plan)}`);
-  must(P.планПодпись(P.state.playback.plan) === "100 лет за 1 мин",
-       `сказано «${P.планПодпись(P.state.playback.plan)}»`);
-  console.log(`  два пути рядом: план и скорость сменяют друг друга, хозяин один`);
 }
 
 /* 19. Прибор: одна величина Δt. Удержание идёт ходом, пока не отпустят;

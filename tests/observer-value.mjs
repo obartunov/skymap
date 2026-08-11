@@ -32,7 +32,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,кадр:()=>frame,deriveSkyContext,horizontalIn,deriveSolarDay,computeObserverFrame,moonTopo,moonSeen,sunSeen,createEarthObserver,rebuildFrame,презентация:()=>presented,state,precMatrix,j2000ToCamera,ofDateToCamera,horizontal,moonPos,moonTopo,sunPos,julianDay,activeShowers,solarLon,
+src+=`\nglobalThis.__p={setInputViewport,кадр:()=>frame,deriveSkyContext,horizontalIn,путиОписания,computeObserverFrame,moonTopo,moonSeen,sunSeen,createEarthObserver,rebuildFrame,презентация:()=>presented,state,precMatrix,j2000ToCamera,ofDateToCamera,horizontal,moonPos,moonTopo,sunPos,julianDay,activeShowers,solarLon,
                         NAMED_STARS,cam,rebuildFrame,draw,searchMatch,resolve};`;
 new Function(src)();
 const P=globalThis.__p;
@@ -109,7 +109,7 @@ const C = наблюдатель(70, 20);
       deleteProperty(t, k){ записей++; delete t[k]; return true; }
     });
     for (const обс of [A, B, C]) небо(обс, МИГ);
-    P.deriveSolarDay(B, МИГ, { stepSec: 3600 });
+    сутки(B, МИГ);
     P.state.observer = настоящий;
     must(записей === 0,
          `во время расчёта чужого неба состояние писали ${записей} раз — `
@@ -118,12 +118,21 @@ const C = наблюдатель(70, 20);
   console.log('  расчёт чужого неба не трогает ни состояние, ни кадр, ни презентацию');
 }
 
+/* Суточный путь Солнца — ТЕМ ЖЕ путём, каким его берёт карта: описание
+   явления с наблюдателем в аргументе. Прежде здесь звалась deriveSolarDay —
+   отдельная машина выборки, которой в production не пользовался никто:
+   инвариант «наблюдатель это значение» сторожился на двери, через которую
+   карта уже не ходит. */
+function сутки(обс, миг){
+  return P.путиОписания("sun.day", { observer: обс, instant: new Date(миг) })[0].trace.samples;
+}
+
 /* 3. Наблюдатель — входное значение, его не дописывают и не правят */
 {
   const обс = наблюдатель(35, 139);
   const снимок = JSON.stringify(обс);
   небо(обс, МИГ);
-  P.deriveSolarDay(обс, МИГ, { stepSec: 3600 });
+  сутки(обс, МИГ);
   must(JSON.stringify(обс) === снимок, `наблюдателя изменили: ${JSON.stringify(обс)}`);
 }
 
@@ -159,17 +168,32 @@ const C = наблюдатель(70, 20);
 /* 6. Тот самый мысленный пример P0: обход по широте без UI */
 {
   const былоСост = JSON.stringify(P.state.observer);
-  const строки = [];
+  const строки = [], ответы = [];
   for (const lat of [0, 30, 55.75, 70]){
-    const д = P.deriveSolarDay(наблюдатель(lat, 37.6), МИГ, { stepSec: 1800 });
-    const макс = д.samples.reduce((a,b) => b.altitude > a.altitude ? b : a).altitude;
+    const в = сутки(наблюдатель(lat, 37.6), МИГ);
+    const видимые = в.filter(с => с.status === "visible");
+    const макс = в.reduce((a,b) => b.position.altitude > a.position.altitude ? b : a)
+                  .position.altitude;
     /* Не «продолжительность дня»: точек в выборке на одну больше, чем
-       промежутков между ними (обе полуночи включены), поэтому считаем
-       промежутки. Иначе полярный день выходил 24.5 ч, чего не бывает. */
-    const промежутков = Math.max(0, д.samples.filter(s => s.visible).length - 1);
-    const день = промежутков*1800/3600;
-    строки.push(`${lat}°: ${макс.toFixed(1)}°, ${день.toFixed(1)} ч (${д.status})`);
+       промежутков между ними, поэтому считаем промежутки. Иначе полярный
+       день выходил бы длиннее суток, чего не бывает. */
+    const день = видимые.length > 1
+      ? (видимые[видимые.length-1].parameter - видимые[0].parameter)/3600000 : 0;
+    строки.push(`${lat}°: ${макс.toFixed(1)}°, ${день.toFixed(1)} ч`);
+    ответы.push({ lat, макс, день });
   }
+  /* Каждая широта обязана дать СВОЙ ответ. Без этого обход проходил бы и на
+     механизме, который берёт наблюдателя из состояния: четыре одинаковые
+     строки в выводе выглядят как работа. */
+  for (let i = 1; i < ответы.length; i++)
+    must(Math.abs(ответы[i].макс - ответы[i-1].макс) > 0.5 ||
+         Math.abs(ответы[i].день - ответы[i-1].день) > 0.2,
+         `широты ${ответы[i-1].lat}° и ${ответы[i].lat}° дали один ответ — `
+       + `наблюдатель, похоже, взят не из аргумента`);
+  /* И самое прямое: тот же миг, разные широты — разная высшая точка. */
+  const экватор = ответы.find(о => о.lat === 0), север = ответы.find(о => о.lat === 70);
+  must(экватор.макс - север.макс > 15,
+       `на экваторе ${экватор.макс.toFixed(1)}°, на 70° ${север.макс.toFixed(1)}° — разница мала`);
   must(JSON.stringify(P.state.observer) === былоСост,
        'обход по широте изменил наблюдателя в состоянии');
   console.log('  обход по широте без UI: ' + строки.join('; '));

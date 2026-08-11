@@ -74,7 +74,7 @@ function поднять(пояс){
             .replace('window.SKYDATA','globalThis.SKYDATA')
             .replace('window.BSCDATA','globalThis.BSCDATA');
   src += `\nglobalThis.__p={state,cam,deriveSkyContext,horizontalIn,sunSeen,sunPos,julianDay,lst,
-                  deriveSolarDay,solarLon,computeObserverFrame,moonSeen};`;
+                  путиОписания,solarLon,computeObserverFrame,moonSeen};`;
   new Function(src)();
   return globalThis.__p;
 }
@@ -87,21 +87,40 @@ const МИГ = Date.UTC(2026, 7, 11, 1, 57);
 const ПЕРЕВОД = Date.UTC(2026, 9, 25, 0, 30);       // ночь перевода в Европе
 const МЕСТО = { latitudeDeg: 55.75, longitudeEastDeg: 37.6 };
 
+/* Снимок астрономии берётся ТЕМ ЖЕ путём, каким её берёт карта: описание
+   явления → материализация → траектория. Прежде здесь звалась deriveSolarDay
+   — отдельная машина суточной выборки, которой в production не пользуется
+   никто: инвариант сторожился на двери, через которую карта уже не ходит.
+
+   sun.day считает суточный путь Солнца от восхода до захода и потому даёт
+   ровно то же, что давала прежняя машина: границы дня, местную полночь и
+   вершину дуги — только на живом пути. */
+function суткиЯвлением(P, наблюдатель, d){
+  const пути = P.путиОписания("sun.day", { observer: наблюдатель, instant: d });
+  const в = пути[0].trace.samples;
+  const видимые = в.filter(с => с.status === "visible");
+  const вершина = видимые.reduce((a, b) => b.position.altitude > a.position.altitude ? b : a,
+                                 видимые[0] || в[0]);
+  return {
+    начало: в[0].parameter,                                   // местная полночь
+    восход: видимые.length ? видимые[0].parameter : null,
+    заход:  видимые.length ? видимые[видимые.length-1].parameter : null,
+    вершина: вершина.parameter, высшая: вершина.position.altitude,
+    выборок: в.length, видимых: видимые.length,
+  };
+}
 function снимок(P, мс, место = МЕСТО){
   const наблюдатель = { ...P.state.observer, ...место };
   const d = new Date(мс);
   const ctx = P.deriveSkyContext(d, наблюдатель);
   const с = P.sunSeen(P.julianDay(d), наблюдатель);
   const г = P.horizontalIn(ctx, с.ra, с.dec, true);
-  const сутки = P.deriveSolarDay(наблюдатель, d, { stepSec: 600 });
-  const срок = (t) => t ? new Date(t).getTime() : null;
+  const сутки = суткиЯвлением(P, наблюдатель, d);
   return {
     lst: P.lst(d, -наблюдатель.longitudeEastDeg),
     alt: г.alt, az: г.az, ra: с.ra, dec: с.dec,
     долгота: P.solarLon(d),
-    восход: срок(сутки.events.sunrise), кульминация: срок(сутки.events.transit),
-    заход: срок(сутки.events.sunset), состояние: сутки.status,
-    полночь: сутки.samples[0].instant.getTime(),
+    ...сутки,
   };
 }
 
@@ -132,16 +151,23 @@ const ПОЯСА = ["UTC", "Europe/Moscow", "America/Los_Angeles",
   const b = снимок(P, МИГ, { latitudeDeg: 55.75, longitudeEastDeg: 15 });
   const δ = ((b.lst - a.lst) % 24 + 24) % 24;
   must(Math.abs(δ - 1) < 1e-9, `+15° долготы дали ${δ.toFixed(6)} ч звёздного времени вместо часа`);
-  /* И местная полночь у восточного наблюдателя раньше ровно на час: сутки
-     считаются от долготы, а не от гражданского пояса. */
-  const δп = (a.полночь - b.полночь)/3600000;
-  must(Math.abs(δп - 1) < 1e-6, `местная полночь сдвинулась на ${δп.toFixed(4)} ч вместо часа`);
+  /* И местные сутки у восточного наблюдателя начинаются раньше примерно на
+     час: они считаются от долготы, а не от гражданского пояса. Именно
+     ПРИМЕРНО: явление ведёт день от восхода, а за этот час Солнце сместилось
+     по эклиптике, и восход сдвигается не ровно на 3600 с. Требовать здесь
+     точного часа значило бы требовать неверной физики; требовать «примерно» с
+     широким допуском — не поймать подмену долготы поясом (она дала бы либо
+     ноль, либо целые часы пояса). Поэтому: около часа с точностью до минуты,
+     и не ровно час. */
+  const δп = (a.начало - b.начало)/3600000;
+  must(Math.abs(δп - 1) < 1/60, `сутки сдвинулись на ${δп.toFixed(4)} ч вместо часа`);
+  must(δп !== 1, "сдвиг вышел ровно часовым — похоже на пояс, а не на долготу");
   /* Экватор в равноденствие — независимая опора: Солнце всходит на
      востоке, и это не зависит ни от какого пояса. */
   const равноденствие = снимок(P, Date.UTC(2026, 2, 20, 12, 0),
                                { latitudeDeg: 0, longitudeEastDeg: 0 });
-  must(Math.abs(равноденствие.кульминация - Date.UTC(2026, 2, 20, 12, 8, 30)) < 20*60000,
-       `кульминация на нулевом меридиане ${new Date(равноденствие.кульминация).toISOString()}`);
+  must(Math.abs(равноденствие.вершина - Date.UTC(2026, 2, 20, 12, 8, 30)) < 20*60000,
+       `вершина дуги на нулевом меридиане ${new Date(равноденствие.вершина).toISOString()}`);
   console.log(`  долгота меняет ориентацию: +15° = +1 ч звёздного времени и полночь на час раньше`);
 }
 

@@ -466,11 +466,11 @@ function renderCanvas(frame, display){
   drawTrailLayer(ctx, trailEngine.snapshot(), display);  // вся история — из движка
   drawMilkyWayLayer(ctx, frame, display);
   ctx.globalAlpha = 1 - 0.72*frame.sky.level;
-  // сетка убрана: горизонта и меток сторон света для ориентировки хватает.
-  // Вернуть — раскомментировать здесь, тела drawGrid/drawGridHoriz ниже
-  // тоже в комментарии, и добавить кнопку в панель.
-  // if (opt.grid===1) drawGridHoriz(frame);
-  // else if (opt.grid===2) drawGrid();
+  /* Сетки нет: горизонта и меток сторон света для ориентировки хватает, а
+     координатной разметке отвечают отдельные линии — эклиптика, экватор,
+     меридиан. Тела drawGrid и drawGridHoriz удалены вместе с закомментированными
+     вызовами: код, который годами лежит «на случай возврата», отвечает на
+     вопрос, которого никто не задаёт. */
   drawBoundariesLayer(ctx, frame, display);
   /* фигуры — тот же образец, что границы */
   drawEclipticLayer(ctx, frame, display);

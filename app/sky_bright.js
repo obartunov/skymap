@@ -505,9 +505,9 @@ function цветРазметки(ночной, дневной, frame){
 }
 
 /* ── Небесный экватор ─────────────────────────────────────────────────
-   Одна окружность склонения ноль — не сетка. Экваториальная сетка в
-   дереве есть (drawGrid, наследство skyc.c), но она отвечает на другой
-   вопрос: где какие координаты. Здесь нужен один круг, чтобы стало видно
+   Одна окружность склонения ноль — не сетка. Экваториальная сетка отвечала
+   на другой вопрос: где какие координаты. Здесь нужен один круг, чтобы видно
+   стало
    ПЕРЕСЕЧЕНИЕ его с эклиптикой — то самое, что и делает день
    равноденствием.
 
@@ -796,62 +796,9 @@ function deriveFigureObjectTargets(figureScene, display, measureTextPx){
 /* ─── сетки отключены, см. draw() ───────────────────────────────
 / * ── экваториальная сетка: часовые круги через 1ʰ, параллели через 10°
    (skyc.c:1137-1191, там же цвет 0,0.5,1) ── * /
-function drawGrid(){
-  ctx.save();
-  ctx.strokeStyle="rgba(0,128,255,.42)";
-  ctx.lineWidth=hair(0.8);
-  const p={x:0,y:0};
-  const line = pts => {
-    ctx.beginPath();
-    let pen=false, px=0, py=0;
-    for (const [ra,dec] of pts){
-      const v=xf.j2000ToCamera(ra,dec);
-      if (v.alt<-0.02 || v.y<=xf.cut){ pen=false; continue; }
-      xf.project(v,p);
-      if (pen && (Math.abs(p.x-px)>xf.w*0.6||Math.abs(p.y-py)>xf.h*0.9)) pen=false;
-      if (!pen){ ctx.moveTo(p.x,p.y); pen=true; } else ctx.lineTo(p.x,p.y);
-      px=p.x; py=p.y;
-    }
-    ctx.stroke();
-  };
-  for (let h=0;h<24;h++){
-    const pts=[]; for(let d=-80;d<=80;d+=2) pts.push([h,d]);
-    line(pts);
-  }
-  for (let d=-80;d<=80;d+=10){
-    const pts=[]; for(let h=0;h<=24;h+=0.25) pts.push([h%24,d]);
-    line(pts);
-  }
-  ctx.restore();
-}
-
 / * ── сетка высот: альмукантараты через 15° и вертикалы через 30°.
    Альмукантараты уже умеем рисовать аналитически (те же окружности,
    что у зари), вертикалы — полилинии через зенит. ── * /
-function drawGridHoriz(frame){
-  ctx.save();
-  ctx.strokeStyle="rgba(150,195,215,.34)";
-  ctx.lineWidth=hair(0.8);
-  for (const a of [15,30,45,60,75]) strokeAlmucantar(a);
-  const v={x:0,y:0,z:0}, p={x:0,y:0};
-  for (let A=0; A<360; A+=30){
-    const ar=A*D2R;
-    ctx.beginPath();
-    let pen=false, px=0, py=0;
-    for (let alt=0; alt<=89.5; alt+=1.5){
-      const c=Math.cos(alt*D2R);
-      frame.xf.horizontalToCamera({x:Math.sin(ar)*c, y:Math.cos(ar)*c, z:Math.sin(alt*D2R)}, v);
-      if (v.y<=frame.xf.cut){ pen=false; continue; }
-      frame.xf.project(v,p);
-      if (pen && (Math.abs(p.x-px)>frame.viewport.width*0.6 ||
-                  Math.abs(p.y-py)>frame.viewport.height*0.9)) pen=false;
-      if (!pen){ ctx.moveTo(p.x,p.y); pen=true; } else ctx.lineTo(p.x,p.y);
-      px=p.x; py=p.y;
-    }
-    ctx.stroke();
-  }
-  ctx.restore();
-}
 ─────────────────────────────────────────────────────────────── */
 
 
