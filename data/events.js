@@ -124,15 +124,27 @@ window.EVENTS = [
        угол уже есть среди величин, а «пересечь ноль» умеет общий
        решатель. Это и есть проверка всей затеи. */
     id: "star-meridian-transit",
-    name: "Бетельгейзе на меридиане",
-    note: "Миг, когда звезда пересекает меридиан — линию север—зенит—юг — и "
-        + "стоит выше всего за сутки. В этот момент её часовой угол равен нулю, "
-        + "а звёздное время равно её прямому восхождению НА ДАТУ: сверь S в шапке "
-        + "с первой строкой координат в карточке звезды. Так по звёздному времени "
-        + "и узнают, какая звезда сейчас проходит местный меридиан. Севернее или "
-        + "южнее зенита она при этом окажется — зависит от склонения: у звезды со "
-        + "склонением больше твоей широты верхняя кульминация выше полюса, то есть "
-        + "на северной стороне.",
+    /* Первое явление на двух языках (I18N-0b). Объект один: один id, один
+       find, один set — и два текста. Второй записи «...-en» не заводим:
+       она разошлась бы с первой на первой же правке условия. */
+    name: { ru: "Бетельгейзе на меридиане",
+            en: "Betelgeuse on the meridian" },
+    note: { ru: "Миг, когда звезда пересекает меридиан — линию север—зенит—юг — и "
+              + "стоит выше всего за сутки. В этот момент её часовой угол равен нулю, "
+              + "а звёздное время равно её прямому восхождению НА ДАТУ: сверь S в шапке "
+              + "с первой строкой координат в карточке звезды. Так по звёздному времени "
+              + "и узнают, какая звезда сейчас проходит местный меридиан. Севернее или "
+              + "южнее зенита она при этом окажется — зависит от склонения: у звезды со "
+              + "склонением больше твоей широты верхняя кульминация выше полюса, то есть "
+              + "на северной стороне.",
+            en: "The moment a star crosses the meridian — the line north–zenith–south — "
+              + "and stands highest for the day. Its hour angle is then zero, and sidereal "
+              + "time equals its right ascension OF DATE: compare S in the header with the "
+              + "first line of coordinates in the star card. This is how sidereal time "
+              + "tells you which star is on your meridian right now. Whether the star "
+              + "passes north or south of the zenith depends on declination: a star with "
+              + "declination greater than your latitude culminates above the pole, that "
+              + "is on the northern side." },
     find: { op: "crossing",
             value: { op: "hour-angle", target: { kind: "star", name: "Бетельгейзе" } },
             target: 0, direction: "increasing",
@@ -140,7 +152,8 @@ window.EVENTS = [
     set:  { dome: true, fov: 110, zoom: 1, alt: 20, aim: "Бетельгейзе",
             mer: true, day: false,
             layers: { stars: true, fig: true, nam: true, mer: true } },
-    hint: "Часовой угол ноль: звезда на меридиане, выше всего за сутки."
+    hint: { ru: "Часовой угол ноль: звезда на меридиане, выше всего за сутки.",
+            en: "Hour angle zero: the star is on the meridian, highest for the day." }
   },
   /* ── Сами мгновения ───────────────────────────────────────────────
      Равноденствие и солнцестояние — не место на небе, а МИГ: Солнце

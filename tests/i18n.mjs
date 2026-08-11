@@ -49,7 +49,12 @@ function поднять(hash){
     getBoundingClientRect(){return {left:0,top:0,width:0,height:0,right:0,bottom:0}} });
   const cvs = mkEl('sky'); cvs.getContext = () => main;
   global.document = { getElementById: id => id==='sky' ? cvs : (els[id] ||= mkEl(id)),
-    createElement: () => mkEl('x'), body: mkEl('b'), addEventListener(){},
+    /* Созданный кодом орган должен быть достижим по id — иначе стенд не
+       увидит ни кнопки явления, ни кнопки промежутка, а они как раз и
+       переводятся. */
+    createElement: () => { const e = mkEl(''); Object.defineProperty(e, 'id', {
+        get(){ return e._id; }, set(v){ e._id = v; els[v] = e; } }); return e; },
+    body: mkEl('b'), addEventListener(){},
     querySelectorAll: () => [], createRange: () => ({selectNodeContents(){}, getClientRects:()=>[{}]}) };
   global.window = { devicePixelRatio:2, DeviceOrientationEvent:null };
   Object.defineProperty(global, "navigator", { value:{geolocation:null}, configurable:true });
@@ -67,7 +72,8 @@ function поднять(hash){
             .replace('window.BSCDATA','globalThis.BSCDATA');
   src += `\nglobalThis.__p={state,cam,tr,setLang,ЯЗЫКИ,formatDuration,ШАГИ,navSpanLabel,
                   setTimeScale,setTimeStep,разобратьШаг,decodeScene,currentScene,
-                  currentSceneUrl,encodeScene,warningsText,syncNav};`;
+                  currentSceneUrl,encodeScene,warningsText,syncNav,
+                  showEvent,eventDate,EVENTS:(window.EVENTS||[]),поисков:()=>сроковИскали,cam};`;
   new Function(src)();
   return { P: globalThis.__p, els, L };
 }
@@ -165,6 +171,69 @@ function поднять(hash){
   }
   console.log(`  сцена: lang=en применяется, lang=fr откатывается с предупреждением, `
             + `порядок p,z,lang из схемы, вторая ссылка чистая`);
+}
+
+/* ── 3a. Событие на двух языках (I18N-0b) ────────────────────────────
+   Один объект: один id, один find, один set — и два текста. Язык меняет
+   СЛОВА и ничего больше: ни найденного мига, ни наблюдателя, ни камеры.
+   Это и есть граница между переводом и оркестрацией. */
+{
+  const { P, els } = поднять();
+  const ev = P.EVENTS.find(e => e.id === "star-meridian-transit");
+  must(ev, "события star-meridian-transit нет в данных");
+  must(ev.name.ru && ev.name.en && ev.note.ru && ev.note.en && ev.hint.ru && ev.hint.en,
+       "у события нет пары ru/en для name, note и hint");
+  /* Машинные имена НЕ переводятся: по ним работает решатель. */
+  must(typeof ev.id === "string" && typeof ev.find.op === "string" &&
+       ev.find.value.target.kind === "star" && ev.find.value.target.name === "Бетельгейзе",
+       "переведены машинные имена условия");
+  must(!P.EVENTS.some(e => /-ru$|-en$/.test(e.id)),
+       "завелась вторая запись того же события под другим языком");
+
+  /* по-русски: срок найден, слова русские */
+  P.cam.date = new Date(Date.UTC(2026, 0, 15, 20, 0));
+  const срок = P.showEvent(ev);
+  must(срок, "срок не найден");
+  const T = P.cam.date.getTime();
+  const место = JSON.stringify(P.state.observer);
+  const камера = [P.cam.dome, P.cam.altitudeDeg, P.cam.azimuthNorthDeg, P.cam.zoom, P.cam.fov].join("|");
+  must(/Бетельгейзе на меридиане/.test(els["note"].textContent),
+       `по-русски сказано «${els["note"].textContent}»`);
+  must(els["ev-star-meridian-transit"].textContent === "Бетельгейзе на меридиане",
+       `кнопка «${els["ev-star-meridian-transit"].textContent}»`);
+
+  /* СМЕНА ЯЗЫКА НА ОТКРЫТОМ ЯВЛЕНИИ: слова другие, всё остальное то же,
+     и решатель заново не звали. */
+  const искали = P.поисков();
+  P.setLang("en");
+  must(P.поисков() === искали, `смена языка снова гоняла решатель (${P.поисков() - искали} раз)`);
+  must(P.cam.date.getTime() === T, "смена языка сдвинула найденный миг");
+  must(JSON.stringify(P.state.observer) === место, "смена языка тронула наблюдателя");
+  must([P.cam.dome, P.cam.altitudeDeg, P.cam.azimuthNorthDeg, P.cam.zoom, P.cam.fov].join("|") === камера,
+       "смена языка тронула камеру");
+  must(/Betelgeuse on the meridian/.test(els["note"].textContent),
+       `после en сказано «${els["note"].textContent}»`);
+  must(/Hour angle zero/.test(els["note"].textContent),
+       `подсказка осталась русской: «${els["note"].textContent}»`);
+  must(els["ev-star-meridian-transit"].textContent === "Betelgeuse on the meridian",
+       `кнопка после en «${els["ev-star-meridian-transit"].textContent}»`);
+  must(/highest for the day/.test(els["ev-star-meridian-transit"].title),
+       `описание кнопки после en «${(els["ev-star-meridian-transit"].title||"").slice(0,60)}»`);
+
+  /* И тот же поиск при английском даёт ТОТ ЖЕ миг: язык не входит в
+     астрономию даже через дверь события. */
+  P.cam.date = new Date(Date.UTC(2026, 0, 15, 20, 0));
+  const срокEn = P.showEvent(ev);
+  must(срокEn && Math.abs(срокEn.when.getTime() - срок.when.getTime()) < 1000,
+       `при en срок другой: ${срок.when.toISOString()} против ${срокEn && срокEn.when.toISOString()}`);
+  P.setLang("ru");
+  /* Остальные явления пока не переведены — и это честный откат, а не
+     дыра: строка остаётся строкой. */
+  const непереведённое = P.EVENTS.find(e => typeof e.name === "string");
+  must(непереведённое && P.tr(непереведённое.name) === непереведённое.name,
+       "непереведённое явление перестало показываться вовсе");
+  console.log(`  событие: один id, один find, два текста; смена языка не звала решатель `
+            + `и не тронула ни миг, ни камеру`);
 }
 
 /* ── 4. Границы: астрономия языка не знает ──────────────────────────── */
