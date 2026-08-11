@@ -72,7 +72,7 @@
   }
   #menu[aria-expanded=true]{color:#05080c;background:var(--ink);border-color:var(--ink)}
   /* переключатель полного экрана в правом верхнем углу, той же коробкой */
-  #fsTop,#shotTop,#shareTop{
+  #fsTop,#shotTop,#shareTop,#tilt{
     position:fixed;top:max(12px,env(safe-area-inset-top));right:14px;z-index:6;
     width:34px;height:34px;
     background:var(--panel);backdrop-filter:blur(14px);
@@ -91,6 +91,11 @@
   /* Нельзя поделиться — видно, что нельзя: браузер не даёт ни системного
      листа, ни буфера обмена. Кнопка остаётся на месте, но гаснет. */
   #shareTop:disabled{opacity:.35;cursor:default}
+  /* наведение — четвёртым, под ссылкой; в работе значок горит, как ⛶ */
+  #tilt{top:calc(max(12px,env(safe-area-inset-top)) + 132px);font-size:15px}
+  #tilt[hidden]{display:none}
+  #tilt.on{color:#05080c;background:var(--ink);border-color:var(--ink)}
+  body.night #tilt{filter:sepia(1) saturate(4) hue-rotate(-32deg) brightness(.55)}
   body.night #shotTop{filter:sepia(1) saturate(4) hue-rotate(-32deg) brightness(.55)}
   #fsTop.on{color:#05080c;background:var(--ink);border-color:var(--ink)}
   #fsTop:focus-visible{outline:1px solid var(--spec-A);outline-offset:2px}
@@ -329,7 +334,6 @@
   .act:hover{color:var(--ink);border-color:var(--ink-dim)}
   .act:focus-visible{outline:1px solid var(--spec-A);outline-offset:1px}
   .act.on{color:#05080c;background:var(--spec-O);border-color:var(--spec-O)}
-  #tilt{display:none}
 
   /* ── куда смотрю: справа высота ── */
   /* «зенит» и «горизонт» — не подписи, а кнопки: по ним ждут нажатия,

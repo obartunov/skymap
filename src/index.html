@@ -49,6 +49,13 @@
     <path d="M8.3 10.8 L15.7 6.4 M8.3 13.2 L15.7 17.6"></path>
   </svg>
 </button>
+<!-- Наведение телефона на небо — четвёртым значком в том же столбике.
+     Прежде это была строка в панели: чтобы навести телефон, приходилось
+     открыть панель, найти строку и закрыть панель обратно — то есть
+     опустить телефон ровно тогда, когда его надо было поднять. Значок
+     стоит там же, где остальные быстрые действия. Спрятан по умолчанию:
+     на устройстве без датчика поворота ему нечего делать. -->
+<button id="tilt" aria-label="Навести телефон на небо" hidden>🧭</button>
 
 <section id="panel" hidden>
   <div class="body">
@@ -123,8 +130,6 @@
       <summary><span class="cap">Исследования</span><span class="num" id="studiesN"></span></summary>
       <div class="toggles col" id="studiesList"></div>
     </details>
-    <button class="act" id="tilt">Навести телефон на небо</button>
-
     <details class="drop" id="layers">
       <summary><span class="cap">Что показывать</span><span class="num" id="layersN"></span></summary>
       <div class="toggles col">

@@ -867,22 +867,37 @@ function orient(e){
   syncAim();
   draw();
 }
+/* Кнопка стала значком, и состояние говорит НЕ текстом: значок один и
+   тот же, горит он или нет. Слова ушли в подпись, отказы — в сообщение:
+   надпись «Датчик не разрешён» на месте значка потерялась бы совсем. */
+const ТЕКСТЫ_НАКЛОНА = {
+  включить: { ru: "Навести телефон на небо", en: "Point the phone at the sky" },
+  отпустить: { ru: "Отпустить · вернуть ручное", en: "Release · back to manual" },
+  нельзя:   { ru: "Датчик поворота не разрешён", en: "Orientation sensor not allowed" },
+  нет:      { ru: "Датчик поворота недоступен", en: "Orientation sensor unavailable" },
+};
+function syncTilt(){
+  const подпись = tr(tiltOn ? ТЕКСТЫ_НАКЛОНА.отпустить : ТЕКСТЫ_НАКЛОНА.включить);
+  tiltBtn.setAttribute("aria-label", подпись);
+  tiltBtn.title = подпись;
+  tiltBtn.classList.toggle("on", tiltOn);
+}
 if (window.DeviceOrientationEvent && matchMedia("(pointer:coarse)").matches){
-  tiltBtn.style.display="block";
+  tiltBtn.hidden = false;
+  приПереводе(syncTilt);
   tiltBtn.addEventListener("click", async ()=>{
     if (tiltOn){
       removeEventListener("deviceorientation",orient);
-      tiltOn=false; tiltBtn.classList.remove("on");
-      tiltBtn.textContent="Навести телефон на небо"; return;
+      tiltOn=false; syncTilt(); return;
     }
     try{
       if (typeof DeviceOrientationEvent.requestPermission==="function"){
         const r=await DeviceOrientationEvent.requestPermission();
-        if (r!=="granted"){ tiltBtn.textContent="Датчик не разрешён"; return; }
+        if (r!=="granted"){ note(tr(ТЕКСТЫ_НАКЛОНА.нельзя), 4000); return; }
       }
       addEventListener("deviceorientation",orient);
-      tiltOn=true; tiltBtn.classList.add("on"); tiltBtn.textContent="Отпустить · вернуть ручное";
-    }catch(err){ tiltBtn.textContent="Датчик недоступен"; }
+      tiltOn=true; syncTilt();
+    }catch(err){ note(tr(ТЕКСТЫ_НАКЛОНА.нет), 4000); }
   });
 }
 
