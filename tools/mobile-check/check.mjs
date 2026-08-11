@@ -439,6 +439,36 @@ async function касание(id, держать){
   await page.touchscreen.touchEnd();
 }
 
+/* ── Датчик поворота: молчание обязано быть слышным ───────────────────
+   Значок «навести телефон на небо» включает датчик, которого на этом
+   устройстве может и не быть. Самый частый отказ — молчание: разрешения
+   никто не спрашивал, значок горит, а небо не двигается. В headless
+   датчик молчит всегда, и это ровно тот случай. */
+console.log("\nдатчик поворота");
+await page.setViewport({ width: 412, height: 915, deviceScaleFactor: 3,
+                         hasTouch: true, isMobile: true });
+await new Promise(r => setTimeout(r, 400));
+const виденЛиЗначок = await page.evaluate(() => !document.getElementById("tilt").hidden);
+if (!виденЛиЗначок){
+  console.log("  значка нет — у этого браузера нет датчика поворота, проверять нечего");
+} else {
+  await касание("tilt", 80);
+  await ждём(300);
+  const горит = await page.evaluate(() => document.getElementById("tilt").classList.contains("on"));
+  проверка("значок загорелся сразу", горит);
+  await ждём(2400);                       // порог ожидания ответа датчика
+  const после = await page.evaluate(() => ({
+    горит: document.getElementById("tilt").classList.contains("on"),
+    сказано: (document.getElementById("note").textContent || "").trim(),
+    видно: !document.getElementById("note").hidden }));
+  /* Слова обязаны быть ПРО ДАТЧИК: на экране может висеть и чужое
+     сообщение (например, отказ в доступе к месту), и «что-то написано»
+     ничего не доказывает. */
+  проверка("молчание датчика названо словами",
+           после.видно && /датчик|компас|sensor|compass/i.test(после.сказано), `сказано «${после.сказано}»`);
+  проверка("значок погашен, а не горит впустую", !после.горит);
+}
+
 await выбрать("1h");
 const t0 = await миг();
 await касание("navNext", 80);

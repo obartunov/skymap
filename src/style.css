@@ -85,9 +85,14 @@
   #shotTop{top:calc(max(12px,env(safe-area-inset-top)) + 44px);font-size:15px}
   /* ссылка — третьей в том же столбике, под снимком */
   #shareTop{top:calc(max(12px,env(safe-area-inset-top)) + 88px)}
-  #shareTop svg{width:17px;height:17px;fill:currentColor;stroke:currentColor;
-                stroke-width:1.6;stroke-linecap:round}
-  #shareTop svg path{fill:none}
+  /* Все три нарисованных значка одной рукой: линия цвета текста, заливки
+     нет. Так они появляются вместе с разметкой (шрифт эмодзи на телефоне
+     подгружается позже) и сами слушаются красного режима. */
+  #shareTop svg,#shotTop svg,#tilt svg{
+    width:17px;height:17px;fill:none;stroke:currentColor;
+    stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  #shareTop svg circle{fill:currentColor;stroke:none}
+  #tilt svg path{fill:currentColor;stroke:none}
   /* Нельзя поделиться — видно, что нельзя: браузер не даёт ни системного
      листа, ни буфера обмена. Кнопка остаётся на месте, но гаснет. */
   #shareTop:disabled{opacity:.35;cursor:default}
@@ -95,8 +100,6 @@
   #tilt{top:calc(max(12px,env(safe-area-inset-top)) + 132px);font-size:15px}
   #tilt[hidden]{display:none}
   #tilt.on{color:#05080c;background:var(--ink);border-color:var(--ink)}
-  body.night #tilt{filter:sepia(1) saturate(4) hue-rotate(-32deg) brightness(.55)}
-  body.night #shotTop{filter:sepia(1) saturate(4) hue-rotate(-32deg) brightness(.55)}
   #fsTop.on{color:#05080c;background:var(--ink);border-color:var(--ink)}
   #fsTop:focus-visible{outline:1px solid var(--spec-A);outline-offset:2px}
   #menu:focus-visible{outline:1px solid var(--spec-A);outline-offset:2px}

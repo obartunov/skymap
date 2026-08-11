@@ -858,8 +858,14 @@ placeEl.addEventListener("click",()=>{
 /* ── навести телефон на небо ── */
 const tiltBtn=document.getElementById("tilt");
 let tiltOn=false;
+let датчикОтвечал=false, датчикБезНаправления=false, ждёмДатчик=0;
 function orient(e){
-  if (e.alpha==null) return;
+  /* Событие пришло, а направления в нём нет — это отдельный случай: на
+     части телефонов датчик есть, но компас не откалиброван или закрыт, и
+     alpha приходит пустым. Молчать об этом нельзя: человек держит телефон
+     к небу и не понимает, почему карта не слушается. */
+  if (e.alpha==null && e.webkitCompassHeading==null){ датчикБезНаправления=true; return; }
+  датчикОтвечал=true;
   // компас и cam.azimuthNorthDeg — оба от севера; наклон -> высота
   const azNorth = (e.webkitCompassHeading!=null) ? e.webkitCompassHeading : (360-e.alpha);
   cam.azimuthNorthDeg  = norm360(azNorth);
@@ -873,9 +879,23 @@ function orient(e){
 const ТЕКСТЫ_НАКЛОНА = {
   включить: { ru: "Навести телефон на небо", en: "Point the phone at the sky" },
   отпустить: { ru: "Отпустить · вернуть ручное", en: "Release · back to manual" },
-  нельзя:   { ru: "Датчик поворота не разрешён", en: "Orientation sensor not allowed" },
-  нет:      { ru: "Датчик поворота недоступен", en: "Orientation sensor unavailable" },
+  нельзя:   { ru: "Датчик поворота не разрешён — карта осталась на ручном управлении",
+              en: "Orientation sensor not allowed — the map stays on manual control" },
+  нет:      { ru: "Датчик поворота недоступен в этом браузере",
+              en: "Orientation sensor is unavailable in this browser" },
+  молчит:   { ru: "Датчик поворота молчит. На Android он работает только по "
+                + "защищённому соединению (https), а не с файла на телефоне",
+              en: "The orientation sensor is silent. On Android it works only over "
+                + "https, not from a file on the device" },
+  безнаправления: { ru: "Телефон сообщает наклон, но не сторону света: компас не "
+                      + "откалиброван. Поводи телефоном восьмёркой и попробуй снова",
+                    en: "The phone reports tilt but no heading: the compass is not "
+                      + "calibrated. Wave the phone in a figure eight and try again" },
 };
+/* Ждём ответа датчика столько: два прогона по 60 кадров. Меньше — и мы
+   успеем соврать раньше, чем телефон ответит; больше — человек уже
+   опустил телефон. */
+const ЖДЁМ_ДАТЧИК_МС = 2000;
 function syncTilt(){
   const подпись = tr(tiltOn ? ТЕКСТЫ_НАКЛОНА.отпустить : ТЕКСТЫ_НАКЛОНА.включить);
   tiltBtn.setAttribute("aria-label", подпись);
@@ -897,6 +917,18 @@ if (window.DeviceOrientationEvent && matchMedia("(pointer:coarse)").matches){
       }
       addEventListener("deviceorientation",orient);
       tiltOn=true; syncTilt();
+      /* Молчание — самый частый и самый непонятный отказ: разрешение
+         никто не спрашивал, значок горит, а небо не двигается. Ждём
+         ответа и, если его нет, честно гасим и говорим, почему. */
+      датчикОтвечал=false; датчикБезНаправления=false;
+      clearTimeout(ждёмДатчик);
+      ждёмДатчик=setTimeout(()=>{
+        if (!tiltOn || датчикОтвечал) return;
+        removeEventListener("deviceorientation",orient);
+        tiltOn=false; syncTilt();
+        note(tr(датчикБезНаправления ? ТЕКСТЫ_НАКЛОНА.безнаправления
+                                     : ТЕКСТЫ_НАКЛОНА.молчит), 7000);
+      }, ЖДЁМ_ДАТЧИК_МС);
     }catch(err){ note(tr(ТЕКСТЫ_НАКЛОНА.нет), 4000); }
   });
 }
