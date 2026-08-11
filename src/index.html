@@ -254,7 +254,25 @@
     <button class="nb" id="navPrev" aria-label="Шаг назад; удерживать — смотреть">&#10094;</button>
     <details class="drop nav" id="navSpan">
       <summary id="navSpanNow">час</summary>
-      <div class="toggles col" id="navSpanList"></div>
+      <!-- «Свой…» стоит в разметке, а не создаётся кодом: это постоянный
+           орган прибора, и стенды должны доставать до него так же, как
+           палец. Готовые промежутки приписываются перед ним, поэтому в
+           списке он остаётся последним. -->
+      <div class="toggles col" id="navSpanList">
+        <button class="t" id="navCustom">Свой…</button>
+      </div>
+      <!-- Свой промежуток — по частям, а не строкой: «1 год 2 месяца»
+           разбирать из текста значило бы гадать, а поля спрашивают ровно
+           то, что нужно. Пустое поле — ноль. -->
+      <div id="navFree" hidden>
+        <div class="p"><input id="navFy" type="text" inputmode="numeric" placeholder="0"><span>лет</span></div>
+        <div class="p"><input id="navFmo" type="text" inputmode="numeric" placeholder="0"><span>месяцев</span></div>
+        <div class="p"><input id="navFd" type="text" inputmode="numeric" placeholder="0"><span>дней</span></div>
+        <div class="p"><input id="navFh" type="text" inputmode="numeric" placeholder="0"><span>часов</span></div>
+        <div class="p"><input id="navFmi" type="text" inputmode="numeric" placeholder="0"><span>минут</span></div>
+        <div class="p"><input id="navFs" type="text" inputmode="numeric" placeholder="0"><span>секунд</span></div>
+        <button class="t" id="navFreeOk">Готово</button>
+      </div>
     </details>
     <button class="nb" id="navNext" aria-label="Шаг вперёд; удерживать — смотреть">&#10095;</button>
   </div>

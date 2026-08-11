@@ -76,6 +76,37 @@ function шагВГодах(ш){
 }
 function крупныйШаг(ш){ return шагВГодах(ш) >= ФИЛЬМ_ДО_ЛЕТ; }
 
+/* Свой промежуток задан по частям, и готового окна с подписью у него нет.
+   Выводим: окно должно быть заметно крупнее шага, иначе один нажим
+   перебрасывает ручку через всю страницу и она ничего не показывает.
+   Берём ближайшую сверху привычную меру, а для крупных — круглую степень
+   десяти в годах. Скорость удержания та же: промежуток за двадцать
+   секунд показа. */
+function секундыШага(ш){ return шагВГодах(ш)*31557600; }
+function окноДляШага(ш){
+  const сек = секундыШага(ш);
+  if (сек < 2*3600)   return { value: 1, unit: "hour" };
+  if (сек < 2*86400)  return { value: 1, unit: "day" };
+  if (сек < 2*2629800) return { value: 1, unit: "month" };
+  const годы = сек/31557600;
+  if (годы < 2) return { value: 1, unit: "year" };
+  const круглое = Math.pow(10, Math.ceil(Math.log10(годы)));
+  return { value: Math.min(100000, круглое), unit: "year" };
+}
+/* Свой промежуток: та же дверь, что и у готовых, только окно и скорость
+   не взяты из списка, а выведены. Подписи в списке у него нет — её даёт
+   сам шаг словами. */
+function setCustomStep(ш){
+  const шаг = { years: 0, months: 0, days: 0, hours: 0, minutes: 0, seconds: 0, ...ш };
+  if (шагПусто(шаг)) return null;
+  setTimeStep(шаг);
+  setSpan(секундыШага(шаг));
+  state.time.watchScale = null;          // ни одно готовое слово его не называет
+  setNavSpan(окноДляШага(шаг));
+  syncNav();
+  return state.time.step;
+}
+
 /* Одна дверь: выбор промежутка задаёт и шаг стрелок, и окно оси, и
    скорость удержания. Второй величины, которую надо выбирать отдельно,
    больше нет. */
@@ -635,9 +666,46 @@ function шагХодаПодпись(мс){
     b.className = "t"; b.id = "step-" + п.label.replace(/[^0-9a-zа-я]+/gi, "-");
     b.textContent = п.label;
     b.title = п.full || п.label;
-    b.addEventListener("click", ()=>{ setTimeScale(п); pick.removeAttribute("open"); });
+    b.addEventListener("click", ()=>{ setTimeScale(п); свернутьСвой(); pick.removeAttribute("open"); });
     list.appendChild(b);
   }
+  /* «Свой…» — такой же выбор промежутка, просто заданный по частям. Он
+     объявлен в разметке (стенды и палец достают до него одинаково), а
+     сюда переставляется в конец списка: приписывать готовые промежутки
+     после него было бы странно на вид. */
+  const свой = document.getElementById("navCustom");
+  list.appendChild(свой);
+
+  const редактор = document.getElementById("navFree");
+  const поля = { years: "navFy", months: "navFmo", days: "navFd",
+                 hours: "navFh", minutes: "navFmi", seconds: "navFs" };
+  const готово = document.getElementById("navFreeOk");
+  /* Редактор не ложится ПОВЕРХ списка, а занимает его место: два
+     полупрозрачных окошка друг на друге не читаются вовсе — это видно на
+     первом же снимке в браузере. */
+  function свернутьСвой(){ редактор.hidden = true; list.hidden = false; }
+  function развернутьСвой(){ редактор.hidden = false; list.hidden = true; }
+  свернутьСвой();          // закрыт задаётся кодом, а не только атрибутом разметки
+  свой.addEventListener("click", ()=> редактор.hidden ? развернутьСвой() : свернутьСвой());
+  /* Ввод цифр не должен доставать до карты: пробел там пускает время, а
+     стрелки поворачивают взгляд. */
+  for (const id of Object.values(поля)){
+    const el = document.getElementById(id);
+    el.addEventListener("keydown", e => e.stopPropagation());
+  }
+  готово.addEventListener("click", ()=>{
+    const ш = {};
+    for (const [часть, id] of Object.entries(поля)){
+      const v = parseInt((document.getElementById(id).value || "").replace(/[^0-9-]/g, ""), 10);
+      ш[часть] = Number.isFinite(v) ? Math.abs(v) : 0;
+    }
+    if (!setCustomStep(ш)){
+      note("Свой промежуток пуст — поставьте хотя бы одно число", 3000);
+      return;
+    }
+    свернутьСвой();
+    pick.removeAttribute("open");
+  });
 
   /* Своя дорожка. Родной input[type=range] пересчитывает значение от
      положения пальца при каждом движении, поэтому пересадить страницу

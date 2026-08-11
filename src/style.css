@@ -496,14 +496,29 @@
   #timedock .drop.nav>summary::-webkit-details-marker{display:none}
   #timedock .drop.nav[open]>.toggles{
     position:absolute;bottom:100%;right:0;margin-bottom:6px;
-    background:var(--panel);border:1px solid var(--rule);border-radius:3px;
+    background:var(--panel);backdrop-filter:blur(14px);
+    border:1px solid var(--rule);border-radius:3px;
     padding:6px;display:flex;flex-direction:column;gap:4px;min-width:120px;
   }
-  #timedock .drop.nav[open] #epochFree,
+  /* Свой промежуток по частям. Редактор живёт в том же выпадающем окне,
+     что и список: одно место, где задают величину. */
   #timedock .drop.nav[open] #navFree{
     position:absolute;bottom:100%;right:0;margin-bottom:6px;
-    transform:translateY(-100%);width:120px;
+    background:var(--panel);backdrop-filter:blur(14px);
+    border:1px solid var(--rule);border-radius:3px;
+    padding:8px;display:flex;flex-direction:column;gap:5px;width:150px;
   }
+  /* ЛОВУШКА: у раскрытого списка своё display:flex, и оно сильнее
+     умолчания [hidden]{display:none} — без этой строки список остаётся на
+     экране под редактором, хотя код его спрятал. */
+  #timedock #navFree[hidden], #timedock .drop.nav[open]>.toggles[hidden]{display:none}
+  #timedock #navFree .p{display:flex;align-items:center;gap:6px}
+  #timedock #navFree input{
+    width:52px;background:none;border:1px solid var(--rule);border-radius:3px;
+    color:var(--ink);font:inherit;font-size:12px;padding:4px 5px;text-align:right;
+  }
+  #timedock #navFree span{font-size:11px;color:var(--ink-dim)}
+  #timedock #navFree .t{margin-top:3px}
   #timedock .mid{display:flex;gap:6px;align-items:center}
   /* Дорожка времени: зона захвата под палец (40 px), видимая линия
      тонкая. Толстая полоса не нужна — нужна толстая цель. */

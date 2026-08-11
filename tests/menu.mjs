@@ -148,7 +148,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setTimeScale,ШАГИ,startPlay,stopPlay,navSpanLabel,setTimeStep,stepTime,крупныйШаг,блинкШагом,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setTimeScale,ШАГИ,startPlay,stopPlay,navSpanLabel,setCustomStep,окноДляШага,setTimeStep,stepTime,крупныйШаг,блинкШагом,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardPick:(x,y)=>globalThis.__card.pick(x,y),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -750,6 +750,74 @@ try {
 } catch(e){ console.log(`  ПРОВАЛ двойной тап: ${e.message}`); fails++; }
 
 checked.add("pauseHere");
+check("navCustom", "свой промежуток — по частям, а не строкой", () => {
+  /* «1 год 2 месяца» из текста пришлось бы угадывать; поля спрашивают
+     ровно то, что нужно, и пустое поле значит ноль. */
+  checked.add("navCustom"); checked.add("navFreeOk");
+  for (const id of ["navFy","navFmo","navFd","navFh","navFmi","navFs"]) checked.add(id);
+  const ред = els["navFree"];
+  must(ред.hidden, "редактор своего промежутка открыт до нажатия");
+  fire("navCustom","click");
+  must(!ред.hidden, "«Свой…» не открыл редактор");
+  /* Редактор занимает место списка, а не ложится поверх: два
+     полупрозрачных окошка друг на друге не читаются вовсе. */
+  must(els["navSpanList"].hidden, "список остался под редактором");
+  /* И спрятанный список обязан исчезать на самом деле: у раскрытого
+     списка своё display:flex, оно сильнее умолчания [hidden]. */
+  must(/\.toggles\[hidden\]\{display:none\}/.test(html),
+       "нет правила, гасящего спрятанный список");
+
+  const задать = (ч) => {
+    for (const [id, v] of Object.entries({ navFy:"", navFmo:"", navFd:"", navFh:"",
+                                           navFmi:"", navFs:"", ...ч }))
+      els[id].value = String(v);
+    fire("navFreeOk","click");
+  };
+  /* Пустой промежуток не принимается: шаг в ноль не шаг. */
+  els["note"].textContent = "";
+  const был = JSON.stringify(P.state.time.step);
+  задать({});
+  must(JSON.stringify(P.state.time.step) === был, "пустой промежуток приняли");
+  must(/пуст/i.test(els["note"].textContent), `сказано «${els["note"].textContent}»`);
+
+  /* Час тридцать — и стрелка шагает ровно на него. */
+  fire("navCustom","click");
+  задать({ navFh: 1, navFmi: 30 });
+  must(ред.hidden, "редактор не закрылся после «Готово»");
+  must(!els["navSpanList"].hidden, "список не вернулся после «Готово»");
+  const t0 = Date.UTC(2026, 6, 30, 21, 0);
+  P.cam.date = new Date(t0);
+  fire("navNext","click");
+  must(P.cam.date.getTime() - t0 === 90*60000,
+       `«1 ч 30 мин» дал ${(P.cam.date.getTime() - t0)/60000} мин`);
+  fire("navPrev","click");
+  must(P.cam.date.getTime() === t0, "шаг назад не вернул");
+
+  /* Год, месяцы и дни вперемешку: подпись собирается из частей, а не из
+     готового слова — готового у своего промежутка нет. */
+  fire("navCustom","click");
+  задать({ navFy: 1, navFmo: 2, navFd: 3, navFh: 4, navFmi: 5 });
+  P.rebuildFrame(); P.draw();
+  const п = els["navSpanNow"].textContent;
+  must(/1 г/.test(п) && /2 мес/.test(п) && /3 сут/.test(п) && /4 ч/.test(п) && /5 мин/.test(п),
+       `подпись своего промежутка «${п}»`);
+  P.cam.date = new Date(Date.UTC(2026, 0, 31, 12, 0));
+  fire("navNext","click");
+  const д = P.cam.date;
+  must(д.getUTCFullYear() === 2027 && д.getUTCMonth() === 3 && д.getUTCDate() === 3,
+       `1 г 2 мес 3 сут от 31.01.2026 привели в ${д.toISOString().slice(0,10)}`);
+
+  /* Окно оси не выводится из воздуха: оно заметно крупнее шага, иначе
+     один нажим перебрасывает ручку через всю страницу. */
+  must(P.окноДляШага({ minutes: 15 }).unit === "hour" &&
+       P.окноДляШага({ days: 3 }).unit === "month" &&
+       P.окноДляШага({ years: 37 }).unit === "year" &&
+       P.окноДляШага({ years: 37 }).value === 100,
+       "окно для своего промежутка выведено не по величине");
+  P.setTimeScale(P.ШАГИ.find(x => x.label === "сутки"));
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.syncTimeInputs();
+  return "часы с минутами, год с месяцами и днями, пустое отвергнуто";
+});
 check("navSpan", "промежуток одним словом — и он задаёт всё", () => {
   /* Одно слово говорит, чем шагают стрелки, какую страницу показывает ось
      и с какой скоростью идёт удержание. Второй величины, которую надо
@@ -2608,8 +2676,8 @@ check("timedock-предел", "полоса органов не съедает 
   must(arcs > 50, `на карте всего ${arcs} дуг — экран чёрный`);
   /* поле для своего значения в раскрытом списке лежит поверх, а не в
      потоке: иначе список и распирал полосу */
-  const правило = html.slice(html.indexOf("[open] #epochFree"),
-                             html.indexOf("}", html.indexOf("[open] #epochFree")));
+  const правило = html.slice(html.indexOf("[open] #navFree"),
+                             html.indexOf("}", html.indexOf("[open] #navFree")));
   must(/position:absolute/.test(правило), `поле «своё» в потоке: ${правило}`);
   els["timedock"].offsetHeight = 0; P.draw(); P.draw();
   return `отступ не больше двух пятых холста, дуг ${arcs}`;
