@@ -234,7 +234,7 @@ function отказ(причина, warnings){ return { scene: null, warnings: w
 /* Предупреждения словами — тем же порядком, каким они собраны. */
 function warningsText(warnings){
   if (!warnings || !warnings.length) return "";
-  return "В ссылке не понято: "
+  return tr({ ru: "В ссылке не понято: ", en: "Not understood in the link: " })
        + warnings.map(w => `${w.reason} — ${w.instead}`).join("; ");
 }
 
@@ -303,7 +303,10 @@ function applySceneFromLocation(){
   if (typeof location === "undefined" || !location.hash) return null;
   if (!String(location.hash).replace(/^#/, "").startsWith("scene=")) return null;
   const итог = decodeScene(location.hash);
-  if (итог.error){ note(`Ссылка не понята — ${итог.error}`, 5000); return итог; }
+  if (итог.error){
+    note(tr({ ru: "Ссылка не понята — ", en: "Link not understood — " }) + итог.error, 5000);
+    return итог;
+  }
   applyScene(итог.scene);
   /* Восстановимое поле подменяется молча только в коде — человеку об
      этом говорят: небо у него то же, а показанные час и дата другие. */
@@ -348,21 +351,28 @@ let syncShareButton = ()=>{};
   if (кнопка){
     syncShareButton = () => {
       кнопка.disabled = !можноПоделиться();
-      кнопка.title = !кнопка.disabled ? "Ссылка на это небо"
+      кнопка.title = !кнопка.disabled
+        ? tr({ ru: "Ссылка на это небо", en: "Link to this sky" })
         : адресВСети()
-          ? "Поделиться нельзя: браузер не даёт ни системного листа, ни буфера обмена"
-          : "Карта открыта файлом с устройства — такая ссылка у другого не откроется. "
-          + "Положи skymap.html на сайт, и ссылкой можно будет делиться";
+          ? tr({ ru: "Поделиться нельзя: браузер не даёт ни системного листа, ни буфера обмена",
+                 en: "Cannot share: the browser offers neither the system sheet nor the clipboard" })
+          : tr({ ru: "Карта открыта файлом с устройства — такая ссылка у другого не откроется. "
+                   + "Положи skymap.html на сайт, и ссылкой можно будет делиться",
+                 en: "The map was opened as a file on this device — such a link will not open "
+                   + "for anyone else. Put skymap.html on a site, and the link becomes shareable" });
     };
-    syncShareButton();
+    /* Подпись кнопки переписывается и при смене языка: она стоит на экране
+       заранее, а не появляется при нажатии. */
+    приПереводе(syncShareButton);
     кнопка.addEventListener("click", () => {
       const url = currentSceneUrl();
-      const сказать = () => note("Ссылка на это небо скопирована — можно отправлять", 4000);
+      const сказать = () => note(tr({ ru: "Ссылка на это небо скопирована — можно отправлять",
+                                      en: "Link to this sky copied — ready to send" }), 4000);
       try {
         /* Телефон: системный лист, и только если он сам говорит, что это
            отдать может. Отказ пользователя — не повод совать ему что-то
            ещё: отменил так отменил. */
-        const дар = { title: "Небо на карте", url };
+        const дар = { title: tr({ ru: "Небо на карте", en: "Sky on the map" }), url };
         if (navigator.share && (!navigator.canShare || navigator.canShare(дар)))
           navigator.share(дар).catch(()=>{});
         else if (navigator.clipboard && navigator.clipboard.writeText)

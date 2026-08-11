@@ -75,7 +75,8 @@ function поднять(hash){
                   setTimeScale,setTimeStep,разобратьШаг,decodeScene,currentScene,
                   currentSceneUrl,encodeScene,warningsText,syncNav,
                   showEvent,eventDate,EVENTS:(window.EVENTS||[]),поисков:()=>сроковИскали,cam,
-                  objectInfo,starInfo,NAMED_STARS,STARS,rebuildFrame,draw,карточка:()=>globalThis.__card};`;
+                  objectInfo,starInfo,NAMED_STARS,STARS,rebuildFrame,draw,карточка:()=>globalThis.__card,
+                  shotName,shotCaption,показания,syncNav,syncTimeInputs,formatDate};`;
   new Function(src)();
   return { P: globalThis.__p, els, L };
 }
@@ -291,6 +292,76 @@ function поднять(hash){
   console.log(`  карточка звезды: слова другие, числа те же, пересборки не было`);
 }
 
+/* ── 3c. Снимок и «поделиться» (I18N-0d) ─────────────────────────────
+   Здесь две разные вещи, и их нельзя смешивать. ВИДИМАЯ подпись — текст
+   для человека, она переводится. ИМЯ ФАЙЛА — машинное: по нему снимки
+   сортируются в галерее и находятся через год, а русские месяцы внутри
+   имени сделали бы файл нечитаемым на чужом устройстве. Один и тот же
+   миг обязан давать одно и то же имя при любом языке. */
+{
+  const { P, els } = поднять();
+  P.cam.date = new Date(Date.UTC(2026, 7, 11, 10, 42));
+  P.state.time.displayOffsetMin = 180;
+  P.syncTimeInputs(); P.syncNav();
+
+  const имяRu = P.shotName();
+  const подписьRu = P.shotCaption();
+  must(/^skymap_2026-08-11_13-42\.png$/.test(имяRu), `имя снимка «${имяRu}»`);
+  must(/11 августа 2026/.test(els["navHere"].textContent),
+       `дата на оси «${els["navHere"].textContent}»`);
+
+  P.setLang("en");
+  must(P.shotName() === имяRu,
+       `имя файла поехало за языком: «${имяRu}» → «${P.shotName()}»`);
+  must(!/[А-Яа-яЁё]/.test(P.shotName()), `в имени файла русские буквы: «${P.shotName()}»`);
+  /* А видимая дата — переводится, и по-английски она английской
+     конструкцией, а не русской с английскими словами. */
+  must(/August 11, 2026, Tuesday/.test(els["navHere"].textContent),
+       `дата по-английски «${els["navHere"].textContent}»`);
+  must(P.shotCaption() !== подписьRu, "видимая подпись снимка не перевелась");
+  must(/August/.test(P.shotCaption()), `подпись «${P.shotCaption()}»`);
+
+  /* Кнопки уже стоят на экране — их подписи переписываются без перезагрузки. */
+  must(/Snapshot/.test(els["shotTop"].title), `подпись 📷 «${els["shotTop"].title}»`);
+  must(/[Ll]ink to this sky|Cannot share|will not open/.test(els["shareTop"].title),
+       `подпись «поделиться» «${els["shareTop"].title}»`);
+  P.setLang("ru");
+  must(/Ссылка на это небо|Поделиться нельзя|Карта открыта файлом/.test(els["shareTop"].title),
+       `подпись «поделиться» по-русски «${els["shareTop"].title}»`);
+
+  /* Ссылка несёт язык — и только полем сцены: локализованного текста
+     внутри машинной строки быть не может. */
+  must(/;lang=ru(;|$)/.test(P.currentSceneUrl()), `ссылка при ru: ${P.currentSceneUrl()}`);
+  P.setLang("en");
+  const url = P.currentSceneUrl();
+  must(/;lang=en(;|$)/.test(url), `ссылка при en: ${url}`);
+  must(!/[А-Яа-яЁё]/.test(url), `в ссылке русские слова: ${url}`);
+
+  /* Сборка ссылки ничего не двигает: ни мига, ни места, ни камеры, ни
+     выбранного объекта. Поделиться — не наблюдение. */
+  const было = [P.cam.date.getTime(), JSON.stringify(P.state.observer),
+                P.cam.dome, P.cam.altitudeDeg, P.cam.azimuthNorthDeg,
+                P.cam.zoom, P.cam.fov].join("|");
+  P.currentSceneUrl(); P.shotName(); P.shotCaption();
+  must([P.cam.date.getTime(), JSON.stringify(P.state.observer),
+        P.cam.dome, P.cam.altitudeDeg, P.cam.azimuthNorthDeg,
+        P.cam.zoom, P.cam.fov].join("|") === было,
+       "сборка ссылки или снимка сдвинула наблюдение");
+
+  /* Предупреждение — только сообщение, в сцену оно не входит. */
+  const { P: B, els: bl } = поднять(`#scene=v1;t=1786413420000;o=55.75,37.6,earth;`
+                                  + `v=h,25,75,1,150;p=фонарь,0,stars;lang=en`);
+  must(B.state.ui.lang === "en", `по ссылке с lang=en язык «${B.state.ui.lang}»`);
+  must(B.cam.date.getTime() === 1786413420000, "предупреждение сдвинуло небо");
+  must(/[A-Za-z]/.test(bl["note"].textContent) && /Not understood/.test(bl["note"].textContent),
+       `предупреждение по-английски «${bl["note"].textContent}»`);
+  must(!/предупрежд|warning/i.test(B.currentSceneUrl()),
+       `предупреждение уехало в сцену: ${B.currentSceneUrl()}`);
+  P.setLang("ru");
+  console.log(`  снимок и ссылка: имя файла одно на оба языка (${имяRu}), `
+            + `видимая подпись и кнопки переведены, ссылка несёт lang`);
+}
+
 /* ── 4. Границы: астрономия языка не знает ──────────────────────────── */
 {
   /* Сторож той же формы, что и у гражданского времени: поведение
@@ -309,6 +380,13 @@ function поднять(hash){
   /* И обратное: в app/ язык ЕСТЬ, иначе сторож сторожит пустоту. */
   const прибор = fs.readFileSync(new URL('app/timenav.js', корень), 'utf8');
   must(/\btr\s*\(/.test(прибор), "в приборе времени нет tr() — сторож проверяет пустоту");
+  /* И нигде — ручных веток по языку: слова берутся только из пар через
+     tr() и из собирающих функций. Одна такая ветка расползается на десять. */
+  for (const файл of ['app/shot.js', 'app/scene.js', 'app/starinfo.js', 'app/events.js']){
+    const текст = fs.readFileSync(new URL(файл, корень), 'utf8');
+    const в = /lang\s*===|lang\s*==|lang\s*!==/.exec(текст);
+    must(!в, `${файл}: ручная ветка по языку — «${в && в[0]}»`);
+  }
   /* Подписи в модели шага не зашиты: у промежутка есть id, а слова живут
      парой. Иначе перевод потребовал бы второй таблицы промежутков. */
   const { P } = поднять();

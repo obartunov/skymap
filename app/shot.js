@@ -69,7 +69,9 @@ function snapshotCanvas(){
   /* Узкий снимок обрезал бы подпись молча. Лучше отбросить хвост —
      части и стоят от важного к частному — чем показать половину слова. */
   const поле = Math.round(0.8*fh);
-  const метка = "по карте astronet.ru";
+  /* Происхождение снимка. Адрес не переводится — он машинный; переводится
+     только слово вокруг него. */
+  const метка = tr({ ru: "по карте astronet.ru", en: "from the astronet.ru map" });
   const место = c.width - 2*поле - x.measureText(метка).width - поле;
   let части = shotCaptionParts();
   while (части.length > 1 && x.measureText(части.join(" · ")).width > место) части.pop();
@@ -83,17 +85,26 @@ function snapshotCanvas(){
   return c;
 }
 
+/* Имя файла ЯЗЫКА НЕ ЗНАЕТ. Оно машинное: по нему снимки сортируются в
+   галерее и находятся через год, а русские месяцы внутри имени сделали бы
+   файл нечитаемым на чужом устройстве. Один и тот же миг обязан давать
+   одно и то же имя при любом языке — это отдельный инвариант, не часть
+   локализации. Локализуется только ВИДИМАЯ подпись. */
 function shotName(){
   const d = cam.date, п = n => String(n).padStart(2, "0");
   const пк = показания(d);
+  /* Часы и минуты разделены дефисом: «13-42» читается, «1342» человек
+     разбирает как число. Двоеточие в именах файлов запрещено на Windows и
+     заменяется системой на что попало. */
   return `skymap_${пк.y}-${п(пк.mo+1)}-${п(пк.dd)}` +
-         `_${п(пк.h)}${п(пк.mi)}.png`;
+         `_${п(пк.h)}-${п(пк.mi)}.png`;
 }
 
 async function shareShot(){
   const c = snapshotCanvas();
   const blob = await new Promise(r => c.toBlob(r, "image/png"));
-  if (!blob){ note("Снимок не получился", 3000); return; }
+  if (!blob){ note(tr({ ru: "Снимок не получился",
+                        en: "Could not take the snapshot" }), 3000); return; }
   const имя = shotName();
   /* Телефон: системное «Поделиться» с файлом. Отказ пользователя —
      не повод молча совать ему скачивание: отменил так отменил. */
@@ -111,7 +122,14 @@ async function shareShot(){
   document.body.appendChild(a); a.click();
   if (a.remove) a.remove();
   setTimeout(()=> URL.revokeObjectURL(url), 4000);
-  note(`Снимок сохранён: ${имя}`, 2500);
+  note(tr({ ru: `Снимок сохранён: ${имя}`,
+            en: `Snapshot saved: ${имя}` }), 2500);
 }
 
-document.getElementById("shotTop").addEventListener("click", shareShot);
+{
+  const кнопка = document.getElementById("shotTop");
+  кнопка.addEventListener("click", shareShot);
+  приПереводе(() => {
+    кнопка.title = tr({ ru: "Снимок этого неба", en: "Snapshot of this sky" });
+  });
+}
