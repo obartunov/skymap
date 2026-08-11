@@ -265,12 +265,9 @@
            разбирать из текста значило бы гадать, а поля спрашивают ровно
            то, что нужно. Пустое поле — ноль. -->
       <div id="navFree" hidden>
-        <div class="p"><input id="navFy" type="text" inputmode="numeric" placeholder="0"><span>лет</span></div>
-        <div class="p"><input id="navFmo" type="text" inputmode="numeric" placeholder="0"><span>месяцев</span></div>
-        <div class="p"><input id="navFd" type="text" inputmode="numeric" placeholder="0"><span>дней</span></div>
-        <div class="p"><input id="navFh" type="text" inputmode="numeric" placeholder="0"><span>часов</span></div>
-        <div class="p"><input id="navFmi" type="text" inputmode="numeric" placeholder="0"><span>минут</span></div>
-        <div class="p"><input id="navFs" type="text" inputmode="numeric" placeholder="0"><span>секунд</span></div>
+        <input id="navFreeText" type="text" placeholder="1 год 2 месяца"
+               autocomplete="off" autocorrect="off" spellcheck="false"
+               aria-label="Свой промежуток словами">
         <button class="t" id="navFreeOk">Готово</button>
       </div>
     </details>

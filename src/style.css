@@ -506,19 +506,18 @@
     position:absolute;bottom:100%;right:0;margin-bottom:6px;
     background:var(--panel);backdrop-filter:blur(14px);
     border:1px solid var(--rule);border-radius:3px;
-    padding:8px;display:flex;flex-direction:column;gap:5px;width:150px;
+    padding:8px;display:flex;flex-direction:column;gap:5px;width:172px;
   }
   /* ЛОВУШКА: у раскрытого списка своё display:flex, и оно сильнее
      умолчания [hidden]{display:none} — без этой строки список остаётся на
      экране под редактором, хотя код его спрятал. */
   #timedock #navFree[hidden], #timedock .drop.nav[open]>.toggles[hidden]{display:none}
-  #timedock #navFree .p{display:flex;align-items:center;gap:6px}
   #timedock #navFree input{
-    width:52px;background:none;border:1px solid var(--rule);border-radius:3px;
-    color:var(--ink);font:inherit;font-size:12px;padding:4px 5px;text-align:right;
+    width:100%;box-sizing:border-box;background:none;
+    border:1px solid var(--rule);border-radius:3px;
+    color:var(--ink);font:inherit;font-size:12px;padding:6px 7px;
   }
-  #timedock #navFree span{font-size:11px;color:var(--ink-dim)}
-  #timedock #navFree .t{margin-top:3px}
+  #timedock #navFree .t{margin-top:2px}
   #timedock .mid{display:flex;gap:6px;align-items:center}
   /* Дорожка времени: зона захвата под палец (40 px), видимая линия
      тонкая. Толстая полоса не нужна — нужна толстая цель. */

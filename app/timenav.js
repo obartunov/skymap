@@ -52,8 +52,6 @@ const ШАГИ = [
   { label: "сутки",    step: { days: 1 },     окно: { value: 1, unit: "day" },   spanSec: 86400 },
   { label: "з.сутки",  full: "звёздные сутки", step: { sidereal: 1 },
     окно: { value: 1, unit: "day" }, spanSec: 86400, sample: SID_DAY/1000 },
-  { label: "с.сутки",  full: "солнечные сутки", step: { days: 1 },
-    окно: { value: 1, unit: "day" }, spanSec: 86400, sample: 86400 },
   { label: "неделя",   step: { days: 7 },     окно: { value: 1, unit: "month" }, spanSec: 604800 },
   { label: "месяц",    step: { months: 1 },   окно: { value: 1, unit: "month" }, spanSec: 2629800 },
   { label: "год",      step: { years: 1 },    окно: { value: 1, unit: "year" },  spanSec: 31557600 },
@@ -93,6 +91,69 @@ function окноДляШага(ш){
   const круглое = Math.pow(10, Math.ceil(Math.log10(годы)));
   return { value: Math.min(100000, круглое), unit: "year" };
 }
+/* ── Разбор промежутка словами ─────────────────────────────────────────
+   Шесть полей заполнять неудобно: чтобы сказать «полтора часа», человек
+   трогает два поля из шести, а остальные четыре стоят и просят нуля.
+   Строкой это одно движение: «1ч30м», «3 дня 12 часов», «37 лет».
+
+   Разбираем последовательность «число + мера» в любом числе частей.
+   Меры берём из той же таблицы SPAN_UNIT_NAMES, которой разбирается
+   одиночный промежуток, плюс звёздные сутки и латиница — на телефоне
+   раскладку переключать дороже, чем написать «1y 2mo».
+
+   Годы и месяцы обязаны быть целыми: календарной арифметики дробного
+   месяца не бывает, и «полтора месяца» пришлось бы делить календарь
+   пополам. Сутки, часы, минуты и секунды — точные величины, поэтому они
+   складываются в секунды и раскладываются обратно: «0.5 сут» это 12 ч. */
+const ШАГ_МЕРЫ = [
+  [/^зв|^зсут|^з$/, "sidereal", 1],
+  [/^тыс/, "year", 1000], [/^лет|^год|^г$/, "year", 1], [/^мес/, "month", 1],
+  [/^нед/, "day", 7], [/^сут|^д(ен|н|$)/, "day", 1], [/^ч/, "hour", 1],
+  [/^мин|^м$/, "minute", 1], [/^сек|^с$/, "second", 1],
+  /* латиница: mo раньше m, иначе «2mo» станет двумя минутами */
+  [/^y/, "year", 1], [/^mo/, "month", 1], [/^w/, "day", 7], [/^d/, "day", 1],
+  [/^h/, "hour", 1], [/^min|^m/, "minute", 1], [/^sec|^s/, "second", 1],
+];
+function разобратьШаг(текст){
+  const строка = String(текст || "").trim().toLowerCase().replace(/,/g, ".");
+  if (!строка) return null;
+  /* «1:30» — час тридцать: на часах это пишут так, и спорить незачем. */
+  const часы = /^(\d+):([0-5]\d)(?::([0-5]\d))?$/.exec(строка);
+  if (часы)
+    return { years: 0, months: 0, days: 0, hours: +часы[1],
+             minutes: +часы[2], seconds: +(часы[3] || 0), sidereal: 0 };
+
+  if (/[-+]/.test(строка)) return null;          // назад ходит вторая стрелка, а не минус
+  /* Число может и отсутствовать: «сутки» это одни сутки, «з.сутки» — одни
+     звёздные. Мера без числа значит единицу, число без меры — отказ. */
+  const части = строка.match(/([\d.]+\s*)?[^\d\s]+|[\d.]+/g);
+  if (!части) return null;
+  const ш = { years: 0, months: 0, days: 0, hours: 0, minutes: 0, seconds: 0, sidereal: 0 };
+  let секунды = 0;
+  for (const часть of части){
+    const m = /^([\d.]*)\s*(.*)$/.exec(часть.trim());
+    const слово = (m[2] || "").replace(/[.\s]+/g, "");
+    if (!слово) return null;                     // без меры не угадаешь
+    const n = m[1] ? parseFloat(m[1]) : 1;
+    if (!isFinite(n) || n < 0) return null;
+    const мера = ШАГ_МЕРЫ.find(([re]) => re.test(слово));
+    if (!мера) return null;                      // незнакомое слово — отказ, а не «примерно»
+    const [, unit, k] = мера, v = n*k;
+    if (unit === "year" || unit === "month" || unit === "sidereal"){
+      if (!Number.isInteger(v)) return null;     // дробного календаря не бывает
+      ш[unit === "sidereal" ? "sidereal" : unit === "year" ? "years" : "months"] += v;
+    } else {
+      секунды += v * { day: 86400, hour: 3600, minute: 60, second: 1 }[unit];
+    }
+  }
+  секунды = Math.round(секунды);
+  ш.days    = Math.floor(секунды/86400); секунды -= ш.days*86400;
+  ш.hours   = Math.floor(секунды/3600);  секунды -= ш.hours*3600;
+  ш.minutes = Math.floor(секунды/60);
+  ш.seconds = секунды - ш.minutes*60;
+  return шагПусто(ш) ? null : ш;
+}
+
 /* Свой промежуток: та же дверь, что и у готовых, только окно и скорость
    не взяты из списка, а выведены. Подписи в списке у него нет — её даёт
    сам шаг словами. */
@@ -677,8 +738,7 @@ function шагХодаПодпись(мс){
   list.appendChild(свой);
 
   const редактор = document.getElementById("navFree");
-  const поля = { years: "navFy", months: "navFmo", days: "navFd",
-                 hours: "navFh", minutes: "navFmi", seconds: "navFs" };
+  const строка = document.getElementById("navFreeText");
   const готово = document.getElementById("navFreeOk");
   /* Редактор не ложится ПОВЕРХ списка, а занимает его место: два
      полупрозрачных окошка друг на друге не читаются вовсе — это видно на
@@ -687,25 +747,24 @@ function шагХодаПодпись(мс){
   function развернутьСвой(){ редактор.hidden = false; list.hidden = true; }
   свернутьСвой();          // закрыт задаётся кодом, а не только атрибутом разметки
   свой.addEventListener("click", ()=> редактор.hidden ? развернутьСвой() : свернутьСвой());
-  /* Ввод цифр не должен доставать до карты: пробел там пускает время, а
-     стрелки поворачивают взгляд. */
-  for (const id of Object.values(поля)){
-    const el = document.getElementById(id);
-    el.addEventListener("keydown", e => e.stopPropagation());
-  }
-  готово.addEventListener("click", ()=>{
-    const ш = {};
-    for (const [часть, id] of Object.entries(поля)){
-      const v = parseInt((document.getElementById(id).value || "").replace(/[^0-9-]/g, ""), 10);
-      ш[часть] = Number.isFinite(v) ? Math.abs(v) : 0;
-    }
-    if (!setCustomStep(ш)){
-      note("Свой промежуток пуст — поставьте хотя бы одно число", 3000);
+  /* Ввод не должен доставать до карты: пробел там пускает время, а
+     стрелки поворачивают взгляд. Enter — то же, что «Готово». */
+  строка.addEventListener("keydown", (e)=>{
+    e.stopPropagation();
+    if (e.key === "Enter") принятьСвой();
+  });
+  function принятьСвой(){
+    const ш = разобратьШаг(строка.value);
+    if (!ш || !setCustomStep(ш)){
+      note("Не разобрал промежуток. Пишите числом и мерой: "
+         + "«1ч30м», «3 дня 12 часов», «1 год 2 месяца», «37 лет»", 5000);
       return;
     }
+    строка.value = "";
     свернутьСвой();
     pick.removeAttribute("open");
-  });
+  }
+  готово.addEventListener("click", принятьСвой);
 
   /* Своя дорожка. Родной input[type=range] пересчитывает значение от
      положения пальца при каждом движении, поэтому пересадить страницу

@@ -148,7 +148,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setTimeScale,ШАГИ,startPlay,stopPlay,navSpanLabel,setCustomStep,окноДляШага,setTimeStep,stepTime,крупныйШаг,блинкШагом,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setPlayPlan,планПодпись,планРежим,планСпособ,setTimeScale,ШАГИ,startPlay,stopPlay,navSpanLabel,setCustomStep,окноДляШага,разобратьШаг,setTimeStep,stepTime,крупныйШаг,блинкШагом,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardPick:(x,y)=>globalThis.__card.pick(x,y),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -750,11 +750,12 @@ try {
 } catch(e){ console.log(`  ПРОВАЛ двойной тап: ${e.message}`); fails++; }
 
 checked.add("pauseHere");
-check("navCustom", "свой промежуток — по частям, а не строкой", () => {
-  /* «1 год 2 месяца» из текста пришлось бы угадывать; поля спрашивают
-     ровно то, что нужно, и пустое поле значит ноль. */
-  checked.add("navCustom"); checked.add("navFreeOk");
-  for (const id of ["navFy","navFmo","navFd","navFh","navFmi","navFs"]) checked.add(id);
+check("navCustom", "свой промежуток — строкой", () => {
+  /* Шесть полей заполнять неудобно: чтобы сказать «полтора часа», человек
+     трогает два поля, а остальные четыре просят нуля. Строкой это одно
+     движение, и разбор обязан быть строгим: непонятое — отказ с примером,
+     а не «примерно столько». */
+  checked.add("navCustom"); checked.add("navFreeOk"); checked.add("navFreeText");
   const ред = els["navFree"];
   must(ред.hidden, "редактор своего промежутка открыт до нажатия");
   fire("navCustom","click");
@@ -767,36 +768,30 @@ check("navCustom", "свой промежуток — по частям, а не
   must(/\.toggles\[hidden\]\{display:none\}/.test(html),
        "нет правила, гасящего спрятанный список");
 
-  const задать = (ч) => {
-    for (const [id, v] of Object.entries({ navFy:"", navFmo:"", navFd:"", navFh:"",
-                                           navFmi:"", navFs:"", ...ч }))
-      els[id].value = String(v);
-    fire("navFreeOk","click");
-  };
-  /* Пустой промежуток не принимается: шаг в ноль не шаг. */
+  const задать = (текст) => { els["navFreeText"].value = текст; fire("navFreeOk","click"); };
+  /* Непонятое не принимается молча — и не принимается вовсе. */
   els["note"].textContent = "";
   const был = JSON.stringify(P.state.time.step);
-  задать({});
-  must(JSON.stringify(P.state.time.step) === был, "пустой промежуток приняли");
-  must(/пуст/i.test(els["note"].textContent), `сказано «${els["note"].textContent}»`);
+  задать("завтра");
+  must(JSON.stringify(P.state.time.step) === был, "непонятную строку приняли");
+  must(/разобрал/i.test(els["note"].textContent), `сказано «${els["note"].textContent}»`);
 
-  /* Час тридцать — и стрелка шагает ровно на него. */
+  /* «1ч30м» — одно движение вместо двух полей из шести. */
   fire("navCustom","click");
-  задать({ navFh: 1, navFmi: 30 });
+  задать("1ч30м");
   must(ред.hidden, "редактор не закрылся после «Готово»");
   must(!els["navSpanList"].hidden, "список не вернулся после «Готово»");
   const t0 = Date.UTC(2026, 6, 30, 21, 0);
   P.cam.date = new Date(t0);
   fire("navNext","click");
   must(P.cam.date.getTime() - t0 === 90*60000,
-       `«1 ч 30 мин» дал ${(P.cam.date.getTime() - t0)/60000} мин`);
+       `«1ч30м» дал ${(P.cam.date.getTime() - t0)/60000} мин`);
   fire("navPrev","click");
   must(P.cam.date.getTime() === t0, "шаг назад не вернул");
 
-  /* Год, месяцы и дни вперемешку: подпись собирается из частей, а не из
-     готового слова — готового у своего промежутка нет. */
+  /* Части в любом числе и порядке, подпись собирается из них. */
   fire("navCustom","click");
-  задать({ navFy: 1, navFmo: 2, navFd: 3, navFh: 4, navFmi: 5 });
+  задать("1 год 2 месяца 3 дня 4 часа 5 минут");
   P.rebuildFrame(); P.draw();
   const п = els["navSpanNow"].textContent;
   must(/1 г/.test(п) && /2 мес/.test(п) && /3 сут/.test(п) && /4 ч/.test(п) && /5 мин/.test(п),
@@ -816,7 +811,7 @@ check("navCustom", "свой промежуток — по частям, а не
        "окно для своего промежутка выведено не по величине");
   P.setTimeScale(P.ШАГИ.find(x => x.label === "сутки"));
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.syncTimeInputs();
-  return "часы с минутами, год с месяцами и днями, пустое отвергнуто";
+  return "строкой: «1ч30м», «1 год 2 месяца 3 дня…», непонятое отвергнуто";
 });
 check("navSpan", "промежуток одним словом — и он задаёт всё", () => {
   /* Одно слово говорит, чем шагают стрелки, какую страницу показывает ось
