@@ -57,7 +57,7 @@ function поднять(hash, пояс){
           navPage,navPosition,navScrub,navPageStep,setNavSpan,navSpan,navSpanLabel,NAV_PRESETS,
           navGrab,navRelease,normalizeNavSpan,
           parseTimeSpan,parseSpan,startPlay,stopPlay,setSpan,playing:()=>state.playback.running,
-          планРежим,планСпособ,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,NAV_PRESETS,navSpanLabel,
+          планРежим,планСпособ,мигСТойЖеФазой,lst,setPlayPlan,планПодпись,showEvent,setWatchScale,setEpochStep,stepEpoch,startBlink,stopBlink,NAV_PRESETS,navSpanLabel,setTimeStep,stepTime,шагПодпись,сдвинутьНаШаг,
           EVENTS:window.EVENTS,opt,cmpDate:()=>cmpDate,
           кадр:()=>frame,
           rebuildFrame,draw,note:(t)=>t,последняяЗаметка:()=>_заметка,EVENTS:window.EVENTS,
@@ -637,6 +637,55 @@ function прокрутить(P, кадры){
   must(!P.playing(), "шаг не остановил ход");
   console.log(`  шаг вместо хода: звёздные сутки 86164 с при неподвижных звёздах, `
             + `солнечные 86400 при неподвижных часах`);
+}
+
+/* 24. Шаг времени календарный, а не в секундах. Месяц и год не имеют
+   постоянной длины, и складывать их в миллисекундах — врать тем сильнее,
+   чем дальше эпоха. Правило на спорных датах названо вслух: нет такого
+   числа в новом месяце — берём последнее существующее. */
+{
+  const { P } = поднять(undefined, "UTC");
+  const где = (г, м, д, ч = 12) => new Date(Date.UTC(г, м, д, ч));
+  const шагнуть = (от, ш, знак = 1) => {
+    P.cam.date = new Date(от); P.syncTimeInputs();
+    P.setTimeStep(ш);
+    P.stepTime(знак);
+    return P.cam.date.toISOString().slice(0, 10);
+  };
+  must(шагнуть(где(2026, 7, 10), { months: 1 }) === "2026-09-10",
+       `10 августа + месяц = ${шагнуть(где(2026,7,10), { months: 1 })}`);
+  must(шагнуть(где(2026, 7, 10), { years: 1 }) === "2027-08-10",
+       "10 августа + год ушло не на то же число");
+  /* Спорные даты: 29 февраля и 31 января. */
+  must(шагнуть(где(2024, 1, 29), { years: 1 }) === "2025-02-28",
+       `29.02.2024 + год = ${шагнуть(где(2024,1,29), { years: 1 })}`);
+  must(шагнуть(где(2026, 0, 31), { months: 1 }) === "2026-02-28",
+       `31.01.2026 + месяц = ${шагнуть(где(2026,0,31), { months: 1 })}`);
+  must(шагнуть(где(2024, 0, 31), { months: 1 }) === "2024-02-29",
+       "в високосный год 31 января + месяц дало не 29 февраля");
+  must(шагнуть(где(2026, 11, 31), { months: 1 }) === "2027-01-31",
+       "через новый год месяц шагает неверно");
+  /* Назад — тем же правилом. */
+  must(шагнуть(где(2025, 1, 28), { years: 1 }, -1) === "2024-02-28",
+       "шаг назад на год сбился");
+  /* Составной шаг и звёздные сутки. */
+  must(шагнуть(где(2026, 7, 10), { years: 2, months: 3 }) === "2028-11-10",
+       "два года три месяца сложились неверно");
+  P.cam.date = где(2026, 7, 10); P.syncTimeInputs();
+  P.setTimeStep({ sidereal: 1 });
+  const до = new Date(P.cam.date);
+  P.stepTime(+1);
+  must(Math.abs((P.cam.date - до)/1000 - 86164.0905) < 1,
+       `звёздные сутки шагнули ${(P.cam.date - до)/1000} с`);
+  /* Подпись говорит шаг словами, а пустой шаг не двигает времени. */
+  must(P.шагПодпись({ years: 2, months: 3 }) === "2 г 3 мес",
+       `подпись «${P.шагПодпись({ years: 2, months: 3 })}»`);
+  P.setTimeStep({});
+  const стоит = new Date(P.cam.date);
+  P.stepTime(+1);
+  must(P.cam.date.getTime() === стоит.getTime(), "пустой шаг сдвинул время");
+  console.log(`  шаг календарный: 31.01 + мес → 28.02, 29.02 + год → 28.02, `
+            + `2 г 3 мес и звёздные сутки`);
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nось времени: слушается');
