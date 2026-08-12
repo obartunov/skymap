@@ -127,7 +127,96 @@ def split():
         p = os.path.join(ROOT, rel)
         print(f"  {rel:24s} {os.path.getsize(p)/1024:8.1f} КБ")
 
-def build(outdir="dist"):
+# ── Комментарии остаются в дереве, но не едут в поставку ─────────────
+#
+# Треть собранного файла — объяснения решений: 402 КБ блочных комментариев
+# в коде, 25 КБ в стилях, 16 КБ в разметке. Человеку на телефоне они не
+# нужны ни разу, а из исходников убирать их нельзя: это и есть история
+# того, почему сделано так.
+#
+# Резать регулярками нельзя. В JS есть строки, шаблоны и литералы
+# регулярных выражений, и внутри любого из них может стоять /* или //:
+# «https://example.org» регулярка приняла бы за начало комментария и
+# съела бы остаток строки. Поэтому идём посимвольно и различаем, где
+# находимся. Это не минификатор: имена, пробелы и переносы не трогаются
+# вовсе — только вырезаются комментарии.
+
+# Литерал регулярного выражения от деления отличается по тому, что стояло
+# ПЕРЕД косой чертой: после значения (имя, число, скобка) это деление,
+# после оператора или ключевого слова — начало литерала.
+СЛОВА_ПЕРЕД_РЕГЭКСПОМ = {
+    "return", "typeof", "instanceof", "in", "of", "new", "delete", "void",
+    "throw", "case", "do", "else", "yield", "await",
+}
+
+def безКомментариевJS(src):
+    вых = []
+    i, n = 0, len(src)
+    последнее = ""          # последний значимый символ
+    слово = ""              # и последнее слово — ради `return /re/`
+    while i < n:
+        c = src[i]
+        if c in "\"'":                                   # строка в кавычках
+            j = i + 1
+            while j < n and src[j] != c:
+                j += 2 if src[j] == "\\" else 1
+            вых.append(src[i:j+1]); i = j + 1; последнее = "s"; слово = ""; continue
+        if c == "`":                                     # шаблон, внутри может быть ${...}
+            j = i + 1
+            глубина = 0
+            while j < n:
+                if src[j] == "\\": j += 2; continue
+                if глубина == 0 and src[j] == "`": break
+                if src[j] == "$" and j+1 < n and src[j+1] == "{": глубина += 1; j += 2; continue
+                if глубина and src[j] == "}": глубина -= 1
+                j += 1
+            вых.append(src[i:j+1]); i = j + 1; последнее = "s"; слово = ""; continue
+        if c == "/" and i+1 < n and src[i+1] == "*":      # блочный комментарий
+            j = src.index("*/", i+2) + 2
+            # переводы строк сохраняем: номера строк в сообщениях об
+            # ошибках должны остаться теми же, что в исходнике
+            вых.append("\n" * src.count("\n", i, j))
+            i = j; continue
+        if c == "/" and i+1 < n and src[i+1] == "/":      # строчный комментарий
+            j = src.find("\n", i)
+            i = n if j < 0 else j; continue
+        if c == "/" and (последнее in "=(,:[!&|?{};+-*%~^<>" or последнее == ""
+                         or слово in СЛОВА_ПЕРЕД_РЕГЭКСПОМ):   # литерал регулярки
+            j = i + 1
+            вКлассе = False
+            while j < n:
+                if src[j] == "\\": j += 2; continue
+                if src[j] == "[": вКлассе = True
+                elif src[j] == "]": вКлассе = False
+                elif src[j] == "/" and not вКлассе: break
+                elif src[j] == "\n": break                # незакрытый — значит было деление
+                j += 1
+            вых.append(src[i:j+1]); i = j + 1; последнее = "s"; слово = ""; continue
+        if c.isalnum() or c in "_$": слово += c
+        elif not c.isspace(): слово = ""
+        if not c.isspace(): последнее = c
+        вых.append(c); i += 1
+    return "".join(вых)
+
+def безКомментариевCSS(src):
+    вых = []; i = 0; n = len(src)
+    while i < n:
+        c = src[i]
+        if c in "\"'":
+            j = i + 1
+            while j < n and src[j] != c:
+                j += 2 if src[j] == "\\" else 1
+            вых.append(src[i:j+1]); i = j + 1; continue
+        if c == "/" and i+1 < n and src[i+1] == "*":
+            j = src.index("*/", i+2) + 2
+            вых.append("\n" * src.count("\n", i, j)); i = j; continue
+        вых.append(c); i += 1
+    return "".join(вых)
+
+def безКомментариевHTML(src):
+    return re.sub(r"<!--(?!\[if).*?-->", "", src, flags=re.S)
+
+def build(outdir="dist", release=False):
     T = lambda *a: os.path.join(ROOT, *a)
     banner = open(T("src/banner.txt"), encoding="utf-8").read()
     markup = open(T("src/index.html"), encoding="utf-8").read()
@@ -149,8 +238,18 @@ def build(outdir="dist"):
         хеш = "-"
     когда = datetime.datetime.now().strftime("%d.%m.%Y %H:%M")
     markup = markup.replace("@@BUILD@@", f"{когда} · {хеш}")
+    js = "".join(parts)
+    if release:
+        б = lambda t: len(t.encode("utf-8"))
+        было = б(js) + б(style) + б(markup)
+        js, style, markup = (безКомментариевJS(js), безКомментариевCSS(style),
+                             безКомментариевHTML(markup))
+        # banner НЕ трогаем нарочно: это происхождение карты и ссылка на
+        # astronet.ru, по которой она сделана. Единственный комментарий,
+        # который обязан доехать до человека.
+        print(f"  комментарии сняты: {(было - б(js) - б(style) - б(markup))/1024:.1f} КБ")
     html = banner + markup.replace("@@STYLE@@", "<style>"+style+"</style>") \
-         + "<script>\n" + "".join(parts) + "</script>\n</body>\n</html>\n"
+         + "<script>\n" + js + "</script>\n</body>\n</html>\n"
     os.makedirs(os.path.join(ROOT, outdir), exist_ok=True)
     dst = os.path.join(ROOT, outdir, "skymap.html")
     open(dst, "w", encoding="utf-8").write(html)
@@ -161,4 +260,4 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "split":
         split()
     else:
-        build()
+        build(release="release" in sys.argv[1:])

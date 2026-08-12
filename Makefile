@@ -1,6 +1,7 @@
 # Карта звёздного неба — сборка и проверки.
 #
-#   make          собрать dist/skymap.html
+#   make          собрать dist/skymap.html (с комментариями, для разбора)
+#   make release  собрать поставку: тот же код без комментариев
 #   make check    собрать и прогнать все стенды (UNIT)
 #   make mobile-check  настоящий браузер, мобильный экран, касания (BROWSER)
 #   make data     пересобрать каталоги из исходников skyc (нужен /astrodata)
@@ -16,6 +17,18 @@ all: $(OUT)
 $(OUT): src/index.html src/style.css src/banner.txt \
         $(wildcard data/*.js) $(wildcard lib/*.js) $(wildcard app/*.js) build.py
 	$(PY) build.py
+
+# Поставка: тот же код, но без комментариев разработки. В дереве они
+# остаются целиком — это история решений; человеку на телефоне они не
+# нужны и стоят треть файла. Стенды обязаны проходить и здесь: очистка
+# не имеет права менять поведение.
+release:
+	$(PY) build.py release
+	@fail=0; for t in tests/*.mjs; do \
+	  printf '%-18s ' "$$t"; \
+	  if node "$$t" >/dev/null 2>&1; then echo ok; else echo FAIL; fail=1; fi; \
+	done; \
+	echo; [ $$fail = 0 ] && echo "поставка собрана, стенды прошли" || { echo "есть провалы"; exit 1; }
 
 check: $(OUT)
 	@fail=0; for t in tests/*.mjs; do \
@@ -52,4 +65,4 @@ dist: check
 clean:
 	rm -rf dist .pkg
 
-.PHONY: all check mobile-check data verify-data dist clean
+.PHONY: all release check mobile-check data verify-data dist clean
