@@ -206,7 +206,6 @@ function дискиВМиг(a,b,t){
   const A=дискЦели(a,t), B=дискЦели(b,t), separationDeg=расстояниеМежду(A,B);
   return { separationDeg, aRadiusDeg:A.radiusDeg, bRadiusDeg:B.radiusDeg,
            overlap: separationDeg < A.radiusDeg + B.radiusDeg,
-           inner: separationDeg <= Math.abs(A.radiusDeg - B.radiusDeg),
            bInFront: B.distAu < A.distAu };
 }
 
