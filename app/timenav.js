@@ -907,9 +907,7 @@ function шагХодаПодпись(мс){
        всё равно мечется от края к краю и ничего не рассказывает: страница
        за страницей пролетают быстрее, чем глаз их читает. Считаем по
        делу, а не по режиму. */
-    const скоростьМс = state.playback.plan
-      ? (state.playback.plan.rangeSec/state.playback.plan.screenSec)*1000
-      : playRate*1000;
+    const скоростьМс = playRate*1000;
     const быстрее = state.playback.running && скоростьМс > (p.end - p.start);
     const рывками = state.playback.running &&
                     (state.playback.quantumMs > 0 || быстрее);

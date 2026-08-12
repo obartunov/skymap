@@ -57,7 +57,7 @@ function поднять(hash, пояс){
           navPage,navPosition,navScrub,setNavSpan,navSpan,navSpanLabel,ШАГИ,
           navGrab,navRelease,
           parseTimeSpan,startPlay,stopPlay,setSpan,playing:()=>state.playback.running,
-          планРежим,планСпособ,мигСТойЖеФазой,lst,showEvent,setTimeScale,блинкШагом,крупныйШаг,разобратьШаг,startBlink,stopBlink,ШАГИ,navSpanLabel,tr,setLang,formatDuration,setTimeStep,stepTime,шагПодпись,сдвинутьНаШаг,
+          lst,showEvent,setTimeScale,блинкШагом,крупныйШаг,разобратьШаг,startBlink,stopBlink,ШАГИ,navSpanLabel,tr,setLang,formatDuration,setTimeStep,stepTime,шагПодпись,сдвинутьНаШаг,
           EVENTS:window.EVENTS,opt,cmpDate:()=>cmpDate,
           кадр:()=>frame,
           rebuildFrame,draw,note:(t)=>t,последняяЗаметка:()=>_заметка,EVENTS:window.EVENTS,
@@ -301,117 +301,35 @@ function прокрутить(P, кадры){
   }
 }
 
-/* 13. Доля пути считается от начала и от протёкшего времени, а не от
-   числа кадров: при разной частоте кадров в тот же миг показа карта
-   обязана быть в том же месте пути. */
-{
-  /* Экземпляры поднимаем по очереди: кадры ловит общая подмена
-     requestAnimationFrame, и двум картам сразу играть нельзя. */
-  const прогон = (кадры) => {
-    const { P, прокрутить: крутить } = поднять(undefined, "UTC");
-    P.cam.date = new Date(Date.UTC(2026, 0, 1));
-    P.state.playback.plan = { rangeSec: 6*3600, screenSec: 30 };
-    P.startPlay();
-    крутить(кадры);
-    return P.cam.date.getTime();
-  };
-  const редко = прогон([0, 5000, 10000, 15000]);
-  const часто = прогон([0, 1000, 2000, 3000, 4000, 5000, 6000, 7000,
-                        8000, 9000, 10000, 11000, 12000, 13000, 14000, 15000]);
-  must(Math.abs(редко - часто) < 1000,
-       `частота кадров изменила путь: ${new Date(редко).toISOString()} против ${new Date(часто).toISOString()}`);
-  /* половина показа — половина пути */
-  const ждём = Date.UTC(2026, 0, 1) + 0.5*6*3600*1000;
-  must(Math.abs(редко - ждём) < 60000,
-       `на середине показа миг ${new Date(редко).toISOString()}, ждали ${new Date(ждём).toISOString()}`);
-  console.log(`  доля пути — от протёкшего времени: 4 кадра и 16 дают одно место`);
-}
-
-/* 14. Конец точен: чего бы ни делала выборка по дороге, последний миг —
-   ровно тот, который просили. И ход сам останавливается. */
-{
-  const { P, прокрутить: крутить } = поднять(undefined, "UTC");
-  P.cam.date = new Date(Date.UTC(2026, 0, 1));
-  P.state.playback.plan = { rangeSec: 31557600, screenSec: 30 };
-  P.startPlay();
-  крутить([0, 10000, 20000, 30000, 30001]);
-  must(!P.playing(), "ход не кончился по истечении показа");
-  must(P.cam.date.getTime() === Date.UTC(2026, 0, 1) + 31557600*1000,
-       `конец ${P.cam.date.toISOString()}, а просили ровно год`);
-  console.log(`  конец точен: ${P.cam.date.toISOString().slice(0,10)}`);
-}
-
-/* 14б. Быстрее предела фильма не делаем: карта отмечает нынешний миг,
-   переходит ровно в конечный и показывает разницу сравнением. Никаких
-   промежуточных кадров, удержания фазы и подавления быстрых тел. */
-{
-  const { P } = поднять(undefined, "UTC");
-  P.cam.date = new Date(Date.UTC(2026, 0, 1));
-  P.state.playback.plan = { rangeSec: 100*31557600, screenSec: 30 };
-  P.startPlay();
-  must(!P.playing(), "на сто лет за полминуты пущен фильм");
-  must(P.cam.date.getTime() === Date.UTC(2026, 0, 1) + 100*31557600*1000,
-       `перешли не в конец: ${P.cam.date.toISOString()}`);
-  must(P.opt.cmp === true, "сравнение не включилось");
-  must(P.cmpDate() && P.cmpDate().getUTCFullYear() === 2026,
-       `отмечен не исходный миг: ${P.cmpDate()}`);
-  must(P.state.playback.fastHidden === 0 || !P.state.playback.fastHidden,
-       "в сравнении что-то подавлено — а показывать надо точное состояние");
-  /* ручная ось после перехода жива и показывает цель */
-  P.setNavSpan({ value: 100, unit: "year" });
-  const стр = P.navPage(P.cam.date);
-  must(P.cam.date >= стр.start && P.cam.date <= стр.end, "ось не показывает цель");
-  P.navGrab(); P.navScrub(0.5); P.navRelease();
-  must(Math.abs(P.navPosition(P.cam.date, null) - 0.5) < 0.02, "ось после перехода не тянется");
-  P.opt.cmp = false;
-  console.log(`  сравнение: 2026 → ${new Date(Date.UTC(2126,0,1)).getUTCFullYear()}, `
-            + `ось жива, ничего не подавлено`);
-}
-
-/* 15. В пределах анимации ход идёт непрерывно: удерживать фазу незачем,
-   потому что быстрее года за минуту фильма мы вообще не делаем. */
-{
-  const { P, прокрутить: крутить } = поднять(undefined, "UTC");
-  Object.assign(P.state.observer, { latitudeDeg: 55.75, longitudeEastDeg: 37.6 });
-  P.state.playback.plan = { rangeSec: 6*3600, screenSec: 30 };
-  must(P.планСпособ() === "animate" && P.планРежим().фазой === false,
-       "шесть часов за полминуты — а карта не идёт непрерывно");
-  P.state.playback.plan = { rangeSec: 31557600, screenSec: 60 };
-  must(P.планСпособ() === "animate", "год за минуту — граница, и это ещё фильм");
-  must(P.планРежим().фазой === false, "на границе анимации карта держит фазу");
-  P.state.playback.plan = { rangeSec: 10*31557600, screenSec: 60 };
-  must(P.планСпособ() === "compare", "десять лет за минуту — фильма уже не выходит");
-  console.log(`  способ: 6 часов и год за минуту — фильм, десять лет — сравнение`);
-}
-
 /* 16. Рука перехватывает ход немедленно и ставит точный миг. */
 {
   const { P, прокрутить: крутить } = поднять(undefined, "UTC");
   P.cam.date = new Date(Date.UTC(2026, 0, 1));
-  P.state.playback.plan = { rangeSec: 6*3600, screenSec: 30 };
+  P.setTimeScale(P.ШАГИ.find(x => x.id === "6h"));
   P.setNavSpan({ value: 1, unit: "day" });
   P.startPlay();
   крутить([0, 5000]);
   P.navGrab(); P.navScrub(0.25); P.navRelease();
   must(!P.playing(), "рука не остановила ход");
-  must(P.state.playback.run === null, "остаток пути не забыт");
   must(Math.abs(P.navPosition(P.cam.date, null) - 0.25) < 0.02,
        "после перехвата миг не тот, куда поставила рука");
   console.log(`  перехват рукой: ход встал, миг ровно под пальцем`);
 }
 
-/* 17. Назад — то же самое, зеркально. */
+/* 17. Назад — то же самое, зеркально: ход идёт и не кончается сам. */
 {
   const { P, прокрутить: крутить } = поднять(undefined, "UTC");
   P.cam.date = new Date(Date.UTC(2026, 0, 1));
-  P.state.playback.plan = { rangeSec: 6*3600, screenSec: 30 };
+  P.setTimeScale(P.ШАГИ.find(x => x.id === "6h"));
   P.state.playback.direction = -1;
   P.startPlay();
   крутить([0, 15000]);
   must(P.cam.date.getTime() < Date.UTC(2026, 0, 1), "назад время пошло вперёд");
-  крутить([30000, 30001]);
-  must(P.cam.date.getTime() === Date.UTC(2026, 0, 1) - 6*3600*1000,
-       `конец назад ${P.cam.date.toISOString()}`);
+  const назад = Date.UTC(2026, 0, 1) - P.cam.date.getTime();
+  крутить([30000, 45000]);
+  must(Date.UTC(2026, 0, 1) - P.cam.date.getTime() > назад,
+       "ход назад остановился сам, хотя его никто не останавливал");
+  P.stopPlay();
   P.state.playback.direction = 1;
   console.log(`  назад: путь и конец зеркальны`);
 }
@@ -425,7 +343,9 @@ function прокрутить(P, кадры){
   P.setTimeScale(P.ШАГИ.find(x => x.id === "1y"));
   must(P.navSpan().unit === "year", "масштаб хода не задал окно оси");
   must(P.state.playback.spanSec === 31557600, "масштаб хода не задал ход");
-  must(P.state.playback.plan === null, "ход снова пошёл планом");
+  /* И плана в состоянии нет вовсе: старая машина «пройти столько-то за
+     столько-то» удалена, а не спрятана. */
+  must(!("plan" in P.state.playback), "план вернулся в состояние хода");
   /* Ход идёт, пока не остановят: конца у него нет. */
   P.cam.date = new Date(Date.UTC(2026, 0, 1));
   P.startPlay();
