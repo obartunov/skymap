@@ -193,7 +193,15 @@ function aimAt(e){
   const h = horizontalIn(deriveSkyContext(cam.date, state.observer),
                          c.ra, c.dec, c.now);
   cam.azimuthNorthDeg  = norm360(h.az);
-  cam.altitudeDeg = clamp(h.alt, cam.dome?0:-20, 90);
+  /* Наклон — не высота объекта, а тот, при котором объект попадает в
+     удобное место кадра: в Горизонте центр проекции лежит у нижней
+     кромки, и прежнее правило клало найденное под край. Диапазон камеры
+     прежний, зажим тот же: под поверхность в куполе не смотрим, и если
+     решение требует отрицательного наклона, берётся ноль — тогда это
+     лучшее достижимое место. Кадра нет только до первой отрисовки, и
+     наводить в этот миг некуда: там прежнее правило. */
+  const наклон = frame ? aimCameraAltitude(h.alt, state.camera, frame.layout) : h.alt;
+  cam.altitudeDeg = clamp(наклон, cam.dome?0:-20, 90);
   target = e;
   renderNow();
   return h;
