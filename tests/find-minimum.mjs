@@ -1,5 +1,4 @@
 import fs from 'fs';
-import { видДляСтенда } from './lib/вид.mjs';
 const h=fs.readFileSync(new URL('../dist/skymap.html', import.meta.url),'utf8');
 const blocks=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 class FakeCtx {
@@ -32,8 +31,8 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,кадр:()=>frame,sampleValues,deriveSkyContext,horizontalIn,createEarthObserver,computeObserverFrame,moonTopo,moonSeen,sunSeen,rebuildFrame,презентация:()=>presented,state,precMatrix,j2000ToCamera,ofDateToCamera,horizontal,moonPos,moonTopo,sunPos,julianDay,activeShowers,solarLon,
-                        NAMED_STARS,cam,rebuildFrame,draw,searchMatch,resolve,findEvent,дискиВМиг,evalValue};`;
+src+=`\nglobalThis.__p={state,createEarthObserver,deriveSkyContext,horizontalIn,sunSeen,julianDay,
+                        findEvent,evalValue,дискиВМиг,EVENTS:window.EVENTS};`;
 new Function(src)();
 const P=globalThis.__p;
 let fails = 0;
@@ -89,6 +88,35 @@ const minimum=(b,from,maxDays,stepSec=86400,front=true)=>P.findEvent({
   const настоящее=minimum(mercury,'2000-01-01T00:00:00Z',1500,86400,true);
   must(настоящее && настоящее.toISOString().startsWith('2003-05-07'),
        `front-test не дошёл до настоящего прохождения: ${настоящее}`);
+}
+
+/* 5. Местное затмение — это УВИДЕННОЕ затмение. Из Москвы ближайшее
+      после 12.08.2026 — 02.08.2027: максимум самого 12.08.2026 приходится
+      на 17:54 UT, когда Солнце в Москве уже под горизонтом. Из Рейкьявика
+      то же самое затмение видно, и оно и находится. Это и есть разница
+      между «диски пересеклись» и «здесь это видно». */
+{
+  const рецепт = P.EVENTS.find(e => e.id === 'solar-eclipse-next');
+  must(!!рецепт, 'рецепт затмения пропал');
+  const высотаСолнца = (t) => {
+    const c = P.deriveSkyContext(new Date(t), P.state.observer);
+    const s = P.sunSeen(P.julianDay(new Date(t)), P.state.observer);
+    return P.horizontalIn(c, s.ra, s.dec, true).alt;
+  };
+  place(55.8333, 37.6167);
+  const мск = P.findEvent(рецепт.find, new Date(Date.UTC(2026,7,12)));
+  must(мск && мск.toISOString().startsWith('2027-08-02'), `из Москвы: ${мск}`);
+  must(мск && высотаСолнца(мск.getTime()) > 0,
+       `из Москвы Солнце под горизонтом: ${мск && высотаСолнца(мск.getTime()).toFixed(1)}°`);
+  /* живость: без приёмки по горизонту нашлось бы именно 12.08.2026 */
+  const без = P.findEvent({ ...рецепт.find, accept: рецепт.find.accept[0] },
+                          new Date(Date.UTC(2026,7,12)));
+  must(без && без.toISOString().startsWith('2026-08-12') && высотаСолнца(без.getTime()) < 0,
+       `контроль: без горизонта ожидалось затмение под горизонтом, вышло ${без}`);
+  place(64.13, -21.9);
+  const рей = P.findEvent(рецепт.find, new Date(Date.UTC(2026,7,1)));
+  must(рей && рей.toISOString().startsWith('2026-08-12') && высотаСолнца(рей.getTime()) > 0,
+       `из Рейкьявика: ${рей}`);
 }
 
 console.log(fails ? `\nFIND minimum: ПРОВАЛОВ ${fails}` : '\nFIND minimum: сходится');
