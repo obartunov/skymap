@@ -820,6 +820,72 @@ for (const [номер, id, снимок, ждёмСклонение] of
   await page.screenshot({ path: resolve(ЧЕРНОВИК, снимок) });
 }
 
+/* ── Плашка величин и цветов: прибор, а не подпись ────────────────────
+   По цифре ставят предельную величину, по ряду цветов включают
+   спектральный цвет. Нарисована она на том же холсте, что и небо, и
+   потому нужна ГРАНИЦА: жест, начатый внутри, картой быть не должен, а
+   сразу за рамкой карта обязана тянуться как обычно. Невидимого запаса у
+   границы нет — она ровно по видимому прямоугольнику. */
+for (const [имя, ш, в] of [["portrait", 412, 915], ["landscape", 915, 412]]){
+  console.log(`\nплашка величин и цветов — ${имя}`);
+  await page.setViewport({ width: ш, height: в, deviceScaleFactor: 3,
+                           hasTouch: true, isMobile: true });
+  await ждём(500);
+  const геом = () => page.evaluate(() => {
+    const g = legendGeometry(frame), b = legendBox(frame);
+    const dpr = frame.flat.h / document.documentElement.clientHeight;
+    const дока = document.getElementById("timedock").getBoundingClientRect();
+    const меню = document.getElementById("menu").getBoundingClientRect();
+    return { цифра: { x: g.величины[3].x/dpr, y: g.величины[3].y/dpr },
+             цвет:  { x: g.цвета[0].x/dpr,   y: g.цвета[0].y/dpr },
+             рамка: { л: b.л/dpr, п: b.п/dpr, в: b.в/dpr, н: b.н/dpr },
+             предел: state.display.magnitudeLimit, цвета: !!opt.col,
+             аз: cam.azimuthNorthDeg, полоса: дока.top, менюНиз: меню.bottom,
+             экран: { ш: document.documentElement.clientWidth,
+                      в: document.documentElement.clientHeight } };
+  });
+  const г = await геом();
+  проверка(`${имя}: плашка внутри экрана`,
+           г.рамка.л >= 0 && г.рамка.п <= г.экран.ш + 1 && г.рамка.в >= 0,
+           `${Math.round(г.рамка.л)}..${Math.round(г.рамка.п)} × ${Math.round(г.рамка.в)}..${Math.round(г.рамка.н)}`);
+  проверка(`${имя}: не налезает на полосу времени и на меню`,
+           г.рамка.н < г.полоса && г.рамка.в > г.менюНиз,
+           `низ плашки ${Math.round(г.рамка.н)}, полоса с ${Math.round(г.полоса)}, меню до ${Math.round(г.менюНиз)}`);
+
+  await page.touchscreen.tap(г.цифра.x, г.цифра.y); await ждём(400);
+  const послеЦифры = await геом();
+  проверка(`${имя}: тап по цифре ставит предельную величину`,
+           послеЦифры.предел === 3, `предел ${послеЦифры.предел} вместо 3`);
+
+  await page.touchscreen.tap(г.цвет.x, г.цвет.y); await ждём(400);
+  const послеЦвета = await геом();
+  проверка(`${имя}: тап по ряду цветов переключает цвет звёзд`,
+           послеЦвета.цвета !== послеЦифры.цвета,
+           `цвет был ${послеЦифры.цвета}, стал ${послеЦвета.цвета}`);
+
+  /* Протяжка ВНУТРИ прибора не двигает небо... */
+  const тянуть = async (x, y) => {
+    const до = (await геом()).аз;
+    await page.touchscreen.touchStart(x, y);
+    for (let i = 1; i <= 6; i++){ await page.touchscreen.touchMove(x + i*12, y); await ждём(30); }
+    await page.touchscreen.touchEnd(); await ждём(250);
+    return Math.abs(((await геом()).аз - до + 540) % 360 - 180);
+  };
+  const внутри = await тянуть(г.рамка.л + 20, (г.рамка.в + г.рамка.н)/2);
+  проверка(`${имя}: жест внутри прибора не крутит небо`, внутри < 0.01,
+           `азимут уехал на ${внутри.toFixed(1)}°`);
+  /* ...а сразу за рамкой — двигает, как раньше. */
+  const рядом = await тянуть(г.рамка.л + 20, г.рамка.в - 14);
+  проверка(`${имя}: сразу за рамкой карта тянется как обычно`, рядом > 3,
+           `азимут сдвинулся всего на ${рядом.toFixed(1)}°`);
+
+  await page.evaluate(() => { setMagnitudeLimit(5); setLayer("col", true); });
+  await ждём(200);
+}
+await page.setViewport({ width: 412, height: 915, deviceScaleFactor: 3,
+                         hasTouch: true, isMobile: true });
+await ждём(400);
+
 /* ── Датчик поворота: молчание обязано быть слышным ───────────────────
    Значок «навести телефон на небо» включает датчик, которого на этом
    устройстве может и не быть. Самый частый отказ — молчание: разрешения

@@ -138,6 +138,27 @@ function legendGeometry(frame){
   return { u, цвета, величины };
 }
 
+/* Прямоугольник прибора в экранных пикселях холста — ровно тот, что
+   обведён рамкой при рисовании. Одна функция и на рисунок, и на границу
+   событий: разъедься они, палец за краем плашки не двигал бы карту, а за
+   её видимой границей ничего бы не было. Невидимого запаса нет
+   намеренно. */
+function legendBox(frame){
+  const g = legendGeometry(frame), u = g.u;
+  const xs = [...g.величины, ...g.цвета].map(т => т.x);
+  return { л: Math.min(...xs) - u*0.75, п: Math.max(...xs) + u*0.75,
+           в: g.величины[0].y - u*0.75, н: g.величины[0].y + u*1.15 };
+}
+/* Прибор ли под пальцем. Спрашивают из обработчика указателя: жест,
+   начатый внутри прибора, карту не крутит — иначе выбор предельной
+   величины уводил бы небо. */
+function вПлашке(xПикс, yПикс, frame, display){
+  if (!display || !display.layers || !display.layers.leg) return false;
+  if (frame.viewport.cssHeight < 260) return false;      // плашки нет вовсе
+  const b = legendBox(frame);
+  return xПикс >= b.л && xПикс <= b.п && yПикс >= b.в && yПикс <= b.н;
+}
+
 function drawLegend(frame, display){
   const g = legendGeometry(frame);
   const u = g.u;

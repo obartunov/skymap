@@ -13,12 +13,28 @@ function fadeHint(){
   hintTimer = setTimeout(()=>{ h.style.opacity="0"; },400);
 }
 let tapStart = null, tapMoved = 0;
+/* Плашка величин и цветов нарисована на том же холсте, что и небо, но
+   прибор она настоящий: по цифре ставят предел, по ряду цветов включают
+   спектр. Значит жест, НАЧАТЫЙ в её прямоугольнике, картой быть не
+   должен — иначе выбор величины уводил бы небо из-под пальца. Тап при
+   этом работает как прежде: он разбирается в singleTap по целям.
+
+   Граница ровно по видимому прямоугольнику, без невидимого запаса: сразу
+   за рамкой карта тянется как обычно. */
+function жестДляПлашки(e){
+  const dpr = dprNow();
+  const r = cvs.getBoundingClientRect ? cvs.getBoundingClientRect() : { left: 0, top: 0 };
+  return вПлашке((e.clientX - r.left)*dpr, (e.clientY - r.top)*dpr,
+                 frame, presented && presented.display);
+}
+let жестВПлашке = false;
 cvs.addEventListener("pointerdown", e=>{
   /* Захват указателя не везде есть: без него протяжка всё равно работает,
      а вот исключение здесь обрывало бы весь обработчик нажатия. */
   try { cvs.setPointerCapture(e.pointerId); } catch {}
   if (pts.size===0){ tapStart={x:e.clientX,y:e.clientY}; tapMoved=0;
-                     axis=null; dragX=0; dragY=0; az0=cam.azimuthNorthDeg; alt0=cam.altitudeDeg; }
+                     axis=null; dragX=0; dragY=0; az0=cam.azimuthNorthDeg; alt0=cam.altitudeDeg;
+                     жестВПлашке = жестДляПлашки(e); }
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   cvs.classList.add("drag");
   document.getElementById("panel").classList.add("hide");
@@ -31,6 +47,9 @@ cvs.addEventListener("pointerdown", e=>{
 });
 cvs.addEventListener("pointermove", e=>{
   if (!pts.has(e.pointerId)) return;
+  /* Жест начался в приборе — небо не трогаем вовсе: ни поворотом, ни
+     щипком. Палец в приборе принадлежит прибору. */
+  if (жестВПлашке){ pts.set(e.pointerId, {x:e.clientX, y:e.clientY}); return; }
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
 
   if (pts.size===2 && pinch0){
