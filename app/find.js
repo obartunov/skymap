@@ -106,6 +106,16 @@ function звездаНаДату(запись, д){
 /* Цели величин: тело, планета или звезда по имени. Одна дверь на все
    величины — иначе «Солнце» в одной величине и в другой считалось бы
    по-разному. */
+/* Планета по машинному имени: одно место на оба пути — и на голые
+   экваториальные координаты, и на видимый диск. Прежде один и тот же
+   поиск по PLANETS_EN стоял дважды, и разойтись им ничего не мешало. */
+function планетаЦели(target, jd){
+  const i = PLANETS_EN.findIndex(n => n.toLowerCase() === String(target.name).toLowerCase());
+  if (i < 0) return null;
+  const q = planetPos(PLANETS[i], jd - 2451543.5, state.observer);
+  return { i, ra:q.ra, dec:q.dec, dist:q.dist };
+}
+
 function экваториальныеЦели(target, t){
   const д = new Date(t);
   const jd = julianDay(д);
@@ -115,11 +125,8 @@ function экваториальныеЦели(target, t){
     if (имя === "moon"){ const м = moonSeen(jd, state.observer); return { ra: м.ra, dec: м.dec }; }
   }
   if (target.kind === "planet"){
-    const i = PLANETS_EN.findIndex(n => n.toLowerCase() === String(target.name).toLowerCase());
-    if (i >= 0){
-      const q = planetPos(PLANETS[i], jd - 2451543.5, state.observer);
-      return { ra: q.ra, dec: q.dec };
-    }
+    const п = планетаЦели(target, jd);
+    if (п) return { ra: п.ra, dec: п.dec };
   }
   if (target.kind === "star"){
     /* Звезду ищем тем же поиском, что и человек в строке: одно место
@@ -182,12 +189,9 @@ function дискЦели(target, t){
     }
   }
   if (target && target.kind === "planet"){
-    const i = PLANETS_EN.findIndex(n => n.toLowerCase() === String(target.name).toLowerCase());
-    if (i >= 0){
-      const q = planetPos(PLANETS[i], jd - 2451543.5, state.observer);
-      return { ra:q.ra, dec:q.dec, distAu:q.dist,
-               radiusDeg:Math.atan(PLANET_RADIUS_KM[i]/(q.dist*AU_KM))/D2R };
-    }
+    const п = планетаЦели(target, jd);
+    if (п) return { ra:п.ra, dec:п.dec, distAu:п.dist,
+                    radiusDeg:Math.atan(PLANET_RADIUS_KM[п.i]/(п.dist*AU_KM))/D2R };
   }
   const q = экваториальныеЦели(target, t);
   return { ra:q.ra, dec:q.dec, distAu:Infinity, radiusDeg:0 };
