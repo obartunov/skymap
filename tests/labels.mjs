@@ -73,7 +73,9 @@ const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m
 let fails = 0;
 const must = (c, m) => { if (!c){ fails++; console.log('  ПРОВАЛ ' + m); } };
 
-const общее = () => { P.opt.nam=true; P.opt.sn=true; P.opt.bh=true; P.opt.leg=true;
+/* Слоя «Шкала» в общей обстановке нет: прибор величин с UI-CANVAS-0 в
+   разметке, и opt.leg на кадр и подписи не влияет. */
+const общее = () => { P.opt.nam=true; P.opt.sn=true; P.opt.bh=true;
   P.opt.ecl=true; P.opt.met=true;
   P.state.camera.mode="horizon"; P.state.camera.zoom=1; };
 const сцены = {
