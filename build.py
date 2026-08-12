@@ -62,6 +62,7 @@ ORDER = [
  ("app/panel.js",      "Панель"),
  ("app/shot.js",       "Снимок карты."),
  ("app/time.js",       "Время. Ползунок ходит"),
+ ("app/sound.js",     "Редкий удар чаши во время хода."),
  ("app/timenav.js",   "Ось времени внизу экрана (проба)"),
  ("app/boot.js",       "Старт"),
 ]
@@ -225,6 +226,24 @@ def build(outdir="dist", release=False):
     # явления описаны данными: json остаётся json и в дереве, и в сборке
     описания = open(T("data/phenomena.json"), encoding="utf-8").read()
     parts.append("window.PHENOMENA = " + описания.strip() + ";\n")
+    # Звук едет ВНУТРИ файла: карта остаётся одним автономным документом
+    # и на телефоне без сети звучит так же, как с ней.
+    #
+    # Имя, кодек и длительность НЕ зашиты: сборщик берёт единственный
+    # звуковой файл из assets/ и подставляет его тип по расширению.
+    # Заменить звук — значит положить туда другой файл, и только.
+    import base64, glob
+    ЗВУКИ = {".ogg": "audio/ogg", ".oga": "audio/ogg", ".mp3": "audio/mpeg",
+             ".m4a": "audio/mp4", ".wav": "audio/wav", ".opus": "audio/ogg"}
+    найдено = [p for p in sorted(glob.glob(T("assets/*")))
+               if os.path.splitext(p)[1].lower() in ЗВУКИ]
+    if len(найдено) != 1:
+        raise SystemExit(f"в assets/ должен лежать ровно один звук, найдено {len(найдено)}")
+    путь = найдено[0]
+    тип = ЗВУКИ[os.path.splitext(путь)[1].lower()]
+    звук = base64.b64encode(open(путь, "rb").read()).decode()
+    parts.append(f'window.BOWL_SOUND = "data:{тип};base64,{звук}";\n')
+    print(f"  звук: {os.path.basename(путь)} — {os.path.getsize(путь)/1024:.1f} КБ, {тип}")
     for f, _ in ORDER:
         parts.append(open(T(f), encoding="utf-8").read())
     # Отметка сборки — видимая, в панели. Без неё нельзя отличить свежий

@@ -308,6 +308,14 @@
       </div>
     </details>
     <button class="nb" id="navNext" aria-label="Шаг вперёд; удерживать — смотреть">&#10095;</button>
+    <!-- Ход и звук. Стрелки переносят на промежуток, а этой кнопкой время
+         идёт само, пока её не остановят: удержание годится для «посмотреть»,
+         но не для «сидеть и наблюдать». Колокол рядом — независимый
+         выключатель: он ничего не запускает, а только разрешает редкий
+         удар чаши во время хода. -->
+    <button class="nb" id="navPlay" aria-label="Пустить время">&#9654;</button>
+    <button class="nb" id="navBell" aria-label="Звук чаши: выключен"
+            aria-pressed="false">&#128276;</button>
   </div>
   <div id="navTrack" role="slider" tabindex="0" aria-label="Время внутри окна">
     <div id="navLine"></div><div id="navThumb"></div>

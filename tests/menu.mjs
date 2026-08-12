@@ -171,7 +171,7 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setTimeScale,ШАГИ,tr,setLang,formatDuration,гдеНаНебе,startPlay,setLayer,EVENTS:(window.EVENTS||[]),eventDate,showEvent,stopPlay,navSpanLabel,setCustomStep,окноДляШага,разобратьШаг,setTimeStep,stepTime,крупныйШаг,блинкШагом,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
+        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setTimeScale,ШАГИ,tr,setLang,formatDuration,гдеНаНебе,startPlay,setLayer,bowlEnabled,setBowl,EVENTS:(window.EVENTS||[]),eventDate,showEvent,stopPlay,navSpanLabel,setCustomStep,окноДляШага,разобратьШаг,setTimeStep,stepTime,крупныйШаг,блинкШагом,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
         cardShown:()=>globalThis.__card.shown(),cardPick:(x,y)=>globalThis.__card.pick(x,y),cardHide:()=>globalThis.__card.hide()};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -548,8 +548,11 @@ check("navStep", "‹ и ›: нажатие переносит, удержан�
   must(P.cam.date.getUTCFullYear() === 2026,
        `после удержания остались в ${P.cam.date.getUTCFullYear()} — удержание переносит, а должно показывать`);
 
-  /* Старой модели в разметке не остаётся вовсе — ни видимой, ни скрытой. */
-  must(!/id="navPlay"|id="navBack"|id="epochPick"|id="epochBack"|id="epochFwd"|id="epochBlink"|id="epochNow"|id="epochList"|id="epochFree"/.test(html),
+  /* Старой модели — двух приборов времени, хода со своим масштабом и
+     отдельной эпохи — в разметке не остаётся вовсе. Кнопка хода при этом
+     законна: она пускает ТО ЖЕ время тем же startPlay, а не заводит
+     второй прибор (PLAY-0). */
+  must(!/id="navBack"|id="epochPick"|id="epochBack"|id="epochFwd"|id="epochBlink"|id="epochNow"|id="epochList"|id="epochFree"/.test(html),
        "органы прежней модели времени остались в разметке");
   must(!/id="play"|id="playBack"|id="spanPick"/.test(html),
        "кнопки хода вернулись в панель — это второе место для одной величины");
@@ -2477,6 +2480,44 @@ check("плашка величин и цветов", "прибор внизу �
        "ручная геометрия прибора осталась в сборке");
   P.setMagnitudeLimit(5); P.rebuildFrame(); P.draw();
   return "0…6 и O…M кнопками, предел и цвет ставятся, панель показывает то же";
+});
+check("navPlay", "кнопка хода: пускает и останавливает то же время", () => {
+  /* Удержание стрелки годится, чтобы посмотреть, но не чтобы сидеть и
+     наблюдать. Кнопка пускает ТО ЖЕ время тем же startPlay — второго
+     прибора нет, и показания кнопки берутся у хозяина хода. */
+  checked.add("navPlay");
+  if (P.playing()) P.stopPlay();
+  fire("navPlay", "click");
+  must(P.playing() === true, "кнопка не пустила время");
+  must(P.state.playback.direction === 1, "ход пошёл не вперёд");
+  must(els["navPlay"].textContent === "\u275A\u275A",
+       `на кнопке «${els["navPlay"].textContent}», а время идёт`);
+  fire("navPlay", "click");
+  must(P.playing() === false, "кнопка не остановила время");
+  must(els["navPlay"].textContent === "\u25B6",
+       `на кнопке «${els["navPlay"].textContent}», а время стоит`);
+  /* И кнопка верна, когда ход остановили НЕ ею: рукой на оси. */
+  fire("navPlay", "click");
+  P.navGrab(); P.navScrub(0.5); P.navRelease();
+  must(P.playing() === false, "рука не остановила ход");
+  must(els["navPlay"].textContent === "\u25B6",
+       "кнопка осталась в положении «идёт», хотя время встало");
+  return "пускает, останавливает и показывает состояние хозяина";
+});
+check("navBell", "звук чаши: выключатель, а не проигрыватель", () => {
+  /* Колокол ничего не запускает: он разрешает редкий удар, пока время
+     идёт. По умолчанию выключен — карта молчит, пока не попросят. */
+  checked.add("navBell");
+  must(P.bowlEnabled() === false, "звук включён по умолчанию");
+  must(els["navBell"].getAttribute("aria-pressed") === "false", "колокол показан нажатым");
+  fire("navBell", "click");
+  must(P.bowlEnabled() === true, "колокол не включил звук");
+  must(els["navBell"].getAttribute("aria-pressed") === "true", "колокол не загорелся");
+  /* Включение звука само по себе время не пускает. */
+  must(P.playing() === false, "колокол запустил ход");
+  fire("navBell", "click");
+  must(P.bowlEnabled() === false, "колокол не выключился");
+  return "выключатель независим от хода, по умолчанию молчит";
 });
 check("hudSt", "звёздное время в шапке и справка по нажатию", () => {
   /* Буква S сама по себе не говорит ничего, а величина полезная: она

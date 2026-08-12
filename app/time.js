@@ -202,6 +202,9 @@ function stopPlay(){
   if (!state.playback.running) return;
   state.playback.running=false;
   state.playback.quantumMs = 0;
+  /* Новых ударов больше не планируем. Тот, что уже звучит, не обрываем:
+     чаша должна затихнуть сама, обрыв слышен как поломка. */
+  bowlOnStop();
   if (playRaf) cancelAnimationFrame(playRaf);
   syncRunButtons();
 }
@@ -213,6 +216,7 @@ function startPlay(){
   /* начало хода запоминается как точка сравнения — но только пока
      сравнение не включено: явную «Отметить» пуск хода не затирает */
   if (!opt.cmp) cmpDate = new Date(cam.date);
+  bowlOnPlay();                 // разрешён ли звук — решает сам колокол
   syncRunButtons();
   playRaf=requestAnimationFrame(step);
 }

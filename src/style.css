@@ -518,7 +518,14 @@
   #timedock .nb{
     background:none;border:1px solid var(--rule);border-radius:3px;
     color:var(--ink);font-size:13px;line-height:1;padding:7px 10px;cursor:pointer;
+    /* Долгое нажатие на кнопке — это удержание хода, а не выделение
+       текста: на Android без этих трёх строк вылезает Copy / Share /
+       Select all поверх карты. Ставим на САМИ кнопки, а не на полосу:
+       в полях даты и времени текст обязан выделяться. */
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
   }
+  /* Звук включён — колокол горит, как и всякий включённый орган. */
+  #navBell[aria-pressed="true"]{color:#05080c;background:var(--ink);border-color:var(--ink)}
   #timedock .nb.wide{min-width:74px;font-size:11px;color:var(--ink-dim)}
   /* Общее правило .drop даёт разделительную черту сверху и отступ 9 px —
      это про разделы панели. В полосе времени они лишние: они опускали
