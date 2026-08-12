@@ -776,7 +776,18 @@ function syncTilt(){
   tiltBtn.title = подпись;
   tiltBtn.classList.toggle("on", tiltOn);
 }
-if (window.DeviceOrientationEvent && matchMedia("(pointer:coarse)").matches){
+/* Показывать значок, только если датчик может ответить. Наличия класса
+   DeviceOrientationEvent мало: он объявлен в браузере всегда, даже когда
+   датчика нет и когда страница открыта так, что события не придут.
+   Событие поворота требует защищённого соединения — с файла на устройстве
+   (file://) и по http его не будет. Раньше значок в этих случаях горел, а
+   на нажатие отвечал только через две секунды молчания; теперь его просто
+   нет, а сообщение остаётся для случаев, когда датчик молчит на https. */
+const датчикВозможен = window.DeviceOrientationEvent
+                    && matchMedia("(pointer:coarse)").matches
+                    && location.protocol !== "file:"
+                    && (typeof isSecureContext === "undefined" || isSecureContext);
+if (датчикВозможен){
   tiltBtn.hidden = false;
   приПереводе(syncTilt);
   tiltBtn.addEventListener("click", async ()=>{
