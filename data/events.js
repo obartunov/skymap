@@ -652,4 +652,51 @@ window.EVENTS = [
             layers: { sun: true, nam: true } },
     hint: "Взгляд в зенит, всё небо в кадре: четыре дневных пути Солнца — лето, равноденствия, зима."
   },
+
+  /* ── Взаимные прохождения дисков ───────────────────────────────────
+     Один и тот же FIND: минимум углового расстояния + пересечение
+     дисков. Названия «затмение» и «прохождение» живут только в рецепте. */
+  {
+    id: "solar-eclipse-next",
+    name: "Ближайшее солнечное затмение",
+    note: "Ищется для текущего места: момент наименьшего расстояния между центрами Солнца и Луны, когда их диски действительно пересекаются. Поэтому одна и та же дата может дать затмение в одном месте и ничего — в другом.",
+    find: { op: "minimum", observerBody: "earth",
+            value: { op: "angular-separation",
+                     a: { kind: "body", name: "sun" },
+                     b: { kind: "body", name: "moon" } },
+            accept: { op: "disc-overlap", front: "b" },
+            search: { stepSec: 21600, maxDays: 4000 } },
+    set: { dome: false, fov: 12, aim: "sun", day: false,
+           layers: { sun: true, moon: true, nam: true } },
+    hint: "Найден максимум затмения для текущего наблюдателя: Солнце и Луна в наибольшем перекрытии."
+  },
+  {
+    id: "mercury-transit-next",
+    name: "Ближайшее прохождение Меркурия по Солнцу",
+    note: "Ищется минимум расстояния Меркурий—Солнце, но принимается только нижнее соединение: Меркурий должен быть перед Солнцем и его диск должен пересекать солнечный.",
+    find: { op: "minimum", observerBody: "earth",
+            value: { op: "angular-separation",
+                     a: { kind: "body", name: "sun" },
+                     b: { kind: "planet", name: "mercury" } },
+            accept: { op: "disc-overlap", front: "b" },
+            search: { stepSec: 86400, maxDays: 6000 } },
+    set: { dome: false, fov: 10, aim: "sun", day: false,
+           layers: { sun: true, pl: true, nam: true } },
+    hint: "Меркурий найден на диске Солнца в момент наибольшего сближения центров."
+  },
+  {
+    id: "venus-transit-next",
+    name: "Ближайшее прохождение Венеры по Солнцу",
+    note: "То же правило для Венеры. Поиск идёт далеко вперёд, но грубый шаг суточный: уточняется только локальное сближение, поэтому десятилетия не превращаются в посекундный перебор.",
+    find: { op: "minimum", observerBody: "earth",
+            value: { op: "angular-separation",
+                     a: { kind: "body", name: "sun" },
+                     b: { kind: "planet", name: "venus" } },
+            accept: { op: "disc-overlap", front: "b" },
+            search: { stepSec: 86400, maxDays: 40000 } },
+    set: { dome: false, fov: 10, aim: "sun", day: false,
+           layers: { sun: true, pl: true, nam: true } },
+    hint: "Венера найдена на диске Солнца в момент наибольшего сближения центров."
+  },
+
 ];
