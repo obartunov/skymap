@@ -81,6 +81,12 @@ const ЗНАЧЕНИЯ = {
     period: null,
     eval: (t, spec) => эклиптическаяШирота(spec.target, t),
   },
+  /* Угловое расстояние центров двух объектов. Это одна величина для
+     затмений, прохождений, покрытий и обычных соединений. */
+  "angular-separation": {
+    period: null,
+    eval: (t, spec) => угловоеРасстояние(spec.a, spec.b, t),
+  },
 };
 
 /* Звезда на дату: каталог, собственное движение за прошедшие годы,
@@ -154,6 +160,52 @@ function эклиптическаяШирота(target, t){
                  - Math.cos(dec)*Math.sin(ra)*Math.sin(eps))/D2R;
 }
 
+
+/* Наблюдаемая геометрия диска. Расстояния приведены к а.е., чтобы один
+   и тот же front-test работал для Луны, планет и Солнца. Луна для
+   земного наблюдателя топоцентрическая: без этого локальное солнечное
+   затмение промахивается почти на градус. */
+function дискЦели(target, t){
+  const д = new Date(t), jd = julianDay(д);
+  if (!target || target.kind === "body"){
+    const имя = (target && target.name) || "sun";
+    if (имя === "sun"){
+      const q = sunSeen(jd, state.observer);
+      return { ra:q.ra, dec:q.dec, distAu:q.R, radiusDeg:0.26667/q.R };
+    }
+    if (имя === "moon"){
+      let q = moonSeen(jd, state.observer);
+      if (state.observer.body === "earth")
+        q = moonTopo(q, computeObserverFrame(state.observer, д));
+      return { ra:q.ra, dec:q.dec, distAu:q.dist/AU_KM,
+               radiusDeg:Math.atan(1737.4/q.dist)/D2R };
+    }
+  }
+  if (target && target.kind === "planet"){
+    const i = PLANETS_EN.findIndex(n => n.toLowerCase() === String(target.name).toLowerCase());
+    if (i >= 0){
+      const q = planetPos(PLANETS[i], jd - 2451543.5, state.observer);
+      return { ra:q.ra, dec:q.dec, distAu:q.dist,
+               radiusDeg:Math.atan(PLANET_RADIUS_KM[i]/(q.dist*AU_KM))/D2R };
+    }
+  }
+  const q = экваториальныеЦели(target, t);
+  return { ra:q.ra, dec:q.dec, distAu:Infinity, radiusDeg:0 };
+}
+function расстояниеМежду(A, B){
+  const ar=A.ra*15*D2R, br=B.ra*15*D2R, ad=A.dec*D2R, bd=B.dec*D2R;
+  const c = Math.sin(ad)*Math.sin(bd) + Math.cos(ad)*Math.cos(bd)*Math.cos(ar-br);
+  return Math.acos(Math.max(-1,Math.min(1,c)))/D2R;
+}
+function угловоеРасстояние(a, b, t){ return расстояниеМежду(дискЦели(a,t), дискЦели(b,t)); }
+function дискиВМиг(a,b,t){
+  const A=дискЦели(a,t), B=дискЦели(b,t), separationDeg=расстояниеМежду(A,B);
+  return { separationDeg, aRadiusDeg:A.radiusDeg, bRadiusDeg:B.radiusDeg,
+           overlap: separationDeg < A.radiusDeg + B.radiusDeg,
+           inner: separationDeg <= Math.abs(A.radiusDeg - B.radiusDeg),
+           bInFront: B.distAu < A.distAu };
+}
+
 /* Значение величины в миг. Наружу — одной дверью: и решатель, и стенды. */
 function evalValue(spec, t){
   const в = ЗНАЧЕНИЯ[spec && spec.op];
@@ -212,9 +264,39 @@ function findCrossingInstant(spec, from){
 
 /* Событие по описанию: op решает, что делать, и ветвиться по имени
    события здесь нельзя — только по оператору. */
+function минимумПринят(spec, t){
+  if (!spec.accept) return true;
+  if (spec.accept.op !== "disc-overlap") return false;
+  const g = дискиВМиг(spec.value.a, spec.value.b, t);
+  return g.overlap && (!spec.accept.front || (spec.accept.front === "b" && g.bInFront));
+}
+
+/* Ищем не глобальный минимум на десятилетиях, а первое локальное дно.
+   Три соседних грубых отсчёта дают скобку; существующий findExtremum
+   уточняет её. Если acceptance не прошёл, идём к следующему дну. */
+function findMinimumInstant(spec, from){
+  const step = ((spec.search && spec.search.stepSec) || 86400)*1000;
+  const limit = ((spec.search && spec.search.maxDays) || 400)*86400000;
+  const dir = spec.search && spec.search.direction === "past" ? -1 : 1;
+  const f = t => evalValue(spec.value, t);
+  let a=+from, va=f(a), b=a+dir*step, vb=f(b);
+  for (let c=b+dir*step; Math.abs(c-+from)<=limit; c+=dir*step){
+    const vc=f(c);
+    if (vb <= va && vb <= vc){
+      const lo=Math.min(a,c), hi=Math.max(a,c);
+      const x=findExtremum({from:lo,to:hi,step:step,evaluate:f,mode:"min"}).parameter;
+      if (минимумПринят(spec,x)) return new Date(Math.round(x));
+    }
+    a=b; va=vb; b=c; vb=vc;
+  }
+  return null;
+}
+
 function findEvent(spec, from){
   if (!spec || !spec.op) return null;
+  if (spec.observerBody && state.observer.body !== spec.observerBody) return null;
   if (spec.op === "now") return new Date(+from);
   if (spec.op === "crossing") return findCrossingInstant(spec, +from);
+  if (spec.op === "minimum") return findMinimumInstant(spec, +from);
   return null;
 }
