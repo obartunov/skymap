@@ -168,7 +168,6 @@ src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,createEarthObserver,syncT:syncToggles,
         EVENTS:window.EVENTS,showEvent,placeMatch,путиЯвления,setPhenomenon,deriveLuminaryMarks,
         currentSceneUrl,decodeScene,currentScene,показания,syncTimeInputs,
-        STUDIES:window.STUDIES,startStudy,
         setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
         setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
         navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setTimeScale,ШАГИ,tr,setLang,formatDuration,гдеНаНебе,startPlay,setLayer,bowlEnabled,setBowl,EVENTS:(window.EVENTS||[]),eventDate,showEvent,stopPlay,navSpanLabel,setCustomStep,окноДляШага,разобратьШаг,setTimeStep,stepTime,крупныйШаг,блинкШагом,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
@@ -2134,75 +2133,6 @@ check("явление показывается общим каналом", "ре
   P.syncT(); P.rebuildFrame();
   return `год ${n4}, день ${n1}, чужой рецепт гасит канал; на холсте +${сЯвлением - без} штрихов`;
 });
-check("studyWhyBtn", "исследование: объяснение открывается только после попытки", () => {
-  /* Порядок шага — весь смысл режима: вопрос, действие, наблюдение и
-     лишь потом «почему». Проверяется именно замок: пока названная шагом
-     величина не изменилась, объяснение не показать ничем. */
-  const ст = (P.STUDIES || [])[0];
-  must(ст && ст.steps.length >= 3, "исследование не найдено или короче трёх шагов");
-  P.startStudy(ст);
-  P.rebuildFrame(); P.draw();
-  must(!els["study"].hidden, "карточка исследования не показана");
-  must(els["studyQ"].textContent.length > 20, "вопрос шага пуст");
-  must(els["studyWhy"].hidden, "объяснение открыто до попытки");
-  must(els["studyWhyBtn"].disabled, "кнопка «Почему?» доступна до попытки");
-  /* нажать всё равно можно — и это ничего не открывает */
-  fire("studyWhyBtn","click");
-  must(els["studyWhy"].hidden, "объяснение открылось без попытки");
-  /* делаем ровно то, что просит шаг */
-  const было = P.cam.date;
-  P.cam.date = new Date(было.getTime() + 3*3600000);
-  P.rebuildFrame(); P.draw();
-  must(!els["studyWhyBtn"].disabled, "после попытки кнопка не открылась");
-  fire("studyWhyBtn","click");
-  must(!els["studyWhy"].hidden && els["studyWhy"].textContent.length > 40,
-       "объяснение не показано после попытки");
-  const первое = els["studyQ"].textContent;
-  return `шаг 1: замок держит, после сдвига времени объяснение в ${els["studyWhy"].textContent.length} знаков`
-       + (первое ? "" : "");
-});
-check("studyNext", "исследование: шаги ведут по рецептам, каждый со своим замком", () => {
-  const пути = () => P.путиЯвления(P.state.observer, К().time.instant);
-  const ст = (P.STUDIES || [])[0];
-  fire("studyNext","click"); P.rebuildFrame(); P.draw();
-  must(els["studyStep"].textContent.includes("шаг 2"), `после «Дальше» ${els["studyStep"].textContent}`);
-  must(пути().length === 4, `шаг 2 показал ${пути().length} путей вместо четырёх`);
-  must(els["studyWhy"].hidden && els["studyWhyBtn"].disabled,
-       "на новом шаге объяснение уже открыто");
-  /* шаг 2 просит сменить МЕСТО: сдвиг времени тут за попытку не идёт */
-  P.cam.date = new Date(P.cam.date.getTime() + 6*3600000);
-  P.rebuildFrame(); P.draw();
-  must(els["studyWhyBtn"].disabled, "чужое действие засчитано за попытку шага");
-  P.state.observer = { ...P.state.observer, latitudeDeg: 0 };
-  P.rebuildFrame(); P.draw();
-  must(!els["studyWhyBtn"].disabled, "смена места не засчитана");
-  fire("studyNext","click"); P.rebuildFrame(); P.draw();
-  must(els["studyStep"].textContent.includes("шаг 3"), "третий шаг не поставлен");
-  must(пути().length === 1, `шаг 3 показал ${пути().length} путей вместо одного`);
-  must(els["studyNext"].disabled, "на последнем шаге «Дальше» осталось доступным");
-  return `шаг 2 — четыре дуги и замок на место, шаг 3 — восьмёрка`;
-});
-check("studyPrev", "исследование: «Назад» возвращает шаг и снова закрывает ответ", () => {
-  fire("studyPrev","click"); P.rebuildFrame(); P.draw();
-  must(els["studyStep"].textContent.includes("шаг 2"), "«Назад» не вернуло на шаг 2");
-  must(els["studyWhy"].hidden, "при возврате объяснение осталось открытым");
-  fire("studyPrev","click"); P.rebuildFrame(); P.draw();
-  must(els["studyPrev"].disabled, "на первом шаге «Назад» осталось доступным");
-  return "возврат ставит сцену заново и закрывает объяснение";
-});
-check("studyClose", "исследование: «Закончить» убирает карточку и гасит явление", () => {
-  fire("studyClose","click"); P.rebuildFrame(); P.draw();
-  must(els["study"].hidden, "карточка осталась на экране");
-  must(P.путиЯвления(P.state.observer, К().time.instant).length === 0,
-       "явление осталось на небе после конца исследования");
-  /* стенд не оставляет за собой чужую сцену */
-  for (const k in opt0) P.opt[k] = opt0[k];
-  P.state.playback.sampleStepSec = 0;
-  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
-  P.state.observer = { ...P.state.observer, latitudeDeg: 55.8333, longitudeEastDeg: 37.6167 };
-  P.syncT(); P.rebuildFrame();
-  return "карточка убрана, небо чистое";
-});
 check("sky", "под горизонтом светила нет ни на холсте, ни в подписях", () => {
   /* Договор границы: alt = −ε — светила нет вовсе; alt = +ε — есть диск и
      подпись. Раньше между ними была третья возможность: приглушённый
@@ -2309,7 +2239,7 @@ check("shareTop", "ссылка на это небо: значок в углу, 
   must(итог.scene.instant === Date.UTC(2026,7,9,1,57) &&
        итог.scene.view.dome === true && итог.scene.presentation.grid === 2,
        `хвост описывает не нынешнюю сцену: ${хвост}`);
-  must(!/menu|search|hover|card|study|play|cache/i.test(хвост),
+  must(!/menu|search|hover|card|play|cache/i.test(хвост),
        `в ссылку попало сиюминутное: ${хвост}`);
   P.opt.grid = 0; P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180; P.rebuildFrame();
@@ -2396,7 +2326,7 @@ check("timedock-низ", "низ экрана — одна область, а н
     }
     return null;
   };
-  for (const сел of ["#study", ".hint", "#azbar"]){
+  for (const сел of [".hint", "#azbar"]){
     const п = правило(сел);
     must(п, `правил для ${сел} нет`);
     if (!п) continue;
@@ -2411,7 +2341,7 @@ check("timedock-низ", "низ экрана — одна область, а н
   P.rebuildFrame(); P.draw();
   must(P.dockHeightPx() === 88, `ось меряет себя как ${P.dockHeightPx()}`);
   els["timedock"].offsetHeight = 0; P.resize(); P.rebuildFrame();
-  return "study, hint и azbar считают низ от --dock-h";
+  return "hint и azbar считают низ от --dock-h";
 });
 /* Тап в заданную точку холста: как tapSky, но целимся нарочно. */
 function tapAt(px, py){

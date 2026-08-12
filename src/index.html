@@ -148,12 +148,6 @@
       <summary><span class="cap">Явления</span><span class="num" id="eventsN"></span></summary>
       <div class="toggles col" id="eventsList"></div>
     </details>
-    <!-- Исследование: не показ, а вопрос, попытка и только потом ответ.
-         Ведёт по тем же рецептам, что и библиотека явлений. -->
-    <details class="drop" id="studies">
-      <summary><span class="cap">Исследования</span><span class="num" id="studiesN"></span></summary>
-      <div class="toggles col" id="studiesList"></div>
-    </details>
     <details class="drop" id="layers">
       <summary><span class="cap">Что показывать</span><span class="num" id="layersN"></span></summary>
       <div class="toggles col">
@@ -259,19 +253,6 @@
 <!-- Плавающей полосы паузы больше нет: пуск, пауза и скорость живут на
      оси времени внизу, и второго места для них не бывает. -->
 <div id="card" hidden></div>
-<!-- Карточка исследования: вопрос сверху, объяснение закрыто до попытки. -->
-<div id="study" hidden>
-  <div class="s"><span id="studyStep"></span><button class="x" id="studyClose" aria-label="Закончить исследование">&#10005;</button></div>
-  <div class="q" id="studyQ"></div>
-  <div class="r"><span class="lab">Попробуй</span><span id="studyTry"></span></div>
-  <div class="r"><span class="lab">Наблюдай</span><span id="studyWatch"></span></div>
-  <div class="w" id="studyWhy" hidden></div>
-  <div class="btns">
-    <button class="t" id="studyWhyBtn">Почему?</button>
-    <button class="t" id="studyPrev">Назад</button>
-    <button class="t" id="studyNext">Дальше</button>
-  </div>
-</div>
 <!-- дата и время над картой, под ними полупрозрачный ползунок суток -->
 <!-- Ось времени: нижний орган, работает всегда — идёт ход или нет.
      Окно навигации (что видно на оси) и скорость хода — величины

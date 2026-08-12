@@ -33,9 +33,8 @@ function updateHud(frame){
      Ю/ЮЗ/ЮЮЗ и на переходе 99°/100°. Шрифт моноширинный, пробелы
      держит white-space:pre. */
   hudDir.textContent = `${c.name.padEnd(3)} ${c.deg.toFixed(0).padStart(3)}°`;
-  /* и карточка исследования, и ось времени — они про то же: что на
-     карте сейчас. Показания на одном маршруте, кто бы ни двигал миг. */
-  syncStudy();
+  /* ось времени — про то же, что и показания: что на карте сейчас.
+     Один маршрут, кто бы ни двигал миг. */
   syncNav();
   hudSt.textContent = `S ${fmtH(((frame.flat.st%24)+24)%24)}`;
   hudSub.textContent =
