@@ -66,17 +66,32 @@ function mkEl(id){
   return {
     id, dataset:{}, style:{setProperty(){},removeProperty(){}},
     value:'', textContent:'', innerHTML:'', children:[], hidden:false, disabled:false,
-    classList:{ add:c=>classes.add(id+':'+c), remove:c=>classes.delete(id+':'+c),
-                toggle:(c,on)=>on?classes.add(id+':'+c):classes.delete(id+':'+c),
-                contains:c=>classes.has(id+':'+c) },
+    /* className держится на самом элементе: кнопки прибора созданы кодом
+       и общего id не имеют, так что реестр по id их не различил бы. */
+    className:'',
+    classList:{ add(c){ classes.add(id+':'+c); this.__свои.add(c); },
+                remove(c){ classes.delete(id+':'+c); this.__свои.delete(c); },
+                toggle(c,on){ on ? this.add(c) : this.remove(c); },
+                contains(c){ return classes.has(id+':'+c) || this.__свои.has(c); },
+                __свои: new Set() },
     clientWidth:1000, clientHeight:700, width:0, height:0,
     toBlob(cb){ cb({ size: 1, type: "image/png" }); },
     click(){}, remove(){},
-    addEventListener(ev,f){ (listeners[id] ||= {})[ev]=f; },
+    addEventListener(ev,f){ (listeners[id] ||= {})[ev]=f;
+                            if (ev === "click") this.__click = f; },
     removeEventListener(){}, setAttribute(k,v){ (attrs[id] ||= {})[k]=v; },
     getAttribute(k){ return (attrs[id]||{})[k] ?? null },
     getContext:()=>new FakeCtx(), setPointerCapture(){}, blur(){},
-    closest(){ return null }, appendChild(){},
+    closest(){ return null },
+    /* Дети запоминаются: прибор величин и цветов строится кодом, и без
+       этого стенду не на что было бы нажимать. */
+    appendChild(el){ if (el && el !== this){ const i = this.children.indexOf(el);
+                                            if (i >= 0) this.children.splice(i, 1);
+                                            this.children.push(el); } return el; },
+    insertBefore(el, до){ const i = this.children.indexOf(до);
+                          if (i >= 0) this.children.splice(i, 0, el);
+                          else this.children.push(el);
+                          return el; },
     /* строки выпадающего списка ищут через querySelectorAll по data-span */
     querySelectorAll(sel){ return sel === "[data-span]" ? spanOpts
                          : sel === "[data-light]" ? lightOpts : [] },
@@ -147,7 +162,7 @@ global.cancelAnimationFrame=()=>{};
 let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
           .replace('window.SKYDATA','globalThis.SKYDATA')
               .replace('window.BSCDATA','globalThis.BSCDATA');
-src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,opt,draw,rebuildFrame,trailEngine,magLimit:()=>state.display.magnitudeLimit,
+src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,opt,draw,rebuildFrame,trailEngine,magLimit:()=>state.display.magnitudeLimit,setMagnitudeLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>state.playback.running,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,createEarthObserver,syncT:syncToggles,
@@ -1272,8 +1287,12 @@ const layers = [
   ["tStars","stars","Звёзды"], ["tEcl","ecl","Эклиптика"], ["tNam","nam","Названия"],
   ["tSun","sun","Солнце"], ["tMoon","moon","Луна"], ["tPl","pl","Планеты"], ["tMw","mw","Млечный Путь"], ["tMet","met","Потоки"],
   ["tCl","cl","Скопления"], ["tDso","dso","Галактики"],
-  ["tBh","bh","Чёрные дыры"], ["tSn","sn","Сверхновые"], ["tLeg","leg","Шкала"],
+  ["tBh","bh","Чёрные дыры"], ["tSn","sn","Сверхновые"],
 ];
+/* «Шкала» из этого списка вышла: прибор величин и цветов теперь в
+   разметке, а не на холсте, и кадр от его переключателя не меняется —
+   меняется видимость элемента. Проверяется ниже, вместе с самим
+   прибором. */
 /* потокам и сверхновым нужен момент, когда они точно в кадре */
 /* Солнцу нужен день: ночью его в кадре нет, и переключатель «ничего не
    меняет» — стенд ловил бы себя, а не карту. */
@@ -2399,46 +2418,59 @@ function tapAt(px, py){
   (listeners["sky"]||{}).pointerup?.(ev);
   flushTimers();
 }
-check("плашка величин и цветов", "плашкой внизу можно работать, а не только читать", () => {
-  /* Плашка стояла молча: рассказывала про величины и цвета, но ничего не
-     делала. Теперь тап по цифре ставит предел, тап по ряду цветов
-     включает и выключает спектральный цвет. Величины рисуются всегда до
-     шестой — иначе выбирать было бы не из чего. */
+/* Кнопки прибора созданы кодом, и в реестре listeners их нет: обработчик
+   хранится на самом элементе поддельного документа. */
+const нажать = (b) => (b.__click || (()=>{ throw new Error("у кнопки нет обработчика"); }))();
+check("плашка величин и цветов", "прибор внизу — кнопки, а не рисунок", () => {
+  /* Прибор рисовался на холсте, и всё считалось руками: своя геометрия,
+     свои цели, своя ветка в обработчике указателя. Теперь это обычные
+     кнопки; попадание пальцем и границу событий даёт браузер, а стенду
+     остаётся проверить сами кнопки и то, что хозяева величины и цвета
+     прежние — панель не должна расходиться с прибором. */
+  checked.add("legend"); checked.add("legendMag"); checked.add("legendCol"); checked.add("tLeg");
   P.opt.leg = true; P.opt.stars = true; P.opt.col = true;
   P.state.display.magnitudeLimit = 5;
-  P.rebuildFrame(); P.draw();
-  const цели = () => P.hitSpots().filter(ц => /^legend-/.test(ц.id));
-  const величины = цели().filter(ц => ц.kind === "legend-mag").map(ц => ц.action.magnitudeLimit);
+  P.syncT(); P.rebuildFrame(); P.draw();
+  const величины = els["legendMag"].children.map(b => b.textContent);
   must(величины.join() === "0,1,2,3,4,5,6",
-       `на плашке величины ${величины.join()}, ждали 0…6`);
-  const цвет = цели().find(ц => ц.kind === "legend-color");
-  must(цвет, "по ряду цветов не нажать");
-  /* тап по цифре ставит предел — и панель показывает то же самое */
-  const шесть = цели().find(ц => ц.action.magnitudeLimit === 6);
-  tapAt(шесть.x, шесть.y);
-  must(P.magLimit() === 6, `после тапа предел ${P.magLimit()}`);
+       `на приборе величины ${величины.join()}, ждали 0…6`);
+  must(els["legendCol"].children.map(b => b.textContent).join() === "O,B,A,F,G,K,M",
+       "ряд спектральных классов не тот");
+  /* Нажатие по цифре ставит предел — и панель показывает то же самое. */
+  нажать(els["legendMag"].children[6]);
+  must(P.magLimit() === 6, `после нажатия предел ${P.magLimit()}`);
   must(Math.abs(+els["mag"].value - 6) < 1e-9,
        `ползунок в панели остался на ${els["mag"].value}`);
   must(/6\.0/.test(els["magOut"].innerHTML), `показание «${els["magOut"].innerHTML}»`);
-  const три = цели().find(ц => ц.action.magnitudeLimit === 3);
-  tapAt(три.x, три.y);
-  must(P.magLimit() === 3, `после второго тапа предел ${P.magLimit()}`);
-  /* и цифры остались все — выбирать есть из чего при любом пределе */
-  must(цели().filter(ц => ц.kind === "legend-mag").length === 7,
+  нажать(els["legendMag"].children[3]);
+  must(P.magLimit() === 3, `после второго нажатия предел ${P.magLimit()}`);
+  /* Цифры остаются все: выбирать есть из чего при любом пределе, а какие
+     из них сейчас на небе — видно по метке. */
+  must(els["legendMag"].children.length === 7,
        "при малом пределе цифры пропали — выбирать не из чего");
-  /* тап по цветам переключает слой, и кнопка в панели идёт следом */
-  tapAt(цвет.x, цвет.y);
+  must(els["legendMag"].children[6].classList.contains("off") &&
+       !els["legendMag"].children[3].classList.contains("off"),
+       "прибор не показывает, до какой величины видно");
+  /* Нажатие по цветам переключает слой, и кнопка в панели идёт следом. */
+  нажать(els["legendCol"].children[0]);
   must(P.opt.col === false, "цвет не выключился");
   must(els["tCol"].getAttribute("aria-pressed") === "false",
        "кнопка «Спектральный цвет» в панели осталась нажатой — панель врёт");
-  tapAt(цвет.x, цвет.y);
+  нажать(els["legendCol"].children[0]);
   must(P.opt.col === true, "цвет не вернулся");
   must(els["tCol"].getAttribute("aria-pressed") === "true", "кнопка не вернулась");
-  /* погашенная плашка ничего не ловит */
-  P.opt.leg = false; P.rebuildFrame(); P.draw();
-  must(цели().length === 0, "погашенная плашка всё ещё ловит нажатия");
-  P.opt.leg = true; P.state.display.magnitudeLimit = 5; P.rebuildFrame(); P.draw();
-  return "0…6 на плашке, тап ставит предел и цвет, панель показывает то же";
+  /* Выключенная «Шкала» прячет прибор целиком. */
+  fire("tLeg", "click");
+  must(els["legend"].hidden === true, "погашенный прибор остался на экране");
+  fire("tLeg", "click");
+  must(els["legend"].hidden === false, "прибор не вернулся");
+  /* И на холсте его больше нет вовсе: ни рисунка, ни целей. */
+  must(P.hitSpots().filter(ц => /^legend-/.test(ц.id)).length === 0,
+       "цели прибора всё ещё в списке холста");
+  must(!/legendGeometry|drawLegend|deriveLegendTargets/.test(html),
+       "ручная геометрия прибора осталась в сборке");
+  P.setMagnitudeLimit(5); P.rebuildFrame(); P.draw();
+  return "0…6 и O…M кнопками, предел и цвет ставятся, панель показывает то же";
 });
 check("hudSt", "звёздное время в шапке и справка по нажатию", () => {
   /* Буква S сама по себе не говорит ничего, а величина полезная: она

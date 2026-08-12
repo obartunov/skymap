@@ -23,6 +23,10 @@ function setMagnitudeLimit(m){
   state.display.magnitudeLimit = clamp(m, MAG_MIN, MAG_MAX);
   magEl.value = String(state.display.magnitudeLimit);
   magOut.innerHTML = `${state.display.magnitudeLimit.toFixed(1)}<sup>m</sup>`;
+  /* Показания прибора обновляются ЗДЕСЬ, где величина и меняется, а не в
+     renderNow: тот зовётся на каждый кадр рисования, и вешать на него
+     разметку значило бы трогать DOM шестьдесят раз в секунду. */
+  syncLegend();
   renderNow();
 }
 magEl.addEventListener("input", ()=> setMagnitudeLimit(parseFloat(magEl.value)));

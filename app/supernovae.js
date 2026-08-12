@@ -116,96 +116,62 @@ const SPECLAB=["O","B","A","F","G","K","M"];
    «Что показывать»: плашка — быстрый выбор, а не второй хозяин. */
 const LEGEND_MAX_MAG = 6;
 
-/* Где что лежит — одна геометрия на рисование и на цели: разъедься они,
-   палец попадал бы мимо нарисованного. */
-function legendGeometry(frame){
-  const u = frame.xf.px(15, 0);
-  /* Плашка живёт над нижней областью органов, а не у самого края холста:
-     низ экрана занят осью времени, и написанное там просто не видно.
-     Отступ приходит кадром — той же величиной, которой считается
-     горизонт, и второй раз мерить нечего. */
-  /* Прибор стоит В СЛУЖЕБНОЙ ПОЛОСЕ под небом, а не поверх звёзд: нижний
-     отступ карты нарочно оставляет ему строку (см. resize в labels.js).
-     Раньше он висел внутри неба у правого края и в ландшафте упирался в
-     край — последний столбец цветов срезало.
+/* Прибор — обычные кнопки в разметке (#legend). Ни своей геометрии, ни
+   своих целей, ни ветки в обработчике указателя: попадание пальцем,
+   границу событий и подсветку нажатия даёт браузер.
 
-     Поэтому по горизонтали прибор ЦЕНТРИРУЕТСЯ: ширина его известна —
-     семь цветов, семь величин и промежуток между рядами. */
-  const ширина = (7 + 7 + 0.6)*u;
-  const x0 = (frame.viewport.width + ширина)/2 - u*0.9;
-  const y0 = frame.viewport.height - frame.viewport.insets.bottom + u*1.05;
-  const цвета = [];
-  for (let i = 6; i >= 0; i--) цвета.push({ i, x: x0 - (6 - i)*u, y: y0 });
-  const xm = x0 - 7*u - u*0.6;
-  const величины = [];
-  for (let i = 0; i <= LEGEND_MAX_MAG; i++)
-    величины.push({ m: i, x: xm - (LEGEND_MAX_MAG - i)*u, y: y0 });
-  return { u, цвета, величины };
-}
+   Хозяева величины и цвета прежние — setMagnitudeLimit и setLayer, — так
+   что панель и прибор не расходятся. Кружки величин уменьшаются тем же
+   правилом starRadius, каким рисуются звёзды: шкала обязана показывать
+   то, что на небе. */
+let syncLegend = () => {};
+{
+  const короб = document.getElementById("legend");
+  const рядM = document.getElementById("legendMag");
+  const рядC = document.getElementById("legendCol");
+  const кнопкиM = [], кнопкиC = [];
+  const кружок = (родитель, класс, подпись, размер, действие) => {
+    const b = document.createElement("button");
+    b.className = класс;
+    const i = document.createElement("i");
+    i.style.width = i.style.height = размер + "px";
+    b.appendChild(i);
+    /* Подпись — свойством, а не текстовым узлом: узлов поддельный
+       документ стендов не делает, а кружок и подпись здесь всё равно
+       ставятся вместе. */
+    b.textContent = подпись;
+    b.insertBefore ? b.insertBefore(i, b.firstChild) : b.appendChild(i);
+    b.кружок = i;
+    b.addEventListener("click", действие);
+    родитель.appendChild(b);
+    return b;
+  };
+  for (let m = 0; m <= LEGEND_MAX_MAG; m++)
+    кнопкиM.push(кружок(рядM, "mag", String(m), Math.max(2, 11 - m*1.4), () => {
+      setMagnitudeLimit(m);
+      note(`Звёзды до ${m}\u1d50`, 1600);
+    }));
+  for (let i = 0; i < SPECLAB.length; i++)
+    кнопкиC.push(кружок(рядC, "col", SPECLAB[i], 7, () => {
+      setLayer("col", !opt.col);
+      note(opt.col ? "Спектральный цвет звёзд" : "Звёзды без цвета", 1600);
+    }));
 
-function drawLegend(frame, display){
-  const g = legendGeometry(frame);
-  const u = g.u;
-  ctx.save();
-  /* Подложка. Без неё плашка тонула в звёздах: на телефоне её попросту
-     не нашли — цифры и буквы читались как подписи неба. Раз по ней
-     работают пальцем, она обязана выглядеть органом, а не надписью. */
-  {
-    const xs = [...g.величины, ...g.цвета].map(т => т.x);
-    const л = Math.min(...xs) - u*0.75, п = Math.max(...xs) + u*0.75;
-    const в = g.величины[0].y - u*0.75, н = g.величины[0].y + u*1.15;
-    ctx.fillStyle = "rgba(10,12,16,.72)";
-    ctx.strokeStyle = "rgba(150,160,175,.35)";
-    ctx.lineWidth = Math.max(1, u*0.03);
-    /* Скруглённый прямоугольник есть не везде, а обвод рамкой — простыми
-       линиями: они у холста были всегда. */
-    ctx.fillRect(л, в, п - л, н - в);
-    ctx.beginPath();
-    ctx.moveTo(л, в); ctx.lineTo(п, в); ctx.lineTo(п, н);
-    ctx.lineTo(л, н); ctx.lineTo(л, в);
-    ctx.stroke();
-  }
-  ctx.font=`${Math.round(u*0.62)}px ui-monospace,Menlo,monospace`;
-  ctx.textAlign="center"; ctx.textBaseline="middle";
-
-  // спектральные классы — справа; выключенный цвет показан серым
-  for (const т of g.цвета){
-    ctx.fillStyle = display.layers.col ? SPECTR[т.i] : "rgba(190,198,206,.5)";
-    ctx.beginPath(); ctx.arc(т.x, т.y, u*0.22, 0, 7); ctx.fill();
-    ctx.fillStyle = display.layers.col ? "rgba(200,212,220,.65)" : "rgba(200,212,220,.35)";
-    ctx.fillText(SPECLAB[т.i], т.x, т.y + u*0.78);
-  }
-  // звёздные величины — левее; за пределом тускло
-  const предел = display.magnitudeLimit;
-  for (const т of g.величины){
-    const видна = т.m <= Math.floor(предел);
-    ctx.fillStyle = видна ? "#fff" : "rgba(255,255,255,.28)";
-    ctx.beginPath();
-    ctx.arc(т.x, т.y,
-            Math.max(0.7, starRadius(т.m, предел)*frame.viewport.width/1280*0.9), 0, 7);
-    ctx.fill();
-    ctx.fillStyle = видна ? "rgba(200,212,220,.65)" : "rgba(200,212,220,.3)";
-    ctx.fillText(String(т.m), т.x, т.y + u*0.78);
-  }
-  ctx.restore();
-}
-
-/* Цели плашки — той же геометрией. Радиус цели больше кружка: попасть
-   пальцем в точку в четверть шага нельзя. */
-function deriveLegendTargets(frame, display){
-  if (!display.layers.leg || frame.viewport.cssHeight < 260) return [];
-  const g = legendGeometry(frame), r = g.u*0.62;
-  const цели = g.величины.map(т => ({
-    id: "legend-mag-" + т.m, kind: "legend-mag", text: `${т.m}\u1d50`,
-    x: т.x, y: т.y, r,
-    action: { type: "SET_MAGNITUDE_LIMIT", magnitudeLimit: т.m } }));
-  /* Ряд цветов делает одно дело, но целей у него столько же, сколько
-     кружков: одна широкая цель — это круг, и вниз он полез бы на всю
-     свою ширину, ловя нажатия далеко под плашкой. */
-  for (const т of g.цвета)
-    цели.push({ id: "legend-color-" + т.i, kind: "legend-color", text: "цвет звёзд",
-      x: т.x, y: т.y, r, action: { type: "TOGGLE_STAR_COLORS" } });
-  return цели;
+  /* Показания: до какой величины видно и включён ли цвет. Зовётся из
+     общего syncToggles, как и все прочие показания органов. */
+  syncLegend = () => {
+    короб.hidden = !opt.leg;
+    const предел = Math.floor(state.display.magnitudeLimit);
+    кнопкиM.forEach((b, m) => b.classList.toggle("off", m > предел));
+    кнопкиC.forEach((b, i) => {
+      b.classList.toggle("off", !opt.col);
+      b.кружок.style.background = opt.col ? SPECTR[i] : "";
+    });
+  };
+  /* Первый показ — здесь же: syncToggles при загрузке успевает пройти
+     раньше, чем этот блок собран, и прибор оставался бы спрятанным до
+     первого переключения слоя. */
+  syncLegend();
 }
 
 /* ── Один маршрут отображения (шаг 7) ────────────────────────────────
@@ -307,8 +273,7 @@ function buildHitTargets(frame, display){
             ...deriveClusterObjectTargets(frame.scene.clusters, display),
             ...deriveDsoObjectTargets(frame.scene.dso, display),
             ...deriveHoleObjectTargets(frame.scene.holes, display),
-            ...deriveSupernovaObjectTargets(frame.scene.supernovae, display),
-            ...deriveLegendTargets(frame, display));
+            ...deriveSupernovaObjectTargets(frame.scene.supernovae, display));
   /* опубликованный индекс не меняется: копии точек и действий, чтобы
      ни renderer, ни обработчик события не дописали в показанное */
   return цели.map(ц => ({ ...ц,
@@ -528,8 +493,6 @@ function renderCanvas(frame, display){
   drawHoleLayer(ctx, frame.scene.holes, display);
   if (opt.met) drawShowers(frame);
   drawTarget(frame);
-  // на низком холсте шкала занимает непропорционально много места
-  if (display.layers.leg && frame.viewport.cssHeight >= 260) drawLegend(frame, display);
 }
 function renderUI(state, frame){
   updateHud(frame);

@@ -111,19 +111,10 @@ function singleTap(cx, cy){
         if (cam.dome) cam.altitudeDeg = clamp(cam.altitudeDeg, 0, 90);
         renderNow();
         note(`Поворот на ${h.text}`, 1600);
-      } else if (h.action.type === "SET_MAGNITUDE_LIMIT"){
-        /* Плашка величин — быстрый выбор: тап по цифре ставит предел.
-           Хозяин величины один, setMagnitudeLimit, он же двигает ползунок
-           в панели — иначе панель врала бы. */
-        setMagnitudeLimit(h.action.magnitudeLimit);
-        note(`Звёзды до ${h.action.magnitudeLimit}\u1d50`, 1600);
       } else if (h.action.type === "SHOW_SIDEREAL"){
         /* Подпись на меридиане — второй вход к тому же показанию, что и
            число в шапке: карточка одна на оба. */
         showInfoCard({ kind: "звёздное время", entityId: "sidereal" }, cx, cy);
-      } else if (h.action.type === "TOGGLE_STAR_COLORS"){
-        setLayer("col", !opt.col);
-        note(opt.col ? "Спектральный цвет звёзд" : "Звёзды без цвета", 1600);
       }
       return;
     }

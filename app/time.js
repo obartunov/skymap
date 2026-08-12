@@ -505,12 +505,16 @@ function bindToggle(id,key){
        останется всё, что было до сих пор */
     if (key === "trail" && opt.trail) trailWipe = true;
     syncLayersN();
+    /* Прибор величин и цветов — в разметке, и его видимость меняется тем
+       же переключателем «Шкала». Кадр про него больше ничего не знает. */
+    syncLegend();
     draw();
   });
 }
 function syncToggles(){
   for (const {b, key} of TOGGLES) b.setAttribute("aria-pressed", String(!!opt[key]));
   syncLayersN();
+  syncLegend();
 }
 bindToggle("tStars","stars"); bindToggle("tEcl","ecl"); bindToggle("tEq","eq"); bindToggle("tMer","mer"); bindToggle("tTrail","trail"); bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
 setLayer = (key, on) => {
@@ -519,6 +523,7 @@ setLayer = (key, on) => {
   if (п) п.b.setAttribute("aria-pressed", String(opt[key]));
   if (key === "trail" && opt.trail) trailWipe = true;
   syncLayersN();
+  syncLegend();
   draw();
 };
 bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tSun","sun"); bindToggle("tMoon","moon"); bindToggle("tPl","pl"); bindToggle("tMw","mw"); bindToggle("tCl","cl"); bindToggle("tDso","dso"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn");
