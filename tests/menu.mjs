@@ -2429,9 +2429,14 @@ check("плашка величин и цветов", "прибор внизу �
      остаётся проверить сами кнопки и то, что хозяева величины и цвета
      прежние — панель не должна расходиться с прибором. */
   checked.add("legend"); checked.add("legendMag"); checked.add("legendCol"); checked.add("tLeg");
-  P.opt.leg = true; P.opt.stars = true; P.opt.col = true;
-  P.state.display.magnitudeLimit = 5;
-  P.syncT(); P.rebuildFrame(); P.draw();
+  /* Слои ставим ХОЗЯИНОМ: setLayer правит нажатость кнопки в панели,
+     обновляет показания прибора и перерисовывает кадр. Прямая запись всё
+     это пропускала, и стенду приходилось звать syncT руками — то есть
+     проверять состояние, до которого человек дойти не может. */
+  P.setLayer("leg", true); P.setLayer("col", true);
+  P.opt.stars = true;
+  P.setMagnitudeLimit(5);
+  P.rebuildFrame(); P.draw();
   const величины = els["legendMag"].children.map(b => b.textContent);
   must(величины.join() === "0,1,2,3,4,5,6",
        `на приборе величины ${величины.join()}, ждали 0…6`);
