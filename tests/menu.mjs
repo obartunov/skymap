@@ -1202,7 +1202,8 @@ check("следСветила", "точка следа — только над �
   P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62; P.cam.dome = true; P.cam.altitudeDeg = 0; P.cam.azimuthNorthDeg = 0;
   P.cam.date = new Date(Date.UTC(2026, 6, 29, 22, 30));   // Солнце под горизонтом, на севере
   for (const k of ["stars","fig","bnd","ecl","nam","moon","pl","mw","cl","dso","met","bh","sn"]) P.opt[k] = false;
-  const шкала = P.opt.leg; P.opt.leg = false;   // кружочки шкалы тоже мелкие дуги
+  /* Прибор величин гасить незачем: он давно в разметке, а не на холсте,
+     и его кружки в счёт дуг не попадают. Слой оставлен как есть. */
   P.opt.sun = true; P.opt.trail = true; P.syncT();
   P.rebuildFrame();
   const S = P.sunSeen(P.julianDay(P.cam.date), P.state.observer);
@@ -1217,7 +1218,7 @@ check("следСветила", "точка следа — только над �
   P.rebuildFrame(); P.draw();
   radii = []; P.draw();
   const точкиДнём = radii.filter(r => r > 0 && r <= 3).length;
-  P.opt.trail = false; P.opt.leg = шкала;
+  P.opt.trail = false;
   fire("resetLayers","click");
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.cam.azimuthNorthDeg = 180; P.rebuildFrame(); P.draw();
   must(ночью < -5, "проба не годится: Солнце не под горизонтом");

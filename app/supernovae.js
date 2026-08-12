@@ -135,16 +135,19 @@ let syncLegend = () => {};
     b.className = класс;
     const i = document.createElement("i");
     i.style.width = i.style.height = размер + "px";
-    b.appendChild(i);
     /* Подпись — свойством, а не текстовым узлом: узлов поддельный
        документ стендов не делает, а кружок и подпись здесь всё равно
        ставятся вместе. */
     b.textContent = подпись;
+    /* Кружок ставится ПЕРЕД подписью там, где документ это умеет; где
+       insertBefore нет (поддельный документ стендов) — просто в конец. */
     b.insertBefore ? b.insertBefore(i, b.firstChild) : b.appendChild(i);
-    b.кружок = i;
     b.addEventListener("click", действие);
     родитель.appendChild(b);
-    return b;
+    /* Пара кнопка-кружок хранится ЗДЕСЬ, а не свойством элемента: в
+       поддельных документах стендов элемент бывает прокси, который
+       присваивания глотает, и ссылка молча теряется. */
+    return { b, i };
   };
   for (let m = 0; m <= LEGEND_MAX_MAG; m++)
     кнопкиM.push(кружок(рядM, "mag", String(m), Math.max(2, 11 - m*1.4), () => {
@@ -162,10 +165,10 @@ let syncLegend = () => {};
   syncLegend = () => {
     короб.hidden = !opt.leg;
     const предел = Math.floor(state.display.magnitudeLimit);
-    кнопкиM.forEach((b, m) => b.classList.toggle("off", m > предел));
-    кнопкиC.forEach((b, i) => {
+    кнопкиM.forEach(({ b }, m) => b.classList.toggle("off", m > предел));
+    кнопкиC.forEach(({ b, i }, k) => {
       b.classList.toggle("off", !opt.col);
-      b.кружок.style.background = opt.col ? SPECTR[i] : "";
+      i.style.background = opt.col ? SPECTR[k] : "";
     });
   };
   /* Первый показ — здесь же: syncToggles при загрузке успевает пройти
