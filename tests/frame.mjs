@@ -1250,9 +1250,10 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   console.log('  ok    P1: семь планет в кадре, эталонные числа, обратные даты побитны');
 }
 
-/* 21. P2: сцена планет — границы в легаси-порядке, hiddenReason
-   называет сработавшую. Якорь 18UT: Венера — диск над горизонтом,
-   четыре — за экранным запасом, Уран и Нептун — too-dim. */
+/* 21. P2: сцена планет — границы геометрические, hiddenReason называет
+   сработавшую. Якорь 18UT: Венера — диск над горизонтом, четыре — за
+   экранным запасом, Марс и Уран за cut. Предела величины среди границ
+   НЕТ (PLANETS-0). */
 {
   P.state.camera.mode = "map"; P.rebuildFrame();
   const к = P.deriveFrame(P.state, окно);
@@ -1261,12 +1262,18 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'сцена потеряла планеты или порядок');
   must(по.venus.glyph === "disc" && по.venus.aboveHorizon && по.venus.alpha === 1,
        'живость: Венера якоря не диск');
-  must(по.uranus.hiddenReason === "too-dim" && по.neptune.hiddenReason === "too-dim",
-       'слабые не отсечены пределом');
-  /* на стендовой камере (map, az202, alt20): Марс за cut, трое — за
-     экранным запасом; обе границы живы и различимы причиной */
-  must(по.mars.hiddenReason === "behind-camera" &&
-       ["mercury","jupiter","saturn"].every(id => по[id].hiddenReason === "outside-viewport"),
+  /* PLANETS-0: предел величины планет не касается. Уран (5.7) и Нептун
+     (7.8) слабее предела кадра — прежде именно они уходили в too-dim, и
+     карта молчала о том, что они есть. Теперь их прячет только
+     геометрия, каждого своей границей. */
+  must(к.sky.mlim < по.uranus.magnitude && к.sky.mlim < по.neptune.magnitude,
+       `живость: предел кадра ${к.sky.mlim.toFixed(2)} не ниже Урана и Нептуна — проверять нечего`);
+  must(!сц.some(п => п.hiddenReason === "too-dim"),
+       'предел величины снова режет планеты: ' + сц.map(p=>p.id+':'+p.hiddenReason).join());
+  /* на стендовой камере (map, az202, alt20): Марс и Уран за cut, четверо —
+     за экранным запасом; обе границы живы и различимы причиной */
+  must(по.mars.hiddenReason === "behind-camera" && по.uranus.hiddenReason === "behind-camera" &&
+       ["mercury","jupiter","saturn","neptune"].every(id => по[id].hiddenReason === "outside-viewport"),
        'границы cut/экран не различились: ' + сц.map(p=>p.id+':'+p.hiddenReason).join());
   /* радиус и добавка цели — легаси-формулы от display.magnitudeLimit */
   const dpr = к.flat.w / Math.max(1, к.flat.cssW || к.flat.w);
@@ -1316,16 +1323,20 @@ console.log('  ok    отступы: NaN гибнет на границе comput
                       скрытая.glyphRadiusPx === 0 && !скрытая.trailEligible),
          'скрытая планета всё ещё несёт экран, радиус или право на след');
   }
-  /* светлый кадр 16UT: Венера проходит, все прочие too-dim */
+  /* светлый кадр 16UT: заря сажает предел кадра ниже нуля, но планет он
+     больше не касается — прежде здесь оставалась одна Венера, шестеро
+     уходили в too-dim. НАЗВАННОЕ ПОСЛЕДСТВИЕ PLANETS-0: днём в кадре
+     могут стоять все семь, приглушения по светимости неба у планет нет. */
   P.state.display.layers.day = true;
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 16, 0));
   const кс = P.deriveFrame(P.state, окно);
   P.state.display.layers.day = false;
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   must(кс.sky.mlim < 0, 'живость: светлый кадр не светлый');
-  must(кс.scene.planets.find(p=>p.id==="venus").hiddenReason !== "too-dim" &&
-       кс.scene.planets.filter(p=>p.hiddenReason === "too-dim").length === 6,
-       'дневной предел: Венера или прочие не по эталону');
+  must(кс.scene.planets.find(p=>p.id==="venus").glyph === "disc",
+       'Венера пропала из светлого кадра');
+  must(!кс.scene.planets.some(п => п.hiddenReason === "too-dim"),
+       'заря снова режет планеты: ' + кс.scene.planets.map(p=>p.id+':'+p.hiddenReason).join());
   /* физика нетронута сценой и display-пределом */
   const былПредел = P.state.display.magnitudeLimit;
   P.state.display.magnitudeLimit = 3;
@@ -1474,6 +1485,83 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(!!низ, 'живость: не нашлось планеты под горизонтом для пробы целей');
   P.state.camera.mode = "horizon"; P.rebuildFrame();
   console.log('  ok    P5: метки и цели планет — из сцены, кликабельность по легаси');
+}
+
+/* 24a. PLANETS-0: ползунок звёздных величин планет не касается. Прежде
+   Уран (5.7) и Нептун (7.8) исчезали с карты вместе с подписями и
+   целями указателя, стоило сдвинуть предел, — а их и без того нечем
+   найти, кроме карты. Договор теперь такой: планета показана, если
+   геометрически попадает в кадр; величина правит размер диска, а не его
+   наличие. Проверяется на ОБОИХ наблюдателях — земном и лунном (у Луны
+   нет воздуха, там предел кадра равен ползунку в чистом виде), и рядом
+   же — что звёзды по этому ползунку по-прежнему отсекаются. */
+{
+  const былРежим = P.state.camera.mode, былоПоле = P.state.camera.fieldOfViewDeg;
+  const былаВысота = P.state.camera.altitudeDeg, былАзимут = P.state.camera.azimuthNorthDeg;
+  const былПредел = P.state.display.magnitudeLimit;
+  const былНаблюдатель = P.state.observer, былМиг = P.state.time.instant;
+  const дн = { layers: { ...P.state.display.layers, nam: true, pl: true } };
+  P.state.camera.mode = "map"; P.state.camera.fieldOfViewDeg = 300;
+  P.state.camera.altitudeDeg = 90; P.state.camera.azimuthNorthDeg = 0;
+  P.state.display.magnitudeLimit = 3;          // ниже Урана и Нептуна
+  const слабые = ["uranus", "neptune"];
+  for (const [кто, наблюдатель] of [["Земля", былНаблюдатель],
+                                    ["Луна, Тихо", P.createMoonObserver({ latitudeDeg: -43.31,
+                                                                          longitudeEastDeg: -11.36 })]]){
+    P.state.observer = наблюдатель;
+    const к = P.deriveFrame(P.state, окно);
+    const по = Object.fromEntries(к.scene.planets.map(п => [п.id, п]));
+    must(слабые.every(id => по[id].magnitude > P.state.display.magnitudeLimit),
+         `живость (${кто}): слабые планеты не слабее предела — проверять нечего`);
+    must(слабые.every(id => по[id].glyph === "disc" && по[id].hiddenReason === null),
+         `${кто}: слабая планета пропала — ` + к.scene.planets.map(п=>п.id+':'+(п.hiddenReason||'диск')).join());
+    must(слабые.every(id => по[id].glyphRadiusPx > 0),
+         `${кто}: у слабой планеты нулевой диск`);
+    const метки = P.derivePlanetMarks(к.scene.planets, дн);
+    must(слабые.every(id => метки.some(м => м.entityId === id && м.text)),
+         `${кто}: подпись слабой планеты пропала`);
+  }
+  /* Цель указателя живёт только над горизонтом — ищем миг, когда обе
+     слабые подняты, и требуем цели именно тогда. */
+  P.state.observer = былНаблюдатель;
+  let поднялись = null;
+  for (let ч = 0; ч < 24 && !поднялись; ч++){
+    P.state.time.instant = new Date(Date.UTC(2026, 7, 3, ч, 0));
+    const к = P.deriveFrame(P.state, окно);
+    const по = Object.fromEntries(к.scene.planets.map(п => [п.id, п]));
+    if (слабые.every(id => по[id].glyph === "disc" && по[id].aboveHorizon)) поднялись = к;
+  }
+  must(!!поднялись, 'живость: за сутки не нашлось часа с обеими слабыми планетами над горизонтом');
+  if (поднялись){
+    const цели = P.derivePlanetObjectTargets(поднялись.scene.planets);
+    must(слабые.every(id => цели.some(ц => ц.id === id)),
+         'слабая планета над горизонтом осталась без цели указателя');
+  }
+  /* А звёзды ползунок по-прежнему режет: тот же кадр, тот же предел. */
+  {
+    const холст = () => { const с = { n:0, save(){}, restore(){}, beginPath(){}, fill(){},
+      arc(){ с.n++; }, set globalAlpha(v){}, get globalAlpha(){ return 1; }, fillStyle:'' }; return с; };
+    P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
+    P.state.display.layers.day = false;
+    /* предел ставится ЦЕЛИКОМ — и в кадр, и в display: у звезды он
+       работает дважды, отбором и затуханием у самого предела */
+    const нарисовано = (предел) => {
+      P.state.display.magnitudeLimit = предел;
+      const к = P.deriveFrame(P.state, окно);
+      const х = холст();
+      P.drawStarsLayer(х, к, { layers: { stars: true, col: true }, magnitudeLimit: предел });
+      return х.n;
+    };
+    const много = нарисовано(6), мало = нарисовано(3);
+    must(много > 0 && мало > 0 && мало < много/2,
+         `звёзды перестали слушать предел: ${мало} против ${много}`);
+  }
+  P.state.camera.mode = былРежим; P.state.camera.fieldOfViewDeg = былоПоле;
+  P.state.camera.altitudeDeg = былаВысота; P.state.camera.azimuthNorthDeg = былАзимут;
+  P.state.display.magnitudeLimit = былПредел;
+  P.state.observer = былНаблюдатель; P.state.time.instant = былМиг;
+  P.rebuildFrame();
+  console.log('  ok    PLANETS-0: ползунок величин режет звёзды, но не планеты');
 }
 
 /* 25. T0: регрессия исчезнувших планет. Каждый диск сцены обязан иметь
