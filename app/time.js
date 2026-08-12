@@ -772,19 +772,35 @@ function syncTilt(){
   tiltBtn.title = подпись;
   tiltBtn.classList.toggle("on", tiltOn);
 }
-/* Показывать значок, только если датчик может ответить. Наличия класса
-   DeviceOrientationEvent мало: он объявлен в браузере всегда, даже когда
-   датчика нет и когда страница открыта так, что события не придут.
-   Событие поворота требует защищённого соединения — с файла на устройстве
-   (file://) и по http его не будет. Раньше значок в этих случаях горел, а
-   на нажатие отвечал только через две секунды молчания; теперь его просто
-   нет, а сообщение остаётся для случаев, когда датчик молчит на https. */
-const датчикВозможен = window.DeviceOrientationEvent
-                    && matchMedia("(pointer:coarse)").matches
-                    && location.protocol !== "file:"
-                    && (typeof isSecureContext === "undefined" || isSecureContext);
-if (датчикВозможен){
-  tiltBtn.hidden = false;
+/* Показывать значок, только если датчик ОТВЕЧАЕТ. Косвенные признаки
+   врут: window.DeviceOrientationEvent объявлен всегда, даже без датчика,
+   а по схеме адреса судить нельзя — Android открывает скачанный файл то
+   как file://, то как content://, и вторую схему проверка на файл не
+   ловила (значок горел и молчал две секунды).
+
+   Поэтому спрашиваем сам датчик: тихо подписываемся и ждём. Пришло
+   событие с наклоном — значок нужен; тишина — значка нет.
+
+   На iPhone проверить так нельзя: там события не приходят до явного
+   разрешения, которое просят только по нажатию. Значит на нём значок
+   оставляем видимым, а отказ разбирается уже при нажатии. */
+if (window.DeviceOrientationEvent && matchMedia("(pointer:coarse)").matches){
+  const спроситьРазрешение = typeof DeviceOrientationEvent.requestPermission === "function";
+  if (спроситьРазрешение) tiltBtn.hidden = false;
+  else {
+    /* Значок появится, только если датчик отозвался: молчащая кнопка
+       хуже отсутствующей — она обещает то, чего не будет. */
+    const проба = (e) => {
+      if (e.alpha == null && e.beta == null && e.gamma == null
+          && e.webkitCompassHeading == null) return;
+      clearTimeout(тишина);
+      removeEventListener("deviceorientation", проба);
+      tiltBtn.hidden = false;
+    };
+    const тишина = setTimeout(() => removeEventListener("deviceorientation", проба),
+                              ЖДЁМ_ДАТЧИК_МС);   // тот же срок, что и у отказа при нажатии
+    addEventListener("deviceorientation", проба);
+  }
   приПереводе(syncTilt);
   tiltBtn.addEventListener("click", async ()=>{
     if (tiltOn){
