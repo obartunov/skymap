@@ -137,6 +137,68 @@ if (города.length){
   await page.screenshot({ path: "/home/claude/perf/земля1-город.png" });
 }
 
+/* ── восьмикратное приближение: колесо доводит до предела и обратно, а
+   после череды зум → сдвиг → зум → поворот экрана → зум преобразование
+   остаётся согласованным: география под точкой считается одинаково и
+   картой, и метками. ── */
+{
+  const п4 = await полоса();
+  const цx4 = п4.x + п4.w*0.45, цy4 = п4.y + (п4.низ - п4.y)*0.45;
+  await page.mouse.move(цx4, цy4);
+  for (let i = 0; i < 24; i++){ await page.mouse.wheel({ deltaY: -240 }); await ждём(70); }
+  await ждём(400);
+  const зум8 = await page.evaluate(() => window.__зумЗемли);
+  жду(зум8 === 8, `колесо довело до ${зум8}, ждали 8`);
+  const до8 = await числа();
+  /* сдвиг на восьмикратном не трогает точку */
+  await page.mouse.move(цx4, цy4);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++){ await page.mouse.move(цx4 - i*10, цy4 - i*5); await ждём(30); }
+  await page.mouse.up();
+  await ждём(400);
+  жду((await числа()) === до8, "сдвиг на зуме 8 не тронул точку");
+  /* тап после сдвига ставит точку там, где палец */
+  await page.mouse.click(цx4 + 60, цy4 + 30);
+  await ждём(400);
+  жду((await числа()) !== до8, `тап после сдвига поставил точку: ${await числа()}`);
+  /* согласованность после поворота экрана и ещё одного зума */
+  const гео = async (x, y) => await page.evaluate(([px, py]) => {
+    const c = document.getElementById("earth");
+    const k = c.width/c.getBoundingClientRect().width;
+    const r = c.getBoundingClientRect();
+    const в = window.__видЗемли;
+    return { lon: 360*((px - r.left)*k - в.x)/в.w - 180,
+             lat: 90 - 180*((py - r.top)*k - в.y)/в.h };
+  }, [x, y]);
+  const g1 = await гео(цx4, цy4);
+  await page.setViewport({ width: 1000, height: 800, deviceScaleFactor: 2 });
+  await ждём(600);
+  const зумПоворот = await page.evaluate(() => window.__зумЗемли);
+  жду(зумПоворот === зум8, `поворот сбросил зум: ${зумПоворот}`);
+  await page.mouse.move(500, 400);
+  for (let i = 0; i < 4; i++){ await page.mouse.wheel({ deltaY: 240 }); await ждём(90); }
+  await ждём(400);
+  const зумВниз = await page.evaluate(() => window.__зумЗемли);
+  жду(зумВниз < зум8 && зумВниз >= 1, `вниз не поехали: ${зумВниз}`);
+  const g2 = await гео(500, 400);
+  жду(Math.abs(g2.lat) <= 90.001 && Math.abs(g2.lon) <= 180.001,
+      `после череды жестов география поехала: ${g2.lat.toFixed(2)}, ${g2.lon.toFixed(2)}`);
+  /* клик по городу на большом приближении */
+  const гор8 = await page.evaluate(() => (window.__городаЗемли || []).map(г => ({ имя: г.p[0], x: г.x, y: г.y })));
+  if (гор8.length){
+    const k = await page.evaluate(() => {
+      const c = document.getElementById("earth");
+      return c.width/c.getBoundingClientRect().width; });
+    const r = await page.evaluate(() => {
+      const b = document.getElementById("earth").getBoundingClientRect();
+      return { x: b.left, y: b.top }; });
+    await page.mouse.click(гор8[0].x/k + r.x, гор8[0].y/k + r.y);
+    await ждём(400);
+    жду((await числа()).includes(гор8[0].имя),
+        `клик по городу на приближении дал «${await числа()}»`);
+  }
+}
+
 /* ── альбом ── */
 await page.setViewport({ width:915, height:412, deviceScaleFactor:3, hasTouch:true, isMobile:true });
 await page.goto(url, { waitUntil:"networkidle0" });

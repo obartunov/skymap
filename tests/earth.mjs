@@ -40,7 +40,7 @@ global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
 let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA','globalThis.SKYDATA');
 src += `\nglobalThis.__p={state,cam,setInputViewport,rebuildFrame,deriveFrame,draw,
-  earthView,earthToScreen,screenToEarth,earthCityCandidates,earthTapAt,
+  earthView,earthToScreen,screenToEarth,earthCityCandidates,earthTapAt,earthSourceRect,
   earthZoomAt,earthPanBy,subsolarPoint,terminatorLat,drawEarth,PLACES,
   openEarth,closeEarth,applyEarth,createEarthObserver,createMoonObserver,
   примерка:()=>примерка,город:()=>примеркаГород,открыта:()=>земляОткрыта,
@@ -63,7 +63,7 @@ P.rebuildFrame();
 {
   P.openEarth();
   P.drawEarth(P.кадр());
-  for (const [зум, лон, лат] of [[1,0,0],[2,30,40],[4,-150,-60],[3,179,80]]){
+  for (const [зум, лон, лат] of [[1,0,0],[2,30,40],[4,-150,-60],[8,120,-40],[3,179,80]]){
     P.closeEarth(); P.openEarth();
     P.earthZoomAt(P.вид().полоса.x + P.вид().полоса.w/2,
                   P.вид().полоса.y + P.вид().полоса.h/2, зум);
@@ -106,10 +106,10 @@ P.rebuildFrame();
       must(Math.abs(стало.lat - было.lat) < 0.02,
            `якорь уехал по широте: ${было.lat.toFixed(3)} → ${стало.lat.toFixed(3)}`);
   }
-  must(P.зум() > 1 && P.зум() <= 4, `зум вышел за пределы: ${P.зум()}`);
+  must(P.зум() > 1 && P.зум() <= 8, `зум вышел за пределы: ${P.зум()}`);
   /* и за пределы диапазона его не выпускают ни вниз, ни вверх */
   for (let i = 0; i < 12; i++) P.earthZoomAt(P0.x, P0.y, 2);
-  must(P.зум() === 4, `верхний предел не держит: ${P.зум()}`);
+  must(P.зум() === 8, `верхний предел не держит: ${P.зум()}`);
   for (let i = 0; i < 12; i++) P.earthZoomAt(P0.x, P0.y, 0.5);
   must(P.зум() === 1, `нижний предел не держит: ${P.зум()}`);
   P.closeEarth();
@@ -419,6 +419,121 @@ P.rebuildFrame();
   P.setInputViewport({ w: 1170, h: 2340, cssW: 390, cssH: 780, dpr: 3,
                        topInset: 0, botInset: 300 });
   P.rebuildFrame(); P.drawEarth(P.кадр());
+  P.closeEarth();
+}
+
+/* M. Вырез подложки. Берётся ровно видимая часть текстуры, а не вся
+   картинка, растянутая в зум раз: на восьмикратном приближении иначе
+   пришлось бы растягивать 2048×1024 на восемь экранов и выбрасывать семь
+   восьмых работы. Проверяются инварианты (за края текстуры не выходим,
+   размеры положительные) и то, что кусок УМЕНЬШАЕТСЯ с приближением. */
+{
+  const ШИР = 2048, ВЫС = 1024;
+  P.openEarth(); P.drawEarth(P.кадр());
+  const п = P.вид().полоса;
+  const якорьЭ = { x: п.x + п.w/2, y: п.y + п.h/2 };
+  let прежний = null;
+  for (const зум of [1, 2, 4, 8]){
+    /* приближаемся к одной и той же точке, чтобы сравнивать сравнимое */
+    while (P.зум() < зум - 1e-9){
+      P.earthZoomAt(якорьЭ.x, якорьЭ.y, Math.min(1.5, зум/P.зум()));
+      P.drawEarth(P.кадр());
+    }
+    const в = P.вид();
+    const и = P.earthSourceRect(в, ШИР, ВЫС);
+    must(и, `зум ${зум}: выреза нет вовсе`);
+    if (!и) continue;
+    must(и.sw > 0 && и.sh > 0, `зум ${зум}: пустой вырез ${и.sw}×${и.sh}`);
+    must(и.sx >= 0 && и.sy >= 0, `зум ${зум}: вырез левее/выше текстуры`);
+    must(и.sx + и.sw <= ШИР + 1e-9 && и.sy + и.sh <= ВЫС + 1e-9,
+         `зум ${зум}: вырез вылез за текстуру: ${(и.sx+и.sw).toFixed(1)}×${(и.sy+и.sh).toFixed(1)}`);
+    /* цель — внутри видимой полосы, а не на весь холст */
+    must(и.dx >= в.полоса.x - 1e-9 && и.dx + и.dw <= в.полоса.x + в.полоса.w + 1e-9 &&
+         и.dy >= в.полоса.y - 1e-9 && и.dy + и.dh <= в.полоса.y + в.полоса.h + 1e-9,
+         `зум ${зум}: цель вылезла за полосу`);
+    /* отношение сторон не ломается: пиксель текстуры кладётся квадратно */
+    const кx = и.dw/и.sw, кy = и.dh/и.sh;
+    must(Math.abs(кx/кy - 1) < 1e-6, `зум ${зум}: подложку перекосило (${кx.toFixed(4)} против ${кy.toFixed(4)})`);
+    if (зум === 1)
+      must(и.sw > ШИР*0.95, `зум 1: взяли только ${(100*и.sw/ШИР).toFixed(0)}% ширины текстуры`);
+    if (прежний)
+      must(и.sw < прежний.sw - 1e-6 && и.sh <= прежний.sh + 1e-6,
+           `зум ${зум}: кусок не уменьшился (${и.sw.toFixed(0)} против ${прежний.sw.toFixed(0)})`);
+    прежний = и;
+    console.log(`  зум ${String(зум).padStart(2)}: вырез ${и.sw.toFixed(0)}×${и.sh.toFixed(0)} `
+              + `из ${ШИР}×${ВЫС}, цель ${и.dw.toFixed(0)}×${и.dh.toFixed(0)}`);
+  }
+  P.closeEarth();
+}
+
+/* N. Подложка и всё, что поверх неё, стоят согласованно. Это важнее
+   любой похожести картинок: систематический сдвиг между текстурой и
+   метками означал бы, что палец ставит точку не туда, куда смотрит
+   глаз, — и заметить это на глаз почти нельзя.
+
+   Проверка прямая: пиксель текстуры, отвечающий географической точке,
+   после переноса вырезом обязан лечь ровно туда же, куда её кладёт
+   earthToScreen. */
+{
+  const ШИР = 2048, ВЫС = 1024;
+  const точки = [["Москва", 55.75, 37.62], ["Кейптаун", -33.92, 18.42],
+                 ["Сидней", -33.87, 151.21], ["у края мира", 5, 170],
+                 ["высокая широта", 78, 15]];
+  for (const [имя, lat, lon] of точки){
+    P.openEarth();
+    P.ставь(lat, lon);
+    P.drawEarth(P.кадр());
+    for (const зум of [1, 2, 4, 8]){
+      while (P.зум() < зум - 1e-9){
+        const т = P.earthToScreen(lon, lat, P.вид());
+        P.earthZoomAt(т.x, т.y, Math.min(1.5, зум/P.зум()));
+        P.drawEarth(P.кадр());
+      }
+      const в = P.вид();
+      const и = P.earthSourceRect(в, ШИР, ВЫС);
+      const экран = P.earthToScreen(lon, lat, в);
+      if (!и) continue;
+      /* точка видна? если её вынесло за полосу, сверять нечего */
+      if (экран.x < и.dx || экран.x > и.dx + и.dw ||
+          экран.y < и.dy || экран.y > и.dy + и.dh) continue;
+      const пикс = { x: (lon + 180)/360*ШИР, y: (90 - lat)/180*ВЫС };
+      const черезТекстуру = { x: и.dx + (пикс.x - и.sx)/и.sw*и.dw,
+                              y: и.dy + (пикс.y - и.sy)/и.sh*и.dh };
+      must(Math.abs(черезТекстуру.x - экран.x) < 0.01 &&
+           Math.abs(черезТекстуру.y - экран.y) < 0.01,
+           `${имя}, зум ${зум}: подложка разошлась с метками на `
+         + `${Math.abs(черезТекстуру.x - экран.x).toFixed(3)}, `
+         + `${Math.abs(черезТекстуру.y - экран.y).toFixed(3)} пикселя`);
+    }
+    P.closeEarth();
+  }
+}
+
+/* O. Переходы у самого верха: 4 → 8 и обратно, без перелёта и без
+   накопления ошибки центра. */
+{
+  P.openEarth(); P.drawEarth(P.кадр());
+  const п = P.вид().полоса;
+  const A = { x: п.x + п.w*0.4, y: п.y + п.h*0.45 };
+  const гео0 = P.screenToEarth(A.x, A.y, P.вид());
+  for (let i = 0; i < 30; i++){ P.earthZoomAt(A.x, A.y, 1.3); P.drawEarth(P.кадр()); }
+  must(P.зум() === 8, `перелетели предел: ${P.зум()}`);
+  const в8 = P.вид();
+  const гео8 = P.screenToEarth(A.x, A.y, в8);
+  must(Math.abs(гео8.lon - гео0.lon) < 0.05,
+       `за подъём до 8 точка уехала: ${гео0.lon.toFixed(3)} → ${гео8.lon.toFixed(3)}`);
+  for (let i = 0; i < 30; i++){ P.earthZoomAt(A.x, A.y, 1/1.3); P.drawEarth(P.кадр()); }
+  must(P.зум() === 1, `не вернулись вниз: ${P.зум()}`);
+  /* туда-сюда десять раз — центр не должен ползти */
+  const центрДо = P.центр();
+  for (let i = 0; i < 10; i++){
+    for (let k = 0; k < 7; k++){ P.earthZoomAt(A.x, A.y, 1.4); P.drawEarth(P.кадр()); }
+    for (let k = 0; k < 7; k++){ P.earthZoomAt(A.x, A.y, 1/1.4); P.drawEarth(P.кадр()); }
+  }
+  must(Math.abs(P.центр().lon - центрДо.lon) < 0.5 &&
+       Math.abs(P.центр().lat - центрДо.lat) < 0.5,
+       `центр уполз за десять качаний: ${центрДо.lon.toFixed(2)},${центрДо.lat.toFixed(2)} → `
+     + `${P.центр().lon.toFixed(2)},${P.центр().lat.toFixed(2)}`);
   P.closeEarth();
 }
 
