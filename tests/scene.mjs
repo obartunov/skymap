@@ -22,7 +22,7 @@ function поднять(hash, пояс){
   FakeCtx.prototype.fillText = function(t){ (globalThis.__тексты ||= []).push(String(t)); };
   for (const m of ["save","restore","beginPath","closePath","moveTo","lineTo","arc","ellipse",
                    "rect","fill","stroke","fillRect","clip","translate","rotate",
-                   "drawImage","clearRect","setLineDash","radii"])
+                   "drawImage","clearRect","setLineDash","radii","setTransform","scale"])
     FakeCtx.prototype[m] = function(){};
   const main = new FakeCtx();
   const els = {};

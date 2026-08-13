@@ -15,7 +15,7 @@ class FakeCtx {
 }
 FakeCtx.prototype.strokeText=function(){};
 for (const m of ["save","restore","beginPath","closePath","moveTo","lineTo","arc","ellipse","rect",
-                 "fill","stroke","fillRect","clip","translate","rotate"])
+                 "fill","stroke","fillRect","clip","translate","rotate","setTransform","clearRect","scale"])
   FakeCtx.prototype[m]=function(){};
 const main=new FakeCtx();
 const L={};

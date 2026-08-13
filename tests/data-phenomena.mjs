@@ -12,7 +12,7 @@ class FakeCtx {
 FakeCtx.prototype.strokeText=function(){};
 for (const m of ["save","restore","beginPath","closePath","moveTo","lineTo","arc","ellipse","rect",
                  "fill","stroke","fillRect","fillText","clip","translate","rotate","drawImage",
-                 "clearRect","setLineDash"])
+                 "clearRect","setLineDash","setTransform","scale"])
   FakeCtx.prototype[m]=function(){};
 const main=new FakeCtx(); const L={};
 function mkEl(id){return{id,dataset:{},style:{setProperty(){},removeProperty(){}},value:'',textContent:'',innerHTML:'',children:[],hidden:false,

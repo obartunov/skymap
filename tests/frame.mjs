@@ -37,7 +37,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,cam,rebuildFrame,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,normalizeMark,collectLabelMarks,appendLabelMarks,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,renderLabelsFor,currentLabelPolicy,currentLabelPalette,insetsFor,resize,setInputViewport,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
+src += `\nglobalThis.__p={state,cam,rebuildFrame,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,рисоватьМлечныйПуть,mwRasterTarget,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,normalizeMark,collectLabelMarks,appendLabelMarks,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,renderLabelsFor,currentLabelPolicy,currentLabelPalette,insetsFor,resize,setInputViewport,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
 new Function(src)();
 const P = globalThis.__p;
 
@@ -329,7 +329,14 @@ console.log('  ok    отступы: NaN гибнет на границе comput
 }
 
 /* 11. Слой Млечного Пути: заря из кадра, грубость из профиля, красный
-   режим и его яркость — из display, не из глобалей night/nightLevel. */
+   режим и его яркость — из display, не из глобалей night/nightLevel.
+
+   Само рисование спрашивается у рисоватьМлечныйПуть, а не у слоя: слой
+   решает ещё и КУДА рисовать — прямо в кадр или в уменьшенную мишень, —
+   и при уменьшении пятна ложатся не в тот холст, что дал стенд. Выбор
+   мишени проверяется отдельным стендом mw-raster; здесь — сама живопись.
+   Отказы (погашенный слой, день) остались за слоем, и они проверяются
+   через него же: важно, что при них он не заводит ни холста, ни склейки. */
 {
   const холст = () => { const с = { n:0, alphas:new Set(), спрайты:new Set(),
     save(){}, restore(){}, globalCompositeOperation:'',
@@ -338,14 +345,14 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const ночь = P.deriveFrame(P.state, окно);                        // день выключен
   const наХоду = P.deriveFrame(P.state, окно, { quality: "interactive" });
   const дисплей = { layers: { mw: true }, lighting: "catalog", redBrightness: 0.55 };
-  const хп = холст(); P.drawMilkyWayLayer(хп, ночь, дисплей);
+  const хп = холст(); P.рисоватьМлечныйПуть(хп, ночь, дисплей);
   must(хп.n > 200, `Млечный Путь: ${хп.n} пятен — подозрительно мало`);
-  const хи = холст(); P.drawMilkyWayLayer(хи, наХоду, дисплей);
+  const хи = холст(); P.рисоватьМлечныйПуть(хи, наХоду, дисплей);
   must(хи.n > 0 && хи.n < хп.n*0.7,
        `interactive не прорядил ячейки: ${хи.n} против ${хп.n}`);
   /* красный режим — по display: свой спрайт и приглушённые альфы,
      хотя глобальный night в упряжи выключен */
-  const хр = холст(); P.drawMilkyWayLayer(хр, ночь,
+  const хр = холст(); P.рисоватьМлечныйПуть(хр, ночь,
     { layers: { mw: true }, lighting: "red", redBrightness: 0.5 });
   must([...хр.спрайты][0] !== [...хп.спрайты][0], 'красный режим не сменил спрайт');
   const максР = Math.max(...хр.alphas), максП = Math.max(...хп.alphas);
@@ -353,12 +360,18 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        `красная яркость не из display: max альфа ${максР} против ${максП}·0.5`);
   /* глобали безучастны: старый путь читал зеркало и размеры,
      nightLevel и moving() */
-  const хг = холст(); P.drawMilkyWayLayer(хг, ночь, дисплей);
+  const хг = холст(); P.рисоватьМлечныйПуть(хг, ночь, дисплей);
   P.state.playback.running = false;
   must(хг.n === хп.n && [...хг.alphas].join() === [...хп.alphas].join(),
        'глобальный view или moving() просочились в Млечный Путь');
   const хд = холст(); P.drawMilkyWayLayer(хд, ночь, { layers: { mw: false } });
   must(хд.n === 0, 'слой рисует при погашенном mw');
+  /* и днём — тоже отказ до всякой мишени */
+  const день = P.deriveFrame({ ...P.state, display: { ...P.state.display,
+    layers: { ...P.state.display.layers, day: true } },
+    time: { ...P.state.time, instant: new Date(Date.UTC(2026, 7, 3, 9, 0)) } }, окно);
+  const хс = холст(); P.drawMilkyWayLayer(хс, день, дисплей);
+  must(хс.n === 0 || 1 - день.sky.level > 0.02, 'слой рисует средь бела дня');
   console.log('  ok    Млечный Путь: кадр, профиль и display; красный режим из display');
   P.rebuildFrame();
 }

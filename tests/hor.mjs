@@ -20,7 +20,7 @@ class FakeCtx {
   fillText(t,x,y){ texts.push({t,x,y}); }
 }
 FakeCtx.prototype.strokeText=function(){};
-for (const m of ["save","restore","closePath","ellipse","rect","fillRect","translate","rotate","drawImage"])
+for (const m of ["save","restore","closePath","ellipse","rect","fillRect","translate","rotate","drawImage","setTransform","clearRect","scale"])
   FakeCtx.prototype[m]=function(){};
 const main=new FakeCtx(); const L={};
 function mkEl(id){return{id,dataset:{},style:{setProperty(){},removeProperty(){}},value:'',textContent:'',innerHTML:'',children:[],hidden:false,disabled:false,

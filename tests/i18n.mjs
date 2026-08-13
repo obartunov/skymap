@@ -34,7 +34,7 @@ function поднять(hash){
   FakeCtx.prototype.strokeText = function(){};
   for (const m of ["save","restore","beginPath","closePath","moveTo","lineTo","arc","ellipse",
                    "rect","fill","stroke","fillRect","fillText","clip","translate","rotate",
-                   "drawImage","clearRect","setLineDash","roundRect"])
+                   "drawImage","clearRect","setLineDash","roundRect","setTransform","scale"])
     FakeCtx.prototype[m] = function(){};
   const main = new FakeCtx();
   const mkEl = (id) => ({ id, dataset:{}, style:{setProperty(){},removeProperty(){}}, value:'',

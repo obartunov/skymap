@@ -17,7 +17,7 @@ FakeCtx.prototype.createRadialGradient=function(){return {addColorStop(){}};};
 FakeCtx.prototype.drawImage=function(){};
 for (const m of ["save","restore","beginPath","closePath","moveTo","lineTo","arc","ellipse",
                  "rect","fill","stroke","fillRect","fillText","clip","translate","rotate",
-                 "scale","setTransform","measureText","createLinearGradient"])
+                 "scale","setTransform","clearRect","measureText","createLinearGradient"])
   FakeCtx.prototype[m]=function(){ return m==="measureText"?{width:10}:undefined; };
 FakeCtx.prototype.strokeText=function(){};
 const fake=new FakeCtx();

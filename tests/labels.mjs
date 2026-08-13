@@ -25,7 +25,7 @@ class FakeCtx {
   drawImage(){}
 }
 for (const m of ["save","restore","beginPath","closePath","moveTo","lineTo","ellipse","rect",
-                 "fill","stroke","fillRect","fillText","clip","translate","rotate","measureText"])
+                 "fill","stroke","fillRect","fillText","clip","translate","rotate","measureText","setTransform","clearRect","scale"])
   FakeCtx.prototype[m]=function(){ return m==="measureText"?{width:10}:undefined; };
 FakeCtx.prototype.strokeText=function(){};
 const main=new FakeCtx();
