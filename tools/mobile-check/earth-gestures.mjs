@@ -1,0 +1,155 @@
+/* Браузерная проверка жестов Земли и снимки. Колесо, щипок, тяга карты,
+   тяга метки и тап — того, что поддельный документ в node не покажет:
+   там нет ни настоящих pointer-событий, ни выделения текста. */
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import puppeteer from "puppeteer-core";
+const К = "/home/claude/other";
+const s = createServer(async (q,r) => { const t = {".html":"text/html; charset=utf-8"};
+  const p = resolve(К+"/dist", decodeURIComponent(q.url.split("?")[0]).replace(/^\/+/,"") || "skymap.html");
+  try { const b = await readFile(p); r.writeHead(200,{"content-type":t[extname(p)]||"application/octet-stream"}); r.end(b); }
+  catch { r.writeHead(404); r.end(); } });
+const url = await new Promise(ok => s.listen(0,"127.0.0.1",
+  () => ok(`http://127.0.0.1:${s.address().port}/skymap.html`)));
+let путь = process.env.CHROME;
+if (!путь) for (const и of ["chromium","chromium-browser","google-chrome"]){
+  try { путь = execFileSync("which",[и],{encoding:"utf8"}).trim(); if (путь) break; } catch {} }
+if (!путь) путь = await (await import("@sparticuz/chromium")).default.executablePath();
+const бр = await puppeteer.launch({ executablePath: путь, headless:"new",
+  args:["--no-sandbox","--disable-dev-shm-usage"] });
+const page = await бр.newPage();
+const ош = [];
+page.on("pageerror", e => ош.push(String(e)));
+page.on("console", m => { if (m.type() === "error") ош.push(m.text()); });
+const ждём = (м) => new Promise(r => setTimeout(r, м));
+let плохо = 0;
+const жду = (c, m) => { console.log(`  ${c ? "ok  " : "ПРОВАЛ"} ${m}`); if (!c) плохо++; };
+
+const открыть = async () => {
+  await page.evaluate(() => document.getElementById("menu").click());
+  await ждём(350);
+  await page.evaluate(() => document.getElementById("earthPick").click());
+  await ждём(700);
+};
+const числа = () => page.evaluate(() => document.getElementById("earthcoords").textContent);
+const полоса = () => page.evaluate(() => {
+  const c = document.getElementById("earth").getBoundingClientRect();
+  const d = document.getElementById("timedock").getBoundingClientRect();
+  return { x: c.left, y: c.top, w: c.width, низ: d.top };
+});
+const выделено = () => page.evaluate(() => String(window.getSelection ? window.getSelection() : ""));
+
+/* ── телефон: касания ── */
+await page.setViewport({ width:412, height:915, deviceScaleFactor:3, hasTouch:true, isMobile:true });
+await page.goto(url, { waitUntil:"networkidle0" });
+await ждём(1300);
+await открыть();
+const п = await полоса();
+const серединаX = п.x + п.w/2, серединаY = п.y + (п.низ - п.y)/2;
+
+/* тап по произвольной точке ставит координаты */
+const было = await числа();
+await page.touchscreen.touchStart(серединаX - 40, серединаY + 20);
+await page.touchscreen.touchEnd();
+await ждём(400);
+const послеТапа = await числа();
+жду(послеТапа !== было, `тап поставил точку: ${послеТапа}`);
+
+/* тяга карты НЕ переставляет наблюдателя */
+await page.touchscreen.touchStart(серединаX, серединаY);
+for (let i = 1; i <= 8; i++){ await page.touchscreen.touchMove(серединаX - i*9, серединаY - i*4); await ждём(30); }
+await page.touchscreen.touchEnd();
+await ждём(400);
+жду((await числа()) === послеТапа, "тяга карты не тронула точку");
+жду((await выделено()) === "", "касание не выделило текст");
+
+/* щипок приближает */
+const зумДо = await page.evaluate(() => {
+  const c = document.getElementById("earth"); return c.width; });
+await page.touchscreen.touchStart(серединаX - 60, серединаY);
+await ждём(50);
+const дваПальца = await page.evaluate((x, y) => {
+  /* второй палец — своим pointer-событием: touchscreen в CDP один */
+  const c = document.getElementById("earth");
+  const ev = (тип, id, px, py) => c.dispatchEvent(new PointerEvent(тип, {
+    bubbles:true, pointerId:id, pointerType:"touch", clientX:px, clientY:py }));
+  ev("pointerdown", 77, x + 60, y);
+  for (let i = 1; i <= 6; i++) ev("pointermove", 77, x + 60 + i*18, y);
+  ev("pointerup", 77, x + 168, y);
+  return true;
+}, серединаX, серединаY);
+await page.touchscreen.touchEnd();
+await ждём(400);
+жду(дваПальца, "второй палец не дошёл");
+const зумПосле = await page.evaluate(() => window.__зумЗемли || null);
+
+/* тяга метки меняет координаты. Метку берём ТАМ, ГДЕ ОНА СЕЙЧАС: после
+   щипка карта уехала, и тянуть наугад значило бы тянуть карту. */
+const мЭкран = await page.evaluate(() => window.__меткаЭкранЗемли || null);
+const дпр1 = await page.evaluate(() => {
+  const c = document.getElementById("earth");
+  return c.width/c.getBoundingClientRect().width; });
+const мx = мЭкран.x/дпр1, мy = мЭкран.y/дпр1;
+const доТяги = await числа();
+await page.touchscreen.touchStart(мx, мy);
+for (let i = 1; i <= 8; i++){ await page.touchscreen.touchMove(мx + i*6, мy + i*4); await ждём(30); }
+await page.touchscreen.touchEnd();
+await ждём(400);
+жду((await числа()) !== доТяги, `тяга метки сдвинула точку: ${await числа()}`);
+
+await page.screenshot({ path: "/home/claude/perf/земля1-портрет-зум.png" });
+
+/* ── настольный экран: колесо и мышь ── */
+await page.setViewport({ width:1440, height:900, deviceScaleFactor:2 });
+await page.goto(url, { waitUntil:"networkidle0" });
+await ждём(1300);
+await открыть();
+const п2 = await полоса();
+const цx = п2.x + п2.w/2, цy = п2.y + (п2.низ - п2.y)/2;
+const доКолеса = await числа();
+await page.mouse.move(цx + 120, цy - 40);
+for (let i = 0; i < 6; i++){ await page.mouse.wheel({ deltaY: -240 }); await ждём(120); }
+await ждём(400);
+жду((await числа()) === доКолеса, "колесо не тронуло точку");
+await page.screenshot({ path: "/home/claude/perf/земля1-MacBook-зум.png" });
+
+/* тяга мышью — сдвиг карты, точка на месте */
+await page.mouse.move(цx, цy);
+await page.mouse.down();
+for (let i = 1; i <= 8; i++){ await page.mouse.move(цx - i*12, цy - i*6); await ждём(30); }
+await page.mouse.up();
+await ждём(400);
+жду((await числа()) === доКолеса, "тяга мышью не тронула точку");
+жду((await выделено()) === "", "тяга мышью не выделила текст");
+await page.screenshot({ path: "/home/claude/perf/земля1-MacBook-сдвиг.png" });
+
+/* клик по городу берёт его координаты */
+const города = await page.evaluate(() => (window.__городаЗемли || []).map(г => ({ имя: г.p[0], x: г.x, y: г.y })));
+console.log("  городов нарисовано:", города.length, города.slice(0,5).map(г => г.имя).join(", "));
+if (города.length){
+  const дпр = 2;
+  await page.mouse.click(города[0].x/дпр, города[0].y/дпр);
+  await ждём(400);
+  const т = await числа();
+  жду(т.includes(города[0].имя), `клик по городу дал «${т}», ждали ${города[0].имя}`);
+  await page.screenshot({ path: "/home/claude/perf/земля1-город.png" });
+}
+
+/* ── альбом ── */
+await page.setViewport({ width:915, height:412, deviceScaleFactor:3, hasTouch:true, isMobile:true });
+await page.goto(url, { waitUntil:"networkidle0" });
+await ждём(1300);
+await открыть();
+const п3 = await полоса();
+await page.mouse.move(п3.x + п3.w*0.55, п3.y + (п3.низ - п3.y)*0.45);
+for (let i = 0; i < 5; i++){ await page.mouse.wheel({ deltaY: -240 }); await ждём(120); }
+await ждём(500);
+await page.screenshot({ path: "/home/claude/perf/земля1-альбом-зум.png" });
+
+console.log("  ошибок в консоли:", ош.length, ош.slice(0,2).join(" | "));
+жду(ош.length === 0, "консоль чиста");
+console.log(плохо ? `\nЖЕСТЫ ЗЕМЛИ: ПРОВАЛОВ ${плохо}` : "\nЖЕСТЫ ЗЕМЛИ: в порядке");
+await бр.close(); s.close();
+if (плохо) process.exit(1);

@@ -46,6 +46,7 @@ check: $(OUT)
 # npm живёт только в tools/mobile-check.
 mobile-check: $(OUT)
 	@cd tools/mobile-check && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && node check.mjs
+	@cd tools/mobile-check && node earth-gestures.mjs
 
 # ── Красная проба ────────────────────────────────────────────────────
 # Красная проба — это НАРОЧНАЯ порча: вернуть дефект и посмотреть, поймает
