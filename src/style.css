@@ -124,10 +124,19 @@
   #nightTop[aria-pressed=true]{color:#05080c;background:var(--ink);border-color:var(--ink)}
   #fsTop:focus-visible{outline:1px solid var(--spec-A);outline-offset:2px}
   #menu:focus-visible{outline:1px solid var(--spec-A);outline-offset:2px}
+  /* Сообщение НЕ ЗАХОДИТ под правый столбик значков. Оно начинается под
+     шапкой, тянется через весь экран и живёт по нескольку секунд — а
+     столбик стоит ровно там же по высоте. Пока сообщение висит, значки
+     под ним не видны и не нажимаются: при загрузке карта почти всегда
+     что-то говорит, и первые секунды столбика будто нет вовсе.
+
+     Запас тот же, что у шапки (100vw − 76): 14 слева, 34 на значок, 14
+     справа и 14 зазора. Порядок слоёв не трогаем — двум органам нечего
+     делить, если они не пересекаются. */
   #note{white-space:pre-line;
     position:fixed;z-index:7;left:14px;
     top:calc(max(12px,env(safe-area-inset-top)) + 44px);
-    max-width:calc(100vw - 28px);
+    max-width:calc(100vw - 76px);
     padding:6px 10px;font-size:11px;letter-spacing:.02em;color:var(--ink);
     background:var(--panel);backdrop-filter:blur(14px);
     border:1px solid var(--rule);border-radius:3px;
@@ -445,7 +454,8 @@
   body.short #shotTop{width:28px;height:28px;font-size:13px;right:8px;top:74px}
   body.short #topbar{top:6px;left:8px;gap:8px}
   body.short #panel{top:42px;left:8px;width:236px;max-height:calc(100% - 52px)}
-  body.short #note{top:42px;left:8px;font-size:10px}
+  /* на коротком экране значки меньше (28) и прижаты к 8 — запас свой */
+  body.short #note{top:42px;left:8px;font-size:10px;max-width:calc(100vw - 52px)}
   @media (max-width:720px){
     #azbar{left:16px;right:52px}
     #altbar{height:min(36vh,220px)}
