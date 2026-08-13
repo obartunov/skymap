@@ -494,35 +494,6 @@
   /* вторая строка ячейки: народное имя под каталожным */
   #card .v2{display:block;color:var(--ink-dim);font-size:10px;margin-top:1px}
   /* ось времени: нижняя полоса во всю ширину, под большим пальцем */
-  /* ── Прибор величин и цветов ────────────────────────────────────────
-     Стоит ПЕРВЫМ В НИЖНЕЙ ПОЛОСЕ, а не плавает над холстом. Прежде он
-     висел над полосой на 23 пикселя и закрывал небо — в альбоме прямо
-     посередине карты. Теперь его высота входит в высоту полосы, оттуда
-     в --dock-h и в отступы холста: карта сама кончается выше прибора, и
-     отдельной арифметики про его место больше нет.
-     Подложка и края у него теперь полосины, своей рамки не нужно —
-     двойная рамка внутри полосы читалась бы как чужой орган. От органов
-     времени отделён волосяной чертой. */
-  #legend{
-    display:flex;gap:9px;align-items:flex-end;justify-content:center;
-    padding:0 0 4px;margin:0 0 5px;border-bottom:1px solid var(--rule);
-  }
-  #legend[hidden]{display:none}
-  #legend .ряд{display:flex;align-items:flex-end}
-  /* Кнопка — кружок и подпись под ним, как было нарисовано. */
-  /* Слегка поджат против прежнего: прибор переехал в полосу, а полоса
-     отъедает небо, и каждый пиксель её высоты — пиксель карты. */
-  #legend button{
-    width:21px;background:none;border:0;padding:0;cursor:pointer;
-    display:flex;flex-direction:column;align-items:center;gap:1px;
-    font:inherit;font-size:8px;color:rgba(200,212,220,.65);
-    -webkit-tap-highlight-color:transparent;
-  }
-  #legend button i{display:block;border-radius:50%;background:currentColor}
-  #legend .mag i{color:#fff}
-  #legend .mag.off{color:rgba(200,212,220,.3)}
-  #legend .mag.off i{color:rgba(255,255,255,.28)}
-  #legend button:focus-visible{outline:1px solid var(--spec-A);outline-offset:1px}
 
   #timedock{
     position:fixed;z-index:8;left:0;right:0;

@@ -507,14 +507,12 @@ function bindToggle(id,key){
     syncLayersN();
     /* Прибор величин и цветов — в разметке, и его видимость меняется тем
        же переключателем «Шкала». Кадр про него больше ничего не знает. */
-    syncLegend();
     draw();
   });
 }
 function syncToggles(){
   for (const {b, key} of TOGGLES) b.setAttribute("aria-pressed", String(!!opt[key]));
   syncLayersN();
-  syncLegend();
 }
 bindToggle("tStars","stars"); bindToggle("tEcl","ecl"); bindToggle("tEq","eq"); bindToggle("tMer","mer"); bindToggle("tTrail","trail"); bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
 setLayer = (key, on) => {
@@ -523,10 +521,9 @@ setLayer = (key, on) => {
   if (п) п.b.setAttribute("aria-pressed", String(opt[key]));
   if (key === "trail" && opt.trail) trailWipe = true;
   syncLayersN();
-  syncLegend();
   draw();
 };
-bindToggle("tNam","nam"); bindToggle("tLeg","leg"); bindToggle("tSun","sun"); bindToggle("tMoon","moon"); bindToggle("tPl","pl"); bindToggle("tMw","mw"); bindToggle("tCl","cl"); bindToggle("tDso","dso"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn");
+bindToggle("tNam","nam"); bindToggle("tSun","sun"); bindToggle("tMoon","moon"); bindToggle("tPl","pl"); bindToggle("tMw","mw"); bindToggle("tCl","cl"); bindToggle("tDso","dso"); bindToggle("tMet","met"); bindToggle("tBh","bh"); bindToggle("tSn","sn");
 
 /* Два быстрых действия над слоями — чтобы не лазать по списку.
    «Только светила» гасит всё, кроме Солнца, Луны и планет: с этого
@@ -784,35 +781,22 @@ function syncTilt(){
   tiltBtn.title = подпись;
   tiltBtn.classList.toggle("on", tiltOn);
 }
-/* Показывать значок, только если датчик ОТВЕЧАЕТ. Косвенные признаки
-   врут: window.DeviceOrientationEvent объявлен всегда, даже без датчика,
-   а по схеме адреса судить нельзя — Android открывает скачанный файл то
-   как file://, то как content://, и вторую схему проверка на файл не
-   ловила (значок горел и молчал две секунды).
+/* Значок наведения показывается на ЛЮБОМ устройстве с касанием, где
+   браузер вообще знает про датчик поворота.
 
-   Поэтому спрашиваем сам датчик: тихо подписываемся и ждём. Пришло
-   событие с наклоном — значок нужен; тишина — значка нет.
+   Прежде он появлялся, только если датчик успел отозваться за две
+   секунды после загрузки: рассуждение было «молчащая кнопка хуже
+   отсутствующей — она обещает то, чего не будет». Рассуждение неверное.
+   Отказ молчащего датчика уже разбирается ПРИ НАЖАТИИ, и разбирается
+   поимённо: не разрешён, недоступен, молчит (на Android — только по
+   https, а не с файла на телефоне), отвечает без стороны света. То есть
+   человек всё равно узнаёт причину — но только если ему есть что нажать.
 
-   На iPhone проверить так нельзя: там события не приходят до явного
-   разрешения, которое просят только по нажатию. Значит на нём значок
-   оставляем видимым, а отказ разбирается уже при нажатии. */
+   Пряча значок, мы прятали и причину: на телефоне, открытом с файла,
+   наведения просто не существовало, и понять почему было нельзя ниоткуда.
+   Обещание, которое объясняет, чем оно не выполнено, лучше молчания. */
 if (window.DeviceOrientationEvent && matchMedia("(pointer:coarse)").matches){
-  const спроситьРазрешение = typeof DeviceOrientationEvent.requestPermission === "function";
-  if (спроситьРазрешение) tiltBtn.hidden = false;
-  else {
-    /* Значок появится, только если датчик отозвался: молчащая кнопка
-       хуже отсутствующей — она обещает то, чего не будет. */
-    const проба = (e) => {
-      if (e.alpha == null && e.beta == null && e.gamma == null
-          && e.webkitCompassHeading == null) return;
-      clearTimeout(тишина);
-      removeEventListener("deviceorientation", проба);
-      tiltBtn.hidden = false;
-    };
-    const тишина = setTimeout(() => removeEventListener("deviceorientation", проба),
-                              ЖДЁМ_ДАТЧИК_МС);   // тот же срок, что и у отказа при нажатии
-    addEventListener("deviceorientation", проба);
-  }
+  tiltBtn.hidden = false;
   приПереводе(syncTilt);
   tiltBtn.addEventListener("click", async ()=>{
     if (tiltOn){

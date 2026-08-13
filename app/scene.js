@@ -28,9 +28,15 @@ const SCENE_VERSION = "v1";
 /* Ключи слоёв в ссылке — все переключаемые слои карты. day не входит:
    он производная освещения, и хозяин у него setLight. grid числовой
    (0 нет, 1 высоты, 2 экватор), поэтому едет отдельным полем. */
-const SCENE_LAYER_KEYS = ["stars","fig","bnd","col","ecl","mer","nam","leg","lum",
+const SCENE_LAYER_KEYS = ["stars","fig","bnd","col","ecl","mer","nam","lum",
                           "sun","moon","pl","mw","cl","dso","met","bh","sn",
                           "grad","trail"];
+/* Ключи, которых в карте больше нет, но которые могли уехать в чужие
+   ссылки. Ссылку на небо люди присылают друг другу и хранят годами;
+   упасть на ней с «слой: «leg»» нельзя, поэтому такие ключи принимаются
+   и молча пропускаются. В новые ссылки они не попадают: список выше — то,
+   что карта умеет ПОКАЗАТЬ, и запись идёт только по нему. */
+const SCENE_LAYER_ОТЖИВШИЕ = ["leg"];
 
 function округл(x, знаков){
   const м = Math.pow(10, знаков);
@@ -177,7 +183,8 @@ function decodeScene(текст){
         throw new Error(`освещение: «${свет}»`);
       const список = (слои === "-" || слои === undefined) ? [] : слои.split(".");
       for (const k of список)
-        if (!SCENE_LAYER_KEYS.includes(k)) throw new Error(`слой: «${k}»`);
+        if (!SCENE_LAYER_KEYS.includes(k) && !SCENE_LAYER_ОТЖИВШИЕ.includes(k))
+          throw new Error(`слой: «${k}»`);
       return { light: свет, grid: число(сетка, "сетка", 0, 2),
                layers: список, phenomenon: null };
     },
