@@ -110,7 +110,7 @@ function singleTap(cx, cy){
         cam.azimuthNorthDeg = norm360(h.action.azimuthNorthDeg);
         if (cam.dome) cam.altitudeDeg = clamp(cam.altitudeDeg, 0, 90);
         renderNow();
-        note(`Поворот на ${h.text}`, 1600);
+        note(tr({ ru: `Поворот на ${h.text}`, en: `Turned to ${h.text}` }), 1600);
       } else if (h.action.type === "SHOW_SIDEREAL"){
         /* Подпись на меридиане — второй вход к тому же показанию, что и
            число в шапке: карточка одна на оба. */
@@ -236,7 +236,8 @@ function setAltitude(deg){
   cam.altitudeDeg = clamp(deg, низ, 90);
   if (!cam.dome && было > 0 && cam.altitudeDeg <= 0){
     setDome(true, false);
-    note("Взгляд опущен к горизонту — это Горизонт", 2500);
+    note(tr({ ru: "Взгляд опущен к горизонту — это Горизонт",
+              en: "The view is lowered to the horizon — this is Horizon" }), 2500);
   }
   renderNow();
   return cam.altitudeDeg;
@@ -285,6 +286,11 @@ azEl.addEventListener("input", ()=>{ cam.azimuthNorthDeg=norm360(+azEl.value); r
 */
 
 {
+  /* Подпись кнопки вида — парой слов, а не русским текстом в коде: она
+     единственная надпись панели, которую пишет код, и без пары она
+     оставалась бы русской при английском интерфейсе. */
+  const СЛОВА_ВИДА = { купол: { ru: "Горизонт", en: "Horizon" },
+                       карта: { ru: "Карта",    en: "Map" } };
   const bView=document.getElementById("tView");
   const fovRow=document.getElementById("fovRow");
   /* Переключение режима. При уходе из купола направление в центре экрана
@@ -321,13 +327,16 @@ azEl.addEventListener("input", ()=>{ cam.azimuthNorthDeg=norm360(+azEl.value); r
        не перекладывается — из-за этого прежняя подпись и была одна.
        Ползунок поля живёт только в Карте: в Горизонте он показывал
        фиктивные 180°, а первое же движение молча уводило из режима. */
-    bView.textContent = on ? "Горизонт" : "Карта";
+    bView.textContent = tr(on ? СЛОВА_ВИДА.купол : СЛОВА_ВИДА.карта);
     fovRow.hidden = on;
     const shown = on ? 180 : cam.fov;
     fovEl.value = shown.toFixed(0);
     fovOut.textContent = `${shown.toFixed(0)}°`;
     renderNow();
   };
+  /* Смена языка переписывает подпись, не трогая самого режима: перевод
+     не оркестрация. */
+  приПереводе(() => { bView.textContent = tr(cam.dome ? СЛОВА_ВИДА.купол : СЛОВА_ВИДА.карта); });
   /* Одна кнопка на две позиции: нажатие всегда меняет режим. Возврат в
      исходное, который раньше висел на повторном нажатии «Горизонта»,
      переехал на кнопку «горизонт» у полосы высоты справа — здесь для

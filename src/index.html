@@ -110,7 +110,7 @@
       <ul id="qres" hidden></ul>
     </div>
     <div class="row">
-      <span class="lab">Место</span>
+      <span class="lab" id="labPlace">Место</span>
       <div class="pair find">
         <button class="num place" id="place" title="Сейчас и здесь">55.833, 37.617</button>
         <!-- Глобус — вход во второй взгляд на то же состояние. Город
@@ -164,20 +164,20 @@
       <details class="drop pick" id="lightPick">
         <summary title="Как показано небо"><span id="lightNow">Всегда ночь</span></summary>
         <div class="picklist">
-          <button class="t" data-light="night"  aria-pressed="true">Всегда ночь</button>
-          <button class="t" data-light="real">Как видно</button>
-          <button class="t red" data-light="red">Ночной режим</button>
+          <button class="t" data-light="night" id="lightNight" aria-pressed="true">Всегда ночь</button>
+          <button class="t" data-light="real" id="lightReal">Как видно</button>
+          <button class="t red" data-light="red" id="lightRed">Ночной режим</button>
         </div>
       </details>
     </div>
     <!-- Библиотека явлений: рецепт вместо даты. Карта сама находит
          ближайший срок и ставит всё, чем явление лучше видно. -->
     <details class="drop" id="events">
-      <summary><span class="cap">Явления</span><span class="num" id="eventsN"></span></summary>
+      <summary><span class="cap" id="capEvents">Явления</span><span class="num" id="eventsN"></span></summary>
       <div class="toggles col" id="eventsList"></div>
     </details>
     <details class="drop" id="layers">
-      <summary><span class="cap">Что показывать</span><span class="num" id="layersN"></span></summary>
+      <summary><span class="cap" id="capLayers">Что показывать</span><span class="num" id="layersN"></span></summary>
       <div class="toggles col">
       <!-- Быстрые действия: чаще всего нужно оставить одни светила и
            потом вернуть всё как было, а лазать по списку долго. -->
@@ -211,7 +211,7 @@
            шестой величины есть прямо на плашке величин и цветов, внизу
            карты; здесь — точная настройка с десятыми долями. -->
       <div class="row">
-        <label for="mag">Звёзды до</label>
+        <label for="mag" id="labMag">Звёзды до</label>
         <div class="pair">
           <input type="range" id="mag" min="2" max="8" step="0.1" value="5">
           <output class="num" id="magOut">5.0<sup>m</sup></output>
@@ -220,16 +220,16 @@
       </div>
     </details>
     <!-- Отметка сборки: без неё не отличить свежий файл от вчерашнего. -->
-    <div class="row buildrow"><span class="lab">сборка</span><span class="num" id="build">@@BUILD@@</span></div>
+    <div class="row buildrow"><span class="lab" id="labBuild">сборка</span><span class="num" id="build">@@BUILD@@</span></div>
     <!-- Дополнительно: то, что трогают едва ли не раз за всё время. Держать
          это на виду незачем, а убрать совсем нельзя — иногда нужно. -->
     <details class="drop" id="extra">
-      <summary><span class="cap">Дополнительно</span></summary>
+      <summary><span class="cap" id="capExtra">Дополнительно</span></summary>
       <div class="toggles col">
         <button class="t" id="tCol" aria-pressed="true">Спектральный цвет звёзд</button>
       </div>
       <div class="row">
-        <label for="lbl">Подписи</label>
+        <label for="lbl" id="labLbl">Подписи</label>
         <div class="pair">
           <input type="range" id="lbl" min="50" max="150" step="5" value="80">
           <output class="num" id="lblOut">80%</output>
@@ -241,7 +241,7 @@
          режима сдвигало всю панель под собой. Здесь ниже неё только
          яркость, которая и сама показывается по кнопке. -->
     <div class="row" id="fovRow" hidden>
-      <label for="fov">Поле</label>
+      <label for="fov" id="labFov">Поле</label>
       <div class="pair">
         <!-- max ставится в resize(): на конце ползунка горизонт влезает целиком,
            а нужный угол зависит от пропорций холста -->
@@ -250,7 +250,7 @@
       </div>
     </div>
     <div class="row" id="dimRow" hidden>
-      <label for="dim">Яркость</label>
+      <label for="dim" id="labDim">Яркость</label>
       <div class="pair">
         <input type="range" id="dim" min="10" max="100" step="1" value="55">
         <output class="num" id="dimOut">55%</output>

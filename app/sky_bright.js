@@ -180,7 +180,10 @@ function drawHorizonLineLayer(c, frame, display){
 function deriveHorizonMarks(frame, display){
   if (!display.layers.nam) return [];
   const f = frame.flat, out = [], p = {x:0,y:0};
-  const ИМЕНА = [[0,"С"],[45,"СВ"],[90,"В"],[135,"ЮВ"],[180,"Ю"],[225,"ЮЗ"],[270,"З"],[315,"СЗ"]];
+  /* Стороны света берутся по языку из одного места: буквы на горизонте и
+     буквы в шапке — одно и то же, и расходиться им нельзя. */
+  const ряд = СТОРОНЫ_СВЕТА[state.ui.lang] || СТОРОНЫ_СВЕТА.ru;
+  const ИМЕНА = ряд.map((имя, i) => [i*45, имя]);
   for (const [azN, text] of ИМЕНА){
     const A = (azN + 180)*D2R;
     const g = {x:Math.sin(A), y:Math.cos(A)};              // z=0: горизонт
@@ -322,10 +325,10 @@ function эклиптическиеТочки(frame){
   const se = Math.sin(eps), ce = Math.cos(eps);
   const юг = state.observer.latitudeDeg < 0;
   const подписи = {
-    0:   юг ? "осеннее равноденствие"  : "весеннее равноденствие",
-    90:  юг ? "зимнее солнцестояние"   : "летнее солнцестояние",
-    180: юг ? "весеннее равноденствие" : "осеннее равноденствие",
-    270: юг ? "летнее солнцестояние"   : "зимнее солнцестояние",
+    0:   tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.осень : ТОЧКИ_ЭКЛИПТИКИ.весна),
+    90:  tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.зима  : ТОЧКИ_ЭКЛИПТИКИ.лето),
+    180: tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.весна : ТОЧКИ_ЭКЛИПТИКИ.осень),
+    270: tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.лето  : ТОЧКИ_ЭКЛИПТИКИ.зима),
   };
   return [0, 90, 180, 270].map(l => {
     const рад = l*D2R, sl = Math.sin(рад), cl = Math.cos(рад);
@@ -359,10 +362,10 @@ function deriveEclipticMarks(frame, display){
      наблюдателя и не врём ни тем, ни другим. */
   const юг = state.observer.latitudeDeg < 0;
   const подписи = {
-    0:   юг ? "осеннее равноденствие"  : "весеннее равноденствие",
-    90:  юг ? "зимнее солнцестояние"   : "летнее солнцестояние",
-    180: юг ? "весеннее равноденствие" : "осеннее равноденствие",
-    270: юг ? "летнее солнцестояние"   : "зимнее солнцестояние",
+    0:   tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.осень : ТОЧКИ_ЭКЛИПТИКИ.весна),
+    90:  tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.зима  : ТОЧКИ_ЭКЛИПТИКИ.лето),
+    180: tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.весна : ТОЧКИ_ЭКЛИПТИКИ.осень),
+    270: tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.лето  : ТОЧКИ_ЭКЛИПТИКИ.зима),
   };
   const точки = эклиптическиеТочки(frame);
   for (const т of точки){
@@ -737,16 +740,17 @@ function deriveFigureScene(figures, frame){
         if (p.x < minx) minx = p.x; if (p.x > maxx) maxx = p.x;
         if (p.y < miny) miny = p.y; if (p.y > maxy) maxy = p.y;
       }
-    const id = "figure:" + фиг.ru;
+    const id = "figure:" + фиг.ru;          // имя объекта — русское, оно устойчиво
+    const подпись = tr({ ru: фиг.ru, en: фиг.en });
     if (k < 2){
-      out.push({ id, entityId: id, name: фиг.ru, glyph: "hidden",
+      out.push({ id, entityId: id, name: подпись, glyph: "hidden",
                  hiddenReason: "too-few-vertices", screen: null, spreadPx: 0,
                  visibleVertices: k, labelEligible: false, priority: 0,
                  labelHeightPx: 0 });
       continue;
     }
     const spread = Math.hypot(maxx-minx, maxy-miny);
-    out.push({ id, entityId: id, name: фиг.ru, glyph: "name",
+    out.push({ id, entityId: id, name: подпись, glyph: "name",
                hiddenReason: null, screen: { x: sx/k, y: sy/k },
                spreadPx: spread, visibleVertices: k, labelEligible: true,
                priority: 4 - Math.min(0.9, spread/f.w),

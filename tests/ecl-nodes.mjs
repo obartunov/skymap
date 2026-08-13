@@ -32,7 +32,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,кадр:()=>frame,eventDate,horizontal,obliq,rebuildFrame,события:()=>window.EVENTS,state,precMatrix,j2000ToCamera,ofDateToCamera,horizontal,moonPos,moonTopo,sunPos,julianDay,activeShowers,solarLon,
+src+=`\nglobalThis.__p={setInputViewport,tr,кадр:()=>frame,eventDate,horizontal,obliq,rebuildFrame,события:()=>window.EVENTS,state,precMatrix,j2000ToCamera,ofDateToCamera,horizontal,moonPos,moonTopo,sunPos,julianDay,activeShowers,solarLon,
                         NAMED_STARS,cam,rebuildFrame,draw,searchMatch,resolve};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -139,7 +139,7 @@ for (const [место, φ] of [['Москва', 55.75], ['экватор', 0]])
     const г = P.horizontal(ra, δ, true);
     const ждатьAz = Math.acos(Math.max(-1, Math.min(1, Math.sin(δ*D)/Math.cos(φ*D))))/D;
     const н = наклон(λ);
-    console.log(`  ${ev.name.padEnd(26)} высота ${г.alt.toFixed(2)}°  азимут ${г.az.toFixed(1)}°`
+    console.log(`  ${P.tr(ev.name).padEnd(26)} высота ${г.alt.toFixed(2)}°  азимут ${г.az.toFixed(1)}°`
               + ` (ждали ${ждатьAz.toFixed(1)}°)  наклон ${н.toFixed(1)}°`);
     must(Math.abs(г.alt) < 0.05, `${ev.name}: точка не на горизонте, высота ${г.alt.toFixed(2)}°`);
     must(Math.abs(г.az - ждатьAz) < 0.5,
@@ -199,7 +199,7 @@ for (const [место, φ, ждатьКруто, ждатьПолого] of
          + `а обещает ${ОБЕЩАНО.side} λ=${ОБЕЩАНО.lambda}`);
     const ждать = ОБЕЩАНО.круто ? ждатьКруто : ждатьПолого;
     const ждатьAz = ОБЕЩАНО.az;
-    console.log(`  ${ev.name.padEnd(24)} ${срок.when.toISOString().slice(0,10)}`
+    console.log(`  ${P.tr(ev.name).padEnd(24)} ${срок.when.toISOString().slice(0,10)}`
               + `  Солнце ${сг.alt.toFixed(1)}°  узел ${срок.узел.азимут.toFixed(1)}°`
               + `  наклон ${н.toFixed(1)}° (ждали ${Math.min(ждать,180-ждать).toFixed(1)}°)`);
     /* полградуса — это примерно поперечник самого Солнца; допуск шире
@@ -298,7 +298,7 @@ console.log('\nзакат и восход');
     const г2 = P.horizontal(с2.ra, с2.dec, true);
     must(о.запад ? г2.alt > 0 : г2.alt < 0,
          `${ev.name}: в начале показа Солнце уже ${г2.alt.toFixed(1)}° — событие прошло`);
-    console.log(`  ${ev.name.padEnd(8)} ${срок.событие.toISOString().slice(11,16)} UT`
+    console.log(`  ${P.tr(ev.name).padEnd(8)} ${срок.событие.toISOString().slice(11,16)} UT`
               + `  азимут ${г.az.toFixed(1)}°  начало показа за ${Math.round(заранее/60)} мин,`
               + ` Солнце ${г2.alt.toFixed(1)}°`);
   }

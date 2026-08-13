@@ -73,3 +73,172 @@ function setLang(язык){
     });
   }
 }
+
+/* ── Слова панели ─────────────────────────────────────────────────────
+   Надписи самой панели лежали в разметке русским текстом, мимо tr(), и
+   переключатель языка их не трогал: английский выходил наполовину, а
+   наполовину переведённый — хуже непереведённого, потому что человек не
+   понимает, где кончается перевод и начинается недоделка.
+
+   Слова собраны ЗДЕСЬ, а не размечены в html атрибутами, по одной
+   причине: единственная дверь к разметке в этой карте —
+   getElementById. Ни querySelector, ни обход дерева не годятся —
+   поддельные документы стендов их не знают, и правка через них роняет
+   три десятка стендов разом. Значит у каждой надписи есть имя, а таблица
+   ниже связывает имя со словами.
+
+   Что сюда НЕ входит и почему: надписи, которые переписывает код,
+   переводит сам код своим приПереводе — шаги времени, явления, карточка
+   объекта, снимок, ссылка, наведение, «Свой…», «Готово». Держать их в
+   двух местах значило бы завести второй источник правды, и однажды они
+   разошлись бы. */
+const СЛОВА_ПАНЕЛИ = {
+  labPlace:  { ru: "Место",            en: "Place" },
+  today:     { ru: "Дата",             en: "Date" },
+  nowTime:   { ru: "Время",            en: "Time" },
+  lightNight:{ ru: "Всегда ночь",      en: "Always night" },
+  lightReal: { ru: "Как видно",        en: "As seen" },
+  lightRed:  { ru: "Ночной режим",     en: "Night mode" },
+  capEvents: { ru: "Явления",          en: "Events" },
+  capLayers: { ru: "Что показывать",   en: "What to show" },
+  onlyLum:   { ru: "Только светила",   en: "Luminaries only" },
+  resetLayers:{ru: "Сброс",            en: "Reset" },
+  tStars:    { ru: "Звёзды",           en: "Stars" },
+  tFig:      { ru: "Фигуры",           en: "Figures" },
+  tBnd:      { ru: "Границы",          en: "Boundaries" },
+  tEcl:      { ru: "Эклиптика",        en: "Ecliptic" },
+  tEq:       { ru: "Экватор",          en: "Equator" },
+  tMer:      { ru: "Меридиан",         en: "Meridian" },
+  tTrail:    { ru: "След",             en: "Trail" },
+  tNam:      { ru: "Названия",         en: "Names" },
+  tSun:      { ru: "Солнце",           en: "Sun" },
+  tMoon:     { ru: "Луна",             en: "Moon" },
+  tPl:       { ru: "Планеты",          en: "Planets" },
+  tMw:       { ru: "Млечный Путь",     en: "Milky Way" },
+  tCl:       { ru: "Скопления",        en: "Clusters" },
+  tDso:      { ru: "Галактики",        en: "Galaxies" },
+  tMet:      { ru: "Потоки",           en: "Meteor showers" },
+  tBh:       { ru: "Чёрные дыры",      en: "Black holes" },
+  tSn:       { ru: "Сверхновые",       en: "Supernovae" },
+  labMag:    { ru: "Звёзды до",        en: "Stars to" },
+  labBuild:  { ru: "сборка",           en: "build" },
+  capExtra:  { ru: "Дополнительно",    en: "More" },
+  tCol:      { ru: "Спектральный цвет звёзд", en: "Spectral star colour" },
+  labLbl:    { ru: "Подписи",          en: "Labels" },
+  labFov:    { ru: "Поле",             en: "Field" },
+  labDim:    { ru: "Яркость",          en: "Brightness" },
+  toZenith:  { ru: "зенит",            en: "zenith" },
+  toHorizon: { ru: "горизонт",         en: "horizon" },
+  earthCancel:{ru: "Отмена",           en: "Cancel" },
+  earthApply:{ ru: "Смотреть отсюда",  en: "Observe from here" },
+  hint:      { ru: "тяни — поворот · тап — что это · колесо — приблизить",
+               en: "drag to turn · tap to identify · wheel to zoom" },
+};
+/* Подписи для голоса и подсказки на удержании. Отдельной таблицей,
+   потому что это другой атрибут, а не текст узла. */
+const ЗВАНИЯ_ПАНЕЛИ = {
+  menu:      { атрибут: "aria-label", ru: "Меню", en: "Menu" },
+  hudSt:     { атрибут: "title", ru: "Звёздное время — нажми, чтобы узнать",
+                                 en: "Sidereal time — tap to find out" },
+  fsTop:     { атрибут: "aria-label", ru: "Во весь экран", en: "Full screen" },
+  nightTop:  { атрибут: "aria-label", ru: "Ночной режим", en: "Night mode" },
+  shotTop:   { атрибут: "aria-label", ru: "Снимок карты", en: "Snapshot of the map" },
+  shareTop:  { атрибут: "aria-label", ru: "Ссылка на это небо", en: "Link to this sky" },
+  q:         { атрибут: "placeholder", ru: "Найти: планету, звезду, созвездие",
+                                       en: "Find: a planet, a star, a constellation" },
+  place:     { атрибут: "title", ru: "Сейчас и здесь", en: "Now and here" },
+  earthPick: { атрибут: "title", ru: "Выбрать точку на Земле", en: "Pick a point on Earth" },
+  placeq:    { атрибут: "placeholder", ru: "Место: имя, координаты или точка на Луне",
+                                       en: "Place: a name, coordinates or a point on the Moon" },
+  today:     { атрибут: "title", ru: "Поставить сегодняшнюю дату", en: "Set today’s date" },
+  date:      { атрибут: "placeholder", ru: "дд.мм.гггг", en: "dd.mm.yyyy" },
+  nowTime:   { атрибут: "title", ru: "Поставить текущее время", en: "Set the current time" },
+  time:      { атрибут: "placeholder", ru: "чч:мм", en: "hh:mm" },
+  tView:     { атрибут: "title", ru: "Переключить: Горизонт или Карта",
+                                 en: "Switch: Horizon or Map" },
+  lightPick: { атрибут: "title", ru: "Как показано небо", en: "How the sky is shown" },
+  toZenith:  { атрибут: "title", ru: "Смотреть в зенит", en: "Look at the zenith" },
+  toHorizon: { атрибут: "title", ru: "Смотреть на горизонт", en: "Look at the horizon" },
+  alt:       { атрибут: "aria-label", ru: "Высота центра вида: горизонт — зенит",
+                                      en: "Altitude of the view centre: horizon to zenith" },
+  navTrack:  { атрибут: "aria-label", ru: "Время внутри окна", en: "Time within the window" },
+  navPlay:   { атрибут: "aria-label", ru: "Пустить время", en: "Start time" },
+};
+const ЗАГОЛОВОК = { ru: "Карта неба — прототип", en: "Sky map — prototype" };
+
+приПереводе(() => {
+  for (const [имя, слова] of Object.entries(СЛОВА_ПАНЕЛИ)){
+    const э = document.getElementById(имя);
+    if (э) э.textContent = tr(слова);
+  }
+  for (const [имя, з] of Object.entries(ЗВАНИЯ_ПАНЕЛИ)){
+    const э = document.getElementById(имя);
+    if (!э) continue;
+    if (з.атрибут === "placeholder") э.placeholder = tr(з);
+    else э.setAttribute(з.атрибут, tr(з));
+  }
+  if (typeof document !== "undefined" && "title" in document) document.title = tr(ЗАГОЛОВОК);
+});
+
+/* ── Имена неба ───────────────────────────────────────────────────────
+   У созвездий, звёзд, чёрных дыр и потоков английские имена лежат прямо
+   в каталогах — вторым полем. У скоплений и туманностей второе поле
+   занято обозначением (M45, NGC 292), и английского имени там нет: их
+   собственные имена по-английски знают только тридцать шесть объектов
+   из трёхсот семидесяти трёх, у прочих имя и есть обозначение.
+
+   Эти тридцать шесть — здесь, отдельной таблицей по обозначению, а не
+   новым полем в каталогах: clusters.js и dso.js пересобираются из
+   исходников skyc (make data), и всякое поле, дописанное туда рукой,
+   однажды пропадёт. Обозначение же не меняется никогда — на нём и
+   держится связь. */
+const ИМЯ_НЕБА_EN = {
+  C041: "Hyades", M45: "Pleiades", Mel111: "Coma Star Cluster",
+  IC2391: "Omicron Velorum Cluster", NGC1980: "Lower Sword",
+  NGC3532: "Wishing Well Cluster", M44: "Beehive Cluster", M7: "Ptolemy Cluster",
+  NGC869: "h Persei", NGC5139: "Omega Centauri", NGC884: "Chi Persei",
+  NGC2264: "Christmas Tree Cluster", NGC104: "47 Tucanae", M42: "Orion Nebula",
+  NGC1981: "Upper Sword", M6: "Butterfly Cluster", NGC3766: "Pearl Cluster",
+  NGC6087: "S Normae Cluster", M13: "Hercules Cluster", M11: "Wild Duck Cluster",
+  NGC2301: "Great Bird Cluster", NGC457: "Owl Cluster",
+  NGC4609: "Coalsack Cluster", IC5146: "Cocoon Nebula",
+  NGC2360: "Caroline’s Cluster", NGC6819: "Foxhead Cluster",
+  "ESO056-115": "Large Magellanic Cloud", NGC292: "Small Magellanic Cloud",
+  M31: "Andromeda Galaxy", M8: "Lagoon Nebula", M17: "Omega Nebula",
+  M27: "Dumbbell Nebula", M1: "Crab Nebula", M51: "Whirlpool Galaxy",
+  M104: "Sombrero Galaxy", M57: "Ring Nebula",
+};
+/* Имя объекта на нынешнем языке. По-английски: своё имя, если оно есть,
+   иначе обозначение — оно международно и человеку понятно. */
+function имяНеба(имя, обозначение){
+  if (state.ui.lang === "ru") return имя;
+  return ИМЯ_НЕБА_EN[обозначение] || обозначение || имя;
+}
+
+/* Стороны света на горизонте и точки эклиптики — тоже слова. */
+const СТОРОНЫ_СВЕТА = {
+  ru: ["С","СВ","В","ЮВ","Ю","ЮЗ","З","СЗ"],
+  en: ["N","NE","E","SE","S","SW","W","NW"],
+};
+const ТОЧКИ_ЭКЛИПТИКИ = {
+  весна: { ru: "весеннее равноденствие", en: "vernal equinox" },
+  лето:  { ru: "летнее солнцестояние",   en: "summer solstice" },
+  осень: { ru: "осеннее равноденствие",  en: "autumnal equinox" },
+  зима:  { ru: "зимнее солнцестояние",   en: "winter solstice" },
+};
+
+/* Небо тоже переписывается. Подписи созвездий, скоплений, потоков и
+   буквы сторон света живут не в разметке, а в кадре: пока кадр не
+   перерисован, на экране остаются прежние слова. Панель при этом уже
+   говорит по-английски — и получается карта, спорящая сама с собой.
+
+   Перерисовка идёт ПОСЛЕДНЕЙ: к этому мигу все прочие переводчики уже
+   поправили свои надписи, и кадр собирается сразу на новом языке.
+
+   До первой отрисовки её нет вовсе: приПереводе зовёт своё дело сразу
+   при заводе, а кадра в этот миг ещё не существует — обращение к нему
+   падало бы во временной мёртвой зоне. Загрузка сама включает
+   перерисовку, когда небо впервые нарисовано. */
+let небоПереводить = false;          // до первой отрисовки перерисовывать нечего
+приПереводе(() => { if (небоПереводить) renderNow(); });
+function переводитьНебо(){ небоПереводить = true; }

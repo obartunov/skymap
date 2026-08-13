@@ -36,7 +36,12 @@ const LUMINARY_MARK_STYLE = {
 function normalizeMark(mark){
   const плохо = (что) => { throw new Error(`метка ${mark && mark.id}: ${что}`); };
   if (!mark || typeof mark.id !== "string" || !mark.id) плохо("нет id");
-  if (typeof mark.text !== "string") плохо("текст не строка");
+  /* Текст — строка ИЛИ пара {ru, en}: производитель из чистой астрономии
+     языка не знает и отдаёт обе, перевод ниже. Пустая пара так же
+     негодна, как пустая строка. */
+  const текстПарой = mark.text && typeof mark.text === "object"
+                     && typeof mark.text.ru === "string" && typeof mark.text.en === "string";
+  if (typeof mark.text !== "string" && !текстПарой) плохо("текст не строка и не пара языков");
   if (!mark.anchor || !Number.isFinite(mark.anchor.x) || !Number.isFinite(mark.anchor.y))
     плохо("якорь не число");
   if (!mark.offsetPx || !Number.isFinite(mark.offsetPx.x) || !Number.isFinite(mark.offsetPx.y))
@@ -46,7 +51,10 @@ function normalizeMark(mark){
   if (typeof mark.colorRole !== "string" || !LUMINARY_MARK_STYLE[mark.colorRole])
     плохо(`неизвестная роль «${mark.colorRole}»`);
   if (!Number.isInteger(mark.sourceOrder) || mark.sourceOrder < 0) плохо("дурной sourceOrder");
-  return { id: mark.id, kind: mark.kind, text: mark.text,
+  /* Текст марки может прийти ПАРОЙ {ru, en}: производителю из чистой
+     астрономии знать язык нельзя, а подписи всё равно нужны слова. Тут
+     их и переводят — на выходе, в одном месте на всех. */
+  return { id: mark.id, kind: mark.kind, text: tr(mark.text),
            anchor: { x: mark.anchor.x, y: mark.anchor.y },
            offsetPx: { x: mark.offsetPx.x, y: mark.offsetPx.y },
            font: mark.font, priority: mark.priority, colorRole: mark.colorRole,

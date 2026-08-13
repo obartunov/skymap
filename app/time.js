@@ -117,7 +117,7 @@ function parseHM(text){
 }
 timeEl.addEventListener("change", ()=>{
   const v = parseHM(timeEl.value);
-  if (!v){ syncTimeInputs(); note("Время пишется как чч:мм", 2400); return; }
+  if (!v){ syncTimeInputs(); note(tr({ ru: "Время пишется как чч:мм", en: "Time is written as hh:mm" }), 2400); return; }
   stopPlay();
   cam.date = сВременем(cam.date, v.h, v.mi, 0);
   renderNow();
@@ -144,7 +144,7 @@ function parseDMY(text){
 }
 dateEl.addEventListener("change", ()=>{
   const v = parseDMY(dateEl.value);
-  if (!v){ syncTimeInputs(); note("Дата пишется как дд.мм.гггг", 2400); return; }
+  if (!v){ syncTimeInputs(); note(tr({ ru: "Дата пишется как дд.мм.гггг", en: "Date is written as dd.mm.yyyy" }), 2400); return; }
   stopPlay();
   /* месяц с чужим числом дней переносит дату: 31 февраля стало бы 3 марта.
      Возвращаем поле к тому, что вышло, чтобы человек видел правду. */
@@ -323,13 +323,13 @@ document.getElementById("today").addEventListener("click", ()=>{
   stopPlay();
   const п = показания(new Date());
   cam.date = сДатой(cam.date, п.y, п.mo, п.dd); renderNow();
-  note("Сегодняшняя дата", 1400);
+  note(tr({ ru: "Сегодняшняя дата", en: "Today’s date" }), 1400);
 });
 document.getElementById("nowTime").addEventListener("click", ()=>{
   stopPlay();
   const n = new Date(), п = показания(n);
   cam.date = сВременем(cam.date, п.h, п.mi, n.getSeconds()); renderNow();
-  note("Текущее время", 1400);
+  note(tr({ ru: "Текущее время", en: "The current time" }), 1400);
 });
 /* Нажатие на кнопку хода: та же сторона — пауза, соседняя — разворот.
    Разворот на ходу время не останавливает: смотреть, как небо пошло
@@ -463,7 +463,8 @@ function подсказатьМесто(q, нашлось){
                имя.split(/,\s*/).some(ч => ч === q) ||
                имя.startsWith(q) || лат.startsWith(q);
   if (нашлось && !явно) return false;
-  note(`«${p[0][0]}» — это место: набери его в строке «Место»`, 4000);
+  note(tr({ ru: `«${p[0][0]}» — это место: набери его в строке «Место»`,
+            en: `“${p[0][1]}” is a place: type it in the “Place” line` }), 4000);
   return true;
 }
 qEl.addEventListener("keydown", e=>{
@@ -486,7 +487,8 @@ const layersN = document.getElementById("layersN");
 const LAYER_KEYS = ["stars","fig","bnd","ecl","eq","mer","trail","nam","sun","moon","pl","mw","cl","dso","met","bh","sn"];
 function syncLayersN(){
   const on = LAYER_KEYS.filter(k => opt[k]).length;
-  layersN.textContent = `${on} из ${LAYER_KEYS.length}`;
+  layersN.textContent = tr({ ru: `${on} из ${LAYER_KEYS.length}`,
+                             en: `${on} of ${LAYER_KEYS.length}` });
 }
 /* Кнопки слоёв помнят, за что отвечают: без этого нельзя менять слои
    ПРОГРАММНО — нажатость на кнопках разошлась бы с делом. А менять их
@@ -514,6 +516,9 @@ function syncToggles(){
   for (const {b, key} of TOGGLES) b.setAttribute("aria-pressed", String(!!opt[key]));
   syncLayersN();
 }
+/* Счётчик слоёв — тоже слова: «11 из 17» по-английски «11 of 17».
+   Смена языка обязана переписать его сразу. */
+приПереводе(syncToggles);
 bindToggle("tStars","stars"); bindToggle("tEcl","ecl"); bindToggle("tEq","eq"); bindToggle("tMer","mer"); bindToggle("tTrail","trail"); bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
 setLayer = (key, on) => {
   opt[key] = !!on;
@@ -538,14 +543,16 @@ bindToggle("tNam","nam"); bindToggle("tSun","sun"); bindToggle("tMoon","moon"); 
     for (const {key} of TOGGLES) opt[key] = false;
     opt.sun = true; opt.moon = true; opt.pl = true; opt.nam = true;
     syncToggles(); draw();
-    note("Осталось только Солнце, Луна и планеты", 2500);
+    note(tr({ ru: "Осталось только Солнце, Луна и планеты",
+              en: "Only the Sun, the Moon and the planets are left" }), 2500);
   });
   сброс.addEventListener("click", ()=>{
     for (const k in OPT0) opt[k] = OPT0[k];
     state.playback.sampleStepSec = 0;                      // и посуточная выборка снимается
     setPhenomenon(null);                                   // и показанное явление: «Сброс» возвращает небо
     syncToggles(); renderNow();
-    note("Слои возвращены к умолчаниям", 2000);
+    note(tr({ ru: "Слои возвращены к умолчаниям",
+              en: "Layers are back to their defaults" }), 2000);
   });
 }
 syncLayersN();
@@ -562,7 +569,8 @@ syncLayersN();
 function markEpoch(quiet){
   cmpDate = new Date(cam.date);
   opt.cmp = true;
-  if (!quiet) note(`Отмечено: ${cmpDate.getFullYear()} год. Сравнение включено`, 2200);
+  if (!quiet) note(tr({ ru: `Отмечено: ${cmpDate.getFullYear()} год. Сравнение включено`,
+                        en: `Marked: year ${cmpDate.getFullYear()}. Comparison is on` }), 2200);
   renderNow();
 }
 
@@ -572,6 +580,14 @@ function markEpoch(quiet){
   const now =document.getElementById("lightNow");
   const opts=[...pick.querySelectorAll("[data-light]")];
   const row=document.getElementById("dimRow");
+  /* Показание «как показано небо» списывается со СЛОВ выбранной кнопки,
+     а слова меняются вместе с языком. Значит после перевода показание
+     надо переписать — иначе оно осталось бы на прежнем языке. Идёт это
+     после перевода панели: там кнопки и получают новые слова. */
+  приПереводе(() => {
+    const выбран = opts.find(o => o.getAttribute("aria-pressed") === "true");
+    if (выбран) now.textContent = выбран.textContent;
+  });
   const dimEl=document.getElementById("dim"), dimOut=document.getElementById("dimOut");
   function applyDim(){
     nightLevel = Math.max(0.05, (parseFloat(dimEl.value)||55)/100);
@@ -685,7 +701,8 @@ function снятьСообщение(text){
 let located=false;
 function useHere(auto){
   if (!navigator.geolocation){
-    if (!auto) note("Геолокация в этом браузере недоступна");
+    if (!auto) note(tr({ ru: "Геолокация в этом браузере недоступна",
+                         en: "Geolocation is unavailable in this browser" }));
     return;
   }
   if (typeof isSecureContext !== "undefined" && !isSecureContext){
@@ -693,19 +710,24 @@ function useHere(auto){
               : "Геолокация требует https — по file:// браузер её не даёт", 6000);
     return;
   }
-  if (auto) note("Определяю место…", 0);
+  if (auto) note(tr({ ru: "Определяю место…", en: "Finding the place…" }), 0);
   navigator.geolocation.getCurrentPosition(pos=>{
     cam.lat = pos.coords.latitude;
     cam.longitudeEastDeg = pos.coords.longitude;
     setPlaceLabel(cam.lat, pos.coords.longitude);
     located = true;
-    note(`Небо для ${cam.lat.toFixed(2)}°, ${pos.coords.longitude.toFixed(2)}°`);
+    note(tr({ ru: `Небо для ${cam.lat.toFixed(2)}°, ${pos.coords.longitude.toFixed(2)}°`,
+              en: `Sky for ${cam.lat.toFixed(2)}°, ${pos.coords.longitude.toFixed(2)}°` }));
     draw();
   }, err=>{
-    const why = err.code===1 ? "Доступ к месту не разрешён"
-              : err.code===2 ? "Место определить не удалось"
-              : "Определение места заняло слишком долго";
-    note(`${why} — показываю небо для точки из панели`, 5000);
+    const why = err.code===1 ? { ru: "Доступ к месту не разрешён",
+                                en: "Access to the place was not granted" }
+              : err.code===2 ? { ru: "Место определить не удалось",
+                                en: "The place could not be determined" }
+              :                { ru: "Определение места заняло слишком долго",
+                                en: "Finding the place took too long" };
+    note(tr({ ru: `${tr(why)} — показываю небо для точки из панели`,
+              en: `${tr(why)} — showing the sky for the point from the panel` }), 5000);
   }, {timeout:9000, maximumAge:600000, enableHighAccuracy:false});
 }
 
@@ -736,7 +758,7 @@ placeEl.addEventListener("click",()=>{
     };
     const toggleFs = () => {
       if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-      else Promise.resolve(req.call(de)).catch(()=> note("Полный экран не разрешён", 3000));
+      else Promise.resolve(req.call(de)).catch(()=> note(tr({ ru: "Полный экран не разрешён", en: "Full screen is not allowed" }), 3000));
     };
     top.addEventListener("click", toggleFs);
     document.addEventListener("fullscreenchange", syncFs);

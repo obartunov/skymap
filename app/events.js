@@ -585,7 +585,8 @@ function видимостьПоВысоте(уровень, допуск){
 let активноеЯвление = null;
 function setPhenomenon(id){
   const оп = id ? ОПИСАНИЯ.get(id) : null;
-  if (id && !оп) note(`явление «${id}» не описано`, 3000);
+  if (id && !оп) note(tr({ ru: `явление «${id}» не описано`,
+                          en: `event “${id}” is not described` }), 3000);
   активноеЯвление = оп ? оп.id : null;
 }
 function путиЯвления(observer, instant){
@@ -595,7 +596,7 @@ function путиЯвления(observer, instant){
   } catch (e){
     const имя = активноеЯвление;
     активноеЯвление = null;
-    note(`«${имя}»: ${e.message}`, 4000);
+    note(`${tr({ ru: `«${имя}»`, en: `“${имя}”` })}: ${e.message}`, 4000);
     return [];
   }
 }

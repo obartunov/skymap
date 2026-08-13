@@ -300,7 +300,8 @@ function startBlink(){
   const b = cam.date.getTime();
   const a = (cmpDate ? cmpDate.getTime() : null);
   if (a === null || a === b){
-    note("Сначала отметьте вторую эпоху: «Отметить» или шаг эпохи «+»", 4000);
+    note(tr({ ru: "Сначала отметьте вторую эпоху: «Отметить» или шаг эпохи «+»",
+              en: "Mark a second epoch first: “Mark” or the epoch step “+”" }), 4000);
     return null;
   }
   const св = совмещение(a, b);
@@ -310,9 +311,13 @@ function startBlink(){
   opt.cmp = false;                       // одно из двух: либо мигание, либо наложение
   /* Первым показываем ту сторону, на которой стоим, — и уже совмещённой. */
   поставитьПластинку("b");
-  note(`Мигаю: ${new Date(a).getUTCFullYear()} ⇄ ${new Date(b).getUTCFullYear()}. `
-     + `Поле совмещено по звёздам: что сдвинулось — прыгает. `
-     + `Горизонт и Солнце при этом уезжают — так и надо`, 6000);
+  note(tr({
+    ru: `Мигаю: ${new Date(a).getUTCFullYear()} ⇄ ${new Date(b).getUTCFullYear()}. `
+      + `Поле совмещено по звёздам: что сдвинулось — прыгает. `
+      + `Горизонт и Солнце при этом уезжают — так и надо`,
+    en: `Blinking: ${new Date(a).getUTCFullYear()} ⇄ ${new Date(b).getUTCFullYear()}. `
+      + `The field is matched by the stars: whatever moved will jump. `
+      + `The horizon and the Sun drift meanwhile — that is as it should be` }), 6000);
   blinkRaf = requestAnimationFrame(blinkStep);
   syncNav();
   return state.time.blink;
@@ -465,8 +470,11 @@ function stepTime(знак){
   syncTimeInputs();
   renderNow();
   if (крупныйШаг(state.time.step))
-    note(`Сравнение: ${было.getUTCFullYear()} → ${cam.date.getUTCFullYear()}. `
-       + `Удержи «›» или «‹», чтобы мигать между ними`, 4500);
+    note(tr({
+      ru: `Сравнение: ${было.getUTCFullYear()} → ${cam.date.getUTCFullYear()}. `
+        + `Удержи «›» или «‹», чтобы мигать между ними`,
+      en: `Comparison: ${было.getUTCFullYear()} → ${cam.date.getUTCFullYear()}. `
+        + `Hold “›” or “‹” to blink between them` }), 4500);
   return cam.date;
 }
 
@@ -723,6 +731,10 @@ function шагХодаПодпись(мс){
               en: "Step back; hold to watch" },
     вперёд: { ru: "Шаг вперёд; удерживать — смотреть",
               en: "Step forward; hold to watch" },
+    стоп:    { ru: "Остановить время", en: "Stop time" },
+    пуск:    { ru: "Пустить время",    en: "Start time" },
+    чашаВкл: { ru: "Звук чаши: включён",  en: "Bowl sound: on" },
+    чашаВыкл:{ ru: "Звук чаши: выключен", en: "Bowl sound: off" },
     непонял:{ ru: "Не разобрал промежуток. Пишите числом и мерой: "
                 + "«1ч30м», «3 дня 12 часов», «1 год 2 месяца», «37 лет»",
               en: "Could not read that interval. Use a number and a unit: "
@@ -923,8 +935,11 @@ function шагХодаПодпись(мс){
     if (ключ === сказаноПро) return;
     if (state.playback.spanSec > страницаСек/2){
       сказаноПро = ключ;
-      note(`За секунду проходит больше, чем видно на оси (${navSpanLabel()}). `
-         + `Возьми окно побольше — иначе ручка просто мечется.`, 5000);
+      note(tr({
+        ru: `За секунду проходит больше, чем видно на оси (${navSpanLabel()}). `
+          + `Возьми окно побольше — иначе ручка просто мечется.`,
+        en: `More passes in a second than the axis shows (${navSpanLabel()}). `
+          + `Take a wider window — otherwise the handle just darts about.` }), 5000);
     }
   }
 
@@ -976,10 +991,10 @@ function шагХодаПодпись(мс){
        оси, рецептом явления или шагом стрелки. */
     const идёт = state.playback.running;
     кнопкаХода.textContent = идёт ? "\u275A\u275A" : "\u25B6";
-    кнопкаХода.setAttribute("aria-label", идёт ? "Остановить время" : "Пустить время");
+    кнопкаХода.setAttribute("aria-label", tr(идёт ? строкиПрибора.стоп : строкиПрибора.пуск));
     колокол.setAttribute("aria-pressed", String(bowlEnabled()));
     колокол.setAttribute("aria-label",
-      bowlEnabled() ? "Звук чаши: включён" : "Звук чаши: выключен");
+      tr(bowlEnabled() ? строкиПрибора.чашаВкл : строкиПрибора.чашаВыкл));
     /* Пока мигаем — говорим, между чем: иначе прыгающие звёзды выглядят
        поломкой, а не прибором. */
     const м = state.time.blink;

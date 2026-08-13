@@ -367,7 +367,7 @@ function applyEarth(){
       : createEarthObserver({ latitudeDeg: lat, longitudeEastDeg: lon }));
   closeEarth();
   applyCoords(lat, lon);
-  if (город) note(`${город[0]}: ${lat.toFixed(2)}°, ${lon.toFixed(2)}°`);
+  if (город) note(`${tr({ ru: город[0], en: город[1] })}: ${lat.toFixed(2)}°, ${lon.toFixed(2)}°`);
 }
 
 /* ── Зум и сдвиг ──────────────────────────────────────────────────────

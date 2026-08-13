@@ -19,7 +19,9 @@ function deriveSupernovaScene(catalog, frame){
     const [имя, обозн, ra, dec, год, пик, остаток] = S;
     const видели = _snHasRecordedOutburst(S);
     const id = "sn:" + обозн;
-    const общее = { id, entityId: id, name: имя, designation: обозн,
+    /* Второе поле у сверхновых — английское имя, а не обозначение
+       («Сверхновая Кеплера» и «Kepler's SN»): подпись берёт своё. */
+    const общее = { id, entityId: id, name: tr({ ru: имя, en: обозн }), designation: обозн,
                     peakMagnitude: пик, hasRecordedOutburst: видели,
                     styleKey: "supernova" };
     const спрятано = (why) => out.push({ ...общее, glyph: "hidden",

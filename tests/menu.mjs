@@ -1545,6 +1545,12 @@ check("langTop", "язык переключается с экрана, а не �
      кнопка показывает нынешний ярче другого, и своего состояния у неё
      нет — показания берутся из state.ui.lang. */
   checked.add("langRu"); checked.add("langEn");
+  /* Три положения выбора освещения теперь тоже названы: у них появились
+     имена, потому что переводятся они по имени, как и вся панель. */
+  checked.add("lightNight"); checked.add("lightReal"); checked.add("lightRed");
+  checked.add("labPlace"); checked.add("capEvents"); checked.add("capLayers");
+  checked.add("labMag"); checked.add("labBuild"); checked.add("capExtra");
+  checked.add("labLbl"); checked.add("labFov"); checked.add("labDim");
   const был = P.state.ui.lang;
   const ярко = (id) => els[id].classList.contains("now");
   P.setLang("ru");
@@ -1558,8 +1564,26 @@ check("langTop", "язык переключается с экрана, а не �
      обязана показать. */
   P.setLang("en");
   must(ярко("langEn") && !ярко("langRu"), "кнопка не заметила смену языка мимо себя");
+  /* И САМА ПАНЕЛЬ. Прежде её надписи лежали в разметке русским текстом
+     мимо tr(), и английский выходил наполовину — а наполовину
+     переведённый хуже непереведённого: непонятно, где кончается перевод
+     и начинается недоделка. */
+  P.setLang("en");
+  for (const [имя, было] of [["capLayers", "Что показывать"], ["tStars", "Звёзды"],
+                             ["tMw", "Млечный Путь"], ["labMag", "Звёзды до"],
+                             ["lightRed", "Ночной режим"], ["earthApply", "Смотреть отсюда"]]){
+    must(els[имя].textContent !== было && /^[\x20-\x7E’]+$/.test(els[имя].textContent),
+         `${имя}: по-английски «${els[имя].textContent}»`);
+  }
+  must(els["placeq"].placeholder && !/[А-Яа-я]/.test(els["placeq"].placeholder),
+       `подсказка поиска места осталась русской: «${els["placeq"].placeholder}»`);
+  must(!/[А-Яа-я]/.test(attrs["fsTop"]?.["aria-label"] || ""),
+       `звание полного экрана осталось русским: «${attrs["fsTop"]?.["aria-label"]}»`);
+  P.setLang("ru");
+  must(els["capLayers"].textContent === "Что показывать",
+       `по-русски «${els["capLayers"].textContent}»`);
   P.setLang(был);
-  return "нажатие меняет язык туда и обратно, показания идут за хозяином";
+  return "нажатие меняет язык туда и обратно, панель переводится, показания идут за хозяином";
 });
 
 check("earthPick", "глобус открывает Землю, а Земля не трогает наблюдателя", () => {

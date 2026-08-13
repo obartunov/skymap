@@ -62,7 +62,10 @@ function deriveMeteorStreamMarks(frame, display){
         p.y < -40 || p.y > frame.viewport.height+40) continue;
     const r = frame.xf.px(8, 0.3);
     out.push({ id: "shower-" + sh[0], kind: "shower-label",
-               text: `${sh[0]} ${Math.round(s*100)}%`,
+               /* Пара, а не готовая строка: астрономия языка не знает, переводит
+                  нормализатор марки. */
+               text: { ru: `${sh[0]} ${Math.round(s*100)}%`,
+                       en: `${sh[1]} ${Math.round(s*100)}%` },
                anchor: { x: p.x, y: p.y }, offsetPx: { x: 0, y: -r*1.9 },
                font: labelFont(12), priority: 3,
                colorRole: "shower-mark", action: null });

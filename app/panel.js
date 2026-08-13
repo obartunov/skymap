@@ -59,7 +59,8 @@ function parseCoords(s){
 function applyCoords(lat, lon){
   cam.lat = lat; cam.longitudeEastDeg = lon;
   setPlaceLabel(lat, lon);
-  note(`Небо для ${lat.toFixed(2)}°, ${lon.toFixed(2)}°`);
+  note(tr({ ru: `Небо для ${lat.toFixed(2)}°, ${lon.toFixed(2)}°`,
+            en: `Sky for ${lat.toFixed(2)}°, ${lon.toFixed(2)}°` }));
   renderNow();
 }
 const dateEl=document.getElementById("date"), timeEl=document.getElementById("time");
@@ -140,7 +141,7 @@ function pickPlace(p){
   setPlaceLabel(p[2], p[3]);
   cityEl.value = p[0];
   cityList=[]; cityRes.hidden=true; cityRes.innerHTML="";
-  note(`${p[0]}: ${p[2].toFixed(2)}°, ${p[3].toFixed(2)}°`);
+  note(`${tr({ ru: p[0], en: p[1] })}: ${p[2].toFixed(2)}°, ${p[3].toFixed(2)}°`);
   renderNow();
 }
 cityEl.addEventListener("input", ()=>{

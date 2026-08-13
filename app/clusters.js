@@ -29,7 +29,7 @@ function deriveClusterScene(catalog, frame){
   for (const c of catalog){
     const [имя, обозн, ra, dec, m, размер, тип] = c;
     const id = "cluster:" + обозн;
-    const общее = { id, entityId: id, name: имя, designation: обозн,
+    const общее = { id, entityId: id, name: имяНеба(имя, обозн), designation: обозн,
                     magnitude: m, catalogType: тип };
     const спрятано = (why) => out.push({ ...общее, glyph: "hidden",
       hiddenReason: why, screen: null, radiusPx: 0, alpha: 0,
