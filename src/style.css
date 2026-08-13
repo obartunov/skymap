@@ -111,9 +111,17 @@
   #tilt[hidden]{display:none}
   #tilt.on{color:#05080c;background:var(--ink);border-color:var(--ink)}
   #fsTop.on{color:#05080c;background:var(--ink);border-color:var(--ink)}
-  /* Включённый ночной режим горит красным — тем же цветом, каким он красит
-     карту: орган показывает, ЧТО он сделал с небом. */
-  #nightTop[aria-pressed=true]{color:#0d0000;background:var(--spec-M);border-color:var(--spec-M)}
+  /* Включённый ночной режим горит, как и прочие работающие значки, —
+     тем же правилом, что ⛶ и наведение. Своего цвета ему не нужно: в
+     красном режиме --ink и так красный, то есть значок сам показывает,
+     во что он выкрасил небо.
+
+     Прежде здесь стоял var(--spec-M) — переменной с таким именем нет
+     вовсе. Неизвестная var() делает объявление недействительным
+     целиком: фон становился прозрачным, а рамка — цветом текста, то
+     есть почти чёрным. Значок пропадал ровно тогда, когда был нажат, —
+     и в красном режиме, где его и ищут, он не был виден совсем. */
+  #nightTop[aria-pressed=true]{color:#05080c;background:var(--ink);border-color:var(--ink)}
   #fsTop:focus-visible{outline:1px solid var(--spec-A);outline-offset:2px}
   #menu:focus-visible{outline:1px solid var(--spec-A);outline-offset:2px}
   #note{white-space:pre-line;
