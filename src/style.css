@@ -57,9 +57,15 @@
 
   /* ── показания: угол, на который смотришь ── */
   /* ── шапка: кнопка меню и показания, всё в левом верхнем углу ── */
+  /* Шапка прижата ВЕРХОМ, а не серединой. Прежде стояло align-items:center,
+     и середина считалась от высоты показаний — а она разная: две строки в
+     портрете, две с другим кеглем в альбоме. Кнопка меню от этого ездила
+     вниз (в альбоме на 5 пикселей) относительно ⛶, который приколот к
+     тому же верхнему отступу своим top. Оба органа теперь начинаются с
+     одной строки, и высота показаний на это больше не влияет. */
   #topbar{
     position:fixed;top:max(12px,env(safe-area-inset-top));left:14px;z-index:6;
-    display:flex;align-items:center;gap:11px;
+    display:flex;align-items:flex-start;gap:11px;
     /* правее — кнопка полного экрана; шапке туда нельзя */
     max-width:calc(100vw - 76px);
   }
@@ -72,7 +78,7 @@
   }
   #menu[aria-expanded=true]{color:#05080c;background:var(--ink);border-color:var(--ink)}
   /* переключатель полного экрана в правом верхнем углу, той же коробкой */
-  #fsTop,#shotTop,#shareTop,#tilt{
+  #fsTop,#nightTop,#shotTop,#shareTop,#tilt{
     position:fixed;top:max(12px,env(safe-area-inset-top));right:14px;z-index:6;
     width:34px;height:34px;
     background:var(--panel);backdrop-filter:blur(14px);
@@ -82,25 +88,32 @@
   }
   /* снимок — вторым в столбике под полным экраном; в красном режиме
      значок-эмодзи приглушается фильтром, эмодзи цвета --ink не слушают */
-  #shotTop{top:calc(max(12px,env(safe-area-inset-top)) + 44px);font-size:15px}
-  /* ссылка — третьей в том же столбике, под снимком */
-  #shareTop{top:calc(max(12px,env(safe-area-inset-top)) + 88px)}
+  /* Ночной режим — вторым, сразу под полным экраном: его ищут в темноте и
+     на ощупь, поэтому он выше снимка и ссылки. */
+  #nightTop{top:calc(max(12px,env(safe-area-inset-top)) + 44px)}
+  #shotTop{top:calc(max(12px,env(safe-area-inset-top)) + 88px);font-size:15px}
+  /* ссылка — четвёртой в том же столбике, под снимком */
+  #shareTop{top:calc(max(12px,env(safe-area-inset-top)) + 132px)}
   /* Все три нарисованных значка одной рукой: линия цвета текста, заливки
      нет. Так они появляются вместе с разметкой (шрифт эмодзи на телефоне
      подгружается позже) и сами слушаются красного режима. */
-  #shareTop svg,#shotTop svg,#tilt svg{
+  #shareTop svg,#shotTop svg,#tilt svg,#nightTop svg{
     width:17px;height:17px;fill:none;stroke:currentColor;
     stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   #shareTop svg circle{fill:currentColor;stroke:none}
+  #nightTop svg path{fill:currentColor;stroke:none}
   #tilt svg path{fill:currentColor;stroke:none}
   /* Нельзя поделиться — видно, что нельзя: браузер не даёт ни системного
      листа, ни буфера обмена. Кнопка остаётся на месте, но гаснет. */
   #shareTop:disabled{opacity:.35;cursor:default}
-  /* наведение — четвёртым, под ссылкой; в работе значок горит, как ⛶ */
-  #tilt{top:calc(max(12px,env(safe-area-inset-top)) + 132px);font-size:15px}
+  /* наведение — пятым, под ссылкой; в работе значок горит, как ⛶ */
+  #tilt{top:calc(max(12px,env(safe-area-inset-top)) + 176px);font-size:15px}
   #tilt[hidden]{display:none}
   #tilt.on{color:#05080c;background:var(--ink);border-color:var(--ink)}
   #fsTop.on{color:#05080c;background:var(--ink);border-color:var(--ink)}
+  /* Включённый ночной режим горит красным — тем же цветом, каким он красит
+     карту: орган показывает, ЧТО он сделал с небом. */
+  #nightTop[aria-pressed=true]{color:#0d0000;background:var(--spec-M);border-color:var(--spec-M)}
   #fsTop:focus-visible{outline:1px solid var(--spec-A);outline-offset:2px}
   #menu:focus-visible{outline:1px solid var(--spec-A);outline-offset:2px}
   #note{white-space:pre-line;
@@ -117,7 +130,11 @@
   #hud{pointer-events:none;user-select:none}
   /* направление и время — одной строкой и одним кеглем: это два показания
      одного рода, и глаз снимает их разом */
-  #hud .top{display:flex;align-items:baseline;gap:16px}
+  /* Первая строка показаний ростом с кнопку и по её середине: направление,
+     часы и звёздное время читаются на одной линии с ☰ и ⛶, а не выше их.
+     Раньше строка вставала по своему кеглю и висела на 7 пикселей выше
+     середины кнопок — глазу это видно как перекос. */
+  #hud .top{display:flex;align-items:center;gap:16px;min-height:34px}
   #hud .dir{font-size:26px;font-weight:200;letter-spacing:.06em;line-height:1;white-space:pre}
   #hud .sub{margin-top:3px;font-size:10px;color:var(--ink-dim);letter-spacing:.08em}
 
@@ -413,8 +430,11 @@
   body.short #hud .dir{font-size:17px}
   body.short #hud .sub{display:none}
   body.short #menu{width:28px;height:28px;font-size:13px}
+  /* на коротком экране кнопки меньше — и мерка первой строки вместе с ними */
+  body.short #hud .top{min-height:28px}
   body.short #fsTop{width:28px;height:28px;font-size:14px;right:8px;top:6px}
-  body.short #shotTop{width:28px;height:28px;font-size:13px;right:8px;top:40px}
+  body.short #nightTop{width:28px;height:28px;right:8px;top:40px}
+  body.short #shotTop{width:28px;height:28px;font-size:13px;right:8px;top:74px}
   body.short #topbar{top:6px;left:8px;gap:8px}
   body.short #panel{top:42px;left:8px;width:236px;max-height:calc(100% - 52px)}
   body.short #note{top:42px;left:8px;font-size:10px}
@@ -489,8 +509,7 @@
   }
   #legend[hidden]{display:none}
   #legend .ряд{display:flex;align-items:flex-end}
-  /* Кнопка — кружок и подпись под ним, как было нарисовано. Ширина шага
-     одна на оба ряда: величины и цвета читаются как одна шкала. */
+  /* Кнопка — кружок и подпись под ним, как было нарисовано. */
   /* Слегка поджат против прежнего: прибор переехал в полосу, а полоса
      отъедает небо, и каждый пиксель её высоты — пиксель карты. */
   #legend button{
@@ -503,8 +522,6 @@
   #legend .mag i{color:#fff}
   #legend .mag.off{color:rgba(200,212,220,.3)}
   #legend .mag.off i{color:rgba(255,255,255,.28)}
-  #legend .col.off{color:rgba(200,212,220,.35)}
-  #legend .col.off i{color:rgba(190,198,206,.5)}
   #legend button:focus-visible{outline:1px solid var(--spec-A);outline-offset:1px}
 
   #timedock{

@@ -592,7 +592,18 @@ function markEpoch(quiet){
      при этом обязаны быть видны, поэтому освещение он ставит ночное.
      Раньше это были два независимых органа, и красный экран можно было
      включить вместе с «как видно» — сочетание, в котором смотреть нечего. */
+  /* Значок в правом столбике — второй орган того же выбора. Он не хранит
+     ничего своего, кроме одного: какой вид неба стоял ДО красного. Без
+     этого «выключить ночной режим» пришлось бы толковать вслепую, и у
+     человека, смотрящего «как видно», карта после красного молча
+     оставалась бы в «всегда ночь». */
+  const значок = document.getElementById("nightTop");
+  let доКрасного = "night";
+  if (значок) значок.addEventListener("click",
+    () => setLight(night ? доКрасного : "red"));
+
   setLight = function(mode){
+    if (mode !== "red") доКрасного = mode;
     /* ХРАНИЛИЩЕ освещения — enum в state.display (инверсия шага 6);
        night и opt.day — производные кэши, выводимые здесь же, у
        единственного хозяина. Читатели по всему коду остаются на кэшах;
@@ -602,6 +613,7 @@ function markEpoch(quiet){
     opt.day = (mode === "real");
     document.body.classList.toggle("night", night);
     pick.classList.toggle("red", night);
+    if (значок) значок.setAttribute("aria-pressed", String(night));
     row.hidden = !night;                       // яркость нужна только красному
     for (const o of opts) o.setAttribute("aria-pressed", String(o.dataset.light === mode));
     const el = opts.find(o => o.dataset.light === mode);
