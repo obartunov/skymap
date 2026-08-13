@@ -737,16 +737,52 @@ placeEl.addEventListener("click",()=>{
 /* ── навести телефон на небо ── */
 const tiltBtn=document.getElementById("tilt");
 let tiltOn=false;
-let датчикОтвечал=false, датчикБезНаправления=false, ждёмДатчик=0;
+let датчикОтвечал=false, датчикБезНаправления=false, датчикБезСевера=false, ждёмДатчик=0;
+/* Есть ли у браузера ОТДЕЛЬНОЕ событие с абсолютной ориентацией. */
+const ЕСТЬ_АБСОЛЮТНОЕ = typeof window !== "undefined" && "ondeviceorientationabsolute" in window;
+
+/* ── Откуда берётся сторона света ─────────────────────────────────────
+   Здесь была ошибка, и стоила она ровно того, ради чего наведение и
+   делалось.
+
+   Азимут карты отсчитывается ОТ СЕВЕРА. Событие deviceorientation в
+   Chrome даёт отсчёт ОТНОСИТЕЛЬНЫЙ: ноль там, где телефон был в миг
+   подписки, а не на севере. Привязанное к северу направление Chrome
+   отдаёт отдельным событием — deviceorientationabsolute, — на которое
+   карта не подписывалась вовсе. Отсюда две беды сразу.
+
+   Первая: на телефонах, где относительное событие приходит с пустым
+   alpha, карта говорила «наклон понимаю, стороны света нет — поводи
+   восьмёркой». Совет неверный: компас исправен, спрашивали не то.
+
+   Вторая, хуже: там, где alpha всё-таки приходил, карта принимала
+   ОТНОСИТЕЛЬНЫЙ угол за азимут от севера и молча врала. Отказ виден,
+   ложь — нет.
+
+   Теперь источник направления называется явно, и относительное событие
+   к азимуту не допускается ни при каких обстоятельствах:
+     webkitCompassHeading — Safari, уже от севера по часовой;
+     absolute-событие (или e.absolute === true) — alpha от севера;
+     всё прочее — направления НЕТ, и мы честно об этом говорим. */
+function ориентацияОтСевера(e){
+  if (e.webkitCompassHeading != null) return e.webkitCompassHeading;
+  const абсолютное = e.type === "deviceorientationabsolute" || e.absolute === true;
+  if (абсолютное && e.alpha != null) return 360 - e.alpha;
+  return null;
+}
 function orient(e){
-  /* Событие пришло, а направления в нём нет — это отдельный случай: на
-     части телефонов датчик есть, но компас не откалиброван или закрыт, и
-     alpha приходит пустым. Молчать об этом нельзя: человек держит телефон
-     к небу и не понимает, почему карта не слушается. */
-  if (e.alpha==null && e.webkitCompassHeading==null){ датчикБезНаправления=true; return; }
+  const azNorth = ориентацияОтСевера(e);
+  if (azNorth == null){
+    /* Наклон в событии есть, а стороны света нет. Причин две, и они
+       требуют разных слов: либо абсолютного события у браузера нет
+       вовсе (Chrome без него направления не даст), либо оно есть, но
+       компас молчит — вот тогда и уместна восьмёрка. */
+    if (e.type === "deviceorientationabsolute" || e.absolute === true) датчикБезНаправления = true;
+    else датчикБезСевера = true;
+    return;
+  }
   датчикОтвечал=true;
   // компас и cam.azimuthNorthDeg — оба от севера; наклон -> высота
-  const azNorth = (e.webkitCompassHeading!=null) ? e.webkitCompassHeading : (360-e.alpha);
   cam.azimuthNorthDeg  = norm360(azNorth);
   cam.altitudeDeg = clamp(90-Math.abs(e.beta||0), cam.dome?0:-20, 90);
   syncAim();
@@ -770,11 +806,30 @@ const ТЕКСТЫ_НАКЛОНА = {
                       + "откалиброван. Поводи телефоном восьмёркой и попробуй снова",
                     en: "The phone reports tilt but no heading: the compass is not "
                       + "calibrated. Wave the phone in a figure eight and try again" },
+  безсевера: { ru: "Телефон сообщает наклон, но отсчитывает поворот от себя, а не "
+                 + "от севера. Стороны света этот браузер не даёт — карта осталась "
+                 + "на ручном управлении",
+               en: "The phone reports tilt, but its rotation is measured from itself, "
+                 + "not from north. This browser gives no compass heading — the map "
+                 + "stays on manual control" },
 };
 /* Ждём ответа датчика столько: два прогона по 60 кадров. Меньше — и мы
    успеем соврать раньше, чем телефон ответит; больше — человек уже
    опустил телефон. */
 const ЖДЁМ_ДАТЧИК_МС = 2000;
+/* Подписка идёт на ОБА события сразу, когда абсолютное есть: Safari
+   присылает сторону света обычным deviceorientation (webkitCompassHeading),
+   Chrome — только абсолютным. Относительные события при этом приходить
+   не перестают, но азимута из них не берут: их дело — сказать, что
+   датчик жив, а севера у него нет. */
+function подписатьсяНаДатчик(){
+  if (ЕСТЬ_АБСОЛЮТНОЕ) addEventListener("deviceorientationabsolute", orient);
+  addEventListener("deviceorientation", orient);
+}
+function отписатьсяОтДатчика(){
+  if (ЕСТЬ_АБСОЛЮТНОЕ) removeEventListener("deviceorientationabsolute", orient);
+  removeEventListener("deviceorientation", orient);
+}
 function syncTilt(){
   const подпись = tr(tiltOn ? ТЕКСТЫ_НАКЛОНА.отпустить : ТЕКСТЫ_НАКЛОНА.включить);
   tiltBtn.setAttribute("aria-label", подпись);
@@ -800,7 +855,7 @@ if (window.DeviceOrientationEvent && matchMedia("(pointer:coarse)").matches){
   приПереводе(syncTilt);
   tiltBtn.addEventListener("click", async ()=>{
     if (tiltOn){
-      removeEventListener("deviceorientation",orient);
+      отписатьсяОтДатчика();
       tiltOn=false; syncTilt(); return;
     }
     try{
@@ -808,18 +863,19 @@ if (window.DeviceOrientationEvent && matchMedia("(pointer:coarse)").matches){
         const r=await DeviceOrientationEvent.requestPermission();
         if (r!=="granted"){ note(tr(ТЕКСТЫ_НАКЛОНА.нельзя), 4000); return; }
       }
-      addEventListener("deviceorientation",orient);
+      подписатьсяНаДатчик();
       tiltOn=true; syncTilt();
       /* Молчание — самый частый и самый непонятный отказ: разрешение
          никто не спрашивал, значок горит, а небо не двигается. Ждём
          ответа и, если его нет, честно гасим и говорим, почему. */
-      датчикОтвечал=false; датчикБезНаправления=false;
+      датчикОтвечал=false; датчикБезНаправления=false; датчикБезСевера=false;
       clearTimeout(ждёмДатчик);
       ждёмДатчик=setTimeout(()=>{
         if (!tiltOn || датчикОтвечал) return;
-        removeEventListener("deviceorientation",orient);
+        отписатьсяОтДатчика();
         tiltOn=false; syncTilt();
         note(tr(датчикБезНаправления ? ТЕКСТЫ_НАКЛОНА.безнаправления
+              : датчикБезСевера      ? ТЕКСТЫ_НАКЛОНА.безсевера
                                      : ТЕКСТЫ_НАКЛОНА.молчит), 7000);
       }, ЖДЁМ_ДАТЧИК_МС);
     }catch(err){ note(tr(ТЕКСТЫ_НАКЛОНА.нет), 4000); }
