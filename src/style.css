@@ -475,24 +475,28 @@
   #card .v2{display:block;color:var(--ink-dim);font-size:10px;margin-top:1px}
   /* ось времени: нижняя полоса во всю ширину, под большим пальцем */
   /* ── Прибор величин и цветов ────────────────────────────────────────
-     Стоит там же, где рисовался на холсте: по центру, в служебной полосе
-     над осью времени. Отступ снизу — от той же величины --dock-h, что и
-     всё внизу. Перенести прибор теперь можно этими двумя строками. */
+     Стоит ПЕРВЫМ В НИЖНЕЙ ПОЛОСЕ, а не плавает над холстом. Прежде он
+     висел над полосой на 23 пикселя и закрывал небо — в альбоме прямо
+     посередине карты. Теперь его высота входит в высоту полосы, оттуда
+     в --dock-h и в отступы холста: карта сама кончается выше прибора, и
+     отдельной арифметики про его место больше нет.
+     Подложка и края у него теперь полосины, своей рамки не нужно —
+     двойная рамка внутри полосы читалась бы как чужой орган. От органов
+     времени отделён волосяной чертой. */
   #legend{
-    position:fixed;z-index:7;left:50%;transform:translateX(-50%);
-    bottom:calc(var(--dock-h, 56px) + max(6px, env(safe-area-inset-bottom)) + 23px);
-    display:flex;gap:9px;align-items:flex-end;
-    background:rgba(10,12,16,.72);border:1px solid rgba(150,160,175,.35);
-    padding:5px 8px 3px;
+    display:flex;gap:9px;align-items:flex-end;justify-content:center;
+    padding:0 0 4px;margin:0 0 5px;border-bottom:1px solid var(--rule);
   }
   #legend[hidden]{display:none}
   #legend .ряд{display:flex;align-items:flex-end}
   /* Кнопка — кружок и подпись под ним, как было нарисовано. Ширина шага
      одна на оба ряда: величины и цвета читаются как одна шкала. */
+  /* Слегка поджат против прежнего: прибор переехал в полосу, а полоса
+     отъедает небо, и каждый пиксель её высоты — пиксель карты. */
   #legend button{
-    width:22px;background:none;border:0;padding:0;cursor:pointer;
-    display:flex;flex-direction:column;align-items:center;gap:2px;
-    font:inherit;font-size:9px;color:rgba(200,212,220,.65);
+    width:21px;background:none;border:0;padding:0;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:1px;
+    font:inherit;font-size:8px;color:rgba(200,212,220,.65);
     -webkit-tap-highlight-color:transparent;
   }
   #legend button i{display:block;border-radius:50%;background:currentColor}
@@ -507,7 +511,7 @@
     position:fixed;z-index:8;left:0;right:0;
     bottom:max(0px,env(safe-area-inset-bottom));
     background:var(--panel);backdrop-filter:blur(14px);
-    border-top:1px solid var(--rule);padding:6px 10px 8px;
+    border-top:1px solid var(--rule);padding:5px 10px 6px;
   }
   #timedock[hidden]{display:none}
   /* Прибор читается одной строкой посередине: «‹ промежуток ›». Прежде
