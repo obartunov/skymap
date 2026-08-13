@@ -50,7 +50,7 @@ global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
 
 let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA','globalThis.SKYDATA');
-src += `\nglobalThis.__p={cam,orient,ориентацияОтСевера,ЕСТЬ_АБСОЛЮТНОЕ,
+src += `\nglobalThis.__p={cam,orient,альфаОтСевера,направлениеВзгляда,ЕСТЬ_АБСОЛЮТНОЕ,
   подписатьсяНаДатчик,отписатьсяОтДатчика,ТЕКСТЫ_НАКЛОНА,
   жив:()=>датчикЖив,отвечал:()=>датчикОтвечал,
   сказали:()=>сказалиПроНаправление,
@@ -65,19 +65,82 @@ const P = globalThis.__p;
 let провалов = 0;
 const must = (c, m) => { if (!c){ console.error("  ПРОВАЛ " + m); провалов++; } };
 
-/* 1. Источник направления назван явно. */
-must(P.ориентацияОтСевера({ webkitCompassHeading: 42, alpha: 300 }) === 42,
-     "Safari: сторону света берут не у компаса");
-must(P.ориентацияОтСевера({ type: "deviceorientationabsolute", alpha: 90 }) === 270,
-     "абсолютное событие: azimuth = 360 − alpha");
-must(P.ориентацияОтСевера({ type: "deviceorientation", absolute: true, alpha: 90 }) === 270,
+/* 1. Источник направления назван явно: карта берёт alpha ТОЛЬКО оттуда,
+      где он отсчитан от севера. */
+must(P.альфаОтСевера({ webkitCompassHeading: 42, alpha: 300 }) === 318,
+     "Safari: курс компаса не переведён в alpha (360 − курс)");
+must(P.альфаОтСевера({ type: "deviceorientationabsolute", alpha: 90 }) === 90,
+     "абсолютное событие: alpha берётся как есть");
+must(P.альфаОтСевера({ type: "deviceorientation", absolute: true, alpha: 90 }) === 90,
      "обычное событие с absolute=true тоже даёт север");
-must(P.ориентацияОтСевера({ type: "deviceorientation", alpha: 90 }) === null,
+must(P.альфаОтСевера({ type: "deviceorientation", alpha: 90 }) === null,
      "ОТНОСИТЕЛЬНОЕ событие приняли за сторону света");
-must(P.ориентацияОтСевера({ type: "deviceorientation", absolute: false, alpha: 90 }) === null,
+must(P.альфаОтСевера({ type: "deviceorientation", absolute: false, alpha: 90 }) === null,
      "absolute=false приняли за сторону света");
-must(P.ориентацияОтСевера({ type: "deviceorientationabsolute", alpha: null }) === null,
+must(P.альфаОтСевера({ type: "deviceorientationabsolute", alpha: null }) === null,
      "пустой alpha приняли за сторону света");
+
+/* 1а. НАПРАВЛЕНИЕ ВЗГЛЯДА. Здесь и была беда альбома: азимут считался из
+       одного alpha, высота из одного beta, а это верно ТОЛЬКО при
+       gamma ≈ 0, то есть в портрете стоймя. Повернул телефон набок — и
+       стороны света уехали.
+
+       Короткая запись (третий столбец матрицы со знаком минус) сверяется
+       с ЧЕСТНЫМ перемножением трёх матриц Z-X'-Y''. Экономить работу
+       можно, проверять — только длинным путём. */
+{
+  const D2R = Math.PI/180;
+  const умн = (A, B) => A.map((стр, i) => [0,1,2].map(j =>
+    стр[0]*B[0][j] + стр[1]*B[1][j] + стр[2]*B[2][j]));
+  const Rz = (t) => [[Math.cos(t), -Math.sin(t), 0], [Math.sin(t), Math.cos(t), 0], [0,0,1]];
+  const Rx = (t) => [[1,0,0], [0, Math.cos(t), -Math.sin(t)], [0, Math.sin(t), Math.cos(t)]];
+  const Ry = (t) => [[Math.cos(t), 0, Math.sin(t)], [0,1,0], [-Math.sin(t), 0, Math.cos(t)]];
+  const честно = (a, b, g) => {
+    const R = умн(умн(Rz(a*D2R), Rx(b*D2R)), Ry(g*D2R));
+    const v = [-R[0][2], -R[1][2], -R[2][2]];          // R·(0,0,−1)
+    return { az: Math.atan2(v[0], v[1])/D2R, alt: Math.asin(Math.max(-1, Math.min(1, v[2])))/D2R };
+  };
+  let худшее = 0;
+  for (let i = 0; i < 400; i++){
+    const a = (i*37) % 360, b = ((i*53) % 360) - 180, g = ((i*29) % 180) - 90;
+    const наш = P.направлениеВзгляда(a, b, g), ждём = честно(a, b, g);
+    const dAz = Math.abs(((наш.az - ждём.az + 540) % 360) - 180);
+    const dAlt = Math.abs(наш.alt - ждём.alt);
+    худшее = Math.max(худшее, dAlt, Math.cos(наш.alt*D2R) > 0.02 ? dAz : 0);
+  }
+  must(худшее < 1e-9, `короткая запись разошлась с матрицами на ${худшее}`);
+
+  /* Физические опоры, в которых нельзя ошибиться. */
+  const о = (a,b,g) => P.направлениеВзгляда(a,b,g);
+  const близко = (x, y, доп=1e-6) => Math.abs(x - y) < доп;
+  must(близко(о(0,90,0).alt, 0) && близко(о(0,90,0).az, 0),
+       "портрет стоймя при alpha 0 — не горизонт на севере");
+  must(близко(о(0,180,0).alt, 90), "портрет, поднятый в зенит, — не зенит");
+  must(близко(о(0,0,0).alt, -90), "плашмя экраном вверх — не взгляд под ноги");
+  must(близко(((о(90,90,0).az % 360) + 360) % 360, 270),
+       `alpha 90 в портрете дал азимут ${о(90,90,0).az}`);
+
+  /* И ГЛАВНОЕ: тот же физический взгляд, но телефон повёрнут набок.
+     Альбом получается поворотом ВОКРУГ ЛИНИИ ВЗГЛЯДА — крен, — и
+     азимут с высотой от него меняться не имеют права. */
+  const кренить = (a, b, g, угол) => {
+    /* поворот прибора вокруг собственной оси −Z на угол: Z-X'-Y'' с
+       добавленным вращением вокруг Z прибора равносилен перемножению */
+    const R = умн(умн(умн(Rz(a*D2R), Rx(b*D2R)), Ry(g*D2R)), Rz(угол*D2R));
+    const v = [-R[0][2], -R[1][2], -R[2][2]];
+    return { az: Math.atan2(v[0], v[1])/D2R, alt: Math.asin(Math.max(-1,Math.min(1,v[2])))/D2R };
+  };
+  for (const [a,b,g] of [[0,90,0],[90,120,0],[210,150,0],[45,100,0]]){
+    const прямо = о(a,b,g);
+    for (const угол of [90, -90, 180]){
+      const набок = кренить(a,b,g,угол);
+      must(близко(набок.alt, прямо.alt, 1e-9) &&
+           близко(((набок.az - прямо.az + 540) % 360) - 180, 0, 1e-9),
+           `крен на ${угол}° сдвинул взгляд: ${прямо.az.toFixed(3)}/${прямо.alt.toFixed(3)} → `
+         + `${набок.az.toFixed(3)}/${набок.alt.toFixed(3)}`);
+    }
+  }
+}
 
 /* 2. Главное: относительное событие НЕ двигает азимут карты. Ошибка
       здесь не видна человеку — карта просто показывает не ту сторону. */
@@ -122,6 +185,25 @@ must(P.ориентацияОтСевера({ type: "deviceorientationabsolute",
   must(Math.abs(P.cam.altitudeDeg - 60) < 1e-9,
        `в куполе подъём дал высоту ${P.cam.altitudeDeg}, ждали 60`);
   must(P.отвечал() === true, "сторона света не засчитана");
+
+  /* АЛЬБОМ. Тот же физический взгляд — спиной на север, горизонт, — но
+     телефон повёрнут набок. Азимут и высота обязаны остаться теми же.
+     Прежние формулы («азимут из alpha, высота из beta») давали здесь
+     270° и минус девяносто: стороны света уезжали ровно на поворот
+     телефона, а карта в портрете при этом была верна. */
+  P.cam.dome = false;
+  for (const [имя, a, b, g] of [["левым боком вниз", 90, 0, -90],
+                                ["правым боком вниз", 270, 0, 90]]){
+    P.orient({ type: "deviceorientationabsolute", alpha: a, beta: b, gamma: g });
+    must(Math.abs(((P.cam.azimuthNorthDeg + 180) % 360) - 180) < 1e-6,
+         `альбом (${имя}): азимут ${P.cam.azimuthNorthDeg}, а взгляд на север`);
+    must(Math.abs(P.cam.altitudeDeg) < 1e-6,
+         `альбом (${имя}): высота ${P.cam.altitudeDeg}, а взгляд в горизонт`);
+  }
+  /* и подъём к небу из альбома тоже работает */
+  P.orient({ type: "deviceorientationabsolute", alpha: 90, beta: 0, gamma: -135 });
+  must(P.cam.altitudeDeg > 40 && P.cam.altitudeDeg < 50,
+       `альбом, поднятый на 45°: высота ${P.cam.altitudeDeg}`);
 }
 
 /* 4. ДИАГНОСТИКА. Здесь была беда, ради которой всё и переделано: карта
