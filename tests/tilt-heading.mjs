@@ -91,15 +91,36 @@ must(P.ориентацияОтСевера({ type: "deviceorientationabsolute",
   must(P.жив() === true, "не заметили, что датчик жив");
 }
 
-/* 3. Абсолютное событие азимут двигает — и высоту тоже. */
+/* 3. Абсолютное событие двигает азимут — и высоту.
+
+      ВЫСОТА СЧИТАЕТСЯ ОТ ЗАДНЕЙ СТОРОНЫ телефона: человек держит его
+      перед собой как окно и смотрит сквозь. Знак здесь был перевёрнут,
+      и жест выходил наоборот тому, ради чего наведение и делали:
+      поднимаешь телефон к небу — карта уходит под горизонт, кладёшь
+      экраном вверх — показывает зенит. В куполе высота зажата снизу
+      нулём, поэтому подъём к небу не менял ВООБЩЕ НИЧЕГО. */
 {
-  P.cam.dome = true;
+  P.cam.dome = false;                    // в куполе низ зажат нулём, знак там не виден
   P.сброс();
-  P.orient({ type: "deviceorientationabsolute", alpha: 90, beta: 45 });
+  P.orient({ type: "deviceorientationabsolute", alpha: 90, beta: 90 });
   must(Math.abs(P.cam.azimuthNorthDeg - 270) < 1e-9,
        `абсолютное событие дало азимут ${P.cam.azimuthNorthDeg}`);
-  must(Math.abs(P.cam.altitudeDeg - 45) < 1e-9,
-       `наклон 45 дал высоту ${P.cam.altitudeDeg}`);
+  must(Math.abs(P.cam.altitudeDeg) < 1e-9,
+       `телефон стоймя дал высоту ${P.cam.altitudeDeg}, а должен горизонт`);
+  for (const [beta, высота] of [[180, 90], [150, 60], [120, 30], [105, 15]]){
+    P.orient({ type: "deviceorientationabsolute", alpha: 0, beta });
+    must(Math.abs(P.cam.altitudeDeg - высота) < 1e-9,
+         `подъём к небу: beta ${beta} дал высоту ${P.cam.altitudeDeg}, ждали ${высота}`);
+  }
+  /* а экраном вверх — это взгляд под ноги, и в Карте он допустим до −20 */
+  P.orient({ type: "deviceorientationabsolute", alpha: 0, beta: 0 });
+  must(P.cam.altitudeDeg < 0, `экраном вверх дало высоту ${P.cam.altitudeDeg}`);
+  /* В куполе низ зажат нулём, но ПОДЪЁМ обязан работать и там: именно он
+     и не работал. */
+  P.cam.dome = true;
+  P.orient({ type: "deviceorientationabsolute", alpha: 0, beta: 150 });
+  must(Math.abs(P.cam.altitudeDeg - 60) < 1e-9,
+       `в куполе подъём дал высоту ${P.cam.altitudeDeg}, ждали 60`);
   must(P.отвечал() === true, "сторона света не засчитана");
 }
 
