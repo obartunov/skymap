@@ -58,6 +58,7 @@ ORDER = [
  ("app/hud.js",        "Показания"),
  ("app/input.js",      "Управление: тянуть"),
  ("app/panel.js",      "Панель"),
+ ("app/earth.js",      "Земля: выбор точки наблюдения"),
  ("app/shot.js",       "Снимок карты."),
  ("app/time.js",       "Время. Ползунок ходит"),
  ("app/sound.js",     "Редкий удар чаши во время хода."),
@@ -242,6 +243,21 @@ def build(outdir="dist", release=False):
     звук = base64.b64encode(open(путь, "rb").read()).decode()
     parts.append(f'window.BOWL_SOUND = "data:{тип};base64,{звук}";\n')
     print(f"  звук: {os.path.basename(путь)} — {os.path.getsize(путь)/1024:.1f} КБ, {тип}")
+    # Земля едет тем же путём, что и звук: единственная картинка из
+    # assets/ уходит внутрь файла. Карта остаётся автономной — на телефоне
+    # без сети Земля открывается так же, как с ней, и запросов в сеть у
+    # неё нет ни одного.
+    КАРТИНКИ = {".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg",
+                ".jpeg": "image/jpeg"}
+    видно = [p for p in sorted(glob.glob(T("assets/*")))
+             if os.path.splitext(p)[1].lower() in КАРТИНКИ]
+    if len(видно) != 1:
+        raise SystemExit(f"в assets/ должна лежать ровно одна картинка, найдено {len(видно)}")
+    путьЗ = видно[0]
+    типЗ = КАРТИНКИ[os.path.splitext(путьЗ)[1].lower()]
+    земля = base64.b64encode(open(путьЗ, "rb").read()).decode()
+    parts.append(f'window.EARTH_MAP = "data:{типЗ};base64,{земля}";\n')
+    print(f"  Земля: {os.path.basename(путьЗ)} — {os.path.getsize(путьЗ)/1024:.1f} КБ, {типЗ}")
     for f, _ in ORDER:
         parts.append(open(T(f), encoding="utf-8").read())
     # Отметка сборки — видимая, в панели. Без неё нельзя отличить свежий

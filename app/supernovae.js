@@ -339,7 +339,11 @@ function renderState(){
                 labelBoxes: подписи.labelBoxes, id: ++presentationSeq };
   return presented;
 }
-function draw(){ return renderState(); }
+/* Земля рисуется ПОСЛЕ неба и поверх него. Небо при этом считается
+   впустую — его не видно за холстом Земли; это цена простоты, и она
+   названа: пока открыта Земля, кадр делает лишнюю работу. Зато у неба не
+   появляется ветки «а если сейчас Земля», а у Земли — своего времени. */
+function draw(){ const п = renderState(); if (typeof drawEarth === "function") drawEarth(frame); return п; }
 
 function renderCanvas(frame, display){
   /* Индекс попаданий чистится здесь, владельцем кадра, один раз — а не
