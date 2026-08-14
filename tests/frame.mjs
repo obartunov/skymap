@@ -583,7 +583,11 @@ console.log('  ok    отступы: NaN гибнет на границе comput
          `${имя} под горизонтом обязано отсутствовать, а не гаснуть до ${с.alpha}`);
     must(с.hiddenReason === "below-horizon" && с.aboveHorizon === false,
          `${имя}: причина отсутствия «${с.hiddenReason}», ждали below-horizon`);
-    must(с.trailEligible === false, `${имя}: под горизонтом просится в след`);
+    /* А вот СЛЕД под горизонтом есть, и это перемена смысла: круг —
+       граница видимости, не край пути. Точка берётся той же проекцией,
+       что и всё прочее, поэтому у скрытого светила она тоже посчитана. */
+    must(с.trailEligible === true && с.trailPoint && Number.isFinite(с.trailPoint.x),
+         `${имя}: под горизонтом потерял точку следа`);
   }
   /* 03.08 06UT: Солнце 41.4°, Луна 8.9° — оба над горизонтом, и вот
      тогда сцена ставит их полностью. */
@@ -910,7 +914,12 @@ console.log('  ok    отступы: NaN гибнет на границе comput
    Якоря: полдень (Солнце в небе), полнолуние (Луна в небе), вечер
    (оба под горизонтом — точек нет). */
 {
-  const дн = { layers: { ...P.state.display.layers, trail: true, sun: true, moon: true } };
+  /* Кому вести след, теперь говорят поимённо: слои отвечают за видимость
+     тела, а не за существование его пути. */
+  const всеТела = { sun:true, moon:true, earth:true, mercury:true, venus:true,
+                    mars:true, jupiter:true, saturn:true, uranus:true, neptune:true };
+  const дн = { layers: { ...P.state.display.layers, trail: true, sun: true, moon: true },
+               trail: { selected: false, selectedId: null, bodies: { ...всеТела } } };
   /* полдень: солнечная точка есть, лунной нет (Луна под горизонтом) */
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 9, 0));
   P.state.camera.azimuthNorthDeg = 160;
@@ -937,17 +946,36 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(кв.scene.luminaries.sun.hiddenReason === "below-horizon" &&
        кв.scene.luminaries.moon.hiddenReason === "below-horizon",
        'живость: вечерний якорь без светил под горизонтом');
-  must(P.deriveSolarSystemTrailSamples(кв, кв.scene, дн).length === 0,
-       'под горизонтом родились точки следа');
+  /* И вот здесь смысл переменился: под горизонтом точки ЕСТЬ. Светило не
+     исчезает из истории, пересекая горизонт, — оно закрыто Землёй, а не
+     упразднено. Отличаются они не наличием, а видимостью. */
+  const тв = P.deriveSolarSystemTrailSamples(кв, кв.scene, дн);
+  const тсв = тв.filter(s => s.entityId === "sun" || s.entityId === "moon");
+  must(тсв.length === 2, `под горизонтом точек следа ${тсв.length}, ждали две`);
+  must(тсв.every(s => s.aboveHorizon === false),
+       'подгоризонтная точка не помечена как подгоризонтная');
+  must(тсв.every(s => Number.isFinite(s.screen.x)),
+       'подгоризонтная точка без экранного места — проекция разошлась');
+  must(тдс[0].aboveHorizon === true, 'полуденная точка помечена подгоризонтной');
   /* выключатели: след, слой Солнца, слой Луны */
   must(P.deriveSolarSystemTrailSamples(кд, кд.scene, { layers: { ...дн.layers, trail: false } }).length === 0,
        'выключенный след дал точки');
-  must(!P.deriveSolarSystemTrailSamples(кд, кд.scene, { layers: { ...дн.layers, sun: false } })
-         .some(s => s.entityId === "sun"),
-       'выключенный слой Солнца дал солнечную точку');
-  must(!P.deriveSolarSystemTrailSamples(кл, кл.scene, { layers: { ...дн.layers, moon: false } })
-         .some(s => s.entityId === "moon"),
-       'выключенный слой Луны дал лунную точку');
+  /* Слой тела следа больше НЕ гасит: видимость и путь — разные вещи
+     (Солнце ночью не видно, а путь его существует). Гасит выбор тел. */
+  const безСолнца = { ...дн, trail: { ...дн.trail, bodies: { ...всеТела, sun: false } } };
+  must(!P.deriveSolarSystemTrailSamples(кд, кд.scene, безСолнца).some(s => s.entityId === "sun"),
+       'невыбранное Солнце дало точку следа');
+  const безЛуны = { ...дн, trail: { ...дн.trail, bodies: { ...всеТела, moon: false } } };
+  must(!P.deriveSolarSystemTrailSamples(кл, кл.scene, безЛуны).some(s => s.entityId === "moon"),
+       'невыбранная Луна дала точку следа');
+  must(P.deriveSolarSystemTrailSamples(кд, кд.scene,
+         { ...дн, layers: { ...дн.layers, sun: false } }).some(s => s.entityId === "sun"),
+       'выключенный слой Солнца погасил его след — видимость и путь спутаны');
+  /* «След выбранного»: ведём ровно одно тело, и никого больше. */
+  const заВыбранным = { ...дн, trail: { selected: true, selectedId: "moon", bodies: { ...всеТела } } };
+  const тВыб = P.deriveSolarSystemTrailSamples(кл, кл.scene, заВыбранным);
+  must(тВыб.length >= 1 && тВыб.every(s => s.entityId === "moon"),
+       `за выбранной Луной пошли чужие: ${тВыб.map(s=>s.entityId).join(", ")}`);
   /* один вход дважды — побитно одно; вызов не меняет входы */
   const до = слепок({к: кд.scene.luminaries, д: дн});
   must(слепок(P.deriveSolarSystemTrailSamples(кд, кд.scene, дн)) === слепок(тд),
@@ -983,6 +1011,12 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* сквозные — через настоящий draw и владельца кадра */
   const слои = P.state.display.layers, былСлед = слои.trail;
   слои.trail = true;
+  /* Кому вести след, теперь говорят поимённо: без этого главный рубильник
+     не ведёт никого — карта не превращается в лапшу сама собой. */
+  const былВыбор = P.state.display.trail;
+  P.state.display.trail = { selected: false, selectedId: null,
+    bodies: { sun:true, moon:true, earth:true, mercury:true, venus:true,
+              mars:true, jupiter:true, saturn:true, uranus:true, neptune:true } };
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 9, 0));
   P.state.camera.azimuthNorthDeg = 160;
   P.trailEngine.clear("стенд");
@@ -1012,7 +1046,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   must(P.deriveTrailContextKey(P.state, P.deriveFrame(P.state, { w: 640, h: 480, topInset: 0, botInset: 0 })) !== к1,
        'окно не вошло в ключ обстановки');
-  слои.trail = былСлед; P.trailEngine.clear("стенд");
+  слои.trail = былСлед; P.state.display.trail = былВыбор; P.trailEngine.clear("стенд");
   P.state.camera.azimuthNorthDeg = 202; P.rebuildFrame();
   console.log('  ok    C4b: владелец истории — дедуп, копия-снимок, ключ обстановки, сквозные');
 }
@@ -1024,12 +1058,15 @@ console.log('  ok    отступы: NaN гибнет на границе comput
     { id:'sun:1', entityId:'sun', instantMs:1, screen:{x:10,y:20}, dotPx:2, colorRole:'sun-trail' },
     { id:'moon:1', entityId:'moon', instantMs:1, screen:{x:30,y:40}, dotPx:2, colorRole:'moon-trail' },
   ];
-  const ж = { оп:[], save(){}, restore(){}, beginPath(){},
-    arc(x,y,r){ ж.оп.push('arc '+[x,y,r].join()); }, fill(){ ж.оп.push('fill '+ж.fillStyle); },
+  /* Прозрачность у холста теперь читается: renderer гасит подгоризонтную
+     часть следа, и без начального значения он множил бы на NaN. */
+  const ж = { оп:[], save(){}, restore(){}, beginPath(){}, globalAlpha: 1,
+    arc(x,y,r){ ж.оп.push('arc '+[x,y,r].join()+' α'+(+ж.globalAlpha).toFixed(2)); },
+    fill(){ ж.оп.push('fill '+ж.fillStyle); },
     fillStyle:'' };
   P.drawTrailLayer(строго(ж), снимок, { layers: слои });
   must(ж.оп.filter(o=>o.startsWith('fill')).length === 2 &&
-       ж.оп.includes('arc 10,20,2') && ж.оп.some(o=>o.includes('#ffd85e')) &&
+       ж.оп.some(o=>o.startsWith('arc 10,20,2')) && ж.оп.some(o=>o.includes('#ffd85e')) &&
        ж.оп.some(o=>o.includes('#cfd3da')),
        'снимок нарисован не по ролям и точкам');
   must(слепок(снимок).length && P.trailEngine.snapshot().length === 0,
@@ -1336,8 +1373,14 @@ console.log('  ok    отступы: NaN гибнет на границе comput
     must(скрытая, 'живость: в Горизонте не нашлось планеты под горизонтом');
     must(!подГор, `в Горизонте ${подГор && подГор.name} нарисована под горизонтом`);
     must(!скрытая || (скрытая.alpha === 0 && скрытая.screen === null &&
-                      скрытая.glyphRadiusPx === 0 && !скрытая.trailEligible),
-         'скрытая планета всё ещё несёт экран, радиус или право на след');
+                      скрытая.glyphRadiusPx === 0),
+         'скрытая планета всё ещё несёт экран или радиус');
+    /* А право на след у неё осталось: круг — граница видимости, не край
+       пути. Планета под горизонтом не рисуется, но её дорожка идёт
+       дальше — той же проекцией. */
+    must(!скрытая || (скрытая.trailEligible === true &&
+                      скрытая.trailPoint && Number.isFinite(скрытая.trailPoint.x)),
+         'скрытая планета потеряла точку следа — дорожка оборвётся на круге');
   }
   /* светлый кадр 16UT: заря сажает предел кадра ниже нуля, но планет он
      больше не касается — прежде здесь оставалась одна Венера, шестеро
@@ -1411,7 +1454,10 @@ console.log('  ok    отступы: NaN гибнет на границе comput
 
 /* 23. P4: планеты — в общей истории следа; пиксельного буфера нет. */
 {
-  const дн = { layers: { ...P.state.display.layers, trail: true, pl: true, sun: true, moon: true } };
+  const дн = { layers: { ...P.state.display.layers, trail: true, pl: true, sun: true, moon: true },
+               trail: { selected: false, selectedId: null,
+                        bodies: { sun:true, moon:true, earth:true, mercury:true, venus:true,
+                                  mars:true, jupiter:true, saturn:true, uranus:true, neptune:true } } };
   P.state.camera.mode = "map"; P.rebuildFrame();
   const к = P.deriveFrame(P.state, окно);
   const т = P.deriveSolarSystemTrailSamples(к, к.scene, дн);

@@ -125,6 +125,13 @@ const СЛОВА_ПАНЕЛИ = {
   capExtra:  { ru: "Дополнительно",    en: "More" },
   tCol:      { ru: "Спектральный цвет звёзд", en: "Spectral star colour" },
   labLbl:    { ru: "Подписи",          en: "Labels" },
+  capTrails: { ru: "Следы",            en: "Trails" },
+  trSel:     { ru: "След выбранного объекта", en: "Trail of the selected object" },
+  trSun:     { ru: "Солнце",   en: "Sun" },      trMoon:    { ru: "Луна",    en: "Moon" },
+  trMercury: { ru: "Меркурий", en: "Mercury" },  trVenus:   { ru: "Венера",  en: "Venus" },
+  trMars:    { ru: "Марс",     en: "Mars" },     trJupiter: { ru: "Юпитер",  en: "Jupiter" },
+  trSaturn:  { ru: "Сатурн",   en: "Saturn" },   trUranus:  { ru: "Уран",    en: "Uranus" },
+  trNeptune: { ru: "Нептун",   en: "Neptune" },
   labFov:    { ru: "Поле",             en: "Field" },
   labDim:    { ru: "Яркость",          en: "Brightness" },
   toZenith:  { ru: "зенит",            en: "zenith" },
@@ -163,6 +170,9 @@ const ЗВАНИЯ_ПАНЕЛИ = {
                                       en: "Altitude of the view centre: horizon to zenith" },
   navTrack:  { атрибут: "aria-label", ru: "Время внутри окна", en: "Time within the window" },
   navPlay:   { атрибут: "aria-label", ru: "Пустить время", en: "Start time" },
+};
+const СЛЕД_СЛОВА = {
+  заВыбранным: { ru: "за выбранным", en: "of the selected" },
 };
 const ЗАГОЛОВОК = { ru: "Карта неба — прототип", en: "Sky map — prototype" };
 

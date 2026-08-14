@@ -22,7 +22,7 @@ const rateChips = [...html.matchAll(/data-span="(\d+)"/g)].map(m => +m[1]);
 
 /* ── заглушки ── */
 let arcs = 0, texts = [], images = 0, strokes = 0, moves = 0, styles = [], fonts = [];
-let clears = 0, radii = [];   // очистки буфера следа и радиусы дуг (точки следа тонкие)
+let clears = 0, radii = [], alphas = [];   // очистки буфера следа, радиусы дуг и прозрачность точек
 class FakeCtx {
   constructor(){ this._f="#000"; this._s="#000"; this.canvas={}; this._font="12px x"; this._ga=1; }
   get fillStyle(){return this._f} set fillStyle(v){this._f=v; styles.push(v)}
@@ -31,7 +31,7 @@ class FakeCtx {
   get globalAlpha(){return this._ga} set globalAlpha(v){this._ga=v}
   measureText(t){ return {width:String(t).length*7}; }
   createRadialGradient(){ return {addColorStop(){}}; }
-  arc(x,y,r){ arcs++; radii.push(r); }
+  arc(x,y,r){ arcs++; radii.push(r); if (r > 0 && r <= 3) alphas.push(this._ga); }
   clearRect(){ clears++; }
   fillText(t){ texts.push(String(t)); }
   drawImage(){ images++; }
@@ -169,7 +169,7 @@ global.cancelAnimationFrame=()=>{};
 let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
           .replace('window.SKYDATA','globalThis.SKYDATA')
               .replace('window.BSCDATA','globalThis.BSCDATA');
-src += `\nglobalThis.__p={кадр:()=>frame,createMoonObserver,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,opt,draw,rebuildFrame,trailEngine,magLimit:()=>state.display.magnitudeLimit,setMagnitudeLimit,
+src += `\nglobalThis.__p={кадр:()=>frame,deriveSolarSystemTrailSamples,showInfoCard,trailSnapshot:()=>trailEngine.snapshot(),setTrailBody,setTrailSelected,createMoonObserver,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,opt,draw,rebuildFrame,trailEngine,magLimit:()=>state.display.magnitudeLimit,setMagnitudeLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>state.playback.running,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,createEarthObserver,syncT:syncToggles,
@@ -1153,6 +1153,11 @@ check("быстрые действия над слоями", "только св�
   return "всё гаснет кроме светил, сброс возвращает умолчания";
 });
 check("tTrail", "след: тонкая линия в своём буфере", () => {
+  /* Кому вести след, теперь говорят поимённо: общий выключатель стал
+     главным рубильником, а тела выбираются отдельно. По умолчанию след
+     ведётся у выбранного объекта, и пока ничего не тронуто — не ведётся
+     ни у кого: карта не превращается в лапшу сама собой. */
+  P.setTrailSelected(false); P.setTrailBody("sun", true);
   /* След — отдельный накопительный слой: светила ставят в него тонкую
      точку, буфер подкладывается под кадр, а кадр стирается и живёт как
      обычно. Прежнее устройство «холст не стирается» рисовало след
@@ -1203,41 +1208,47 @@ check("tTrail", "след: тонкая линия в своём буфере", 
   P.rebuildFrame(); P.draw();
   return "линия тонкая, диск живой, поворот чистит буфер, время — нет, прицел на месте";
 });
-check("следСветила", "точка следа — только над горизонтом", () => {
-  /* Кольцо под горизонтом — живая графика, она стирается каждый кадр и
-     при следе никому не мешает. А вот точка в БУФЕР под горизонтом не
-     ставится: дуга дня обязана начинаться восходом и кончаться заходом. */
+check("следСветила", "след не обрывается горизонтом, но тускнеет", () => {
+  /* Прежде здесь стояло обратное: точка следа ставилась ТОЛЬКО над
+     горизонтом, и дуга дня обрывалась заходом. Это была неверная
+     семантика круга. Круг в Горизонте — граница ВИДИМОСТИ, а не край
+     пространства: снаружи тело не «за сферой», оно закрыто Землёй.
+     Светило ночью не исчезает из истории — оно под горизонтом.
+
+     Проверяется: точка под горизонтом СТАВИТСЯ и ставится приглушённой,
+     а самого Солнца там по-прежнему нет — вид с земли не показывает
+     того, чего не увидеть. */
   P.setBodyEarth(); P.state.observer.offset = null;
   P.cam.lat = 55.83; P.cam.longitudeEastDeg = 37.62; P.cam.dome = true; P.cam.altitudeDeg = 0; P.cam.azimuthNorthDeg = 0;
   P.cam.date = new Date(Date.UTC(2026, 6, 29, 22, 30));   // Солнце под горизонтом, на севере
   for (const k of ["stars","fig","bnd","ecl","nam","moon","pl","mw","cl","dso","met","bh","sn"]) P.opt[k] = false;
-  /* Прибор величин гасить незачем: он давно в разметке, а не на холсте,
-     и его кружки в счёт дуг не попадают. Слой оставлен как есть. */
   P.opt.sun = true; P.opt.trail = true; P.syncT();
+  P.setTrailSelected(false); P.setTrailBody("sun", true);
   P.rebuildFrame();
   const S = P.sunSeen(P.julianDay(P.cam.date), P.state.observer);
   const ночью = P.horizontal(S.ra, S.dec, true).alt;
   P.draw();                       // первый кадр: буфер чистится сам
-  radii = []; arcs = 0; P.draw();
-  const точкиНочью = radii.filter(r => r > 0 && r <= 3).length;
+  radii = []; arcs = 0; alphas = []; P.draw();
+    const точкиНочью = radii.filter(r => r > 0 && r <= 3).length;
+  const тусклыеНочью = alphas.filter(a => a > 0.2 && a < 0.6).length;
   /* кольцо = 0.8·px(9): при стендовом dpr 2 это ~15 */
   const кольцаНочью = radii.filter(r => r > 8 && r < 30).length;
-  /* днём, на юге: точка обязана появиться */
+  /* днём, на юге: точка обязана появиться и быть полной яркости */
   P.cam.azimuthNorthDeg = 180; P.cam.date = new Date(Date.UTC(2026, 6, 29, 10, 0));
   P.rebuildFrame(); P.draw();
-  radii = []; P.draw();
+  radii = []; alphas = []; P.draw();
   const точкиДнём = radii.filter(r => r > 0 && r <= 3).length;
-  P.opt.trail = false;
+  const яркиеДнём = alphas.filter(a => a > 0.9).length;
+  P.opt.trail = false; P.setTrailSelected(true);
   fire("resetLayers","click");
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6)); P.cam.azimuthNorthDeg = 180; P.rebuildFrame(); P.draw();
   must(ночью < -5, "проба не годится: Солнце не под горизонтом");
-  must(точкиНочью === 0, `под горизонтом в буфер легло ${точкиНочью} точек — дуга не оборвётся заходом`);
-  /* И самого Солнца под горизонтом на холсте нет: прежде там рисовалось
-     служебное кольцо-призрак радиусом 0.8·px(9) — при стендовом dpr 2 это
-     около пятнадцати пикселей. */
+  must(точкиНочью >= 1, "под горизонтом точки следа нет — путь оборвался заходом");
+  must(тусклыеНочью >= 1, `под горизонтом точка не приглушена: прозрачности ${alphas.join(", ")}`);
   must(кольцаНочью === 0, `под горизонтом нарисовано ${кольцаНочью} колец Солнца`);
   must(точкиДнём >= 1, "над горизонтом точка следа не ставится — линии не будет");
-  return `ночью ни точек, ни колец, днём ${точкиДнём} точек`;
+  must(яркиеДнём >= 1, "над горизонтом точка приглушена, а должна быть в полную силу");
+  return `ночью ${точкиНочью} тусклых точек и ни одного кольца, днём ${точкиДнём} ярких`;
 });
 check("только светила", "звёзды гасятся, движение видно чисто", () => {
   /* Ради этого выключатель и заведён: погасив звёзды, видно чистое
@@ -1536,6 +1547,66 @@ check("стиль", "переменные стиля объявлены, а не
   must(объявлены.size >= 6 && безЗапаса.size >= 6,
        `нечего проверять: объявлено ${объявлены.size}, использовано ${безЗапаса.size}`);
   return `${объявлены.size} объявлено, ${безЗапаса.size} без запаса, ${сЗапасом.size} с запасом`;
+});
+
+check("trSel", "кому вести след — выбирают поимённо", () => {
+  /* Прежде выключатель был один: включил след — повело сразу все тела,
+     какие показаны, и карта превращалась в лапшу. Теперь тела названы, а
+     слои к следу отношения не имеют: видимость тела и существование его
+     пути — разные вещи.
+
+     Проверяется проводка: выбор тела снимает «след выбранного» (два
+     разных ответа на один вопрос держать нельзя), выбранный объект
+     запоминается тем, что человек тронул, и след ведётся ровно у
+     названных. */
+  for (const id of ["trSun","trMoon","trMercury","trVenus","trMars",
+                    "trJupiter","trSaturn","trUranus","trNeptune"]) checked.add(id);
+  const н = () => P.state.display.trail;
+  /* Начинаем с чистого набора: тела мог включить кто-то из предыдущих
+     проверок, и тогда «чужих следов нет» доказывалось бы на удачу. */
+  for (const т of Object.keys(P.state.display.trail.bodies)) P.setTrailBody(т, false);
+  P.setTrailSelected(true);
+  must(н().selected === true, "режим «след выбранного» не встал");
+  must(els["trSel"].getAttribute("aria-pressed") === "true", "кнопка не показывает режим");
+  must(els["trSun"].disabled === true, "в режиме выбранного список тел остался живым");
+  /* тронули тело на карте — след поехал за ним */
+  P.state.display.trail.selectedId = null;
+  /* Тронутое запоминается. Берём НАСТОЯЩИЕ цели кадра: карточка
+     показывается только тому, о ком есть что сказать, и выдуманный
+     огрызок она законно отвергает. */
+  P.opt.pl = true; P.opt.moon = true; P.opt.sun = true; P.opt.cl = true; P.syncT();
+  P.cam.dome = false; P.cam.date = new Date(Date.UTC(2026, 6, 29, 21, 6));
+  P.rebuildFrame(); P.draw();
+  const ТЕЛА = ["sun","moon","mercury","venus","mars","jupiter","saturn","uranus","neptune"];
+  const цели = ТЕЛА.map(id => ({ kind: "тело", entityId: id, name: id }));
+  must(цели.length >= 2, `тел всего ${цели.length} — трогать нечего`);
+  P.showInfoCard(цели[0], 10, 10);
+  must(н().selectedId === цели[0].entityId,
+       `после касания выбран «${н().selectedId}», ждали «${цели[0].entityId}»`);
+  P.showInfoCard(цели[1], 10, 10);
+  must(н().selectedId === цели[1].entityId, "выбор не переехал на другое тело");
+  /* И след идёт ровно за выбранным: назвали Луну — ведётся Луна и никто
+     больше, даже если на небе есть и Солнце, и планеты. */
+  P.state.display.trail.selectedId = "moon";
+  P.opt.trail = true; P.syncT();
+  P.rebuildFrame(); P.draw();
+  const проба = P.deriveSolarSystemTrailSamples(P.кадр(), P.кадр().scene, P.state.display);
+  must(проба.every(т => т.entityId === "moon"),
+       `за выбранной Луной пошли чужие следы: ${проба.map(т=>т.entityId).join(", ")}`);
+  P.opt.trail = false; P.syncT();
+  /* назвали тело руками — режим выбранного снялся сам */
+  fire("trVenus", "click");
+  must(н().selected === false, "выбор тела не снял режим «след выбранного»");
+  must(н().bodies.venus === true, "Венера не включилась");
+  must(els["trVenus"].getAttribute("aria-pressed") === "true", "кнопка Венеры не нажата");
+  must(Object.entries(н().bodies).filter(([, вкл]) => вкл).map(([и]) => и).join() === "venus",
+       `вместе с Венерой включились чужие тела: ${Object.entries(н().bodies)
+         .filter(([, вкл]) => вкл).map(([и]) => и).join(", ")}`);
+  fire("trVenus", "click");
+  must(н().bodies.venus === false, "Венера не выключилась");
+  P.setTrailSelected(true);
+  fire("resetLayers", "click");
+  return "тела названы поимённо, выбранный запоминается касанием";
 });
 
 check("langTop", "язык переключается с экрана, а не из меню", () => {

@@ -236,6 +236,29 @@
         </div>
       </div>
     </details>
+    <!-- ── Кому вести след ─────────────────────────────────────────────
+         Своя секция, а не строчка в «Что показывать»: слой отвечает за
+         то, ВИДНО ли тело, а след — за то, показываем ли его путь. Один
+         общий выключатель давал лапшу: включил след — повело все планеты
+         сразу. Первым стоит «след выбранного»: тронул тело на карте —
+         видишь его путь, тронул другое — след переехал. -->
+    <details class="drop" id="trails">
+      <summary><span class="cap" id="capTrails">Следы</span><span class="num" id="trailsN"></span></summary>
+      <div class="toggles col">
+        <button class="t" id="trSel"  aria-pressed="true">След выбранного объекта</button>
+      </div>
+      <div class="toggles">
+        <button class="t" id="trSun"     aria-pressed="false">Солнце</button>
+        <button class="t" id="trMoon"    aria-pressed="false">Луна</button>
+        <button class="t" id="trMercury" aria-pressed="false">Меркурий</button>
+        <button class="t" id="trVenus"   aria-pressed="false">Венера</button>
+        <button class="t" id="trMars"    aria-pressed="false">Марс</button>
+        <button class="t" id="trJupiter" aria-pressed="false">Юпитер</button>
+        <button class="t" id="trSaturn"  aria-pressed="false">Сатурн</button>
+        <button class="t" id="trUranus"  aria-pressed="false">Уран</button>
+        <button class="t" id="trNeptune" aria-pressed="false">Нептун</button>
+      </div>
+    </details>
     <!-- «Поле» стоит внизу, у прочих редких ползунков: строка живёт только
          в Карте, и раньше её появление и исчезновение при переключении
          режима сдвигало всю панель под собой. Здесь ниже неё только

@@ -207,10 +207,16 @@ function collectLabelMarks(frame, display, opts){
    попадает — иначе изменение ползунка без перерисовки меняло бы выбор
    объекта на старом изображении. */
 function snapshotDisplay(display){
+  const с = display.trail || {};
   return { magnitudeLimit: display.magnitudeLimit,
            lighting: display.lighting,
            redBrightness: display.redBrightness,
-           layers: { ...display.layers } };
+           layers: { ...display.layers },
+           /* Кому вести след — тоже показание кадра, а не глобаль:
+              снимок берётся целиком, иначе кадр считался бы по одному
+              набору тел, а рисовался по другому. */
+           trail: { selected: !!с.selected, selectedId: с.selectedId || null,
+                    bodies: { ...(с.bodies || {}) } } };
 }
 /* Локальный индекс целей кадра (V4a): новый массив на каждую
    презентацию; опубликованный больше не изменяется — прежний

@@ -497,6 +497,10 @@ const TOGGLES = [];
 /* Слой ставится одной дверью: кнопка в панели и тап по карте зовут
    setLayer, а он правит и значение, и нажатость кнопки. */
 let setLayer = (key, on) => { opt[key] = on; };
+/* Хозяева выбора тел для следа. Объявлены здесь, рядом с setLayer:
+   органы панели их только зовут. */
+let setTrailBody = () => {};
+let setTrailSelected = () => {};
 function bindToggle(id,key){
   const b=document.getElementById(id);
   TOGGLES.push({b, key});
@@ -990,3 +994,57 @@ if (window.DeviceOrientationEvent && matchMedia("(pointer:coarse)").matches){
   });
 }
 
+
+/* ── Кому вести след ──────────────────────────────────────────────────
+   Отдельно от слоёв нарочно: слой отвечает за то, ВИДНО ли тело, а след
+   — за то, показываем ли путь. Смешивать их нельзя: Солнце под
+   горизонтом не видно, а путь его существует, и именно этим след и
+   ценен.
+
+   Хозяин один — state.display.trail. Кнопки только зовут его и
+   показывают, что вышло; своего состояния у них нет. Включение любого
+   тела снимает «след выбранного»: два разных ответа на один вопрос
+   держать нельзя, и молча складывать их тоже. */
+{
+  const ТЕЛА_СЛЕДА = [["trSun","sun"], ["trMoon","moon"],
+    ["trMercury","mercury"], ["trVenus","venus"], ["trMars","mars"],
+    ["trJupiter","jupiter"], ["trSaturn","saturn"], ["trUranus","uranus"],
+    ["trNeptune","neptune"]];
+  const выбранный = document.getElementById("trSel");
+  const счёт = document.getElementById("trailsN");
+  const показать = () => {
+    const н = state.display.trail;
+    if (выбранный) выбранный.setAttribute("aria-pressed", String(!!н.selected));
+    let сколько = 0;
+    for (const [id, тело] of ТЕЛА_СЛЕДА){
+      const b = document.getElementById(id);
+      if (!b) continue;
+      const вкл = !н.selected && !!н.bodies[тело];
+      b.setAttribute("aria-pressed", String(вкл));
+      b.disabled = !!н.selected;
+      if (вкл) сколько++;
+    }
+    if (счёт) счёт.textContent = н.selected ? tr(СЛЕД_СЛОВА.заВыбранным)
+                                            : (сколько ? String(сколько) : "");
+  };
+  setTrailBody = (тело, on) => {
+    const н = state.display.trail;
+    if (on) н.selected = false;
+    н.bodies[тело] = !!on;
+    trailWipe = true;                  // чужая история — не история этого тела
+    показать(); draw();
+  };
+  setTrailSelected = (on) => {
+    const н = state.display.trail;
+    н.selected = !!on;
+    trailWipe = true;
+    показать(); draw();
+  };
+  if (выбранный) выбранный.addEventListener("click",
+    () => setTrailSelected(!state.display.trail.selected));
+  for (const [id, тело] of ТЕЛА_СЛЕДА){
+    const b = document.getElementById(id);
+    if (b) b.addEventListener("click", () => setTrailBody(тело, !state.display.trail.bodies[тело]));
+  }
+  приПереводе(показать);
+}
