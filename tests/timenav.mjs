@@ -52,7 +52,7 @@ function поднять(hash, пояс){
   global.cancelAnimationFrame = () => { globalThis.__кадр = null; };
   let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m,'')
               .replace('window.SKYDATA','globalThis.SKYDATA');
-  src += `\nglobalThis.__p={state,cam,opt,currentScene,encodeScene,decodeScene,applyScene,
+  src += `\nglobalThis.__p={state,cam,opt,солнечныйСдвигЗаОборот,createEarthObserver,createMoonObserver,currentScene,encodeScene,decodeScene,applyScene,
           currentSceneUrl,applySceneFromLocation,кадр:()=>frame,syncTimeInputs,показания,
           navPage,navPosition,navScrub,setNavSpan,navSpan,navSpanLabel,ШАГИ,
           navGrab,navRelease,
@@ -593,6 +593,44 @@ function прокрутить(P, кадры){
   must(P.cam.date.getTime() === стоит.getTime(), "пустой шаг сдвинул время");
   console.log(`  шаг календарный: 31.01 + мес → 28.02, 29.02 + год → 28.02, `
             + `2 г 3 мес и звёздные сутки`);
+}
+
+/* ── Насколько уезжают солнечные часы за оборот ───────────────────────
+   Шаг «звёздные сутки» двигает абсолютное время вперёд, а часы на оси —
+   назад: небо вернулось, Солнце ушло. Величина считается АСТРОНОМИЕЙ —
+   часовой угол Солнца в t и в t плюс оборот, — а не вычитанием суток из
+   периода вращения. Разница видна: вычитание дало бы одно и то же число
+   круглый год, а на деле оно ходит от 3м34с в сентябре до 4м26с в
+   декабре. Средние 3м56с — лишь одно значение из этого хода. */
+{
+  const { P } = поднять(undefined, "Europe/Moscow");
+  const мск = P.createEarthObserver({ latitudeDeg: 55.75, longitudeEastDeg: 37.62 });
+  const секунд = (t, о) => -P.солнечныйСдвигЗаОборот(t, о).градусы/15*3600;
+  /* Знак: солнечные часы ОТСТАЮТ, сдвиг отрицателен. */
+  must(P.солнечныйСдвигЗаОборот(Date.UTC(2026,7,13,16,13), мск).градусы < 0,
+       "сдвиг вышел положительным — часы должны отставать");
+  /* Ход по году: минимум в сентябре, максимум в декабре, и средние 3м56с
+     где-то между. Числа из настоящей астрономии, а не из константы. */
+  const сент = секунд(Date.UTC(2026, 8, 16, 12), мск);
+  const дек  = секунд(Date.UTC(2026, 11, 22, 12), мск);
+  const нояб = секунд(Date.UTC(2026, 10, 3, 12), мск);
+  must(сент > 200 && сент < 220, `сентябрь: ${сент.toFixed(1)} с, ждали около 215`);
+  must(дек > 255 && дек < 275, `декабрь: ${дек.toFixed(1)} с, ждали около 266`);
+  must(Math.abs(нояб - 236) < 6, `начало ноября: ${нояб.toFixed(1)} с, ждали около 236`);
+  must(дек - сент > 40, `ход за год всего ${(дек-сент).toFixed(1)} с — величина будто прибита`);
+  /* От места сдвиг не зависит: это про Солнце и оборот, а не про широту. */
+  const кито = P.createEarthObserver({ latitudeDeg: -0.18, longitudeEastDeg: -78.47 });
+  must(Math.abs(секунд(Date.UTC(2026,7,13,16,13), кито)
+              - секунд(Date.UTC(2026,7,13,16,13), мск)) < 0.5,
+       "сдвиг зависит от места, а не должен");
+  /* Луна: своё число, и оно НЕ близко к земному — никакой константы. */
+  const луна = P.createMoonObserver({ latitudeDeg: 8.5, longitudeEastDeg: 31.4 });
+  const л = P.солнечныйСдвигЗаОборот(Date.UTC(2026,7,13,16,13), луна);
+  must(Math.abs(л.градусы) > 20 && Math.abs(л.градусы) < 30,
+       `Луна: сдвиг ${л.градусы.toFixed(2)}°, ждали около −25°`);
+  must(Math.abs(л.оборотМс - 2360591500) < 1e7, `оборот Луны ${(л.оборотМс/86400000).toFixed(2)} сут`);
+  console.log(`  сдвиг солнечных часов: сентябрь ${сент.toFixed(0)} с, ноябрь ${нояб.toFixed(0)} с, `
+            + `декабрь ${дек.toFixed(0)} с; Луна ${л.градусы.toFixed(1)}°`);
 }
 
 console.log(fails ? `\nитог: ПРОВАЛОВ ${fails}` : '\nось времени: слушается');

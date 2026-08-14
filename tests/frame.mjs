@@ -37,7 +37,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,cam,rebuildFrame,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,рисоватьМлечныйПуть,mwRasterTarget,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,normalizeMark,collectLabelMarks,appendLabelMarks,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,renderLabelsFor,currentLabelPolicy,currentLabelPalette,insetsFor,resize,setInputViewport,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
+src += `\nglobalThis.__p={state,cam,tr,rebuildFrame,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,рисоватьМлечныйПуть,mwRasterTarget,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,normalizeMark,collectLabelMarks,appendLabelMarks,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,renderLabelsFor,currentLabelPolicy,currentLabelPalette,insetsFor,resize,setInputViewport,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
 new Function(src)();
 const P = globalThis.__p;
 
@@ -1054,8 +1054,8 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const кд = P.deriveFrame(P.state, окно);
   const мд = P.deriveLuminaryMarks(кд.scene.luminaries, дн);
   const сд = мд.find(m => m.entityId === "sun");
-  must(сд && сд.text === "Солнце" && Number.isFinite(сд.anchor.x),
-       `полдень: подпись «${сд && сд.text}» вместо замороженной «Солнце»`);
+  must(сд && P.tr(сд.text) === "Солнце" && Number.isFinite(сд.anchor.x),
+       `полдень: подпись «${сд && P.tr(сд.text)}» вместо замороженной «Солнце»`);
   /* вечер: оба под горизонтом и оба перед cut — подписей нет ни одной.
      Прежде здесь висели «Солнце -14°» и «Луна -6°» тусклой ролью: карта
      подписывала место, где ничего не увидеть. */
@@ -1070,16 +1070,16 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const кву = P.deriveFrame(P.state, окно);
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   const мву = P.deriveLuminaryMarks(кву.scene.luminaries, дн);
-  must(мву.length === 2 && мву.find(m => m.entityId === "sun").text === "Солнце" &&
-       мву.find(m => m.entityId === "moon").text.startsWith("Луна"),
-       `утро: «${мву.map(m=>m.text).join('», «')}» — формат уплыл от легаси`);
+  must(мву.length === 2 && P.tr(мву.find(m => m.entityId === "sun").text) === "Солнце" &&
+       P.tr(мву.find(m => m.entityId === "moon").text).startsWith("Луна"),
+       `утро: «${мву.map(m=>P.tr(m.text)).join('», «')}» — формат уплыл от легаси`);
   /* полнолуние: процент фазы */
   P.state.time.instant = new Date(Date.UTC(2026, 7, 27, 20, 0));
   P.state.camera.azimuthNorthDeg = 202;
   const кл = P.deriveFrame(P.state, окно);
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   const мл = P.deriveLuminaryMarks(кл.scene.luminaries, дн);
-  must(мл.find(m => m.entityId === "moon").text === "Луна 100%",
+  must(P.tr(мл.find(m => m.entityId === "moon").text) === "Луна 100%",
        'полнолуние: процент фазы уплыл от легаси');
   /* за cut — метки нет */
   P.state.camera.azimuthNorthDeg = 150;
@@ -1237,8 +1237,11 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'не семь планет или ID не уникальны');
   must(пл.map(p=>p.id).join() === "mercury,venus,mars,jupiter,saturn,uranus,neptune",
        'ID или порядок каталога уплыли');
-  must(пл.every(p => [p.ra,p.dec,p.mag].every(Number.isFinite) && typeof p.name === "string"),
-       'нечисловая физика или без имени');
+  /* Имя планеты теперь ПАРА языков: астрономия слов не выбирает, а
+     отдаёт обе — переводит тот, кто ставит подпись. */
+  must(пл.every(p => [p.ra,p.dec,p.mag].every(Number.isFinite) &&
+                     p.name && typeof p.name.ru === "string" && typeof p.name.en === "string"),
+       'нечисловая физика или имя не парой языков');
   /* контрольные значения легаси */
   const в = пл.find(p=>p.id==="venus"), с = пл.find(p=>p.id==="saturn");
   must(Math.abs(в.ra - 11.8032) < 1e-3 && Math.abs(в.dec - 0.9950) < 1e-3 &&
@@ -1446,7 +1449,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const дн = { layers: { ...P.state.display.layers, nam: true, pl: true } };
   const метки = P.derivePlanetMarks(к.scene.planets, дн);
   const в = метки.find(m => m.entityId === "venus");
-  must(в && в.text === "Венера" && в.kind === "planet-label" && в.action === null &&
+  must(в && P.tr(в.text) === "Венера" && в.kind === "planet-label" && в.action === null &&
        в.anchor.x === к.scene.planets.find(p=>p.id==="venus").screen.x &&
        'anchor' in в && !('screen' in в),
        'метка Венеры не по единому договору');
@@ -1462,7 +1465,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
          const п = к.scene.planets.find(p => p.id === ц.id);
          return п.glyph === "disc" && п.aboveHorizon &&
                 ц.anchor.x === п.screen.x && ц.hitRadiusPx === п.hitRadiusPx &&
-                typeof ц.name === "string" && Number.isFinite(ц.magnitude);
+                ц.name && typeof ц.name.ru === "string" && Number.isFinite(ц.magnitude);
        }),
        'цели указателя не из сцены или не по легаси-границам');
   /* легаси-кликабельность: выключенный слой планет НЕ гасит цели —

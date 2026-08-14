@@ -151,6 +151,12 @@
     transition:opacity .35s ease;
   }
   #note[hidden]{display:none}
+  /* Пояснение к звёздному шагу: тише даты, но читаемо. */
+  #navSid{
+    text-align:center;font-size:10px;letter-spacing:.02em;
+    color:var(--ink-dim);padding:2px 8px 0;
+  }
+  #navSid[hidden]{display:none}
   /* ── Земля ──────────────────────────────────────────────────────────
      Холст лежит поверх неба и занимает то же место. Выделение текста и
      перетаскивание картинки на касании гасятся здесь же: палец тут
