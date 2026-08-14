@@ -237,5 +237,35 @@ const пробы = (t, режим, правка) => {
   P.state.camera.mode = "horizon";
 }
 
+/* I. ГЛАВНОЕ: выключатель следа не смеет молчать. Пустой выбор — это «как
+   было», а не «никого»: иначе человек включает «След» и не происходит
+   ничего, а явления, которые следом и показываются — аналемма, дуги
+   Солнца, петля Марса, — пустеют без объяснения. Ровно это я и сломал. */
+{
+  const t = Date.UTC(2026, 7, 3, 20, 0);
+  P.state.camera.azimuthNorthDeg = 180; P.state.camera.altitudeDeg = 45;
+  const пусто = { selected: true, selectedId: null,
+                  bodies: { sun:false, moon:false, earth:false, mercury:false, venus:false,
+                            mars:false, jupiter:false, saturn:false, uranus:false, neptune:false } };
+  const п = пробы(t, "horizon", { trail: { ...пусто } });
+  must(п.length >= 1,
+       "включённый след при пустом выборе не ведёт никого — выключатель молчит");
+  /* Аналемма: Солнце раз в звёздные сутки. Слой Солнца включён, тела не
+     названы — точка Солнца обязана быть. */
+  const солнечных = пробы(Date.UTC(2026, 7, 3, 9, 0), "horizon", { trail: { ...пусто } })
+                      .filter(s => s.entityId === "sun");
+  must(солнечных.length === 1, `для аналеммы солнечных точек ${солнечных.length}, ждали одну`);
+  /* А стоит назвать тело — правило сужается до него. */
+  const однаЛуна = пробы(t, "horizon",
+    { trail: { selected: false, selectedId: null, bodies: { ...пусто.bodies, moon: true } } });
+  must(однаЛуна.every(s => s.entityId === "moon"),
+       `названа Луна, а пришли: ${однаЛуна.map(s=>s.entityId).join(", ")}`);
+  /* И выбранное касанием тело тоже сужает. */
+  const выбран = пробы(t, "horizon",
+    { trail: { selected: true, selectedId: "moon", bodies: { ...пусто.bodies } } });
+  must(выбран.every(s => s.entityId === "moon"),
+       `выбрана Луна, а пришли: ${выбран.map(s=>s.entityId).join(", ")}`);
+}
+
 console.log(провалов ? `\nСлед: ПРОВАЛОВ ${провалов}` : "\nСлед: путь не обрывается горизонтом");
 if (провалов) process.exit(1);
