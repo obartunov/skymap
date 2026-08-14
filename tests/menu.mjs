@@ -1585,6 +1585,41 @@ check("trSel", "кому вести след — выбирают поимённ
        `после касания выбран «${н().selectedId}», ждали «${цели[0].entityId}»`);
   P.showInfoCard(цели[1], 10, 10);
   must(н().selectedId === цели[1].entityId, "выбор не переехал на другое тело");
+  /* СТАРАЯ ИСТОРИЯ НЕ ОСТАЁТСЯ. Тронул одно тело, накопил дорожку,
+     тронул другое — точек первого быть не должно. Смесь двух дорожек
+     читается как одна траектория, и это хуже отсутствия следа: она врёт
+     про движение. Через панель чистка была всегда, через касание — нет;
+     теперь у обоих путей один хозяин. */
+  P.opt.trail = true; P.syncT();
+  P.setTrailSelected(true);
+  const копить = (id, сколько) => {
+    P.showInfoCard(цели.find(ц => ц.entityId === id), 10, 10);
+    for (let i = 0; i < сколько; i++){
+      P.cam.date = new Date(+P.cam.date + 3600000);
+      P.state.time.instant = P.cam.date;
+      P.rebuildFrame(); P.draw();
+    }
+    return P.trailSnapshot();
+  };
+  const луна = копить("moon", 6);
+  must(луна.length >= 2 && луна.every(т => т.entityId === "moon"),
+       `история Луны: ${луна.length} точек, тела ${[...new Set(луна.map(т=>т.entityId))].join(",")}`);
+  const марс = копить("mars", 6);
+  must(марс.every(т => т.entityId === "mars"),
+       `после касания Марса осталась чужая история: ${[...new Set(марс.map(т=>т.entityId))].join(", ")}`);
+  const венера = копить("venus", 6);
+  must(венера.every(т => т.entityId === "venus"),
+       `после касания Венеры осталась чужая история: ${[...new Set(венера.map(т=>т.entityId))].join(", ")}`);
+  /* И тот же договор у пути через панель — семантика одна на оба. */
+  P.setTrailSelected(false); P.setTrailBody("moon", true);
+  for (let i = 0; i < 4; i++){
+    P.cam.date = new Date(+P.cam.date + 3600000);
+    P.state.time.instant = P.cam.date; P.rebuildFrame(); P.draw();
+  }
+  must(P.trailSnapshot().every(т => т.entityId === "moon"),
+       "выбор через панель оставил чужую историю");
+  P.setTrailBody("moon", false); P.setTrailSelected(true);
+  P.opt.trail = false; P.syncT();
   /* И след идёт ровно за выбранным: назвали Луну — ведётся Луна и никто
      больше, даже если на небе есть и Солнце, и планеты. */
   P.state.display.trail.selectedId = "moon";

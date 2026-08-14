@@ -704,8 +704,7 @@ function objectInfo(o){
        выбранного». Своей модели выбора не заводим: выбор уже есть, он
        просто нигде не хранился. Запоминается ДО сборки карточки: человек
        тронул тело независимо от того, нашлось ли что о нём сказать. */
-    if (o && ТЕЛА_СЛЕДА.has(o.entityId) && state.display && state.display.trail)
-      state.display.trail.selectedId = o.entityId;
+    if (o && ТЕЛА_СЛЕДА.has(o.entityId)) setTrailSelectedId(o.entityId);
     const rows = objectInfo(o);
     if (!rows.length) return;
     показаннаяКарточка = rows;

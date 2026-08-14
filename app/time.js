@@ -501,6 +501,7 @@ let setLayer = (key, on) => { opt[key] = on; };
    органы панели их только зовут. */
 let setTrailBody = () => {};
 let setTrailSelected = () => {};
+let setTrailSelectedId = () => {};
 function bindToggle(id,key){
   const b=document.getElementById(id);
   TOGGLES.push({b, key});
@@ -1037,6 +1038,21 @@ if (window.DeviceOrientationEvent && matchMedia("(pointer:coarse)").matches){
   setTrailSelected = (on) => {
     const н = state.display.trail;
     н.selected = !!on;
+    trailWipe = true;
+    показать(); draw();
+  };
+  /* ОДИН хозяин смены выбранного тела — и для панели, и для касания по
+     карте. Прежде касание писало selectedId прямо, мимо этого места, и
+     история прежнего тела оставалась висеть: тронул Луну, потом Марс — и
+     на экране смесь двух дорожек. Смесь читается как одна траектория,
+     и это хуже отсутствия следа: она врёт про движение.
+
+     Чистка идёт тем же trailWipe, что и при выборе через панель: два
+     пути к одному состоянию обязаны иметь один договор. */
+  setTrailSelectedId = (id) => {
+    const н = state.display.trail;
+    if (н.selectedId === id) return;      // то же тело — история его же
+    н.selectedId = id || null;
     trailWipe = true;
     показать(); draw();
   };
