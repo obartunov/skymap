@@ -169,7 +169,7 @@ global.cancelAnimationFrame=()=>{};
 let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
           .replace('window.SKYDATA','globalThis.SKYDATA')
               .replace('window.BSCDATA','globalThis.BSCDATA');
-src += `\nglobalThis.__p={кадр:()=>frame,deriveSolarSystemTrailSamples,showInfoCard,trailSnapshot:()=>trailEngine.snapshot(),setTrailBody,setTrailSelected,createMoonObserver,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,opt,draw,rebuildFrame,trailEngine,magLimit:()=>state.display.magnitudeLimit,setMagnitudeLimit,
+src += `\nglobalThis.__p={кадр:()=>frame,setRefraction,deriveSolarSystemTrailSamples,showInfoCard,trailSnapshot:()=>trailEngine.snapshot(),setTrailBody,setTrailSelected,createMoonObserver,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,opt,draw,rebuildFrame,trailEngine,magLimit:()=>state.display.magnitudeLimit,setMagnitudeLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>state.playback.running,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,createEarthObserver,syncT:syncToggles,
@@ -1666,6 +1666,26 @@ check("trSel", "кому вести след — выбирают поимённ
   P.setTrailSelected(true);
   fire("resetLayers", "click");
   return "тела названы поимённо, выбранный запоминается касанием";
+});
+
+check("refrTop", "как видно или геометрически — переключатель показа", () => {
+  /* Это переключатель ПОКАЗА, а не атмосферы. Атмосфера у Земли есть
+     всегда (observer.air) и человеку не подчиняется: вместе с изгибом
+     лучей исчезла бы заря. А рисовать изгиб или показывать истинное
+     место — выбор, и он не смеет трогать ни небо, ни события. */
+  const было = P.state.display.refraction;
+  P.setRefraction(true);
+  must(P.state.display.refraction === true, "показ видимого не включился");
+  must(els["refrTop"].textContent === "ВИД", `на кнопке «${els["refrTop"].textContent}»`);
+  fire("refrTop", "click");
+  must(P.state.display.refraction === false, "нажатие не переключило на геометрию");
+  must(els["refrTop"].textContent === "ГЕО", `на кнопке «${els["refrTop"].textContent}»`);
+  /* Атмосферу переключатель НЕ трогает: она свойство места. */
+  must(P.state.observer.air === true, "переключатель отнял у Земли атмосферу");
+  fire("refrTop", "click");
+  must(P.state.display.refraction === true, "второе нажатие не вернуло вид");
+  P.setRefraction(было);
+  return "показ переключается, атмосфера места не тронута";
 });
 
 check("langTop", "язык переключается с экрана, а не из меню", () => {

@@ -186,6 +186,11 @@ function eventDate(ev, from = cam.date){
   /* «Сейчас» — тоже точный миг: человек сказал «сейчас», и переставлять
      ему часы самовольно нельзя. Рецепт, которому нужен ДЕНЬ, а час пусть
      выберет карта, говорит это сам — см. точностьСрока. */
+  /* Закреплённый миг: не решатель, а фикстура сцены. Нужен там, где
+     сюжет держится на конкретном мгновении, найденном заранее и
+     проверенном стендом, — искать его заново каждый раз незачем. */
+  if (ev.find.kind === "at")
+    return { when: new Date(ev.find.ms), станция: new Date(ev.find.ms), precision: "instant" };
   if (ev.find.kind === "now")
     return { when: new Date(from), станция: new Date(from), precision: точностьСрока(ev) };
   if (ev.find.kind === "sun-horizon"){
@@ -327,6 +332,14 @@ function подТелом(имя, date){
   return { latitudeDeg: b.dec, longitudeEastDeg: lonEast };
 }
 function applyPlace(s){
+  /* Место можно назвать прямо: сюжет, который держится на конкретном
+     наблюдателе, не должен зависеть от того, где стоит человек. */
+  if (s.place){
+    Object.assign(state.observer, createEarthObserver(
+      { latitudeDeg: s.place.lat, longitudeEastDeg: s.place.lon }));
+    setPlaceLabel(s.place.lat, s.place.lon);
+    return { latitudeDeg: s.place.lat, longitudeEastDeg: s.place.lon };
+  }
   if (!s.under) return null;
   const место = подТелом(s.under, cam.date);
   Object.assign(state.observer, createEarthObserver(место));
@@ -405,6 +418,10 @@ function showEvent(ev){
   applyFrame(s);
   applyRun(s);
   applyLayers(s);
+  /* Показ видимого или истинного положения — тоже часть сцены: сюжет
+     про рефракцию обязан начинаться с «как видно», иначе противоречия
+     не увидеть. */
+  if (s.refraction !== undefined) setRefraction(s.refraction);
   /* Место — до наведения и до выбора часа: и то и другое считается для
      наблюдателя, а он к этому мигу уже другой. */
   applyPlace(s);

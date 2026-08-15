@@ -484,6 +484,7 @@ let setLayer = (key, on) => { opt[key] = on; };
 let setTrailBody = () => {};
 let setTrailSelected = () => {};
 let setTrailSelectedId = () => {};
+let setRefraction = () => {};
 function bindToggle(id,key){
   const b=document.getElementById(id);
   TOGGLES.push({b, key});
@@ -1044,5 +1045,29 @@ if (window.DeviceOrientationEvent && matchMedia("(pointer:coarse)").matches){
     const b = document.getElementById(id);
     if (b) b.addEventListener("click", () => setTrailBody(тело, !state.display.trail.bodies[тело]));
   }
+  приПереводе(показать);
+}
+
+/* ── Как видно или геометрически ──────────────────────────────────────
+   Переключатель ПОКАЗА. Атмосфера у Земли есть всегда — её человеку
+   трогать нельзя, вместе с изгибом лучей исчезла бы заря. А вот
+   рисовать этот изгиб или показывать истинное место светила — выбор.
+
+   Всё прочее в обоих положениях одинаково: то же небо, та же заря, те
+   же события. Меняется ровно одно — где у горизонта нарисовано
+   светило. На том и держится опыт: ребёнок видит противоречие и
+   проверяет его сам, переключением. */
+{
+  const кнопка = document.getElementById("refrTop");
+  const показать = () => {
+    if (!кнопка) return;
+    const видно = state.display.refraction !== false;
+    кнопка.textContent = tr(видно ? ВИД_ГЕОМЕТРИЯ.видно : ВИД_ГЕОМЕТРИЯ.гео);
+    кнопка.classList.toggle("geo", !видно);
+    кнопка.setAttribute("aria-pressed", String(!видно));
+  };
+  setRefraction = (on) => { state.display.refraction = !!on; показать(); renderNow(); };
+  if (кнопка) кнопка.addEventListener("click",
+    () => setRefraction(state.display.refraction === false));
   приПереводе(показать);
 }

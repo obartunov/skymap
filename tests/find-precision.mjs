@@ -65,7 +65,8 @@ let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA','globalThis.SKYDATA');
 src += `\nglobalThis.__p={state,cam,setInputViewport,findEvent,createEarthObserver,
   deriveSkyContext,horizontalIn,sunSeen,julianDay,findExtremum,SUN_RISE_ALT_DEG,порогВысоты,рефракцияГрад,createMoonObserver,
-  setInputViewport,rebuildFrame,deriveFrame,кадр:()=>frame,ofDateToCamera};`;
+  setInputViewport,rebuildFrame,deriveFrame,кадр:()=>frame,ofDateToCamera,
+  EVENTS:window.EVENTS,showEvent,state,cam,setRefraction};`;
 new Function(src)();
 const P = globalThis.__p;
 P.setInputViewport({ w:1170, h:2340, cssW:390, cssH:780, dpr:3, topInset:0, botInset:0 });
@@ -320,19 +321,19 @@ const даты = [["равноденствие март", Date.UTC(2026,2,20)],
   let проба = null;
   for (let ra = 0; ra < 24 && !проба; ra += 0.5)
     for (let dec = -80; dec <= 80; dec += 5){
-      к.flat.air = false;
+      к.flat.refract = false;
       const т = P.ofDateToCamera(ra, dec);
       const h = Math.asin(Math.max(-1, Math.min(1, т.alt)))/Math.PI*180;
       if (h > 0.1 && h < 1.5){ проба = [ra, dec]; break; }
     }
   must(проба, "живость: в кадре не нашлось точки у горизонта");
-  const снять = (воздух) => { к.flat.air = воздух; return { ...P.ofDateToCamera(проба[0], проба[1]) }; };
+  const снять = (воздух) => { к.flat.refract = воздух; return { ...P.ofDateToCamera(проба[0], проба[1]) }; };
   const б = снять(false), в = снять(true);
   must(Math.abs(б.alt - в.alt) < 1e-15,
        `истинная высота изменилась воздухом: ${б.alt} против ${в.alt}`);
   must(Math.abs(б.x - в.x) > 1e-9 || Math.abs(б.y - в.y) > 1e-9 || Math.abs(б.z - в.z) > 1e-9,
        "воздух не сдвинул экранное место вовсе — слой не работает");
-  к.flat.air = true;
+  к.flat.refract = true;
   console.log("  граница: истинная высота та же, экранное место сдвинуто");
 }
 
@@ -345,19 +346,20 @@ const даты = [["равноденствие март", Date.UTC(2026,2,20)],
   P.state.camera.azimuthNorthDeg = 90; P.state.camera.altitudeDeg = 5;
   P.rebuildFrame();
   const к = P.кадр();
-  must(к.flat.air === false, "у лунного наблюдателя завёлся воздух");
+  must(к.flat.air === false && к.flat.refract === false,
+       "у лунного наблюдателя завёлся воздух");
   const было = [];
   for (const [ra, dec] of [[6, 20], [12, -10], [18, 60], [0, 0]]){
     const т = P.ofDateToCamera(ra, dec);
     было.push([т.x, т.y, т.z, т.alt]);
   }
-  к.flat.air = true;                       // нарочно: что было бы с воздухом
+  к.flat.refract = true;                   // нарочно: что было бы с рефракцией
   const стало = [];
   for (const [ra, dec] of [[6, 20], [12, -10], [18, 60], [0, 0]]){
     const т = P.ofDateToCamera(ra, dec);
     стало.push([т.x, т.y, т.z, т.alt]);
   }
-  к.flat.air = false;
+  к.flat.refract = false;
   const разошлось = было.filter((б, i) => б.some((з, j) => з !== стало[i][j])).length;
   must(разошлось > 0, "живость: воздух не меняет ничего даже там, где должен");
   const снова = [];
@@ -369,6 +371,63 @@ const даты = [["равноденствие март", Date.UTC(2026,2,20)],
        "без воздуха картинка не совпала с прежней до последней цифры");
   console.log("  Луна: без воздуха видимое равно истинному побитно");
   встать(55.75, 37.62);
+}
+
+/* 9. ИСТОРИЯ «Можно ли видеть звезду, которая уже за горизонтом?».
+      Числовой договор сюжета один и главный: в стартовой сцене истинная
+      высота звезды ОТРИЦАТЕЛЬНА, а видимая ПОЛОЖИТЕЛЬНА. Если это
+      перестанет быть так, показывать станет нечего — и противоречие,
+      ради которого сюжет существует, исчезнет молча. */
+{
+  const ев = (P.EVENTS || []).find(e => e.id === "star-below-horizon");
+  must(ев, "сюжета про звезду за горизонтом нет вовсе");
+  if (ев){
+    P.showEvent(ев);
+    const ctx = P.deriveSkyContext(P.cam.date, P.state.observer);
+    const зв = { ra: 0.1398, dec: 29.09 };                 // Альферац
+    const истинная = P.horizontalIn(ctx, зв.ra, зв.dec, true).alt;
+    const видимая = истинная + P.рефракцияГрад(истинная);
+    must(истинная < 0, `в сцене истинная высота ${истинная.toFixed(3)}° — звезда ещё не зашла`);
+    must(видимая > 0, `в сцене видимая высота ${видимая.toFixed(3)}° — противоречия не выйдет`);
+    must(истинная > -0.5, `звезда слишком глубоко: ${истинная.toFixed(3)}°`);
+    /* Сцена начинается с «как видно»: иначе ребёнок войдёт уже в
+       геометрию и увидеть будет нечего. */
+    must(P.state.display.refraction === true, "сюжет открылся в геометрии, а не в виде");
+    /* И место с полем те, что задуманы. */
+    must(Math.abs(P.cam.lat - 59.94) < 0.01, `место сцены ${P.cam.lat}`);
+    must(P.cam.fov <= 10, `поле ${P.cam.fov}° — сдвиг будет незаметен`);
+    /* Сдвиг в пикселях телефона: полградуса при поле 10° это около
+       двадцати, то есть видно без всякого прищуривания. */
+    const пикНаГрад = 412/P.cam.fov;
+    must((видимая - истинная)*пикНаГрад > 15,
+         `сдвиг всего ${((видимая-истинная)*пикНаГрад).toFixed(0)} пикселей`);
+    console.log(`  сюжет: истинная ${истинная.toFixed(3)}°, видимая ${видимая.toFixed(3)}° — `
+              + `звезда за горизонтом и видна`);
+  }
+}
+
+/* 10. ПЕРЕКЛЮЧАТЕЛЬ показа не трогает ничего, кроме места на экране. */
+{
+  P.setRefraction(true);
+  P.rebuildFrame();
+  const к1 = P.кадр();
+  const небо1 = { уровень: к1.sky.level, заря: к1.sky.twilight };
+  const в1 = P.ofDateToCamera(0.1398, 29.09);
+  const alt1 = в1.alt, y1 = в1.y;
+  P.setRefraction(false);
+  P.rebuildFrame();
+  const к2 = P.кадр();
+  const в2 = P.ofDateToCamera(0.1398, 29.09);
+  must(Math.abs(в2.alt - alt1) < 1e-15,
+       "переключатель изменил ИСТИННУЮ высоту — атмосфера протекла в астрономию");
+  must(Math.abs(в2.y - y1) > 1e-6, "переключатель не сдвинул звезду вовсе");
+  must(к2.sky.level === небо1.уровень,
+       `яркость неба поехала: ${небо1.уровень} → ${к2.sky.level}`);
+  must(String(к2.sky.twilight) === String(небо1.заря),
+       `сумерки поехали: ${небо1.заря} → ${к2.sky.twilight}`);
+  must(P.state.observer.air === true, "переключатель отнял у Земли атмосферу");
+  P.setRefraction(true);
+  console.log("  переключатель: сдвинул звезду, не тронул ни зарю, ни истинную высоту");
 }
 
 console.log(провалов ? `\nТочность решателя: ПРОВАЛОВ ${провалов}`

@@ -149,6 +149,8 @@ const ЗВАНИЯ_ПАНЕЛИ = {
                                  en: "Sidereal time — tap to find out" },
   fsTop:     { атрибут: "aria-label", ru: "Во весь экран", en: "Full screen" },
   nightTop:  { атрибут: "aria-label", ru: "Ночной режим", en: "Night mode" },
+  refrTop:   { атрибут: "aria-label", ru: "Как видно или геометрически",
+                                      en: "As seen or geometrically" },
   shotTop:   { атрибут: "aria-label", ru: "Снимок карты", en: "Snapshot of the map" },
   shareTop:  { атрибут: "aria-label", ru: "Ссылка на это небо", en: "Link to this sky" },
   q:         { атрибут: "placeholder", ru: "Найти: планету, звезду, созвездие",
@@ -170,6 +172,10 @@ const ЗВАНИЯ_ПАНЕЛИ = {
                                       en: "Altitude of the view centre: horizon to zenith" },
   navTrack:  { атрибут: "aria-label", ru: "Время внутри окна", en: "Time within the window" },
   navPlay:   { атрибут: "aria-label", ru: "Пустить время", en: "Start time" },
+};
+const ВИД_ГЕОМЕТРИЯ = {
+  видно: { ru: "ВИД", en: "SEEN" },
+  гео:   { ru: "ГЕО", en: "GEO" },
 };
 const СЛЕД_СЛОВА = {
   заВыбранным: { ru: "за выбранным", en: "of the selected" },

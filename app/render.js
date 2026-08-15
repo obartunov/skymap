@@ -93,6 +93,10 @@ let magnitudeLimitStore = 5.0;   // хозяин пользовательско�
    планеты. По умолчанию след ведётся у ВЫБРАННОГО объекта: сначала
    тронул тело на карте, потом смотришь его путь. */
 state.display = { layers: opt,
+  /* Показывать ли видимое положение светил вместо истинного. Это
+     свойство ПОКАЗА, а не места: атмосфера у Земли есть всегда, а вот
+     рисовать её действие или нет — выбор человека. */
+  refraction: true,
   trail: { selected: true, selectedId: null,
            bodies: { sun:false, moon:false, earth:false, mercury:false, venus:false,
                      mars:false, jupiter:false, saturn:false, uranus:false, neptune:false } } };
