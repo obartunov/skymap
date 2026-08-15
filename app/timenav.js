@@ -212,7 +212,7 @@ function привестиКФазе(миг, образец){
   let δ = час(образец) - час(миг);
   while (δ > 12) δ -= 24;
   while (δ < -12) δ += 24;
-  const оборот = state.observer.rotationPeriodMs || 86164090.5;
+  const оборот = state.observer.rotationPeriodMs || SID_DAY_МС;
   return миг + δ*(оборот/24);
 }
 
@@ -396,7 +396,8 @@ function blinkStep(ts){
    звёзд (23ч56м04с), а не календарная величина. Месяц при этом остаётся
    календарным: синодический — отдельная единица, и заводить её сейчас
    незачем. */
-const SID_DAY_МС = 86164090.5;
+/* Тот же единственный владелец, что и у time.js: физика тела. */
+const SID_DAY_МС = EARTH_BODY.rotationPeriodMs;
 
 function шагПусто(ш){
   return !(ш.years || ш.months || ш.days || ш.hours || ш.minutes || ш.seconds || ш.sidereal);
@@ -719,7 +720,7 @@ const СИДПОЯС = {
    к году. Сравниваем с запасом: величины считаны из периода вращения, а
    не прибиты числом. */
 function шагХодаПодпись(мс){
-  const оборот = state.observer.rotationPeriodMs || 86164090.5;
+  const оборот = state.observer.rotationPeriodMs || SID_DAY_МС;
   const близко = (a, b) => Math.abs(a - b) < b*0.02;
   const лунный = state.observer.body === "moon";
   if (близко(мс, оборот)) return лунный ? "оборот Луны" : "звёздные сутки";

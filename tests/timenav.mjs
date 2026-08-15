@@ -52,7 +52,7 @@ function поднять(hash, пояс){
   global.cancelAnimationFrame = () => { globalThis.__кадр = null; };
   let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m,'')
               .replace('window.SKYDATA','globalThis.SKYDATA');
-  src += `\nglobalThis.__p={state,cam,opt,солнечныйСдвигЗаОборот,createEarthObserver,createMoonObserver,currentScene,encodeScene,decodeScene,applyScene,
+  src += `\nglobalThis.__p={state,cam,opt,солнечныйСдвигЗаОборот,EARTH_BODY,SID_DAY,SID_DAY_МС,сдвинутьНаШаг,ШАГИ,createEarthObserver,createMoonObserver,currentScene,encodeScene,decodeScene,applyScene,
           currentSceneUrl,applySceneFromLocation,кадр:()=>frame,syncTimeInputs,показания,
           navPage,navPosition,navScrub,setNavSpan,navSpan,navSpanLabel,ШАГИ,
           navGrab,navRelease,
@@ -593,6 +593,39 @@ function прокрутить(P, кадры){
   must(P.cam.date.getTime() === стоит.getTime(), "пустой шаг сдвинул время");
   console.log(`  шаг календарный: 31.01 + мес → 28.02, 29.02 + год → 28.02, `
             + `2 г 3 мес и звёздные сутки`);
+}
+
+/* ── Звёздные сутки: один владелец на всех ────────────────────────────
+   Период вращения Земли был записан четырьмя независимыми литералами —
+   в органах времени и трижды в оси. Четыре копии одного физического
+   числа, которые нечему держать вместе: разошлись бы молча.
+
+   Теперь он один и живёт в физике тела (lib/geom.js, EARTH_BODY), рядом
+   с таким же периодом Луны. Проверяется не «значение равно 86164090.5»
+   — это была бы пятая копия, — а что ВСЕ потребители берут его из
+   одного места и что шаг остаётся прежним. */
+{
+  const { P } = поднять(undefined, "Europe/Moscow");
+  /* физика тела говорит одно и то же и наблюдателю, и оси */
+  const земной = P.EARTH_BODY.rotationPeriodMs;
+  must(Math.abs(земной - 86164090.5) < 1e-6,
+       `звёздные сутки стали ${земной} мс`);
+  must(P.SID_DAY === земной, "time.js взял период не у физики тела");
+  must(P.SID_DAY_МС === земной, "ось времени взяла период не у физики тела");
+  const набл = P.createEarthObserver({ latitudeDeg: 55.75, longitudeEastDeg: 37.62 });
+  must(набл.rotationPeriodMs === земной, "земной наблюдатель не знает своего периода");
+  /* и шаг «з.сутки» остаётся тем же: 23:56:04.09 */
+  const шаг = P.ШАГИ.find(ш => ш.id === "sid");
+  const t0 = Date.UTC(2026, 7, 13, 16, 13);
+  const дт = +P.сдвинутьНаШаг(new Date(t0), шаг.step, +1) - t0;
+  must(дт === Math.round(земной), `шаг «з.сутки» стал ${дт} мс вместо ${Math.round(земной)}`);
+  const ч = Math.floor(дт/3600000), м = Math.floor((дт % 3600000)/60000), с = (дт % 60000)/1000;
+  must(ч === 23 && м === 56 && Math.abs(с - 4.09) < 0.01,
+       `шаг вышел ${ч}:${м}:${с.toFixed(2)}, ждали 23:56:04.09`);
+  /* дрейф солнечных часов за шаг — прежний */
+  const сдвиг = P.солнечныйСдвигЗаОборот(t0, набл);
+  must(Math.abs(сдвиг.оборотМс - земной) < 1e-6, "сдвиг считается по чужому обороту");
+  console.log(`  звёздные сутки: один владелец, шаг ${ч}ч ${м}м ${с.toFixed(2)}с`);
 }
 
 /* ── Насколько уезжают солнечные часы за оборот ───────────────────────
