@@ -688,6 +688,11 @@ console.log('  ok    отступы: NaN гибнет на границе comput
     save(){ ж.оп.push('save'); ж.баланс++; },
     restore(){ ж.оп.push('restore'); ж.баланс--; },
     beginPath(){}, arc(x,y,r){ ж.оп.push('arc '+[x,y,r].map(v=>v.toFixed(1)).join()); },
+    /* овал появился с REFRACTION-3: у горизонта диск Солнца сжат по
+       вертикали, и это ТА ЖЕ команда рисования диска, только другим
+       примитивом. Журнал обязан её видеть, иначе «Солнце нарисовано»
+       проверялось бы по отсутствию arc */
+    ellipse(x,y,rx,ry,rot){ ж.оп.push('ellipse '+[x,y,rx,ry,rot].map(v=>v.toFixed(1)).join()); },
     fill(){ ж.оп.push('fill'); }, stroke(){ ж.оп.push('stroke'); },
     set globalAlpha(v){ ж.оп.push('alpha '+v); }, get globalAlpha(){ return 1; },
     fillStyle:'', strokeStyle:'', lineWidth:0 }; return ж; };
@@ -1195,7 +1200,9 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        слепок(P.trailEngine.snapshot()) === след0,
        'nam=false тронул след');
   const ж = () => { const о=[]; return { о, save(){о.push('s')}, restore(){о.push('r')},
-    beginPath(){}, arc(x,y,r){о.push('a'+r.toFixed(1))}, fill(){о.push('f')}, stroke(){о.push('k')},
+    beginPath(){}, arc(x,y,r){о.push('a'+r.toFixed(1))},
+    ellipse(x,y,rx,ry){о.push('e'+rx.toFixed(1)+'/'+ry.toFixed(1))},
+    fill(){о.push('f')}, stroke(){о.push('k')},
     set globalAlpha(v){о.push('α'+v)}, get globalAlpha(){return 1}, fillStyle:'', strokeStyle:'', lineWidth:0 }; };
   const ж1 = ж(), ж2 = ж();
   P.drawSunLayer(ж1, к.scene.luminaries.sun, дн);

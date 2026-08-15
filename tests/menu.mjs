@@ -23,6 +23,12 @@ const rateChips = [...html.matchAll(/data-span="(\d+)"/g)].map(m => +m[1]);
 /* ── заглушки ── */
 let arcs = 0, texts = [], images = 0, strokes = 0, moves = 0, styles = [], fonts = [];
 let clears = 0, radii = [], alphas = [];   // очистки буфера следа, радиусы дуг и прозрачность точек
+/* Овалы отдельно от дуг: с REFRACTION-3 диск Солнца у горизонта рисуется
+   ellipse, и «нарисовано ли Солнце» нельзя больше мерить одними дугами.
+   Отдельный список, а не общий с radii: по radii считаются точки следа и
+   кольца, и подмешивать туда эллипсы галактик значило бы менять чужие
+   проверки. */
+let ovals = [];
 class FakeCtx {
   constructor(){ this._f="#000"; this._s="#000"; this.canvas={}; this._font="12px x"; this._ga=1; }
   get fillStyle(){return this._f} set fillStyle(v){this._f=v; styles.push(v)}
@@ -32,6 +38,7 @@ class FakeCtx {
   measureText(t){ return {width:String(t).length*7}; }
   createRadialGradient(){ return {addColorStop(){}}; }
   arc(x,y,r){ arcs++; radii.push(r); if (r > 0 && r <= 3) alphas.push(this._ga); }
+  ellipse(x,y,rx){ ovals.push(rx); }
   clearRect(){ clears++; }
   fillText(t){ texts.push(String(t)); }
   drawImage(){ images++; }
@@ -40,7 +47,7 @@ FakeCtx.prototype.strokeText=function(){};
 FakeCtx.prototype.stroke=function(){ strokes++; };
 FakeCtx.prototype.moveTo=function(){ moves++; };
 FakeCtx.prototype.lineTo=function(){ moves++; };
-for (const m of ["save","restore","beginPath","closePath","ellipse","rect",
+for (const m of ["save","restore","beginPath","closePath","rect",
                  "fill","fillRect","clip","translate","rotate","setTransform","clearRect","scale"])
   FakeCtx.prototype[m]=function(){};
 /* счётчик рисующих вызовов — обёрткой поверх готовых, чтобы не отнять у
@@ -2463,10 +2470,11 @@ check("sky", "под горизонтом светила нет ни на хол
      что угодно ещё того же размера. */
   const кадр = (сдвигСек) => {
     const alt = высотаВ(new Date(верх.getTime() + сдвигСек*1000));
-    radii = []; texts = []; P.draw();
-    const сДугами = radii.length, сТекстами = texts.filter(s => /Солнце/.test(s)).length;
-    P.opt.sun = false; radii = []; texts = []; P.draw(); P.opt.sun = true;
-    const диски = сДугами - radii.length;
+    radii = []; ovals = []; texts = []; P.draw();
+    const сДугами = radii.length + ovals.length,
+          сТекстами = texts.filter(s => /Солнце/.test(s)).length;
+    P.opt.sun = false; radii = []; ovals = []; texts = []; P.draw(); P.opt.sun = true;
+    const диски = сДугами - (radii.length + ovals.length);
     const подписи = сТекстами - texts.filter(s => /Солнце/.test(s)).length;
     const марки = К().scene.luminaries.sun;
     return { alt, диски, подписи, glyph: марки.glyph, hiddenReason: марки.hiddenReason,
