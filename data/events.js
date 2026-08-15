@@ -164,7 +164,11 @@ window.EVENTS = [
 
      Поле 10° — это нижний предел карты (setFov зажимает), и его хватает
      с запасом: сдвиг звезды около полуградуса, то есть примерно двадцать
-     пикселей на телефоне. */
+     пикселей на телефоне.
+
+     Прицел снят (target: false), а наведение оставлено: кольцо метки
+     закрывало собой ровно то место, ради которого сюжет и существует —
+     звезду у линии горизонта. */
   {
     id: "star-below-horizon",
     name: { ru: "Можно ли видеть звезду, которая уже за горизонтом?",
@@ -178,7 +182,7 @@ window.EVENTS = [
               + "the sky becomes geometric. Watch the star right at the "
               + "horizon line and switch back and forth." },
     find: { kind: "at", ms: 1794807239403 },
-    set:  { dome: false, fov: 10, alt: 0, aim: "Альферац", day: false,
+    set:  { dome: false, fov: 10, alt: 0, aim: "Альферац", target: false, day: false,
             place: { lat: 59.94, lon: 30.31 }, refraction: true,
             layers: { stars: true, nam: true, fig: false, mw: false,
                       sun: false, moon: false, pl: false, grad: false } },
