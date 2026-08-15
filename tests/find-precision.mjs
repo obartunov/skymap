@@ -414,8 +414,63 @@ const даты = [["равноденствие март", Date.UTC(2026,2,20)],
   }
 }
 
+/* 9б. ПИКСЕЛЬ ЗВЕЗДЫ. Весь сюжет держится на том, что звезда, которой
+   геометрически нет над горизонтом, НАРИСОВАНА. Прежде отсев звёзд
+   спрашивал истинную высоту и выбрасывал её: карта считала видимое
+   место верно, а пиксель не клала. Теперь отсев спрашивает ту же
+   высоту, по которой рисует.
+
+   Истина при этом не меняется НИ РАЗУ: v.alt отрицателен в обоих
+   положениях переключателя, меняется только v.altView. */
+{
+  const ев = (P.EVENTS || []).find(e => e.id === "star-below-horizon");
+  if (ев){
+    P.showEvent(ев);
+    const зв = { ra: 0.1398, dec: 29.09 };
+    const снять = () => {
+      P.rebuildFrame();
+      const v = P.ofDateToCamera(зв.ra, зв.dec);
+      return { alt: v.alt, altView: v.altView, y: v.y };
+    };
+    P.setRefraction(true);
+    const видно = снять();
+    P.setRefraction(false);
+    const гео = снять();
+    P.setRefraction(true);
+    must(видно.alt < 0 && гео.alt < 0,
+         `истинная высота поменялась переключателем: ${видно.alt} против ${гео.alt}`);
+    must(Math.abs(видно.alt - гео.alt) < 1e-15, "истина дрогнула — граница протекла");
+    must(видно.altView > 0, `«как видно»: altView ${видно.altView} — звезду отсеют`);
+    must(гео.altView < 0, `«геометрически»: altView ${гео.altView} — звезда останется`);
+    must(Math.abs(гео.altView - гео.alt) < 1e-15,
+         "без рефракции altView разошлась с alt");
+    console.log(`  пиксель: как видно altView ${видно.altView.toFixed(5)} (звезда есть), `
+              + `геометрически ${гео.altView.toFixed(5)} (нет), истинная ${видно.alt.toFixed(5)} обе`);
+  }
+}
+
+/* 9в. Без атмосферы altView равна alt в точности: изгибать нечему. */
+{
+  P.state.observer = P.createMoonObserver({ latitudeDeg: 8.5, longitudeEastDeg: 31.4 });
+  P.state.camera.mode = "horizon";
+  P.rebuildFrame();
+  let проверено = 0;
+  for (const [ra, dec] of [[6, 20], [12, -10], [18, 60], [0, 0], [3, -45]]){
+    const v = P.ofDateToCamera(ra, dec);
+    must(v.altView === v.alt, `на Луне altView ${v.altView} против alt ${v.alt}`);
+    проверено++;
+  }
+  must(проверено === 5, "живость: ни одной точки не проверено");
+  встать(55.75, 37.62);
+  console.log("  без атмосферы: altView равна alt в точности");
+}
+
 /* 10. ПЕРЕКЛЮЧАТЕЛЬ показа не трогает ничего, кроме места на экране. */
 {
+  /* Возвращаем ту же сцену: предыдущая проба уводила наблюдателя на Луну,
+     а сравнивать надо там, где рефракция вообще работает. */
+  const ев10 = (P.EVENTS || []).find(e => e.id === "star-below-horizon");
+  if (ев10) P.showEvent(ев10);
   P.setRefraction(true);
   P.rebuildFrame();
   const к1 = P.кадр();

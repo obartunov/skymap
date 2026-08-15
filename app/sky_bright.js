@@ -701,7 +701,13 @@ function drawStarsLayer(c, frame, display){
     const a = Math.min(1, Math.max(0, (frame.sky.mlim + 0.6 - m)/1.2));
     if (a <= 0.02) continue;
     const v = frame.xf.j2000ToCamera(starRAAt(i, years), starDecAt(i, years));
-    if (v.alt < 0 || v.y <= frame.xf.cut) continue;
+    /* Отсев по ТОЙ ЖЕ высоте, по которой звезда рисуется. Прежде стояла
+       истинная, и выходило противоречие внутри одного кадра: место
+       посчитано над горизонтом, а пиксель не кладётся, потому что
+       настоящее место под ним. Без рефракции altView равна alt, и отсев
+       прежний до последней цифры. Обрез камеры не тронут: за камерой
+       проекции нет вовсе. */
+    if (v.altView < 0 || v.y <= frame.xf.cut) continue;
     frame.xf.project(v,p);
     if (p.x<-20||p.x>f.w+20||p.y<-20||p.y>f.h+20) continue;
     const r = starRadius(m, mag)*scale;
