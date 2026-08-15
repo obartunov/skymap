@@ -83,11 +83,11 @@ const дваПальца = await page.evaluate((x, y) => {
 await page.touchscreen.touchEnd();
 await ждём(400);
 жду(дваПальца, "второй палец не дошёл");
-const зумПосле = await page.evaluate(() => window.__зумЗемли || null);
+const зумПосле = await page.evaluate(() => window.__проба.earth.zoom);
 
 /* тяга метки меняет координаты. Метку берём ТАМ, ГДЕ ОНА СЕЙЧАС: после
    щипка карта уехала, и тянуть наугад значило бы тянуть карту. */
-const мЭкран = await page.evaluate(() => window.__меткаЭкранЗемли || null);
+const мЭкран = await page.evaluate(() => window.__проба.earth.markerScreen);
 const дпр1 = await page.evaluate(() => {
   const c = document.getElementById("earth");
   return c.width/c.getBoundingClientRect().width; });
@@ -126,7 +126,7 @@ await ждём(400);
 await page.screenshot({ path: "/home/claude/perf/земля1-MacBook-сдвиг.png" });
 
 /* клик по городу берёт его координаты */
-const города = await page.evaluate(() => (window.__городаЗемли || []).map(г => ({ имя: г.p[0], x: г.x, y: г.y })));
+const города = await page.evaluate(() => window.__проба.earth.cities.map(г => ({ имя: г.p[0], x: г.x, y: г.y })));
 console.log("  городов нарисовано:", города.length, города.slice(0,5).map(г => г.имя).join(", "));
 if (города.length){
   const дпр = 2;
@@ -147,7 +147,7 @@ if (города.length){
   await page.mouse.move(цx4, цy4);
   for (let i = 0; i < 24; i++){ await page.mouse.wheel({ deltaY: -240 }); await ждём(70); }
   await ждём(400);
-  const зум8 = await page.evaluate(() => window.__зумЗемли);
+  const зум8 = await page.evaluate(() => window.__проба.earth.zoom);
   жду(зум8 === 8, `колесо довело до ${зум8}, ждали 8`);
   const до8 = await числа();
   /* сдвиг на восьмикратном не трогает точку */
@@ -166,25 +166,25 @@ if (города.length){
     const c = document.getElementById("earth");
     const k = c.width/c.getBoundingClientRect().width;
     const r = c.getBoundingClientRect();
-    const в = window.__видЗемли;
+    const в = window.__проба.earth.view;
     return { lon: 360*((px - r.left)*k - в.x)/в.w - 180,
              lat: 90 - 180*((py - r.top)*k - в.y)/в.h };
   }, [x, y]);
   const g1 = await гео(цx4, цy4);
   await page.setViewport({ width: 1000, height: 800, deviceScaleFactor: 2 });
   await ждём(600);
-  const зумПоворот = await page.evaluate(() => window.__зумЗемли);
+  const зумПоворот = await page.evaluate(() => window.__проба.earth.zoom);
   жду(зумПоворот === зум8, `поворот сбросил зум: ${зумПоворот}`);
   await page.mouse.move(500, 400);
   for (let i = 0; i < 4; i++){ await page.mouse.wheel({ deltaY: 240 }); await ждём(90); }
   await ждём(400);
-  const зумВниз = await page.evaluate(() => window.__зумЗемли);
+  const зумВниз = await page.evaluate(() => window.__проба.earth.zoom);
   жду(зумВниз < зум8 && зумВниз >= 1, `вниз не поехали: ${зумВниз}`);
   const g2 = await гео(500, 400);
   жду(Math.abs(g2.lat) <= 90.001 && Math.abs(g2.lon) <= 180.001,
       `после череды жестов география поехала: ${g2.lat.toFixed(2)}, ${g2.lon.toFixed(2)}`);
   /* клик по городу на большом приближении */
-  const гор8 = await page.evaluate(() => (window.__городаЗемли || []).map(г => ({ имя: г.p[0], x: г.x, y: г.y })));
+  const гор8 = await page.evaluate(() => window.__проба.earth.cities.map(г => ({ имя: г.p[0], x: г.x, y: г.y })));
   if (гор8.length){
     const k = await page.evaluate(() => {
       const c = document.getElementById("earth");
