@@ -1845,13 +1845,20 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.time.instant = new Date(Date.UTC(2026, 0, 15, 18, 0));
   P.state.camera.azimuthNorthDeg = 20; P.state.camera.altitudeDeg = 60; P.rebuildFrame();
   const кз = P.deriveFrame(P.state, окно);
+  /* Числа этих трёх якорей сдвинуты РЕФРАКЦИЕЙ (REFRACTION-2), и сдвиг
+     ровно того размера, какого ждёшь: М31 на 0.24 пикселя, поворот
+     эллипса на 0.0002 радиана, центр Большой Медведицы на 0.15 пикселя,
+     разброс на 0.23. Всё это низкие или широкие объекты, у которых края
+     подняты чуть по-разному. Обновлены осознанно: прежние значения были
+     истинными положениями, новые — видимыми. Высокие объекты в этом же
+     стенде не сдвинулись вовсе. */
   const м31 = кз.scene.dso.find(x => x.designation === "M31");
   must(м31 && м31.glyph === "galaxy" && Number.isFinite(м31.rotationRad),
        'живость: М31 зимнего якоря не галактика');
   must(Math.abs(м31.majorRadiusPx - 21.45) < 0.01 && Math.abs(м31.minorRadiusPx - 8.41) < 0.01 &&
-       Math.abs(м31.rotationRad - 3.1977) < 1e-3 && Math.abs(м31.alpha - 0.675) < 1e-3 &&
-       Math.abs(м31.screen.x - 477.4) < 0.1 && Math.abs(м31.screen.y - 377.7) < 0.1,
-       `М31 уплыла от легаси-эталона: a ${м31.majorRadiusPx.toFixed(2)} b ${м31.minorRadiusPx.toFixed(2)} ang ${м31.rotationRad.toFixed(4)} α ${м31.alpha.toFixed(3)}`);
+       Math.abs(м31.rotationRad - 3.1979) < 1e-3 && Math.abs(м31.alpha - 0.675) < 1e-3 &&
+       Math.abs(м31.screen.x - 477.63) < 0.1 && Math.abs(м31.screen.y - 377.65) < 0.1,
+       `М31: a ${м31.majorRadiusPx.toFixed(2)} b ${м31.minorRadiusPx.toFixed(2)} ang ${м31.rotationRad.toFixed(4)} α ${м31.alpha.toFixed(3)} экран ${м31.screen.x.toFixed(2)},${м31.screen.y.toFixed(2)}`);
   /* вращение камеры поворачивает эллипс; каталожный угол не тронут */
   const былPA = P.DSO.find(d => d[1] === "M31")[7];
   P.state.time.instant = new Date(Date.UTC(2026, 0, 15, 16, 0));
@@ -1867,8 +1874,8 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const кл = P.deriveFrame(P.state, окно);
   const м8 = кл.scene.dso.find(x => x.designation === "M8");
   must(м8 && м8.glyph === "nebula" && м8.styleKey === "nebula" &&
-       Math.abs(м8.rotationRad - 0.3011) < 1e-3 && Math.abs(м8.alpha - 0.10) < 1e-3,
-       'М8 летнего якоря не по эталону');
+       Math.abs(м8.rotationRad - 0.3027) < 1e-3 && Math.abs(м8.alpha - 0.10) < 1e-3,
+       `М8: ang ${м8 && м8.rotationRad.toFixed(4)} α ${м8 && м8.alpha.toFixed(3)}`);
   /* поджим минора: узкий объект не тоньше 0.18a */
   must(кл.scene.dso.every(x => x.glyph === "hidden" ||
          x.minorRadiusPx >= x.majorRadiusPx*0.18 - 1e-9),
@@ -2276,9 +2283,9 @@ console.log('  ok    отступы: NaN гибнет на границе comput
      вершины которого внутри, и подмену отсева не ловил) */
   const бм = живые.find(ф => ф.name === "Большая Медведица");
   must(бм && бм.visibleVertices === 9 &&
-       Math.abs(бм.screen.x - 605.50) < 0.02 && Math.abs(бм.screen.y - 84.67) < 0.02 &&
-       Math.abs(бм.spreadPx - 481.30) < 0.02,
-       `Большая Медведица уплыла от эталона: ${бм && бм.visibleVertices} вершин, центр ${бм && бм.screen.x.toFixed(2)},${бм && бм.screen.y.toFixed(2)}`);
+       Math.abs(бм.screen.x - 605.65) < 0.02 && Math.abs(бм.screen.y - 84.67) < 0.02 &&
+       Math.abs(бм.spreadPx - 481.07) < 0.02,
+       `БМ: ${бм && бм.visibleVertices} вершин, центр ${бм && бм.screen.x.toFixed(2)},${бм && бм.screen.y.toFixed(2)}, разброс ${бм && бм.spreadPx.toFixed(2)}`);
   /* крупное созвездие получает приоритет НИЖЕ мелкого (раскладывается
      раньше — легаси: 4 − min(0.9, spread/w)) */
   const пары = живые.slice().sort((a,b) => b.spreadPx - a.spreadPx);
