@@ -1838,7 +1838,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'выключенный слой изменил сцену скоплений');
   /* карточка: entityId → каталог, прежние строки */
   const карт = P.objectInfo({ kind: "скопление", entityId: "cluster:M45" });
-  must(карт[0].head === "Плеяды" && карт.some(r => r.k === "величина"),
+  must(P.tr(карт[0].head) === "Плеяды" && карт.some(r => P.tr(r.k) === "величина"),
        'карточка М45 не разрешилась через каталог: ' + JSON.stringify(карт[0]));
   P.state.camera.mode = "horizon"; P.state.camera.azimuthNorthDeg = 202; P.rebuildFrame();
   console.log('  ok    K3: метки и цели скоплений — легаси-ворота, карточка через каталог');
@@ -2002,12 +2002,12 @@ console.log('  ok    отступы: NaN гибнет на границе comput
        'выключенный слой изменил сцену DSO');
   /* карточка: entityId → каталог, тип по G, размер двумя осями */
   const карт = P.objectInfo({ kind: "dso", entityId: "dso:M31" });
-  must(карт[0].head === "Туманность Андромеды" &&
-       (карт.find(r => r.k === "тип") || {}).v === "галактика" &&
-       /×/.test((карт.find(r => r.k === "размер") || {}).v || ""),
+  must(P.tr(карт[0].head) === "Туманность Андромеды" &&
+       P.tr((карт.find(r => P.tr(r.k) === "тип") || {}).v) === "галактика" &&
+       /×/.test(P.tr((карт.find(r => P.tr(r.k) === "размер") || {}).v) || ""),
        'карточка М31 не разрешилась через каталог');
   const пн = P.objectInfo({ kind: "dso", entityId: "dso:M57" });
-  must(пн[0].sub === "планетарная туманность" || (пн.find(r=>r.k==="тип")||{}).v === "планетарная туманность",
+  must(P.tr(пн[0].sub) === "планетарная туманность" || P.tr((пн.find(r=>P.tr(r.k)==="тип")||{}).v) === "планетарная туманность",
        'тип PN потерян картой');
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
   P.state.camera.azimuthNorthDeg = 202; P.state.camera.mode = "horizon";
@@ -2141,7 +2141,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
          === слепок(цели), 'nam тронул цели дыр');
   /* карточка через каталог */
   const карт = P.objectInfo({ kind: "чёрная дыра", entityId: "hole:Sagittarius A*" });
-  must(карт[0].head === "Sgr A*" && карт.some(r => r.note && r.note.length > 60),
+  must(P.tr(карт[0].head) === "Sgr A*" && карт.some(r => r.note && r.note.length > 60),
        'карточка Sgr A* не разрешилась через каталог');
   P.state.camera.azimuthNorthDeg = 202; P.state.camera.mode = "horizon"; P.rebuildFrame();
   console.log('  ok    S2–S4: дыры — конечные примитивы из сцены, метки и цели по легаси');
@@ -2569,7 +2569,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const o1 = P.pickObjectAt(туман.x, туман.y, P.presented());
   must(o1 && o1.entityId === "cluster:M42",
        `клик по надписи туманности дал ${o1 && o1.entityId}`);
-  must(P.objectInfo(o1)[0].head === "Туманность Ориона",
+  must(P.tr(P.objectInfo(o1)[0].head) === "Туманность Ориона",
        'карточка по надписи не та');
   /* сосед внутри того же пятна по-прежнему свой */
   const o2 = P.pickObjectAt(верх.x, верх.y, P.presented());

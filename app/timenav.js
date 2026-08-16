@@ -723,11 +723,16 @@ function шагХодаПодпись(мс){
   const оборот = state.observer.rotationPeriodMs || SID_DAY_МС;
   const близко = (a, b) => Math.abs(a - b) < b*0.02;
   const лунный = state.observer.body === "moon";
-  if (близко(мс, оборот)) return лунный ? "оборот Луны" : "звёздные сутки";
+  /* Подпись — пара: её показывает карточка, а карточка перерисовывается
+     при смене языка из тех же строк. */
+  if (близко(мс, оборот)) return лунный ? { ru: "оборот Луны", en: "lunar rotation" }
+                                        : { ru: "звёздные сутки", en: "sidereal day" };
   const год = Math.max(1, Math.round(31558150000/оборот))*оборот;
-  if (близко(мс, год)) return лунный ? "год лунных оборотов" : "366 звёздных суток";
+  if (близко(мс, год)) return лунный ? { ru: "год лунных оборотов", en: "a year of lunar rotations" }
+                                     : { ru: "366 звёздных суток", en: "366 sidereal days" };
   const сут = мс/86400000;
-  return сут >= 1 ? `${+сут.toFixed(2)} сут` : `${Math.round(мс/60000)} мин`;
+  return сут >= 1 ? { ru: `${+сут.toFixed(2)} сут`, en: `${+сут.toFixed(2)} d` }
+                  : { ru: `${Math.round(мс/60000)} мин`, en: `${Math.round(мс/60000)} min` };
 }
 
 {

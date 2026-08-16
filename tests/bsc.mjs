@@ -112,7 +112,7 @@ check("эталонные звёзды", () => {
 check("имя собственное поверх обозначения", () => {
   const i = byhr.get(2491);
   const r = P.starInfo(i)[0];
-  must(r.head === "Сириус", `заголовок «${r.head}», ожидался «Сириус»`);
+  must(P.tr(r.head) === "Сириус", `заголовок «${P.tr(r.head)}», ожидался «Сириус»`);
   must(r.sub.includes("α CMa") && r.sub.includes("Sirius"), `подпись «${r.sub}»`);
   must(P.NAMED_BY_STAR.size >= 75, `сшито имён ${P.NAMED_BY_STAR.size}, ожидалось не меньше 75`);
   return `Сириус: ${r.sub}`;
@@ -658,7 +658,7 @@ check("карточка Земли с Луны", () => {
     if (o && o.kind === "земля") карточка = P.objectInfo(o);
   }
   must(карточка, "Земля с Луны не ловится указателем");
-  must(карточка[0].head === "Земля", `заголовок «${карточка[0].head}»`);
+  must(P.tr(карточка[0].head) === "Земля", `заголовок «${P.tr(карточка[0].head)}»`);
   const размер = карточка.find(r => P.tr(r.k) === "видимый размер");
   must(размер, "в карточке нет видимого размера");
   const мин = parseFloat(размер.v);
@@ -778,7 +778,7 @@ check("карточка чёрной дыры", () => {
     }
     must(hit, `${name} не ловится указателем ни при одном направлении вида`);
     const rows = P.objectInfo(hit);
-    must(rows[0].head === name, `заголовок «${rows[0].head}»`);
+    must(P.tr(rows[0].head) === name, `заголовок «${P.tr(rows[0].head)}»`);
     const note = rows.find(r => r.note && r.note.length > 60);
     must(note, `${name}: заметка короче шестидесяти знаков — сказать по существу нечего`);
     seen.push(`${name} — ${note.note.length} знаков`);
@@ -798,8 +798,8 @@ check("карточка сверхновой", () => {
   const s = sne.find(x => x[0] === "SN 1054");
   must(s, "SN 1054 нет в данных");
   const rows = P.objectInfo({kind:"сверхновая", entityId: "sn:" + s[1]});
-  must(rows[0].head === "SN 1054", `заголовок «${rows[0].head}»`);
-  must(/1054/.test(rows[0].sub), `подпись «${rows[0].sub}»`);
+  must(P.tr(rows[0].head) === "SN 1054", `заголовок «${P.tr(rows[0].head)}»`);
+  must(/1054/.test(P.tr(rows[0].sub)), `подпись «${P.tr(rows[0].sub)}»`);
   const get = k => P.tr((rows.find(r => P.tr(r.k) === k) || {}).v);
   must(/Телец/.test(get("созвездие")), `созвездие «${get("созвездие")}»`);
   must(/-6/.test(get("в максимуме")), `блеск «${get("в максимуме")}»`);
@@ -855,8 +855,8 @@ check("карточка созвездия", () => {
   const o = C.pick(s.anchor.x/dpr, s.anchor.y/dpr);
   must(o && o.kind === "созвездие", `по имени «${s.name}» нашлось: ${o && o.kind}`);
   const rows = P.objectInfo(o);
-  must(rows[0].head === s.name, `заголовок «${rows[0].head}»`);
-  must(rows[0].sub && rows[0].sub.length > 2, `латинское имя «${rows[0].sub}»`);
+  must(P.tr(rows[0].head) === s.name, `заголовок «${P.tr(rows[0].head)}»`);
+  must(P.tr(rows[0].sub).length > 2, `латинское имя «${P.tr(rows[0].sub)}»`);
   must(rows.some(r => P.tr(r.k) === "код"), "нет кода IAU");
   /* у Большой Медведицы обязано быть и калмыцкое имя */
   const uma = spots.find(f => f.name === "Большая Медведица");
@@ -903,7 +903,7 @@ check("галактики и туманности", () => {
   must(ax.b < ax.a, "M31 обязана быть вытянутой");
   /* карточка */
   const rows = P.objectInfo({kind:"dso", entityId:"dso:M31"});
-  must(rows[0].head === "Туманность Андромеды", `заголовок ${rows[0].head}`);
+  must(P.tr(rows[0].head) === "Туманность Андромеды", `заголовок ${P.tr(rows[0].head)}`);
   const get = k => P.tr((rows.find(r=>P.tr(r.k)===k)||{}).v);
   must(get("тип") === "галактика", `тип ${get("тип")}`);
   must(/×/.test(get("размер")), `размер ${get("размер")} — нет второй оси`);
@@ -947,12 +947,12 @@ check("карточка скопления", () => {
   const C = globalThis.__cl.CLUSTERS;
   const rows = P.objectInfo({kind:"скопление", entityId: "cluster:M13"});
   const get = k => P.tr((rows.find(r=>P.tr(r.k)===k)||{}).v);
-  must(rows[0].head === "Скопление Геркулеса", `заголовок «${rows[0].head}»`);
+  must(P.tr(rows[0].head) === "Скопление Геркулеса", `заголовок «${P.tr(rows[0].head)}»`);
   must(get("тип") === "шаровое скопление", `тип «${get("тип")}»`);
   must(get("величина"), "нет величины");
   must(get("размер"), "нет размера");
   const anon = P.objectInfo({kind:"скопление", entityId: "cluster:" + C.find(c=>!c[0] && c[6]==="OCl")[1]});
-  must(/^(NGC|IC|M|Mel|C)\d/.test(anon[0].head), `у безымянного заголовок «${anon[0].head}»`);
+  must(/^(NGC|IC|M|Mel|C)\d/.test(P.tr(anon[0].head)), `у безымянного заголовок «${P.tr(anon[0].head)}»`);
   return `M13: ${get("тип")}, ${get("величина")}, ${get("размер")}`;
 });
 console.log("");

@@ -110,6 +110,19 @@ const LORE_BY_STAR = (()=>{
   return m;
 })();
 
+/* ── Слова карточки ───────────────────────────────────────────────────
+   Строки карточки хранятся ПАРАМИ и переводятся при печати: смена
+   языка перерисовывает карточку из тех же строк, и разрешённое заранее
+   слово застряло бы в прежнем языке.
+
+   слить — склейка пары из кусков: часть может быть строкой (число,
+   обозначение, знак градуса — они языка не знают) или парой. Числа
+   через неё и проходят строками: «числа языка не знают» — решение
+   старше этой правки, и стенд i18n его стережёт. */
+function слить(...части){
+  const бок = (я) => части.map(ч => (ч && typeof ч === "object") ? (ч[я] ?? ч.ru ?? "") : String(ч)).join("");
+  return { ru: бок("ru"), en: бок("en") };
+}
 /* Строка созвездия для точки: русское имя, латинское и народное. */
 /* Координаты объекта — прямое восхождение и склонение. Без них по карте
    не ответить на вопрос «когда он будет выше всего»: для этого нужно
@@ -457,20 +470,28 @@ function objectInfo(o){
     const знак = { 0: "\u2648", 90: "\u264B", 180: "\u264E", 270: "\u2651" }[l];
     /* В заголовке — то же, что на небе; историческое имя точки идёт
        второй строкой: оно и есть ответ на «почему точка Овна в Рыбах». */
-    const ИСТОРИЯ = { 0: "точка Овна", 90: "точка Рака",
-                      180: "точка Весов", 270: "точка Козерога" }[l];
+    const ИСТОРИЯ = { 0:   { ru: "точка Овна",      en: "First Point of Aries" },
+                      90:  { ru: "точка Рака",      en: "First Point of Cancer" },
+                      180: { ru: "точка Весов",     en: "First Point of Libra" },
+                      270: { ru: "точка Козерога",  en: "First Point of Capricorn" } }[l];
     const rows = [{ head: `<span class="zn">${знак}</span> ${o.name}`,
-                    sub: `${ИСТОРИЯ} · ${РАВНО ? "равноденствие" : "солнцестояние"}` }];
-    rows.push({ k: "когда", v: РАВНО
-      ? (l === 0 ? "около 20 марта" : "около 23 сентября")
-      : (l === 90 ? "около 21 июня" : "около 21 декабря"),
-      v2: "в этот день Солнце стоит здесь" });
-    rows.push({ k: "долгота", v: l + "°", v2: "по эклиптике от весенней точки" });
-    rows.push({ k: "склонение", v: (dec >= 0 ? "+" : "−")
-                                 + Math.abs(dec).toFixed(1).replace(".", ",") + "°" });
+                    sub: слить(ИСТОРИЯ, " · ",
+                               РАВНО ? { ru: "равноденствие", en: "equinox" }
+                                     : { ru: "солнцестояние", en: "solstice" }) }];
+    rows.push({ k: { ru: "когда", en: "when" },
+      v: РАВНО
+        ? (l === 0 ? { ru: "около 20 марта",   en: "around 20 March" }
+                   : { ru: "около 23 сентября", en: "around 23 September" })
+        : (l === 90 ? { ru: "около 21 июня",   en: "around 21 June" }
+                    : { ru: "около 21 декабря", en: "around 21 December" }),
+      v2: { ru: "в этот день Солнце стоит здесь",
+            en: "on that day the Sun stands here" } });
+    rows.push({ k: { ru: "долгота", en: "longitude" }, v: l + "°",
+                v2: { ru: "по эклиптике от весенней точки",
+                      en: "along the ecliptic from the vernal point" } });
+    rows.push({ k: { ru: "склонение", en: "declination" }, v: fmtDec(dec) });   // тот же формат, что у координат
     /* координаты на дату кадра, а не каталожные: их двигает прецессия */
-    const ч = Math.floor(ra), м = Math.round((ra - ч)*60);
-    rows.push({ k: "α на дату", v: `${(м === 60 ? ч+1 : ч)}ч ${(м === 60 ? 0 : м)}м` });
+    rows.push({ k: { ru: "α на дату", en: "RA (of date)" }, v: fmtRA(ra) });
     /* Историческое имя — часть ответа на вопрос «почему точка Овна не в
        Овне»: две тысячи лет назад она там лежала, прецессия сдвинула её
        примерно на градус за семьдесят лет, и сейчас весенняя точка в
@@ -494,16 +515,19 @@ function objectInfo(o){
     /* карточка разрешает entityId через каталог: сырой массив в цели
        не ездит */
     const c = CLUSTERS.find(к => "cluster:" + к[1] === o.entityId);
-    if (!c) return [{head: o.entityId, sub: "скопление"}];
-    const K = {OCl:"рассеянное скопление", GCl:"шаровое скопление",
-                        "Cl+N":"скопление с туманностью"};
-    const rows = [{head: c[0] || c[1], sub: c[0] ? c[1] : K[c[6]]}];
-    if (c[0]) rows.push({k:"тип", v:K[c[6]]});
+    if (!c) return [{head: o.entityId, sub: { ru: "скопление", en: "cluster" }}];
+    const K = {OCl: { ru: "рассеянное скопление", en: "open cluster" },
+               GCl: { ru: "шаровое скопление",    en: "globular cluster" },
+               "Cl+N": { ru: "скопление с туманностью", en: "cluster with nebulosity" }};
+    /* Имя — парой: по-английски своё имя знают тридцать шесть объектов
+       из трёхсот семидесяти трёх, у прочих имя и есть обозначение. */
+    const rows = [{head: имяНебаПарой(c[0], c[1]), sub: c[0] ? c[1] : K[c[6]]}];
+    if (c[0]) rows.push({k: { ru: "тип", en: "type" }, v:K[c[6]]});
     rows.push(координатыRow(c[2], c[3]));
     const f = FOLK_CL.get(c[0]);        // ключ — русское имя скопления
     if (f) rows.push({k: f.trad, v: folkLabel(f)});
-    rows.push({k:"величина", v:c[4].toFixed(1)+"\u1D50"});
-    if (c[5]) rows.push({k:"размер", v: c[5] >= 60
+    rows.push({k: { ru: "величина", en: "magnitude" }, v:c[4].toFixed(1)+"\u1D50"});
+    if (c[5]) rows.push({k: { ru: "размер", en: "size" }, v: c[5] >= 60
       ? (c[5]/60).toFixed(1).replace(".",",")+"°" : Math.round(c[5])+"′"});
     if (f) rows.push({note: f.note, src: f.src, year: f.year, url: f.url});
     return rows;
@@ -511,12 +535,15 @@ function objectInfo(o){
   if (o.kind === "созвездие"){
     /* карточка разрешает entityId через список фигур */
     const f = FIGS.find(з => "figure:" + з.ru === o.entityId);
-    if (!f) return [{head: o.entityId, sub: "созвездие"}];
+    if (!f) return [{head: o.entityId, sub: { ru: "созвездие", en: "constellation" }}];
     const code = BSC ? BSC.cnsLat.indexOf(f.en) : -1;
-    const rows = [{head: f.ru, sub: f.en}];
+    /* По-русски: имя и под ним латинское. По-английски латинское уже в
+       заголовке, и второй строкой поставить нечего — русское имя там
+       было бы ровно тем, чего в английском небе быть не должно. */
+    const rows = [{head: { ru: f.ru, en: f.en }, sub: { ru: f.en, en: "" }}];
     const fk = FOLK_CNS.get(f.ru);
     if (fk) rows.push({k: fk.trad, v: folkLabel(fk)});
-    if (code >= 0) rows.push({k:"код", v: BSC.cns[code]});
+    if (code >= 0) rows.push({k: { ru: "код", en: "code" }, v: BSC.cns[code]});
     if (fk) rows.push({note: fk.note, src: fk.src, year: fk.year, url: fk.url});
     return rows;
   }
@@ -524,58 +551,70 @@ function objectInfo(o){
     /* карточка разрешает entityId через каталог; тип по каталожному
        G/PN/Neb/HII/SNR — как и прежде */
     const d = DSO.find(з => "dso:" + з[1] === o.entityId);
-    if (!d) return [{head: o.entityId, sub: "объект"}];
-    const K = {G:"галактика", PN:"планетарная туманность",
-                        Neb:"туманность", HII:"область HII", SNR:"остаток сверхновой"};
-    const rows = [{head: d[0] || d[1], sub: d[0] ? d[1] : K[d[8]]}];
-    if (d[0]) rows.push({k:"тип", v:K[d[8]]});
+    if (!d) return [{head: o.entityId, sub: { ru: "объект", en: "object" }}];
+    const K = {G:   { ru: "галактика", en: "galaxy" },
+               PN:  { ru: "планетарная туманность", en: "planetary nebula" },
+               Neb: { ru: "туманность", en: "nebula" },
+               HII: { ru: "область HII", en: "HII region" },
+               SNR: { ru: "остаток сверхновой", en: "supernova remnant" }};
+    const rows = [{head: имяНебаПарой(d[0], d[1]), sub: d[0] ? d[1] : K[d[8]]}];
+    if (d[0]) rows.push({k: { ru: "тип", en: "type" }, v:K[d[8]]});
     rows.push(координатыRow(d[2], d[3]));
-    rows.push({k:"величина", v:d[4].toFixed(1)+"\u1D50"});
+    rows.push({k: { ru: "величина", en: "magnitude" }, v:d[4].toFixed(1)+"\u1D50"});
     const sz = v => v >= 60 ? (v/60).toFixed(1).replace(".",",")+"°" : Math.round(v)+"′";
-    if (d[5]) rows.push({k:"размер", v: d[6] && d[6] < d[5]
+    if (d[5]) rows.push({k: { ru: "размер", en: "size" }, v: d[6] && d[6] < d[5]
       ? `${sz(d[5])} × ${sz(d[6])}` : sz(d[5])});
     return rows;
   }
   if (o.kind === "сверхновая"){
     /* карточка разрешает entityId через каталог */
     const S = SNE.find(з => "sn:" + з[1] === o.entityId);
-    if (!S) return [{head: o.entityId, sub: "сверхновая"}];
-    const rows = [{head: S[0], sub: "сверхновая, вспышка " + S[4] + " года"}];
+    if (!S) return [{head: o.entityId, sub: { ru: "сверхновая", en: "supernova" }}];
+    const rows = [{head: S[0], sub: { ru: "сверхновая, вспышка " + S[4] + " года",
+                                      en: "supernova, seen in " + S[4] }}];
     rows.push(constelRow(S[2], S[3]));
     rows.push(координатыRow(S[2], S[3]));
     /* блеск в максимуме: минус — ярче Венеры, такие видели днём */
-    rows.push({k:"в максимуме", v: S[5].toFixed(1) + "\u1D50"
-      + (S[5] <= -4 ? " · видна днём" : S[5] <= 0 ? " · ярче Венеры" : "")});
-    rows.push({k:"остаток", v: S[6]});
+    rows.push({k: { ru: "в максимуме", en: "at maximum" },
+               v: слить(S[5].toFixed(1) + "\u1D50",
+                        S[5] <= -4 ? { ru: " · видна днём", en: " · visible by day" }
+                      : S[5] <= 0  ? { ru: " · ярче Венеры", en: " · brighter than Venus" }
+                                   : "")});
+    rows.push({k: { ru: "остаток", en: "remnant" }, v: S[6]});
     return rows;
   }
   if (o.kind === "чёрная дыра"){
     /* карточка разрешает entityId через каталог: сырой массив в цели
        не ездит */
     const H = HOLES.find(з => "hole:" + з[1] === o.entityId);
-    if (!H) return [{head: o.entityId, sub: "чёрная дыра"}];
-    const rows = [{head: H[0], sub: "чёрная дыра · " + H[1]}];
+    if (!H) return [{head: o.entityId, sub: { ru: "чёрная дыра", en: "black hole" }}];
+    /* В каталоге имя парой: русское первым, международное вторым. */
+    const rows = [{head: { ru: H[0], en: H[1] },
+                   sub: { ru: "чёрная дыра · " + H[1], en: "black hole · " + H[1] }}];
     rows.push(constelRow(H[2], H[3]));
     rows.push(координатыRow(H[2], H[3]));
     /* блеск — не дыры, а того, что видно: спутника или ядра галактики.
        Ноль в данных значит, что видимого спутника нет. */
-    if (H[4]) rows.push({k:"видимый спутник", v: H[4].toFixed(1) + "\u1D50"});
+    if (H[4]) rows.push({k: { ru: "видимый спутник", en: "visible companion" },
+                         v: H[4].toFixed(1) + "\u1D50"});
     rows.push({note: H[5]});
     return rows;
   }
   if (o.kind === "земля"){
     /* физика Земли — из кадра (E1): указатель её не пересчитывает */
     const з = frame.sky.earthFromMoon;
-    if (!з) return [{head:"Земля", sub:"родная планета"}];
+    if (!з) return [{head:{ ru:"Земля", en:"Earth" }, sub:{ ru:"родная планета", en:"home planet" }}];
     const e = { ra: з.ra, dec: з.dec, dist: з.distAu };
     const ph = { k: з.k };
     const rad = з.angRadiusDeg*60;                           // угловой радиус, минуты
-    const rows = [{head:"Земля", sub:"родная планета"}];
+    const rows = [{head:{ ru:"Земля", en:"Earth" }, sub:{ ru:"родная планета", en:"home planet" }}];
     rows.push(constelRow(e.ra, e.dec));
     rows.push(координатыRow(e.ra, e.dec));
-    rows.push({k:"фаза", v:(ph.k*100).toFixed(0)+"%"});
-    rows.push({k:"расстояние", v:(e.dist*AU_KM/1000).toFixed(0).replace(/\B(?=(\d{3})+$)/g," ")+" тыс. км"});
-    rows.push({k:"видимый размер", v:(2*rad).toFixed(0)+"′"});
+    rows.push({k: { ru:"фаза", en:"phase" }, v:(ph.k*100).toFixed(0)+"%"});
+    rows.push({k: { ru:"расстояние", en:"distance" },
+               v: слить((e.dist*AU_KM/1000).toFixed(0).replace(/\B(?=(\d{3})+$)/g," "),
+                        { ru:" тыс. км", en:" thousand km" })});
+    rows.push({k: { ru:"видимый размер", en:"apparent size" }, v:(2*rad).toFixed(0)+"′"});
     /* Отсюда видно то, чего с самой Земли не увидеть: она почти не сходит
        с места. Вращение Луны синхронно с обращением, и над видимой
        стороной Земля висит, покачиваясь от либрации. */
@@ -592,10 +631,12 @@ function objectInfo(o){
     /* Показание — тоже объект: у него есть имя, значение и объяснение,
        и показывать его отдельным родом карточки незачем. */
     const S = ((frame.flat.st % 24) + 24) % 24;
-    const rows = [{ head: "Звёздное время", sub: "показание в шапке" },
-                  { k: "сейчас", v: fmtRA(S) },
-                  { k: "на юге", v: `α ${fmtRA(S)}`,
-                    v2: "всё с такой α сейчас выше всего" }];
+    const rows = [{ head: { ru: "Звёздное время", en: "Sidereal time" },
+                    sub:  { ru: "показание в шапке", en: "the reading in the header" } },
+                  { k: { ru: "сейчас", en: "now" }, v: fmtRA(S) },
+                  { k: { ru: "на юге", en: "due south" }, v: `α ${fmtRA(S)}`,
+                    v2: { ru: "всё с такой α сейчас выше всего",
+                          en: "everything at this RA is at its highest now" } }];
     rows.push({ note: "Часы, идущие не по Солнцу, а по звёздам: за звёздные сутки "
       + "небо делает полный оборот, и они короче обычных примерно на четыре минуты. "
       + "Толк от них простой: звёздное время равно α того, что сейчас точно на юге и "
@@ -610,8 +651,10 @@ function objectInfo(o){
        сказать об этом надо прямо — иначе уползающие назад часы читаются
        как поломка. */
     const кв = state.playback.quantumMs;
-    const rows = [{ head: "Шаг хода", sub: шагХодаПодпись(кв) }];
-    rows.push({ k: "за шаг", v: (кв/3600000).toFixed(2).replace(".", ",") + " ч" });
+    const rows = [{ head: { ru: "Шаг хода", en: "Playback step" }, sub: шагХодаПодпись(кв) }];
+    rows.push({ k: { ru: "за шаг", en: "per step" },
+                v: слить((кв/3600000).toFixed(2).replace(".", ","),
+                         { ru: " ч", en: " h" }) });
     rows.push({ note: "При быстром ходе карта шагает звёздными сутками — оборотом "
       + "Земли относительно звёзд. Один такой шаг возвращает звёздное небо почти в "
       + "то же положение: созвездия стоят, звёздное время S остаётся прежним, а "
@@ -631,13 +674,14 @@ function objectInfo(o){
        осталась бы без созвездия и координат, не сказав ни слова.
        Устойчивый id для этого и заведён (PLANET_IDS). */
     const п = (frame.sky.planets || []).find(x => x.id === o.id);
-    const rows = [{head:o.name, sub:"планета"}, {k:"величина", v:o.mag.toFixed(1)+"\u1D50"}];
+    const rows = [{head:o.name, sub:{ ru:"планета", en:"planet" }},
+                  {k:{ ru:"величина", en:"magnitude" }, v:o.mag.toFixed(1)+"\u1D50"}];
     if (п) { rows.push(constelRow(п.ra, п.dec)); rows.push(координатыRow(п.ra, п.dec)); }
     return rows;
   }
   if (o.kind === "солнце"){
     const с = frame.sky.sun;
-    return [{head:"Солнце", sub:"светило"},
+    return [{head:{ ru:"Солнце", en:"Sun" }, sub:{ ru:"светило", en:"luminary" }},
             constelRow(с.ra, с.dec), координатыRow(с.ra, с.dec)];
   }
   if (o.kind === "луна"){
@@ -648,11 +692,13 @@ function objectInfo(o){
     /* физика Луны — из кадра: указатель её не пересчитывает */
     const л = frame.sky.moon;
     const f = { k: л.k };
-    const rows = [{head:"Луна", sub:"светило"},
-                  {k:"фаза", v:(f.k*100).toFixed(0)+"%"},
+    const rows = [{head:{ ru:"Луна", en:"Moon" }, sub:{ ru:"светило", en:"luminary" }},
+                  {k:{ ru:"фаза", en:"phase" }, v:(f.k*100).toFixed(0)+"%"},
                   constelRow(л.ra, л.dec), координатыRow(л.ra, л.dec)];
     if (л.distKm)
-      rows.push({k:"расстояние", v:(л.distKm/1000).toFixed(0).replace(/\B(?=(\d{3})+$)/g," ")+" тыс. км"});
+      rows.push({k:{ ru:"расстояние", en:"distance" },
+                 v: слить((л.distKm/1000).toFixed(0).replace(/\B(?=(\d{3})+$)/g," "),
+                          { ru:" тыс. км", en:" thousand km" })});
     /* Пепельный свет — то, ради чего на молодой месяц и смотрят. Виден он
        у тонкого серпа, поэтому и говорим о нём тогда, когда он есть. */
     if (f.k < 0.30)
