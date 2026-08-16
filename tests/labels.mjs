@@ -48,7 +48,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},objectInfo,pickObjectAt,боксы:()=>(presented?presented.labelBoxes:[]),презентация:()=>presented,renderLabelsFor,currentLabelPolicy,normalizeMark,collectLabelMarks,appendLabelMarks,obliq,layoutLabels,drawLabels,currentLabelPalette,deriveHorizonMarks,deriveLuminaryMarks,derivePlanetMarks,deriveClusterMarks,deriveDsoMarks,deriveHoleMarks,deriveSupernovaMarks,deriveFigureMarks};`;
+src+=`\nglobalThis.__p={tr,setInputViewport,state,draw,cam,opt,rebuildFrame,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;},objectInfo,pickObjectAt,боксы:()=>(presented?presented.labelBoxes:[]),презентация:()=>presented,renderLabelsFor,currentLabelPolicy,normalizeMark,collectLabelMarks,appendLabelMarks,obliq,layoutLabels,drawLabels,currentLabelPalette,deriveHorizonMarks,deriveLuminaryMarks,derivePlanetMarks,deriveClusterMarks,deriveDsoMarks,deriveHoleMarks,deriveSupernovaMarks,deriveFigureMarks};`;
 /* Журнал холста заводится ДО сборки. Приложение оборачивает холст в
    Proxy, который кэширует связанные методы при первом обращении
    (render.js): подмена после загрузки уже не видна — первый кадр
@@ -295,10 +295,10 @@ console.log(`  ok    эталоны сняты  — A ${A.размещено.len
            `λ=${л}: в пояснении нет исторического имени точки`);
       const склонение = строки.find(р => р.k && р.k.ru === 'склонение');
       must(склонение, `λ=${л}: в карточке нет склонения`);
-      const число = склонение && parseFloat(склонение.v.replace(',', '.').replace('−','-'));
+      const число = склонение && parseFloat(P.tr(склонение.v).replace(',', '.').replace('−','-'));
       const ждать = (л === 0 || л === 180) ? 0 : 23.4;
       must(Math.abs(Math.abs(число) - ждать) < 0.2,
-           `λ=${л}: склонение в карточке ${склонение && склонение.v}, ждали ${ждать}°`);
+           `λ=${л}: склонение в карточке ${склонение && P.tr(склонение.v)}, ждали ${ждать}°`);
     }
     for (const л of [0, 90, 180, 270])
       must(покрыты.has(л), `опорная точка λ=${л}° не попала в кадр ни разу за сутки`);

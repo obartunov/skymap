@@ -116,9 +116,13 @@ const LORE_BY_STAR = (()=>{
    слово застряло бы в прежнем языке.
 
    слить — склейка пары из кусков: часть может быть строкой (число,
-   обозначение, знак градуса — они языка не знают) или парой. Числа
-   через неё и проходят строками: «числа языка не знают» — решение
-   старше этой правки, и стенд i18n его стережёт. */
+   обозначение, знак градуса) или парой.
+
+   дробь — десятичный разделитель. Само ЧИСЛО языка не знает: его
+   считает астрономия, и оно одно на оба языка. А вот запись числа
+   язык знает: «−14,5» по-английски читается как перечисление двух
+   чисел, а не как одно. Поэтому меняется ровно разделитель, и только
+   он: разряды, порядок цифр и знаки остаются теми же. */
 function слить(...части){
   const бок = (я) => части.map(ч => (ч && typeof ч === "object") ? (ч[я] ?? ч.ru ?? "") : String(ч)).join("");
   return { ru: бок("ru"), en: бок("en") };
@@ -135,8 +139,12 @@ function fmtRA(raH){
   const цч = м === 60 ? ч + 1 : ч, цм = м === 60 ? 0 : м;
   return `${цч}ʰ${String(цм).padStart(2, "0")}ᵐ`;
 }
+function дробь(x, знаков){
+  const s = Number(x).toFixed(знаков);
+  return { ru: s.replace(".", ","), en: s };
+}
 function fmtDec(decDeg){
-  return (decDeg >= 0 ? "+" : "−") + Math.abs(decDeg).toFixed(1).replace(".", ",") + "°";
+  return слить((decDeg >= 0 ? "+" : "−"), дробь(Math.abs(decDeg), 1), "°");
 }
 /* Строка координат. Числа языка не знают: их считает астрономия, и они
    одни и те же в обоих языках. Переводится ТОЛЬКО обрамление — и по
@@ -144,7 +152,7 @@ function fmtDec(decDeg){
    пословный перевод русской конструкции. */
 function координатыRow(raH, decDeg){
   return { k: { ru: "α · δ", en: "RA · Dec" },
-           v: `${fmtRA(raH)} · ${fmtDec(decDeg)}`,
+           v: слить(fmtRA(raH), " · ", fmtDec(decDeg)),
            v2: { ru: `выше всего при S ${fmtRA(raH)}`,
                  en: `highest at LST ${fmtRA(raH)}` } };
 }
@@ -213,9 +221,9 @@ function starInfo(i){
          каталог J2000 → собственное движение → прецессия → α, δ даты  */
     /* J2000 не переводится: это обозначение системы и эпохи, а не текст
        интерфейса. Переводится только слово вокруг него. */
-    const каталог = `J2000: ${fmtRA(STARS.ra[i])} · ${fmtDec(STARS.dec[i])}`;
-    стр.v2 = { ru: `выше всего при S ${fmtRA(нд.ra)} · ${каталог}`,
-               en: `highest at LST ${fmtRA(нд.ra)} · ${каталог}` };
+    const каталог = слить(`J2000: ${fmtRA(STARS.ra[i])} · `, fmtDec(STARS.dec[i]));
+    стр.v2 = слить({ ru: `выше всего при S ${fmtRA(нд.ra)} · `,
+                     en: `highest at LST ${fmtRA(нд.ra)} · ` }, каталог);
     out.push(стр);
   }
   const own = NAMED_BY_STAR.get(i);
@@ -534,7 +542,7 @@ function objectInfo(o){
     if (f) rows.push({k: f.trad, v: folkLabel(f)});
     rows.push({k: { ru: "величина", en: "magnitude" }, v:c[4].toFixed(1)+"\u1D50"});
     if (c[5]) rows.push({k: { ru: "размер", en: "size" }, v: c[5] >= 60
-      ? (c[5]/60).toFixed(1).replace(".",",")+"°" : Math.round(c[5])+"′"});
+      ? слить(дробь(c[5]/60, 1), "°") : Math.round(c[5])+"′"});
     if (f) rows.push({note: f.note, src: f.src, year: f.year, url: f.url});
     return rows;
   }
@@ -567,9 +575,9 @@ function objectInfo(o){
     if (d[0]) rows.push({k: { ru: "тип", en: "type" }, v:K[d[8]]});
     rows.push(координатыRow(d[2], d[3]));
     rows.push({k: { ru: "величина", en: "magnitude" }, v:d[4].toFixed(1)+"\u1D50"});
-    const sz = v => v >= 60 ? (v/60).toFixed(1).replace(".",",")+"°" : Math.round(v)+"′";
+    const sz = v => v >= 60 ? слить(дробь(v/60, 1), "°") : Math.round(v)+"′";
     if (d[5]) rows.push({k: { ru: "размер", en: "size" }, v: d[6] && d[6] < d[5]
-      ? `${sz(d[5])} × ${sz(d[6])}` : sz(d[5])});
+      ? слить(sz(d[5]), " × ", sz(d[6])) : sz(d[5])});
     return rows;
   }
   if (o.kind === "сверхновая"){
@@ -659,8 +667,7 @@ function objectInfo(o){
     const кв = state.playback.quantumMs;
     const rows = [{ head: { ru: "Шаг хода", en: "Playback step" }, sub: шагХодаПодпись(кв) }];
     rows.push({ k: { ru: "за шаг", en: "per step" },
-                v: слить((кв/3600000).toFixed(2).replace(".", ","),
-                         { ru: " ч", en: " h" }) });
+                v: слить(дробь(кв/3600000, 2), { ru: " ч", en: " h" }) });
     rows.push({ note: "При быстром ходе карта шагает звёздными сутками — оборотом "
       + "Земли относительно звёзд. Один такой шаг возвращает звёздное небо почти в "
       + "то же положение: созвездия стоят, звёздное время S остаётся прежним, а "
