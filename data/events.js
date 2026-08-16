@@ -229,8 +229,21 @@ window.EVENTS = [
             place: { lat: 55.75, lon: 37.62 }, refraction: true,
             layers: { sun: true, nam: true, grad: true,
                       stars: false, fig: false, mw: false, moon: false, pl: false } },
-    hint: { ru: "ВИД — как видно, ГЕО — как есть на самом деле. Смотри на форму.",
-            en: "SEEN — as it looks, GEO — as it really is. Watch the shape." }
+    /* Подсказка ПРИГЛАШАЕТ СМОТРЕТЬ, а не объясняет разницу заранее. И
+       не называет ГЕО «настоящей реальностью»: геометрическое место —
+       не более настоящее, чем видимое, просто в нём нет поправки за
+       воздух. Оба положения истинны, вопрос лишь в том, о чём речь. */
+    hint: { ru: "Переключай ВИД / ГЕО и смотри, что происходит с формой Солнца.",
+            en: "Switch SEEN / GEO and watch what happens to the shape of the Sun." },
+    /* Ответ на «почему?» — по нажатию и никогда сам. Одна причина, один
+       ответ: ни формулы, ни давления, ни цветов. */
+    explain: { ru: "Атмосфера поднимает изображение Солнца. Чем ближе часть диска "
+                 + "к горизонту, тем сильнее этот подъём. Нижний край поднимается "
+                 + "сильнее верхнего — поэтому круглый диск кажется сплюснутым.",
+               en: "The atmosphere lifts the image of the Sun. The closer a part of "
+                 + "the disk is to the horizon, the stronger the lift. The lower edge "
+                 + "is lifted more than the upper edge, so the circular disk appears "
+                 + "vertically compressed." }
   },
   /* ── SKY-1.4: где восходит Луна ────────────────────────────────────
      Геометрия уже описана данными (moon.rise-points-month), рецепт только

@@ -155,6 +155,24 @@
     transition:opacity .35s ease;
   }
   #note[hidden]{display:none}
+  /* «Почему?» и объяснение живут под сообщением о явлении, в той же
+     колонке и той же одёжке. Место считается в одном месте — при
+     показе сюжета, по нижней кромке сообщения: раскладка сообщения
+     многострочна, и прибивать число значило бы гадать. */
+  #why, #explain{
+    position:fixed;z-index:7;left:14px;max-width:calc(100vw - 76px);
+    background:var(--panel);backdrop-filter:blur(14px);
+    border:1px solid var(--rule);border-radius:3px;color:var(--ink);
+  }
+  #why{
+    padding:5px 10px;font:inherit;font-size:11px;letter-spacing:.02em;
+    cursor:pointer;
+  }
+  #explain{
+    padding:6px 10px;font-size:11px;line-height:1.5;letter-spacing:.02em;
+    white-space:pre-line;
+  }
+  #why[hidden], #explain[hidden]{display:none}
   /* Пояснение к звёздному шагу: тише даты, но читаемо. */
   #navSid{
     text-align:center;font-size:10px;letter-spacing:.02em;
