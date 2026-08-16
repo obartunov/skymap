@@ -113,7 +113,7 @@ check("имя собственное поверх обозначения", () =>
   const i = byhr.get(2491);
   const r = P.starInfo(i)[0];
   must(P.tr(r.head) === "Сириус", `заголовок «${P.tr(r.head)}», ожидался «Сириус»`);
-  must(r.sub.includes("α CMa") && r.sub.includes("Sirius"), `подпись «${r.sub}»`);
+  must(P.tr(r.sub).includes("α CMa") && P.tr(r.sub).includes("Sirius"), `подпись «${P.tr(r.sub)}»`);
   must(P.NAMED_BY_STAR.size >= 75, `сшито имён ${P.NAMED_BY_STAR.size}, ожидалось не меньше 75`);
   return `Сириус: ${r.sub}`;
 });

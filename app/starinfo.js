@@ -178,8 +178,11 @@ function starInfo(i){
   const out = [];
   const named = NAMED_BY_STAR.get(i);
   const label = starLabel(i);
-  out.push({head: named ? named[0] : label,
-            sub: named ? label + " · " + named[1] : ""});
+  /* Имя звезды в каталоге парой: русское первым, международное вторым.
+     По-английски оно и есть заголовок, и повторять его второй строкой
+     незачем — там остаётся одно обозначение. */
+  out.push({head: named ? { ru: named[0], en: named[1] || named[0] } : label,
+            sub: named ? { ru: label + " · " + named[1], en: label } : ""});
   if (!BSC) return out;
   const n = BSC.names.get(i);
   /* Созвездие берётся из границ, а не из обозначения: обозначение есть
@@ -474,7 +477,10 @@ function objectInfo(o){
                       90:  { ru: "точка Рака",      en: "First Point of Cancer" },
                       180: { ru: "точка Весов",     en: "First Point of Libra" },
                       270: { ru: "точка Козерога",  en: "First Point of Capricorn" } }[l];
-    const rows = [{ head: `<span class="zn">${знак}</span> ${o.name}`,
+    /* Имя точки приходит от указателя. Склеиваем парой, а не строкой:
+       строка застыла бы в том языке, на котором её взяли, и заголовок
+       не переписался бы при смене языка. */
+    const rows = [{ head: слить(`<span class="zn">${знак}</span> `, o.name),
                     sub: слить(ИСТОРИЯ, " · ",
                                РАВНО ? { ru: "равноденствие", en: "equinox" }
                                      : { ru: "солнцестояние", en: "solstice" }) }];
@@ -729,19 +735,32 @@ function objectInfo(o){
    здесь одна. */
 function разметкаКарточки(rows){
   return rows.map(r => {
-    if (r.head !== undefined)
-      return `<div class="h">${tr(r.head)}</div>`
-           + (r.sub ? `<div class="s">${tr(r.sub)}</div>` : "");
-    if (r.note !== undefined)
+    if (r.head !== undefined){
+      const голова = наЯзыке(r.head), под = наЯзыке(r.sub);
+      return (голова ? `<div class="h">${голова}</div>` : "")
+           + (под ? `<div class="s">${под}</div>` : "");
+    }
+    if (r.note !== undefined){
       /* Ссылка на источник — только когда он есть. Пояснения бывают
          двух родов: заимствованные (у них источник и год обязательны)
          и собственные — как у опорных точек эклиптики, где объяснять
          нечего, кроме геометрии. Прежде во втором случае под текстом
-         печаталось «undefined, undefined». */
-      return `<div class="n">${tr(r.note)}</div>`
-           + (r.src ? `<div class="src">${tr(r.src)}${r.year ? ", " + r.year : ""}</div>` : "");
-    return `<div class="r"><span>${tr(r.k)}</span><span>${tr(r.v)}`
-         + (r.v2 ? `<span class="v2">${tr(r.v2)}</span>` : "")
+         печаталось «undefined, undefined».
+         Нет пояснения на этом языке — нет и его источника: ссылка на
+         статью 1914 года без самого рассказа ничего не объясняет. */
+      const текст = наЯзыке(r.note);
+      if (!текст) return "";
+      const источник = наЯзыке(r.src);
+      return `<div class="n">${текст}</div>`
+           + (источник ? `<div class="src">${источник}${r.year ? ", " + r.year : ""}</div>` : "");
+    }
+    /* Строка без значения не строка: у народных имён и русских пометок
+       перевода нет, и по-английски от них остался бы пустой ключ. */
+    const значение = наЯзыке(r.v);
+    if (!значение) return "";
+    const второе = наЯзыке(r.v2);
+    return `<div class="r"><span>${наЯзыке(r.k)}</span><span>${значение}`
+         + (второе ? `<span class="v2">${второе}</span>` : "")
          + `</span></div>`;
   }).join("");
 }

@@ -43,9 +43,11 @@ global.setTimeout = () => 0; global.clearTimeout = () => {};
 global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
 
 let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m, '')
-  .replace('window.SKYDATA','globalThis.SKYDATA');
+  .replace('window.SKYDATA','globalThis.SKYDATA')
+  .replace('window.BSCDATA','globalThis.BSCDATA');
 src += `\nglobalThis.__p={state,cam,setInputViewport,rebuildFrame,кадр:()=>frame,objectInfo,
-  createEarthObserver,setLang,tr,разметкаКарточки,CLUSTERS,DSO,SNE,HOLES,FIGS,NAMED_STARS,STARS};`;
+  createEarthObserver,createMoonObserver,setLang,tr,разметкаКарточки,deriveFrame,
+  CLUSTERS,DSO,SNE,HOLES,FIGS,NAMED_STARS,STARS,BSC,NAMED_BY_STAR};`;
 new Function(src)();
 const P = globalThis.__p;
 P.setInputViewport({ w:1170, h:2340, cssW:390, cssH:780, dpr:3, topInset:0, botInset:0 });
@@ -95,6 +97,62 @@ P.rebuildFrame();
   must(ключи.some(k => /α · δ|RA · Dec/.test(k)),
        `карточка планеты без координат: ${ключи.join(", ")}`);
   console.log("  физика планеты найдена по id, а не по ссылке на пару имён");
+}
+
+
+/* 3. АНГЛИЙСКОЕ НЕБО ГОВОРИТ ПО-АНГЛИЙСКИ. Собираем карточки всех
+      видов на обоих языках и смотрим на РАЗМЕТКУ — то, что человек
+      увидит. По-русски карточка полна; по-английски в ней не остаётся
+      ни одной кириллической буквы: чему нет перевода, того нет вовсе.
+
+      Проверка не про красоту слов, а про то, чего в ней НЕ должно
+      быть: откат tr() на русский показывает читающему по-английски
+      абзац, которого он не прочтёт, — и занимает место ответа. */
+{
+  const видыКарточек = () => {
+    const к = P.кадр();
+    const виды = [];
+    const звезда = [...P.NAMED_BY_STAR.keys()][0];   // именованная: у неё заголовок парой
+    виды.push(["звезда", { kind: "звезда", i: звезда }]);
+    виды.push(["скопление",   { kind: "скопление", entityId: "cluster:" + P.CLUSTERS[1][1] }]);
+    виды.push(["дипскай",     { kind: "dso", entityId: "dso:" + P.DSO[0][1] }]);
+    виды.push(["созвездие",   { kind: "созвездие", entityId: "figure:" + P.FIGS[0].ru }]);
+    виды.push(["сверхновая",  { kind: "сверхновая", entityId: "sn:" + P.SNE[3][1] }]);
+    виды.push(["чёрная дыра", { kind: "чёрная дыра", entityId: "hole:" + P.HOLES[0][1] }]);
+    виды.push(["планета",     { kind: "планета", id: "mars",
+                                name: к.sky.planets.find(п => п.id === "mars").name, mag: 1.3 }]);
+    виды.push(["солнце",      { kind: "солнце" }]);
+    виды.push(["луна",        { kind: "луна" }]);
+    виды.push(["звёздное время", { kind: "звёздное время" }]);
+    виды.push(["шаг хода",    { kind: "шаг хода" }]);
+    виды.push(["точка эклиптики", { kind: "точка эклиптики", entityId: "ecliptic:0",
+                                    name: { ru: "вешка", en: "marker" } }]);
+    return виды;
+  };
+  const кириллица = /[А-Яа-яЁё]/;
+  P.setLang("ru");
+  const порусски = new Map();
+  for (const [имя, о] of видыКарточек()){
+    const html = P.разметкаКарточки(P.objectInfo(о));
+    порусски.set(имя, html.length);
+    must(html.length > 40, `по-русски карточка «${имя}» пуста: ${html.length} знаков`);
+    must(!html.includes("[object Object]"), `по-русски в карточке «${имя}» остался объект`);
+  }
+  P.setLang("en");
+  let спрятано = 0;
+  for (const [имя, о] of видыКарточек()){
+    const html = P.разметкаКарточки(P.objectInfo(о));
+    const остатки = (html.match(/[А-Яа-яЁё][^<>]*/g) || []).slice(0, 2).join(" / ");
+    must(!кириллица.test(html), `по-английски в карточке «${имя}» осталось русское: ${остатки}`);
+    must(!html.includes("[object Object]"), `по-английски в карточке «${имя}» остался объект`);
+    must(html.includes('class="h"'), `по-английски у карточки «${имя}» пропал заголовок`);
+    if (html.length < порусски.get(имя)) спрятано++;
+  }
+  P.setLang("ru");
+  must(спрятано >= 3,
+       `правило ничего не спрятало — стенд вакуумный, короче стала лишь ${спрятано} карточка`);
+  console.log(`  английское небо: 12 видов карточек без кириллицы, в ${спрятано} из них`
+              + " непереводимое убрано");
 }
 
 if (провалов){ console.error(`\nПРОВАЛОВ: ${провалов}`); process.exit(1); }
