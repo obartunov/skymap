@@ -176,7 +176,7 @@ global.cancelAnimationFrame=()=>{};
 let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
           .replace('window.SKYDATA','globalThis.SKYDATA')
               .replace('window.BSCDATA','globalThis.BSCDATA');
-src += `\nglobalThis.__p={кадр:()=>frame,setRefraction,рефракцияГрад,D2R,deriveSolarSystemTrailSamples,showInfoCard,trailSnapshot:()=>trailEngine.snapshot(),setTrailBody,setTrailSelected,createMoonObserver,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,opt,draw,rebuildFrame,trailEngine,magLimit:()=>state.display.magnitudeLimit,setMagnitudeLimit,
+src += `\nglobalThis.__p={кадр:()=>frame,setRefraction,рефракцияГрад,D2R,pickObjectAt,SEARCH_INDEX,deriveSolarSystemTrailSamples,showInfoCard,trailSnapshot:()=>trailEngine.snapshot(),setTrailBody,setTrailSelected,createMoonObserver,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,opt,draw,rebuildFrame,trailEngine,magLimit:()=>state.display.magnitudeLimit,setMagnitudeLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>state.playback.running,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,createEarthObserver,syncT:syncToggles,
@@ -2468,6 +2468,33 @@ check("sky", "«иначе не выходит» — только там, где
   must(хвост.test(сказал),
        `в Мурманске зимой Солнце низко, а объяснения нет — правка убила его вовсе: «${сказал}»`);
   return "у прибитого мига хвоста нет, у выбранного часа (дуга дня в Мурманске) остался";
+});
+check("sky", "поднятую воздухом звезду можно не только видеть, но и нажать", () => {
+  /* Слой звёзд рисует по altView с 812ca27, а указатель отбирал по
+     истинной — в полосе от нуля до −0.57° звезда была нарисована, но
+     карточки не давала. Сюжет про Альферац спотыкался именно об это. */
+  const рецепт = (P.EVENTS || []).find(e => e.id === "star-below-horizon");
+  P.showEvent(рецепт);
+  const к = К();
+  const цель = P.SEARCH_INDEX
+    ? P.SEARCH_INDEX.find(e => e.name === "Альферац") : null;
+  must(цель, "Альферац не нашёлся в указателе поиска");
+  if (!цель) return "нет цели";
+  const v = к.xf.j2000ToCamera(цель.ra, цель.dec);
+  must(v.alt < 0 && v.altView > 0,
+       `проба не годится: истинная ${Math.asin(v.alt)/P.D2R}°, видимая ${Math.asin(v.altView)/P.D2R}°`);
+  const p = к.xf.project(v, {x:0,y:0});
+  const показ = { frame: к, display: P.state.display, labelBoxes: [] };
+  const о = P.pickObjectAt(p.x, p.y, показ);
+  must(о && о.kind === "звезда", `в месте нарисованной звезды указатель нашёл ${JSON.stringify(о)}`);
+  /* и в ГЕО той же звезды на экране нет — значит и ловить нечего */
+  P.setRefraction(false);
+  const кГ = К(), vГ = кГ.xf.j2000ToCamera(цель.ra, цель.dec);
+  const pГ = кГ.xf.project(vГ, {x:0,y:0});
+  const оГ = P.pickObjectAt(pГ.x, pГ.y, { frame: кГ, display: P.state.display, labelBoxes: [] });
+  P.setRefraction(true);
+  must(!оГ || оГ.kind !== "звезда", `в ГЕО звезда под горизонтом всё же ловится: ${JSON.stringify(оГ)}`);
+  return "в ВИД карточка открывается, в ГЕО ловить нечего";
 });
 check("sky", "овальное Солнце: сюжет сравнивает форму, и только форму", () => {
   /* Сторож фикстуры REFRACTION-SUN-OBSERVE. Прибита не дата, а СМЫСЛ
