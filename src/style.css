@@ -112,10 +112,8 @@
      смысла: сами буквы и есть значок. Нынешний язык ярче, другой
      приглушён — одна кнопка показывает и выбор, и то, что будет. */
   /* Изогнутый луч или прямой — седьмым, под языком. Слов на кнопке нет:
-     выбор рисует сама физика. Точки на концах заливаются, как у ссылки,
-     чтобы луч читался «от звезды к глазу», а не просто чертой. */
+     выбор рисует сама физика, а стрелка говорит, куда свет идёт. */
   #refrTop{top:calc(max(12px,env(safe-area-inset-top)) + 264px)}
-  #refrTop svg circle{fill:currentColor;stroke:none}
   #refrTop.geo{color:#05080c;background:var(--ink);border-color:var(--ink)}
   #langTop{top:calc(max(12px,env(safe-area-inset-top)) + 220px);
     font-size:9px;letter-spacing:.04em;line-height:1.15;

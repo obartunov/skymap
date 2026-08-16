@@ -1688,13 +1688,19 @@ check("refrTop", "изогнутый луч или прямой — перекл
   const было = P.state.display.refraction;
   P.setRefraction(true);
   must(P.state.display.refraction === true, "показ видимого не включился");
-  must((els["refrRay"].getAttribute("d") || "").includes("C"),
-       `луч не изогнут: «${els["refrRay"].getAttribute("d")}»`);
+  const изогнутый = els["refrRay"].getAttribute("d") || "";
+  must(изогнутый.includes("C") && изогнутый.startsWith("M19 6"),
+       `луч не изогнут: «${изогнутый}»`);
+  /* Стрелка, а не отрезок: у обоих состояний острие в конце пути. */
+  must((изогнутый.match(/M5 18l/g) || []).length === 2,
+       `у изогнутого луча нет острия: «${изогнутый}»`);
   must(/через воздух/i.test(els["refrTop"].title), `подсказка «${els["refrTop"].title}»`);
   fire("refrTop", "click");
   must(P.state.display.refraction === false, "нажатие не переключило на геометрию");
   const прямой = els["refrRay"].getAttribute("d") || "";
-  must(!прямой.includes("C") && /^M5 19L19 6$/.test(прямой),
+  /* Кривой Безье в записи не осталось, а сам луч — один отрезок от
+     звезды к глазу; всё, что после него, это острие стрелки. */
+  must(!прямой.includes("C") && прямой.startsWith("M19 6L5 18"),
        `луч не выпрямился: «${прямой}»`);
   must(/прямо/i.test(els["refrTop"].title), `подсказка «${els["refrTop"].title}»`);
   /* Атмосферу переключатель НЕ трогает: она свойство места. */
