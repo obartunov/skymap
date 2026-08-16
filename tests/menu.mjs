@@ -176,7 +176,7 @@ global.cancelAnimationFrame=()=>{};
 let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
           .replace('window.SKYDATA','globalThis.SKYDATA')
               .replace('window.BSCDATA','globalThis.BSCDATA');
-src += `\nglobalThis.__p={кадр:()=>frame,setRefraction,рефракцияГрад,D2R,pickObjectAt,SEARCH_INDEX,deriveSolarSystemTrailSamples,showInfoCard,trailSnapshot:()=>trailEngine.snapshot(),setTrailBody,setTrailSelected,createMoonObserver,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,opt,draw,rebuildFrame,trailEngine,magLimit:()=>state.display.magnitudeLimit,setMagnitudeLimit,
+src += `\nglobalThis.__p={кадр:()=>frame,setRefraction,рефракцияГрад,D2R,pickObjectAt,SEARCH_INDEX,STARS,starRAAt,starDecAt,deriveSolarSystemTrailSamples,showInfoCard,trailSnapshot:()=>trailEngine.snapshot(),setTrailBody,setTrailSelected,createMoonObserver,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,opt,draw,rebuildFrame,trailEngine,magLimit:()=>state.display.magnitudeLimit,setMagnitudeLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>state.playback.running,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,createEarthObserver,syncT:syncToggles,
@@ -2495,7 +2495,25 @@ check("sky", "рецепт рефракции ведёт к явлению, а �
     must(P.state.display.lighting === светБыло,
          `${ев.id}: освещение переставлено рецептом`);
   }
-  return "слои и освещение человека переживают оба сюжета";
+  /* И сюжет о звезде обязан привести туда, где явление ВИДНО: у самой
+     линии, а не где-нибудь выше. Считаем звёзды, которые воздух
+     поднимает через горизонт, — их должно быть не меньше двух в кадре,
+     иначе переключать нечего. */
+  P.showEvent(рецепты[0]);
+  const к = К();
+  let поднятых = 0, ярчайшая = 99;
+  for (let i = 0; i < P.STARS.n; i++){
+    if (P.STARS.mag[i] > P.state.display.magnitudeLimit) continue;
+    const v = к.xf.j2000ToCamera(P.starRAAt(i, к.time.yearsFromJ2000),
+                                 P.starDecAt(i, к.time.yearsFromJ2000));
+    if (!(v.alt < 0 && v.altView > 0) || v.y <= к.xf.cut) continue;
+    const q = к.xf.project(v, {x:0,y:0});
+    if (q.x < 0 || q.x > к.layout.w || q.y < 0 || q.y > к.layout.h) continue;
+    поднятых++; ярчайшая = Math.min(ярчайшая, P.STARS.mag[i]);
+  }
+  must(поднятых >= 2, `в кадре только ${поднятых} поднятых звёзд — переключать нечего`);
+  must(ярчайшая <= 2.5, `ярчайшая из поднятых ${ярчайшая}ᵐ — её не разглядеть`);
+  return `слои и освещение переживают оба сюжета; у звезды в кадре ${поднятых} поднятых, ярчайшая ${ярчайшая.toFixed(1)}ᵐ`;
 });
 check("sky", "поднятую воздухом звезду можно не только видеть, но и нажать", () => {
   /* Слой звёзд рисует по altView с 812ca27, а указатель отбирал по
