@@ -182,10 +182,18 @@ window.EVENTS = [
               + "the sky becomes geometric. Watch the star right at the "
               + "horizon line and switch back and forth." },
     find: { kind: "at", ms: 1794807239403 },
-    set:  { dome: false, fov: 10, alt: 0, aim: "Альферац", target: false, day: false,
-            place: { lat: 59.94, lon: 30.31 }, refraction: true,
-            layers: { stars: true, nam: true, fig: false, mw: false,
-                      sun: false, moon: false, pl: false, grad: false } },
+    /* РЕЦЕПТ — РУКОВОДСТВО К НАБЛЮДЕНИЮ, А НЕ ПОСТАНОВЩИК СЦЕНЫ. Он
+       приводит к месту, мигу и направлению — и оставляет карту такой,
+       какая она у человека. Небо уже содержит явление; строить вместо
+       него учебную картинку значит показывать свою иллюстрацию, а не
+       небо.
+
+       Поэтому здесь нет ни layers, ни day: фигуры, Млечный Путь и
+       освещение остаются те, что выбрал человек. Купол и увеличение
+       около трёх — та самая рабочая обстановка, в которой явление и
+       замечают: горизонт у нижней кромки, звёзды над ним. */
+    set:  { dome: true, zoom: 3, aim: "Альферац", target: false,
+            place: { lat: 59.94, lon: 30.31 }, refraction: true },
     /* Подсказка приглашает СМОТРЕТЬ. И не называет ГЕО «настоящей
        реальностью»: вся эта линия как раз и показала, что сравниваются
        две геометрии показа, а не реальность с нереальностью. */
@@ -241,10 +249,13 @@ window.EVENTS = [
               + "as it looks; tap it and it turns GEO, the sky becomes "
               + "geometric. Watch the Sun itself and switch back and forth." },
     find: { kind: "at", ms: 1785808274403 },
-    set:  { dome: false, fov: 8, aim: "Солнце", target: false, day: true,
-            place: { lat: 55.75, lon: 37.62 }, refraction: true,
-            layers: { sun: true, nam: true, grad: true,
-                      stars: false, fig: false, mw: false, moon: false, pl: false } },
+    /* Тот же договор: рецепт приводит и молчит. Ни layers, ни day —
+       небо остаётся тем, какое у человека. На восходе оно светлое и
+       звёзд в нём нет: это не недостаток рецепта, а настоящее небо в
+       этот час. Двум сюжетам и незачем выглядеть одинаково — звёздная
+       рефракция живёт на ночной карте, солнечная на светлой. */
+    set:  { dome: false, fov: 8, aim: "Солнце", target: false,
+            place: { lat: 55.75, lon: 37.62 }, refraction: true },
     /* Подсказка ПРИГЛАШАЕТ СМОТРЕТЬ, а не объясняет разницу заранее. И
        не называет ГЕО «настоящей реальностью»: геометрическое место —
        не более настоящее, чем видимое, просто в нём нет поправки за

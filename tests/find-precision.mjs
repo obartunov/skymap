@@ -66,7 +66,7 @@ let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m, '')
 src += `\nglobalThis.__p={state,cam,setInputViewport,findEvent,createEarthObserver,
   deriveSkyContext,horizontalIn,sunSeen,julianDay,findExtremum,SUN_RISE_ALT_DEG,порогВысоты,рефракцияГрад,createMoonObserver,
   setInputViewport,rebuildFrame,deriveFrame,кадр:()=>frame,ofDateToCamera,
-  EVENTS:window.EVENTS,showEvent,state,cam,setRefraction};`;
+  EVENTS:window.EVENTS,showEvent,state,cam,setRefraction,project};`;
 new Function(src)();
 const P = globalThis.__p;
 P.setInputViewport({ w:1170, h:2340, cssW:390, cssH:780, dpr:3, topInset:0, botInset:0 });
@@ -404,7 +404,20 @@ const даты = [["равноденствие март", Date.UTC(2026,2,20)],
     must(P.state.display.refraction === true, "сюжет открылся в геометрии, а не в виде");
     /* И место с полем те, что задуманы. */
     must(Math.abs(P.cam.lat - 59.94) < 0.01, `место сцены ${P.cam.lat}`);
-    must(P.cam.fov <= 10, `поле ${P.cam.fov}° — сдвиг будет незаметен`);
+    /* Прежде здесь стояло «поле не шире 10°», и это было требование к
+       ПОСТАНОВКЕ. Рецепт больше не строит сцену: он приводит в ту
+       обстановку, в которой явление и замечают, — купол, увеличение
+       около трёх, горизонт у нижней кромки. Поэтому сторож проверяет не
+       поле, а то, ради чего поле и задавалось: сдвиг на экране должен
+       быть заметен. На широком поле явление читается не смещением одной
+       звезды, а тем, что у горизонта их становится больше. */
+    const место = () => { P.rebuildFrame();
+      return P.project(P.ofDateToCamera(зв.ra, зв.dec), {x:0,y:0}).y; };
+    P.setRefraction(true);  const yВид = место();
+    P.setRefraction(false); const yГео = место();
+    P.setRefraction(true);  P.rebuildFrame();
+    must(yГео - yВид > 10,
+         `звезда поднялась всего на ${(yГео-yВид).toFixed(1)} px — этого не разглядеть`);
     /* Сдвиг в пикселях телефона: полградуса при поле 10° это около
        двадцати, то есть видно без всякого прищуривания. */
     /* Порога в пикселях здесь нет намеренно: он зависит от окна и поля
