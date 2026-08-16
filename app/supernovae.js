@@ -444,6 +444,11 @@ function renderCanvas(frame, display){
   // всё равно.
   drawGroundLayer(ctx, frame, display);
   drawHorizonLineLayer(ctx, frame, display);
+  /* Знак Солнца — ПОСЛЕ земли. Тело Солнца рисуется выше, вместе с
+     прочими телами, и земля его честно срезает; знак же показывает,
+     где Солнце, а не изображает его, и срезать его горизонтом значило
+     бы снова мерить видимую долю нефизическим размером. */
+  drawSunMarkerLayer(ctx, frame.scene.luminaries.sun, display);
   /* цели сторон света строит владелец презентации (V4a); здесь только
      рисование */
   ctx.globalAlpha = 1 - 0.72*frame.sky.level;

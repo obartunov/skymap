@@ -37,7 +37,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,cam,tr,rebuildFrame,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,рисоватьМлечныйПуть,mwRasterTarget,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,normalizeMark,collectLabelMarks,appendLabelMarks,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,renderLabelsFor,currentLabelPolicy,currentLabelPalette,insetsFor,resize,setInputViewport,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
+src += `\nglobalThis.__p={state,cam,tr,rebuildFrame,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,рисоватьМлечныйПуть,mwRasterTarget,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,drawSunMarkerLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,normalizeMark,collectLabelMarks,appendLabelMarks,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,renderLabelsFor,currentLabelPolicy,currentLabelPalette,insetsFor,resize,setInputViewport,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
 new Function(src)();
 const P = globalThis.__p;
 
@@ -709,11 +709,23 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.camera.azimuthNorthDeg = 330;
   const сд = кд.scene.luminaries.sun;
   must(сд.glyph === "disc", 'живость: полуденный якорь без диска Солнца');
+  /* С SUN-SCALE слой Солнца рисует ТЕЛО: одна заливка и ни одной
+     обводки. Кольцо больше не часть тела — это ЗНАК, у него свой слой
+     поверх земли и своя сила. */
   const ж1 = журнал(); P.drawSunLayer(строго(ж1), сд, P.state.display);
   must(ж1.оп.filter(o=>o==='fill').length === 1 &&
-       ж1.оп.filter(o=>o==='stroke').length === 1 && ж1.баланс === 0,
-       'диск: не один fill + один stroke или save/restore разбалансированы');
+       ж1.оп.filter(o=>o==='stroke').length === 0 && ж1.баланс === 0,
+       'тело: не одна заливка без обводки или save/restore разбалансированы');
   must(ж1.оп.includes('alpha 1'), 'диск не взял alpha сцены');
+  /* знак: отдельная команда, круглая, силой из сцены */
+  const жЗ = журнал(); P.drawSunMarkerLayer(строго(жЗ), сд, P.state.display);
+  const ждёмЗнак = сд.markerAlpha > 0.004;
+  must(жЗ.оп.filter(o=>o==='stroke').length === (ждёмЗнак ? 1 : 0) && жЗ.баланс === 0,
+       `знак при силе ${сд.markerAlpha.toFixed(3)} дал ${жЗ.оп.join(',')}`);
+  must(!жЗ.оп.some(o => o.startsWith('ellipse')), 'знак нарисован овалом — он не тело');
+  must(сд.bodyRadiusPx > 0 && сд.markerScalePx > 0 &&
+       сд.glyphRadiusPx === Math.max(сд.bodyRadiusPx, сд.markerScalePx),
+       'сцена не отдала тело и знак раздельно');
   /* вечер: Солнце под горизонтом — сцена прячет, renderer молчит.
      Прежде здесь рисовалось кольцо-призрак с alpha 0.42; ни сцена его
      больше не назначает, ни renderer не умеет. */
@@ -722,11 +734,14 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(св.glyph === "hidden" && св.hiddenReason === "below-horizon",
        `живость: вечерний якорь дал «${св.glyph}»`);
   const ж2 = журнал(); P.drawSunLayer(строго(ж2), св, P.state.display);
+  P.drawSunMarkerLayer(строго(ж2), св, P.state.display);
   must(ж2.оп.length === 0, `под горизонтом нарисовано: ${ж2.оп.join(",")}`);
   /* hidden и погашенный слой — ни одной команды */
   const ж3 = журнал();
   P.drawSunLayer(ж3, { glyph:"hidden" }, P.state.display);
   P.drawSunLayer(ж3, сд, { layers: { sun: false } });
+  P.drawSunMarkerLayer(ж3, { glyph:"hidden" }, P.state.display);
+  P.drawSunMarkerLayer(ж3, сд, { layers: { sun: false } });
   must(ж3.оп.length === 0, 'hidden или выключенный слой что-то нарисовали');
   /* сцена в руках — state безучастен: коверкаем его после построения
      сцены, журнал побитно тот же. Зеркала, которое коверкали здесь
@@ -735,7 +750,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const ж4 = журнал(); P.drawSunLayer(ж4, сд, { layers: { sun: true } });
   P.state.display.layers.day = false;
   must(ж4.оп.join('|') === ж1.оп.join('|'), 'глобали просочились в renderer Солнца');
-  console.log('  ok    C3a: Солнце рисуется от сцены — диск, кольцо, hidden, чистые функции');
+  console.log('  ok    C3a: Солнце рисуется от сцены — тело, знак отдельно, hidden, чистые функции');
   P.rebuildFrame();
 }
 

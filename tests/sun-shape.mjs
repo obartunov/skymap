@@ -52,7 +52,7 @@ global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
 let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA','globalThis.SKYDATA');
 src += `\nglobalThis.__p={state,cam,setInputViewport,rebuildFrame,deriveFrame,кадр:()=>frame,
-  ofDateToCamera,createEarthObserver,createMoonObserver,drawSunLayer,рефракцияГрад,D2R};`;
+  ofDateToCamera,createEarthObserver,createMoonObserver,drawSunLayer,drawSunMarkerLayer,рефракцияГрад,D2R};`;
 new Function(src)();
 const P = globalThis.__p;
 const D2R = P.D2R;
@@ -190,23 +190,30 @@ const сжатиеПоМодели = (hЦентра, rГрад) => {
   P.state.observer = P.createEarthObserver({ latitudeDeg: 55.75, longitudeEastDeg: 37.62 });
   const к = наВысоте(-0.7, "map");
   const сц = к.scene.luminaries.sun;
+  /* С SUN-SCALE слой Солнца рисует ТЕЛО и только тело: знак ушёл в свой
+     слой поверх земли. Поэтому команда здесь одна. */
   const ж = журнал(); P.drawSunLayer(ж, сц, P.state.display);
-  must(ж.о.length === 2 && ж.о.every(ф => ф.вид === "ellipse"),
-       `в ВИД нарисовано ${ж.о.map(ф=>ф.вид).join(",")}, а ждали два овала`);
-  const диск = ж.о[0], кольцо = ж.о[1];
+  must(ж.о.length === 1 && ж.о[0].вид === "ellipse",
+       `в ВИД нарисовано ${ж.о.map(ф=>ф.вид).join(",") || "ничего"}, а ждали один овал`);
+  const диск = ж.о[0];
   const вверх = [Math.cos(сц.upScreenRad), Math.sin(сц.upScreenRad)];
   const поперёк = [-вверх[1], вверх[0]];
   const вдоль = полуось(диск, вверх), вбок = полуось(диск, поперёк);
   must(Math.abs(вдоль/вбок - сц.verticalScaleView) < 1e-9,
        `на холсте отношение ${(вдоль/вбок).toFixed(5)}, а сцена обещала ${сц.verticalScaleView.toFixed(5)}`);
   must(вдоль < вбок - 1, `диск не сплющен: вдоль ${вдоль.toFixed(2)}px, поперёк ${вбок.toFixed(2)}px`);
-  must(Math.abs(вбок - сц.glyphRadiusPx) < 1e-9,
-       `поперечный размер знака изменился: ${вбок.toFixed(3)} вместо ${сц.glyphRadiusPx.toFixed(3)}`);
-  must(Math.abs(полуось(кольцо, вдоль === 0 ? вверх : вверх)/полуось(кольцо, поперёк)
-                - сц.verticalScaleView) < 1e-9,
-       "кольцо осталось круглым вокруг овального диска");
+  must(Math.abs(вбок - сц.bodyRadiusPx) < 1e-9,
+       `поперечник тела ${вбок.toFixed(3)} вместо обещанных ${сц.bodyRadiusPx.toFixed(3)}`);
+  /* знак: круглый, отдельной командой, вокруг видимого центра */
+  const жЗ = журнал(); P.drawSunMarkerLayer(жЗ, сц, P.state.display);
+  if (сц.markerAlpha > 0.004){
+    must(жЗ.о.length === 1 && жЗ.о[0].вид === "arc",
+         `знак нарисован как ${жЗ.о.map(ф=>ф.вид).join(",") || "ничего"}`);
+    must(жЗ.о[0].x === сц.screen.x && жЗ.о[0].y === сц.screen.y,
+         "знак уехал от места сцены");
+  } else must(жЗ.о.length === 0, "погасший знак всё же нарисован");
   const сдвиг = Math.hypot(диск.x - сц.screen.x, диск.y - сц.screen.y);
-  must(сдвиг > 0 && сдвиг < сц.glyphRadiusPx*0.05,
+  must(сдвиг > 0 && сдвиг < сц.bodyRadiusPx*0.05,
        `центр эллипса сдвинут на ${сдвиг.toFixed(3)}px — это не асимметрия краёв`);
   console.log(`  холст ВИД: вдоль вертикали ${вдоль.toFixed(2)}px, поперёк ${вбок.toFixed(2)}px,`
               + ` отношение ${(вдоль/вбок).toFixed(4)}`);
@@ -217,8 +224,8 @@ const сжатиеПоМодели = (hЦентра, rГрад) => {
   const сцГ = кГ.scene.luminaries.sun;
   const жГ = журнал(); P.drawSunLayer(жГ, сцГ, P.state.display);
   P.state.display.refraction = true;
-  must(жГ.о.length === 2 && жГ.о.every(ф => ф.вид === "arc"),
-       `в ГЕО нарисовано ${жГ.о.map(ф=>ф.вид).join(",")}, а ждали две дуги`);
+  must(жГ.о.length === 1 && жГ.о[0].вид === "arc",
+       `в ГЕО нарисовано ${жГ.о.map(ф=>ф.вид).join(",")}, а ждали одну дугу`);
   const дГ = жГ.о[0];
   must(полуось(дГ, вверх) === полуось(дГ, поперёк),
        "в ГЕО диск не круглый");
