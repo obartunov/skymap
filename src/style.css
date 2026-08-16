@@ -97,7 +97,7 @@
   /* Все три нарисованных значка одной рукой: линия цвета текста, заливки
      нет. Так они появляются вместе с разметкой (шрифт эмодзи на телефоне
      подгружается позже) и сами слушаются красного режима. */
-  #shareTop svg,#shotTop svg,#tilt svg,#nightTop svg{
+  #shareTop svg,#shotTop svg,#tilt svg,#nightTop svg,#refrTop svg{
     width:17px;height:17px;fill:none;stroke:currentColor;
     stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   #shareTop svg circle{fill:currentColor;stroke:none}
@@ -111,9 +111,11 @@
   /* Язык — шестым, под наведением. Букв две, и рисовать их значком нет
      смысла: сами буквы и есть значок. Нынешний язык ярче, другой
      приглушён — одна кнопка показывает и выбор, и то, что будет. */
-  /* Вид или геометрия — седьмым, под языком. */
-  #refrTop{top:calc(max(12px,env(safe-area-inset-top)) + 264px);
-    font-size:10px;letter-spacing:.06em}
+  /* Изогнутый луч или прямой — седьмым, под языком. Слов на кнопке нет:
+     выбор рисует сама физика. Точки на концах заливаются, как у ссылки,
+     чтобы луч читался «от звезды к глазу», а не просто чертой. */
+  #refrTop{top:calc(max(12px,env(safe-area-inset-top)) + 264px)}
+  #refrTop svg circle{fill:currentColor;stroke:none}
   #refrTop.geo{color:#05080c;background:var(--ink);border-color:var(--ink)}
   #langTop{top:calc(max(12px,env(safe-area-inset-top)) + 220px);
     font-size:9px;letter-spacing:.04em;line-height:1.15;
@@ -519,7 +521,8 @@
   body.short #nightTop{width:28px;height:28px;right:8px;top:40px}
   body.short #shotTop{width:28px;height:28px;font-size:13px;right:8px;top:74px}
   body.short #langTop{width:28px;height:28px;right:8px;top:176px;font-size:8px}
-  body.short #refrTop{width:28px;height:28px;right:8px;top:210px;font-size:8px}
+  body.short #refrTop{width:28px;height:28px;right:8px;top:210px}
+  body.short #refrTop svg{width:15px;height:15px}
   body.short #topbar{top:6px;left:8px;gap:8px}
   body.short #panel{top:42px;left:8px;width:236px;max-height:calc(100% - 52px)}
   /* на коротком экране значки меньше (28) и прижаты к 8 — запас свой */

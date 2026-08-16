@@ -153,7 +153,7 @@ window.EVENTS = [
   /* ── Звезда за горизонтом ──────────────────────────────────────────
      Сюжет ставит ребёнка в противоречие и НЕ объясняет его. Альферац в
      этот миг геометрически на треть градуса НИЖЕ горизонта — и виден
-     над ним. Проверить можно самому: значок ВИД/ГЕО в правом столбике
+     над ним. Проверить можно самому: значок с лучом в правом столбике
      переключает между тем, что видно, и тем, что есть.
 
      Миг закреплён числом, а не ищется: он найден разведкой и проверен
@@ -173,14 +173,16 @@ window.EVENTS = [
     id: "star-below-horizon",
     name: { ru: "Можно ли видеть звезду, которая уже за горизонтом?",
             en: "Can you see a star that has already set?" },
-    note: { ru: "Петербург, ноябрьское утро, взгляд на север. Значок ВИД в правом столбике "
-              + "показывает небо таким, каким его видно; нажми — и он "
-              + "станет ГЕО, небо станет геометрическим. Смотри на звезду "
+    note: { ru: "Петербург, ноябрьское утро, взгляд на север. В правом столбике "
+              + "есть значок с лучом: пока луч изогнут, карта показывает небо "
+              + "таким, каким его видно сквозь воздух. Нажми — луч выпрямится, "
+              + "и карта покажет, где светила на самом деле. Смотри на звезду "
               + "у самой линии горизонта и переключай.",
-            en: "St Petersburg, a November morning, looking north. The SEEN badge in the right "
-              + "column shows the sky as it looks; tap it and it turns GEO, "
-              + "the sky becomes geometric. Watch the star right at the "
-              + "horizon line and switch back and forth." },
+            en: "St Petersburg, a November morning, looking north. In the right "
+              + "column there is a badge with a ray: while the ray is bent, the "
+              + "map shows the sky as it looks through the air. Tap it and the "
+              + "ray straightens: the map shows where the bodies really are. "
+              + "Watch the star right at the horizon line and switch." },
     find: { kind: "at", ms: 1794807239403 },
     /* РЕЦЕПТ — РУКОВОДСТВО К НАБЛЮДЕНИЮ, А НЕ ПОСТАНОВЩИК СЦЕНЫ. Он
        приводит к месту, мигу и направлению — и оставляет карту такой,
@@ -214,11 +216,11 @@ window.EVENTS = [
        он незаметен. Ярчайшую из поднятых звёзд зовём по имени, чтобы
        глазу было за что зацепиться. */
     hint: { ru: "Смотри на звёзды у самой линии горизонта — выше эффекта не "
-              + "видно. Ярче других там Альферац. Переключай ВИД / ГЕО и "
-              + "следи, какие звёзды исчезают.",
+              + "видно. Ярче других там Альферац. Нажимай значок с лучом и "
+              + "следи, какие звёзды исчезают, когда луч выпрямляется.",
             en: "Watch the stars right at the horizon line — higher up there "
-              + "is nothing to see. The brightest of them is Alpheratz. "
-              + "Switch SEEN / GEO and see which stars disappear." },
+              + "is nothing to see. The brightest of them is Alpheratz. Tap "
+              + "the ray badge and see which stars vanish as it straightens." },
     /* Второй потребитель общего механизма. Объяснение у точечного тела
        своё: атмосфера меняет ВИДИМОЕ МЕСТО. У Солнца к этому добавится
        видимая форма — одна дверь, разные физические ответы. */
@@ -258,14 +260,15 @@ window.EVENTS = [
     name: { ru: "Солнце круглое. Почему у горизонта оно овальное?",
             en: "The Sun is round. Why is it oval near the horizon?" },
     note: { ru: "Восход над Москвой, Солнце только что поднялось над "
-              + "горизонтом целиком. Значок ВИД в правом столбике "
-              + "показывает небо таким, каким его видно; нажми — и он "
-              + "станет ГЕО, небо станет геометрическим. Смотри на само "
-              + "Солнце и переключай.",
+              + "горизонтом целиком. В правом столбике есть значок с лучом: "
+              + "пока луч изогнут, карта показывает небо таким, каким его видно "
+              + "сквозь воздух. Нажми — луч выпрямится. Смотри на само Солнце "
+              + "и переключай.",
             en: "Sunrise over Moscow: the whole Sun has just cleared the "
-              + "horizon. The SEEN badge in the right column shows the sky "
-              + "as it looks; tap it and it turns GEO, the sky becomes "
-              + "geometric. Watch the Sun itself and switch back and forth." },
+              + "horizon. In the right column there is a badge with a ray: "
+              + "while the ray is bent, the map shows the sky as it looks "
+              + "through the air. Tap it and the ray straightens. Watch the "
+              + "Sun itself and switch back and forth." },
     find: { kind: "at", ms: 1785808274403 },
     /* Тот же договор: рецепт приводит и молчит. Ни layers, ни day —
        небо остаётся тем, какое у человека. На восходе оно светлое и
@@ -278,8 +281,10 @@ window.EVENTS = [
        не называет ГЕО «настоящей реальностью»: геометрическое место —
        не более настоящее, чем видимое, просто в нём нет поправки за
        воздух. Оба положения истинны, вопрос лишь в том, о чём речь. */
-    hint: { ru: "Переключай ВИД / ГЕО и смотри, что происходит с формой Солнца.",
-            en: "Switch SEEN / GEO and watch what happens to the shape of the Sun." },
+    hint: { ru: "Нажимай значок с лучом и смотри, что происходит с формой Солнца, "
+              + "когда луч выпрямляется.",
+            en: "Tap the ray badge and watch what happens to the shape of the Sun "
+              + "as the ray straightens." },
     /* Ответ на «почему?» — по нажатию и никогда сам. Одна причина, один
        ответ: ни формулы, ни давления, ни цветов. */
     explain: { ru: "Атмосфера поднимает изображение Солнца. Чем ближе часть диска "

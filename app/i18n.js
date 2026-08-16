@@ -170,8 +170,8 @@ const ЗВАНИЯ_ПАНЕЛИ = {
                                  en: "Sidereal time — tap to find out" },
   fsTop:     { атрибут: "aria-label", ru: "Во весь экран", en: "Full screen" },
   nightTop:  { атрибут: "aria-label", ru: "Ночной режим", en: "Night mode" },
-  refrTop:   { атрибут: "aria-label", ru: "Как видно или геометрически",
-                                      en: "As seen or geometrically" },
+  refrTop:   { атрибут: "aria-label", ru: "Свет через воздух или без преломления",
+                                      en: "Light through the air or without refraction" },
   shotTop:   { атрибут: "aria-label", ru: "Снимок карты", en: "Snapshot of the map" },
   shareTop:  { атрибут: "aria-label", ru: "Ссылка на это небо", en: "Link to this sky" },
   q:         { атрибут: "placeholder", ru: "Найти: планету, звезду, созвездие",
@@ -194,9 +194,20 @@ const ЗВАНИЯ_ПАНЕЛИ = {
   navTrack:  { атрибут: "aria-label", ru: "Время внутри окна", en: "Time within the window" },
   navPlay:   { атрибут: "aria-label", ru: "Пустить время", en: "Start time" },
 };
+/* Слов на кнопке нет: она рисует луч. Пары остались — но теперь это не
+   надпись, а НАЗВАНИЕ состояния: его говорит голосовой доступ и
+   показывает подсказка при наведении. Термины «вид» и «геометрия»
+   требовали, чтобы человек уже знал разницу; «через воздух» и «без
+   преломления» говорят, что именно делает атмосфера. */
 const ВИД_ГЕОМЕТРИЯ = {
-  видно: { ru: "ВИД", en: "SEEN" },
-  гео:   { ru: "ГЕО", en: "GEO" },
+  видно: { ru: "Свет идёт через воздух", en: "Light travels through the air" },
+  гео:   { ru: "Свет идёт прямо",        en: "Light travels straight" },
+};
+/* Один луч, два пути. Концы у обоих ОДНИ И ТЕ ЖЕ — отличается только
+   дорога между ними, и в этом весь смысл знака. */
+const ЛУЧ = {
+  изогнутый: "M5 19C9 19 14 16 19 6",
+  прямой:    "M5 19L19 6",
 };
 const СЛЕД_СЛОВА = {
   заВыбранным: { ru: "за выбранным", en: "of the selected" },

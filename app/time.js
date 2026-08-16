@@ -1062,7 +1062,12 @@ if (window.DeviceOrientationEvent && matchMedia("(pointer:coarse)").matches){
   const показать = () => {
     if (!кнопка) return;
     const видно = state.display.refraction !== false;
-    кнопка.textContent = tr(видно ? ВИД_ГЕОМЕТРИЯ.видно : ВИД_ГЕОМЕТРИЯ.гео);
+    /* Меняется РОВНО ОДНА кривая: концы луча стоят на месте, и глаз
+       следит за путём, а не за перерисовкой значка. Слово говорит
+       только голосовому доступу и подсказке при наведении. */
+    const луч = document.getElementById("refrRay");
+    if (луч) луч.setAttribute("d", видно ? ЛУЧ.изогнутый : ЛУЧ.прямой);
+    кнопка.title = tr(видно ? ВИД_ГЕОМЕТРИЯ.видно : ВИД_ГЕОМЕТРИЯ.гео);
     кнопка.classList.toggle("geo", !видно);
     кнопка.setAttribute("aria-pressed", String(!видно));
   };
