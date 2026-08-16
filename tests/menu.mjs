@@ -176,7 +176,7 @@ global.cancelAnimationFrame=()=>{};
 let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
           .replace('window.SKYDATA','globalThis.SKYDATA')
               .replace('window.BSCDATA','globalThis.BSCDATA');
-src += `\nglobalThis.__p={кадр:()=>frame,setRefraction,deriveSolarSystemTrailSamples,showInfoCard,trailSnapshot:()=>trailEngine.snapshot(),setTrailBody,setTrailSelected,createMoonObserver,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,opt,draw,rebuildFrame,trailEngine,magLimit:()=>state.display.magnitudeLimit,setMagnitudeLimit,
+src += `\nglobalThis.__p={кадр:()=>frame,setRefraction,рефракцияГрад,D2R,deriveSolarSystemTrailSamples,showInfoCard,trailSnapshot:()=>trailEngine.snapshot(),setTrailBody,setTrailSelected,createMoonObserver,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,opt,draw,rebuildFrame,trailEngine,magLimit:()=>state.display.magnitudeLimit,setMagnitudeLimit,
         night:()=>night,nightLevel:()=>nightLevel,playing:()=>state.playback.running,playRate:()=>playRate,
         searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,BSC,STARS,
         NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,createEarthObserver,syncT:syncToggles,
@@ -2377,6 +2377,55 @@ check("угол зрения в шапке", "«поле» — только в �
   }
   P.cam.zoom = 1; P.rebuildFrame();
   return итоги.join(", ") + `; в Горизонте поля нет вплоть до предела отдаления ×${предел.toFixed(2)}`;
+});
+check("sky", "овальное Солнце: сюжет сравнивает форму, и только форму", () => {
+  /* Сторож фикстуры REFRACTION-SUN-OBSERVE. Прибита не дата, а СМЫСЛ
+     сцены: если завтра эфемериды, размер знака или правило видимости
+     сдвинутся, сюжет обязан упасть здесь, а не тихо стать плохим.
+
+     Ребёнок должен сравнивать ровно одно — форму. Значит в ОБОИХ
+     режимах весь диск выше горизонта (иначе к форме примешается доля
+     над горизонтом), знак погашен обычным правилом SUN-SCALE (иначе
+     круглый указатель вокруг овального Солнца), тело крупное, а между
+     переключениями не двигаются ни камера, ни миг, ни место. */
+  const рецепт = (P.EVENTS || []).find(e => e.id === "sun-flattened-at-horizon");
+  must(рецепт, "рецепта овального Солнца нет в библиотеке");
+  if (!рецепт) return "нет рецепта";
+  P.showEvent(рецепт);
+  const кадр1 = К(), s = кадр1.sky.sun, сц = кадр1.scene.luminaries.sun;
+  const r = s.angRadiusDeg, F = h => h + P.рефракцияГрад(h);
+  must(s.alt - r > 0.1,
+       `нижний край истинного диска на ${(s.alt-r).toFixed(3)}° — в ГЕО его срежет земля`);
+  must(F(s.alt - r) > 0.1,
+       `нижний край видимого диска на ${F(s.alt-r).toFixed(3)}° — в ВИД его срежет земля`);
+  must(s.alt - r >= -1, "диск вышел за область модели рефракции");
+  must(сц.verticalScaleView > 0.86 && сц.verticalScaleView < 0.90,
+       `сжатие ${сц.verticalScaleView.toFixed(4)} — вне 0.86…0.90, эффект не тот`);
+  must(сц.markerAlpha === 0,
+       `знак не погас сам (сила ${сц.markerAlpha}) — вокруг овала будет круг`);
+  must(сц.bodyRadiusPx > 40,
+       `тело ${сц.bodyRadiusPx.toFixed(1)} px — форму не разглядеть`);
+  const поле = 4*Math.atan((Math.max(кадр1.layout.w, кадр1.layout.h)/2)/кадр1.flat.K)/P.D2R;
+  must(поле > 4 && поле < 12, `поле ${поле.toFixed(1)}° — сцена не та`);
+  must(сц.screen.y > сц.bodyRadiusPx*2 && сц.screen.y < кадр1.layout.h - сц.bodyRadiusPx*2,
+       `Солнце у самой кромки холста: y ${сц.screen.y.toFixed(0)} из ${кадр1.layout.h}`);
+  /* переключение меняет ТОЛЬКО геометрию Солнца */
+  const снимок = () => ({ alt: P.cam.altitudeDeg, az: P.cam.azimuthNorthDeg,
+                          миг: +P.state.time.instant, шир: P.state.observer.latitudeDeg });
+  const было = снимок();
+  P.setRefraction(false);
+  const кадр2 = К(), сцГ = кадр2.scene.luminaries.sun;
+  const стало = снимок();
+  must(JSON.stringify(было) === JSON.stringify(стало),
+       `переключение сдвинуло сцену: ${JSON.stringify(было)} → ${JSON.stringify(стало)}`);
+  must(сцГ.verticalScaleView === 1, `в ГЕО сжатие ${сцГ.verticalScaleView}`);
+  must(Math.abs(сцГ.bodyRadiusPx - сц.bodyRadiusPx) < 0.5,
+       `поперечник тела поехал: ${сц.bodyRadiusPx.toFixed(2)} → ${сцГ.bodyRadiusPx.toFixed(2)}`);
+  must(сцГ.screen.y > сц.screen.y + 1,
+       `в ГЕО Солнце обязано быть НИЖЕ: ${сц.screen.y.toFixed(1)} → ${сцГ.screen.y.toFixed(1)}`);
+  P.setRefraction(true);
+  return `центр ${s.alt.toFixed(3)}°, сжатие ${сц.verticalScaleView.toFixed(3)}, тело ${(2*сц.bodyRadiusPx).toFixed(0)} px, `
+       + `знак ${сц.markerAlpha}, подъём ${(сцГ.screen.y - сц.screen.y).toFixed(0)} px`;
 });
 check("явление показывается общим каналом", "рецепт называет явление, слоёв solar/seasons нет", () => {
   /* Явление больше не слой: рецепт говорит phenomenon, канал отдаёт пути,
