@@ -2385,9 +2385,19 @@ check("why", "объяснение — только по вопросу, и ни
   const рецепт = id => (P.EVENTS || []).find(e => e.id === id);
   const кн = els.why, карт = els.explain;
   const сОбъяснением = рецепт("sun-flattened-at-horizon");
-  const безОбъяснения = рецепт("star-below-horizon");
+  const безОбъяснения = рецепт("star-meridian-transit");
   must(сОбъяснением.explain && !безОбъяснения.explain,
        "пробы не годятся: у обоих сюжетов одинаково с объяснением");
+  /* Механизм не солнечный: у звезды за горизонтом объяснение своё, про
+     МЕСТО, а не про форму — одна дверь, разная физика. */
+  const звезда = рецепт("star-below-horizon");
+  must(звезда.explain && /изображение/.test(звезда.explain.ru)
+                      && !/сплюснут/.test(звезда.explain.ru),
+       "у звезды за горизонтом объяснение не своё");
+  P.showEvent(звезда);
+  fire("why", "click");
+  must(!els.explain.hidden && /изгибает свет/.test(els.explain.textContent),
+       `объяснение звезды не раскрылось: «${els.explain.textContent}»`);
 
   P.showEvent(безОбъяснения);
   must(кн.hidden && карт.hidden, "у сюжета без объяснения появилась кнопка");

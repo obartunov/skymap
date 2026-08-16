@@ -186,8 +186,24 @@ window.EVENTS = [
             place: { lat: 59.94, lon: 30.31 }, refraction: true,
             layers: { stars: true, nam: true, fig: false, mw: false,
                       sun: false, moon: false, pl: false, grad: false } },
-    hint: { ru: "ВИД — как видно, ГЕО — как есть на самом деле.",
-            en: "SEEN — as it looks, GEO — as it really is." }
+    /* Подсказка приглашает СМОТРЕТЬ. И не называет ГЕО «настоящей
+       реальностью»: вся эта линия как раз и показала, что сравниваются
+       две геометрии показа, а не реальность с нереальностью. */
+    hint: { ru: "Переключай ВИД / ГЕО и смотри, где оказывается звезда "
+              + "относительно горизонта.",
+            en: "Switch SEEN / GEO and watch where the star ends up "
+              + "relative to the horizon." },
+    /* Второй потребитель общего механизма. Объяснение у точечного тела
+       своё: атмосфера меняет ВИДИМОЕ МЕСТО. У Солнца к этому добавится
+       видимая форма — одна дверь, разные физические ответы. */
+    explain: { ru: "Атмосфера изгибает свет. Поэтому около горизонта изображение "
+                 + "звезды оказывается немного выше её геометрического положения. "
+                 + "Звезда уже может быть ниже геометрического горизонта, а её "
+                 + "изображение — ещё над ним.",
+               en: "The atmosphere bends light. Near the horizon the image of a star "
+                 + "therefore sits a little above its geometric position. The star "
+                 + "itself may already be below the geometric horizon while its image "
+                 + "is still above it." }
   },
   /* ── Овальное Солнце ───────────────────────────────────────────────
      Второй сюжет о рефракции, и он не про восход, а про ФОРМУ. Первый
