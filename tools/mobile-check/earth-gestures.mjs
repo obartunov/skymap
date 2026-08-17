@@ -3,10 +3,22 @@
    там нет ни настоящих pointer-событий, ни выделения текста. */
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { extname, resolve } from "node:path";
+import { extname, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { mkdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import puppeteer from "puppeteer-core";
-const К = "/home/claude/other";
+/* Корень дерева — от МЕСТА ЭТОГО ФАЙЛА, а не от строки с чужой машины.
+   Прежде здесь стоял абсолютный путь: стенд работал ровно у того, кто
+   его писал, а у всех прочих гейт падал пустой страницей — сервер
+   отдавал 404, потому что каталога с таким именем нет. Так же считает
+   корень соседний check.mjs. */
+const ЗДЕСЬ = dirname(fileURLToPath(import.meta.url));
+const К = resolve(ЗДЕСЬ, "..", "..");
+/* Снимки — в дерево, рядом с прочими artifacts, и каталог создаём сами:
+   его нет в свежем клоне, а screenshot по несуществующему пути падает. */
+const СНИМКИ = resolve(К, "artifacts", "gestures");
+mkdirSync(СНИМКИ, { recursive: true });
 const s = createServer(async (q,r) => { const t = {".html":"text/html; charset=utf-8"};
   const p = resolve(К+"/dist", decodeURIComponent(q.url.split("?")[0]).replace(/^\/+/,"") || "skymap.html");
   try { const b = await readFile(p); r.writeHead(200,{"content-type":t[extname(p)]||"application/octet-stream"}); r.end(b); }
@@ -99,7 +111,7 @@ await page.touchscreen.touchEnd();
 await ждём(400);
 жду((await числа()) !== доТяги, `тяга метки сдвинула точку: ${await числа()}`);
 
-await page.screenshot({ path: "/home/claude/perf/земля1-портрет-зум.png" });
+await page.screenshot({ path: resolve(СНИМКИ, "земля1-портрет-зум.png") });
 
 /* ── настольный экран: колесо и мышь ── */
 await page.setViewport({ width:1440, height:900, deviceScaleFactor:2 });
@@ -113,7 +125,7 @@ await page.mouse.move(цx + 120, цy - 40);
 for (let i = 0; i < 6; i++){ await page.mouse.wheel({ deltaY: -240 }); await ждём(120); }
 await ждём(400);
 жду((await числа()) === доКолеса, "колесо не тронуло точку");
-await page.screenshot({ path: "/home/claude/perf/земля1-MacBook-зум.png" });
+await page.screenshot({ path: resolve(СНИМКИ, "земля1-MacBook-зум.png") });
 
 /* тяга мышью — сдвиг карты, точка на месте */
 await page.mouse.move(цx, цy);
@@ -123,7 +135,7 @@ await page.mouse.up();
 await ждём(400);
 жду((await числа()) === доКолеса, "тяга мышью не тронула точку");
 жду((await выделено()) === "", "тяга мышью не выделила текст");
-await page.screenshot({ path: "/home/claude/perf/земля1-MacBook-сдвиг.png" });
+await page.screenshot({ path: resolve(СНИМКИ, "земля1-MacBook-сдвиг.png") });
 
 /* клик по городу берёт его координаты */
 const города = await page.evaluate(() => window.__проба.earth.cities.map(г => ({ имя: г.p[0], x: г.x, y: г.y })));
@@ -134,7 +146,7 @@ if (города.length){
   await ждём(400);
   const т = await числа();
   жду(т.includes(города[0].имя), `клик по городу дал «${т}», ждали ${города[0].имя}`);
-  await page.screenshot({ path: "/home/claude/perf/земля1-город.png" });
+  await page.screenshot({ path: resolve(СНИМКИ, "земля1-город.png") });
 }
 
 /* ── восьмикратное приближение: колесо доводит до предела и обратно, а
@@ -208,7 +220,7 @@ const п3 = await полоса();
 await page.mouse.move(п3.x + п3.w*0.55, п3.y + (п3.низ - п3.y)*0.45);
 for (let i = 0; i < 5; i++){ await page.mouse.wheel({ deltaY: -240 }); await ждём(120); }
 await ждём(500);
-await page.screenshot({ path: "/home/claude/perf/земля1-альбом-зум.png" });
+await page.screenshot({ path: resolve(СНИМКИ, "земля1-альбом-зум.png") });
 
 console.log("  ошибок в консоли:", ош.length, ош.slice(0,2).join(" | "));
 жду(ош.length === 0, "консоль чиста");

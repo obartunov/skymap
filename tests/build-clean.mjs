@@ -17,7 +17,15 @@
 import fs from 'fs';
 import { execFileSync } from 'child_process';
 
+import { fileURLToPath } from 'node:url';
+/* Путь для СТОРОННИХ программ (python, node --check) берётся через
+   fileURLToPath, а не через .pathname: в адресе пробелы и не-латиница
+   стоят процентами, и «/home/…/проба путей/» ушло бы наружу как
+   «/home/…/%D0%BF%D1%80…». Стенд падал ровно на этом в дереве, чьё имя
+   не из латиницы. Само чтение файлов идёт по URL и в переводе не
+   нуждается. */
 const корень = new URL('../', import.meta.url);
+const путём = (u) => fileURLToPath(u);
 let fails = 0;
 const must = (c, m) => { if (!c){ fails++; console.log('  ПРОВАЛ ' + m); } };
 
@@ -27,9 +35,9 @@ function очистить(js){
   const вход = new URL('../.build-clean-fixture.js', import.meta.url);
   fs.writeFileSync(вход, js);
   const код = `
-import sys; sys.path.insert(0, ${JSON.stringify(корень.pathname)})
+import sys; sys.path.insert(0, ${JSON.stringify(путём(корень))})
 import build
-print(build.безКомментариевJS(open(${JSON.stringify(вход.pathname)}, encoding="utf-8").read()), end="")`;
+print(build.безКомментариевJS(open(${JSON.stringify(путём(вход))}, encoding="utf-8").read()), end="")`;
   const вых = execFileSync('python3', ['-c', код], { encoding: 'utf-8' });
   fs.unlinkSync(вход);
   return вых;
@@ -82,7 +90,7 @@ globalThis.__итог = [адрес, метка, re.source, делить, шаб
   const врем = new URL('../.build-clean-dist.js', import.meta.url);
   fs.writeFileSync(врем, js);
   let цел = true;
-  try { execFileSync('node', ['--check', врем.pathname], { stdio: 'ignore' }); }
+  try { execFileSync('node', ['--check', путём(врем)], { stdio: 'ignore' }); }
   catch { цел = false; }
   fs.unlinkSync(врем);
   must(цел, 'очищенный JS поставки не разбирается — очистка сломала программу');
