@@ -1072,7 +1072,53 @@ if (window.DeviceOrientationEvent && matchMedia("(pointer:coarse)").matches){
     кнопка.setAttribute("aria-pressed", String(!видно));
   };
   setRefraction = (on) => { state.display.refraction = !!on; показать(); renderNow(); };
-  if (кнопка) кнопка.addEventListener("click",
-    () => setRefraction(state.display.refraction === false));
+
+  /* ── Долгое нажатие: что этот знак значит ─────────────────────────
+     Слово у знака есть — title и aria-label, — но title показывается по
+     НАВЕДЕНИЮ, а на телефоне наведения нет. Там, где карту чаще всего и
+     открывают, значок оставался без объяснения вовсе; долгое нажатие —
+     тот самый жест, которым на телефоне спрашивают «что это».
+
+     Порог тот же, что у стрелок хода (400 мс): одна карта — одна мера
+     долгого, и рука, привыкшая к одной кнопке, не ошибётся на другой.
+
+     И одно другого не удваивает: если удержание сработало, показ НЕ
+     переключается. Иначе объяснение сразу отменяло бы то, что
+     объясняет: человек спросил «что это», а карта в ответ сменила
+     состояние. Гасится именно хвостовой click, приходящий после
+     pointerup, — тем же способом, что у стрелок хода. */
+  const ПОРОГ_ПОДСКАЗКИ_МС = 400;
+  let держимЗнак = null, гаситьНажатие = false;
+  const отпуститьЗнак = () => {
+    if (!держимЗнак) return;
+    if (держимЗнак.таймер) clearTimeout(держимЗнак.таймер);
+    держимЗнак = null;
+  };
+  if (кнопка){
+    кнопка.addEventListener("pointerdown", (e) => {
+      отпуститьЗнак();
+      держимЗнак = { таймер: null };
+      держимЗнак.таймер = setTimeout(() => {
+        if (!держимЗнак) return;
+        держимЗнак = null;
+        гаситьНажатие = true;
+        const видно = state.display.refraction !== false;
+        note(tr(видно ? ВИД_ГЕОМЕТРИЯ.видно : ВИД_ГЕОМЕТРИЯ.гео)
+             + " · " + tr(ЛУЧ_ПРИГЛАШЕНИЕ));
+      }, ПОРОГ_ПОДСКАЗКИ_МС);
+      if (кнопка.setPointerCapture && e.pointerId !== undefined)
+        кнопка.setPointerCapture(e.pointerId);
+    });
+    кнопка.addEventListener("pointerup", отпуститьЗнак);
+    кнопка.addEventListener("pointercancel", отпуститьЗнак);
+    кнопка.addEventListener("pointerleave", отпуститьЗнак);
+    /* Долгое нажатие на телефоне зовёт системное меню выделения — оно
+       здесь не к месту: выделять нечего, а спрашивают про знак. */
+    кнопка.addEventListener("contextmenu", (e) => e.preventDefault());
+    кнопка.addEventListener("click", () => {
+      if (гаситьНажатие){ гаситьНажатие = false; return; }
+      setRefraction(state.display.refraction === false);
+    });
+  }
   приПереводе(показать);
 }

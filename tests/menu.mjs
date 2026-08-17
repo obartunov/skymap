@@ -1708,7 +1708,25 @@ check("refrTop", "изогнутый луч или прямой — перекл
   fire("refrTop", "click");
   must(P.state.display.refraction === true, "второе нажатие не вернуло вид");
   P.setRefraction(было);
-  return "луч гнётся и выпрямляется, атмосфера места не тронута";
+  /* Долгое нажатие рассказывает, что значит знак, и НЕ переключает
+     показ: иначе объяснение отменяло бы то, что объясняет. На телефоне
+     это единственный способ спросить — title живёт на наведении. */
+  const былоДо = P.state.display.refraction;
+  const сказано = () => (document.getElementById("note").textContent || "");
+  document.getElementById("note").textContent = "";
+  fire("refrTop", "pointerdown");
+  flushTimers();
+  must(/через воздух|прямо/i.test(сказано()) && /сравнить/i.test(сказано()),
+       `долгое нажатие сказало «${сказано()}»`);
+  fire("refrTop", "pointerup");
+  fire("refrTop", "click");                       // хвостовой click от жеста
+  must(P.state.display.refraction === былоДо,
+       "долгое нажатие переключило показ — объяснение отменило само себя");
+  /* А короткое по-прежнему переключает. */
+  fire("refrTop", "pointerdown"); fire("refrTop", "pointerup"); fire("refrTop", "click");
+  must(P.state.display.refraction !== былоДо, "короткое нажатие перестало переключать");
+  fire("refrTop", "click");
+  return "луч гнётся и выпрямляется, долгое нажатие объясняет и не переключает";
 });
 
 check("langTop", "язык переключается с экрана, а не из меню", () => {
