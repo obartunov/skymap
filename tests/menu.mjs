@@ -1694,7 +1694,9 @@ check("refrTop", "изогнутый луч или прямой — перекл
   /* Стрелка, а не отрезок: у обоих состояний острие в конце пути. */
   must((изогнутый.match(/M5 18l/g) || []).length === 2,
        `у изогнутого луча нет острия: «${изогнутый}»`);
-  must(/через воздух/i.test(els["refrTop"].title), `подсказка «${els["refrTop"].title}»`);
+  /* Слова — про карту, а не про природу: свет идёт через воздух всегда,
+     выбор в том, учитываем ли его мы. */
+  must(/Воздух учтён/i.test(els["refrTop"].title), `подсказка «${els["refrTop"].title}»`);
   fire("refrTop", "click");
   must(P.state.display.refraction === false, "нажатие не переключило на геометрию");
   const прямой = els["refrRay"].getAttribute("d") || "";
@@ -1702,7 +1704,7 @@ check("refrTop", "изогнутый луч или прямой — перекл
      звезды к глазу; всё, что после него, это острие стрелки. */
   must(!прямой.includes("C") && прямой.startsWith("M19 6L5 18"),
        `луч не выпрямился: «${прямой}»`);
-  must(/прямо/i.test(els["refrTop"].title), `подсказка «${els["refrTop"].title}»`);
+  must(/Воздух не учтён/i.test(els["refrTop"].title), `подсказка «${els["refrTop"].title}»`);
   /* Атмосферу переключатель НЕ трогает: она свойство места. */
   must(P.state.observer.air === true, "переключатель отнял у Земли атмосферу");
   fire("refrTop", "click");
@@ -1716,7 +1718,7 @@ check("refrTop", "изогнутый луч или прямой — перекл
   document.getElementById("note").textContent = "";
   fire("refrTop", "pointerdown");
   flushTimers();
-  must(/через воздух|прямо/i.test(сказано()) && /сравнить/i.test(сказано()),
+  must(/Воздух (не )?учт[её]н/i.test(сказано()) && /сравнить/i.test(сказано()),
        `долгое нажатие сказало «${сказано()}»`);
   fire("refrTop", "pointerup");
   fire("refrTop", "click");                       // хвостовой click от жеста
