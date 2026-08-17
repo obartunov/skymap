@@ -18,6 +18,12 @@ export const htmlRaw = fs.readFileSync(new URL('../../../dist/skymap.html', impo
 /* Исходники читаем здесь же, до подъёма карты: она подменяет глобальный
    URL, и внутри проверок new URL уже не работает. */
 export const исходникInput = fs.readFileSync(new URL('../../../app/input.js', import.meta.url), 'utf8');
+/* Опись проверок — тоже здесь и по той же причине: всё чтение файлов
+   делается ДО подъёма карты, потому что карта подменяет глобальный URL.
+   Бегунок сверяет с ней число выполненных проверок. */
+export const именаОписи =
+  [...fs.readFileSync(new URL('../MANIFEST.md', import.meta.url), 'utf8')
+        .matchAll(/^- .+? · (.+)$/gm)].map(m => m[1]);
 export const html = htmlRaw.replace(/<!--[\s\S]*?-->/g, '');
 export const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 

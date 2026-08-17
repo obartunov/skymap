@@ -77,8 +77,17 @@ export function провалов(){ return fails; }
 export const пуск   = () => P.playing() ? P.stopPlay()
                                 : (P.state.playback.direction = 1, P.startPlay());
 export const мигать = () => P.state.time.blink ? P.stopBlink() : P.startBlink();
+/* Имена проверок, которые РЕАЛЬНО выполнились. Опись сверяет исходники,
+   и потерю файла из-за забытого ввоза ей не видно: текст на месте, а не
+   идёт. Этот список ловит именно такую пропажу.
+
+   Считать числом нельзя: часть проверок заводится в цикле (по одной на
+   промежуток хода, на язык, на режим), и выполненных всегда больше, чем
+   строк описи. Сверяются имена: каждое из описи обязано выполниться. */
+const выполненные = new Set();
+export function выполнено(){ return выполненные; }
 export function check(id, name, fn){
-  checked.add(id);
+  checked.add(id); выполненные.add(name);
   try {
     const msg = fn();
     console.log(`  ok    ${name}${msg ? "  — " + msg : ""}`);
@@ -90,3 +99,19 @@ export function must(cond, msg){ if (!cond) throw new Error(msg); }
 
 console.log("панель: каждый элемент должен давать наблюдаемое следствие\n");
 
+
+/* Тап в точку неба, где нет нажимаемых меток. Жест общий: им пользуются
+   и проверки горизонта, и проверки меню, поэтому живёт в обвязке. */
+export function tapSky(n=1){
+  const dpr = ВИД.dpr;
+  let cx=500, cy=250;                       // ищем место вдали от меток
+  outer: for (let y=150; y<600; y+=50) for (let x=150; x<900; x+=50){
+    const px=x*dpr, py=y*dpr;
+    if (P.hitSpots().every(h=>Math.hypot(px-h.x,py-h.y) > h.r+20)){ cx=x; cy=y; break outer; }
+  }
+  for (let i=0;i<n;i++){
+    const ev={pointerId:9, clientX:cx, clientY:cy, preventDefault(){}, stopPropagation(){}};
+    (listeners["sky"]||{}).pointerdown?.(ev);
+    (listeners["sky"]||{}).pointerup?.(ev);
+  }
+}
