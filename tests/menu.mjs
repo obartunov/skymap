@@ -1,249 +1,12 @@
 /* Стенд панели: дёргает КАЖДЫЙ элемент управления и требует наблюдаемого
    следствия. Строится по разметке, а не по списку в моей голове: сначала
    собираем все input и button из панели, потом сверяем, что для каждого
-   есть проверка. Элемент без проверки — провал стенда. */
-import fs from 'fs';
-import { видДляСтенда } from './lib/вид.mjs';
-/* Разметка без комментариев: закомментированное — не живое. Иначе
-   проверка покрытия требовала бы обработчик у выключенного элемента, а
-   структурные проверки видели бы то, чего на странице нет. */
-const htmlRaw = fs.readFileSync(new URL('../dist/skymap.html', import.meta.url), 'utf8');
-/* Исходники читаем здесь же, до подъёма карты: она подменяет глобальный
-   URL, и внутри проверок new URL уже не работает. */
-const исходникInput = fs.readFileSync(new URL('../app/input.js', import.meta.url), 'utf8');
-const html = htmlRaw.replace(/<!--[\s\S]*?-->/g, '');
-const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+   есть проверка. Элемент без проверки — провал стенда.
 
-/* ── что вообще есть в разметке ── */
-const ids = new Set();
-for (const m of html.matchAll(/<(?:input|button|select)[^>]*\sid="([^"]+)"/g)) ids.add(m[1]);
-/* промежутки хода живут в списке #span, а не в россыпи чипов */
-const rateChips = [...html.matchAll(/data-span="(\d+)"/g)].map(m => +m[1]);
-
-/* ── заглушки ── */
-let arcs = 0, texts = [], images = 0, strokes = 0, moves = 0, styles = [], fonts = [];
-let clears = 0, radii = [], alphas = [];   // очистки буфера следа, радиусы дуг и прозрачность точек
-/* Овалы отдельно от дуг: с REFRACTION-3 диск Солнца у горизонта рисуется
-   ellipse, и «нарисовано ли Солнце» нельзя больше мерить одними дугами.
-   Отдельный список, а не общий с radii: по radii считаются точки следа и
-   кольца, и подмешивать туда эллипсы галактик значило бы менять чужие
-   проверки. */
-let ovals = [];
-class FakeCtx {
-  constructor(){ this._f="#000"; this._s="#000"; this.canvas={}; this._font="12px x"; this._ga=1; }
-  get fillStyle(){return this._f} set fillStyle(v){this._f=v; styles.push(v)}
-  get strokeStyle(){return this._s} set strokeStyle(v){this._s=v; styles.push(v)}
-  get font(){return this._font} set font(v){this._font=v; fonts.push(v)}
-  get globalAlpha(){return this._ga} set globalAlpha(v){this._ga=v}
-  measureText(t){ return {width:String(t).length*7}; }
-  createRadialGradient(){ return {addColorStop(){}}; }
-  arc(x,y,r){ arcs++; radii.push(r); if (r > 0 && r <= 3) alphas.push(this._ga); }
-  ellipse(x,y,rx){ ovals.push(rx); }
-  clearRect(){ clears++; }
-  fillText(t){ texts.push(String(t)); }
-  drawImage(){ images++; }
-}
-FakeCtx.prototype.strokeText=function(){};
-FakeCtx.prototype.stroke=function(){ strokes++; };
-FakeCtx.prototype.moveTo=function(){ moves++; };
-FakeCtx.prototype.lineTo=function(){ moves++; };
-for (const m of ["save","restore","beginPath","closePath","rect",
-                 "fill","fillRect","clip","translate","rotate","setTransform","clearRect","scale"])
-  FakeCtx.prototype[m]=function(){};
-/* счётчик рисующих вызовов — обёрткой поверх готовых, чтобы не отнять у
-   стенда его собственные счётчики точек, обводок и подписей */
-let ops = 0, fills = 0, заливок = 0;
-{ /* заливки холста считаем отдельно: по ним видно, стирается ли кадр */
-  const prev = FakeCtx.prototype.fillRect || function(){};
-  FakeCtx.prototype.fillRect = function(...a){ fills++; return prev.apply(this, a); };
-}
-for (const m of ["fill","fillRect","stroke","drawImage","arc","fillText"]){
-  const prev = FakeCtx.prototype[m] || function(){};
-  FakeCtx.prototype[m] = function(...a){ ops++; return prev.apply(this, a); };
-}
-{ /* заливки фигур считаем отдельно от заливок холста: точками рисуют
-     именно ими, и по их числу видно, сколько точек показано */
-  const prev = FakeCtx.prototype.fill;
-  FakeCtx.prototype.fill = function(...a){ заливок++; return prev.apply(this, a); };
-}
-const main = new FakeCtx();
-
-const listeners = {}, attrs = {}, classes = new Set();
-let созданных = 0;
-function mkEl(id){
-  return {
-    id, dataset:{}, style:{setProperty(){},removeProperty(){}},
-    value:'', textContent:'', innerHTML:'', children:[], hidden:false, disabled:false,
-    /* className держится на самом элементе: кнопки прибора созданы кодом
-       и общего id не имеют, так что реестр по id их не различил бы. */
-    className:'',
-    classList:{ add(c){ classes.add(id+':'+c); this.__свои.add(c); },
-                remove(c){ classes.delete(id+':'+c); this.__свои.delete(c); },
-                toggle(c,on){ on ? this.add(c) : this.remove(c); },
-                contains(c){ return classes.has(id+':'+c) || this.__свои.has(c); },
-                __свои: new Set() },
-    clientWidth:1000, clientHeight:700, width:0, height:0,
-    toBlob(cb){ cb({ size: 1, type: "image/png" }); },
-    click(){}, remove(){},
-    addEventListener(ev,f){ (listeners[id] ||= {})[ev]=f;
-                            if (ev === "click") this.__click = f; },
-    removeEventListener(){}, setAttribute(k,v){ (attrs[id] ||= {})[k]=v; },
-    getAttribute(k){ return (attrs[id]||{})[k] ?? null },
-    getContext:()=>new FakeCtx(), setPointerCapture(){}, blur(){},
-    closest(){ return null },
-    /* Дети запоминаются: прибор величин и цветов строится кодом, и без
-       этого стенду не на что было бы нажимать. */
-    appendChild(el){ if (el && el !== this){ const i = this.children.indexOf(el);
-                                            if (i >= 0) this.children.splice(i, 1);
-                                            this.children.push(el); } return el; },
-    insertBefore(el, до){ const i = this.children.indexOf(до);
-                          if (i >= 0) this.children.splice(i, 0, el);
-                          else this.children.push(el);
-                          return el; },
-    /* строки выпадающего списка ищут через querySelectorAll по data-span */
-    querySelectorAll(sel){ return sel === "[data-span]" ? spanOpts
-                         : sel === "[data-light]" ? lightOpts : [] },
-    removeAttribute(k){ delete (attrs[id]||{})[k]; },
-  };
-}
-const els = {}, cvs = mkEl('sky');
-/* Строки выпадающего списка промежутков. Своих id у них нет — их находят
-   через querySelectorAll по data-span, — поэтому макет заводит их сам из
-   разметки и даёт каждой имя spanOpt<секунды>, чтобы стенд мог нажать. */
-const spanOpts = [...html.matchAll(/<button class="t" data-span="(\d+)"[^>]*>([^<]+)</g)]
-  .map(m => { const e = mkEl("spanOpt"+m[1]); e.dataset.span = m[1]; e.textContent = m[2]; return e; });
-/* освещение и ночной режим — один выбор из трёх; жмём нужную строку */
-const lightOpts = [...html.matchAll(/data-light="(\w+)"[^>]*>([^<]+)</g)]
-  .map(m => { const e = mkEl("light_"+m[1]); e.dataset.light = m[1]; e.textContent = m[2]; return e; });
-function setLight(mode){
-  const el = lightOpts.find(o => o.dataset.light === mode);
-  if (!el) throw new Error(`нет режима ${mode}`);
-  (listeners["light_"+mode]||{}).click({ target: el, preventDefault(){}, stopPropagation(){} });
-}
-cvs.getContext = () => main;
-cvs.getBoundingClientRect = () => ({left:0, top:0});
-els['sky'] = cvs;
-const fsCalls = [];
-global.document = {
-  getElementById: id => id==='sky' ? cvs : (els[id] ||= mkEl(id)),
-  /* У КАЖДОГО созданного элемента своё имя. Прежде все они звались «tmp»,
-     а classes — общий набор с ключом «имя:класс»: пометка одного узла
-     читалась у всех остальных. Держалось это на случайности — прибор
-     последним проходом по цветам стирал общий ключ, и цифры величин
-     начинали отвечать правду. Стоило спектральный ряд убрать, как ложь
-     вылезла: у цифры «3» оказался класс «off», поставленный цифрой «6». */
-  createElement: () => mkEl('tmp' + (++созданных)), body: mkEl('body'),
-  addEventListener(){}, querySelectorAll: () => [],
-  documentElement: { requestFullscreen(){ fsCalls.push("request"); } },
-  exitFullscreen(){ fsCalls.push("exit"); },
-  fullscreenElement: null,
-};
-global.window = { devicePixelRatio:2, DeviceOrientationEvent:null };
-/* Буфер обмена в поддельном браузере есть: без него кнопка «поделиться»
-   законно гаснет, и проверять было бы нечего. Что она гаснет БЕЗ него —
-   отдельная проверка, она подменяет navigator сама. */
-let скопировано = null;
-/* Адрес у поддельного браузера сетевой: с file:// делиться нечем — такая
-   ссылка у другого человека не откроется, и это отдельная проверка. */
-Object.defineProperty(global, "location", { configurable: true, writable: true,
-  value: { href: "https://astronet.ru/db/map/skymap.html", hash: "", protocol: "https:" } });
-Object.defineProperty(global,"navigator",{configurable:true,
-  value:{geolocation:null,
-         clipboard:{ writeText:(t)=>{ скопировано = t; return Promise.resolve(); } }}});
-Object.defineProperty(global,"isSecureContext",{value:true,configurable:true});
-/* глобальные слушатели запоминаем: клавиатура карты висит на window, и
-   без этого стенд не мог проверить, что она молчит в полях ввода */
-const winL = {};
-global.addEventListener=(ev,f)=>{ (winL[ev] ||= []).push(f); };
-global.removeEventListener=()=>{};
-globalThis.__win = winL;
-global.matchMedia=()=>({matches:true});
-/* карточка объекта держится в пределах окна — значит окно ей нужно */
-global.innerWidth=1000; global.innerHeight=700;
-global.atob = s => Buffer.from(s,'base64').toString('binary');
-global.TextDecoder = (await import('util')).TextDecoder;
-/* таймеры собираются, а не глотаются: тап по небу выполняет действие
-   с задержкой (различение одинарного и двойного), и стенд обязан уметь
-   эту задержку "промотать" */
-const timers=new Map(); let timerId=0;
-global.setTimeout=(f)=>{ timers.set(++timerId,f); return timerId; };
-global.clearTimeout=(id)=>{ timers.delete(id); };
-function flushTimers(){ const fs=[...timers.values()]; timers.clear(); fs.forEach(f=>f()); }
-let frames=[]; global.requestAnimationFrame=f=>{frames.push(f);return 1;};
-global.URL={createObjectURL:()=>"blob:x", revokeObjectURL(){}};
-global.cancelAnimationFrame=()=>{};
-
-let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
-          .replace('window.SKYDATA','globalThis.SKYDATA')
-              .replace('window.BSCDATA','globalThis.BSCDATA');
-src += `\nglobalThis.__p={кадр:()=>frame,setRefraction,рефракцияГрад,D2R,pickObjectAt,SEARCH_INDEX,STARS,starRAAt,starDecAt,deriveSolarSystemTrailSamples,showInfoCard,trailSnapshot:()=>trailEngine.snapshot(),setTrailBody,setTrailSelected,createMoonObserver,setInputViewport,state,starRAAt,starDecAt,years:()=>frame.time.yearsFromJ2000,sky:()=>frame.sky,cam,opt,draw,rebuildFrame,trailEngine,magLimit:()=>state.display.magnitudeLimit,setMagnitudeLimit,
-        night:()=>night,nightLevel:()=>nightLevel,playing:()=>state.playback.running,playRate:()=>playRate,
-        searchMatch,target:()=>target,hitSpots:()=>(presented?presented.hitTargets:[]),syncTimeInputs,lst,BSC,STARS,
-        NAMED_STARS:()=>NAMED_STARS,j2000ToCamera,project,cmpDate:()=>cmpDate,setBodyEarth,sunSeen,horizontal,julianDay,createEarthObserver,syncT:syncToggles,
-        EVENTS:window.EVENTS,showEvent,placeMatch,путиЯвления,setPhenomenon,deriveLuminaryMarks,
-        currentSceneUrl,decodeScene,currentScene,показания,syncTimeInputs,
-        setSpan:s=>setSpan(s),snapshotCanvas,shotCaption,
-        setCmpDate:d=>{cmpDate=d;},setTarget:e=>{target=e;},state,resize,deriveHorizonMarks,
-        navGrab,navRelease,navScrub,navPage,navPosition,dockHeightPx,navSpan,setNavSpan,objectInfo,можноПоделиться,syncShareButton,setTimeScale,ШАГИ,tr,setLang,formatDuration,гдеНаНебе,startPlay,setLayer,bowlEnabled,setBowl,EVENTS:(window.EVENTS||[]),eventDate,showEvent,stopPlay,navSpanLabel,setCustomStep,окноДляШага,разобратьШаг,setTimeStep,stepTime,крупныйШаг,блинкШагом,startBlink,stopBlink,опорнаяТочка,поставитьПластинку,lst,привестиКФазе,deriveMeridianMarks,deriveFigureMarks,setAltitude,deriveEclipticMarks,solarLon,evalValue,findEvent,eventDate,lst,searchMatch,звездаНаДату,j2000ToOfDate,sunPos,horizontal,julianDay,эклиптическиеТочки,меридианТочки,горизонтальнаяТочка,
-        cardShown:()=>globalThis.__card.shown(),cardPick:(x,y)=>globalThis.__card.pick(x,y),cardHide:()=>globalThis.__card.hide()};`;
-new Function(src)();
-const P = globalThis.__p;
-/* V5c7: стенд читает КАДР, а не зеркало view */
-const К = () => P.кадр();
-const вид = видДляСтенда(P, (c, m) => { if (!c) throw new Error(m); });
-const rate0 = P.playRate();   // до того, как стенд сам защёлкает скорости
-const opt0 = {...P.opt};      // и умолчания слоёв — до переключений
-
-/* ── вспомогательное ── */
-let ВИД = вид(1000, 700, 2, { top: 112, bot: 148 }); P.cam.azimuthNorthDeg = 211; P.cam.altitudeDeg=30;
-P.cam.date=new Date(Date.UTC(2026,6,29,21,6));
-/* Вид и освещение переключаются ОДНОЙ кнопкой: нажатие всегда меняет
-   позицию. Стенду нужно приводить карту в нужное состояние, а не жать
-   именованную половинку, — отсюда эти два помощника. */
-/* промежуток хода выбирают из выпадающего списка: жмём его строку */
-/* произвольная скорость: кнопки «быстрее»/«медленнее» дают дробные
-   значения, которых в списке нет */
-function setSpanRate(sec){ P.setSpan(sec); }
-function setSpan(sec){
-  const el = spanOpts.find(o => +o.dataset.span === sec);
-  /* В списке пять строк; всё прочее — своё значение, как человек набрал бы
-     его в поле. Стенду незачем знать, что где лежит. */
-  if (el) (listeners["spanOpt"+sec]||{}).click({ target: el, preventDefault(){}, stopPropagation(){} });
-  else P.setSpan(sec);
-}
-function toDome(on){ if (P.cam.dome !== on) fire("tView","click"); }
-function toReal(on){ setLight(on ? "real" : "night"); }
-function frame(){ arcs=0; texts=[]; images=0; strokes=0; moves=0; styles=[]; заливок=0; P.draw();
-  return {arcs, texts:[...texts], images, strokes, moves, fills: заливок,
-          styles:(()=>{ const c={}; for (const v of styles) c[v]=(c[v]||0)+1;
-                          return Object.keys(c).sort().map(k=>k+':'+c[k]).join(','); })()}; }
-function fire(id, ev){
-  const f = (listeners[id]||{})[ev];
-  if (!f) throw new Error(`у элемента #${id} нет обработчика "${ev}"`);
-  f({ target: els[id], preventDefault(){}, stopPropagation(){} });
-}
-function slide(id, v, ev="input"){ els[id].value = String(v); fire(id, ev); }
-
-let fails = 0, checked = new Set();
-/* Отдельных кнопок «Пуск» и «⇄» в приборе больше нет: ход — это удержание
-   стрелки, мигание — то же удержание на крупном промежутке. Стенды, где
-   нужен просто идущий ход, зовут прибор напрямую. */
-const пуск   = () => P.playing() ? P.stopPlay()
-                                : (P.state.playback.direction = 1, P.startPlay());
-const мигать = () => P.state.time.blink ? P.stopBlink() : P.startBlink();
-function check(id, name, fn){
-  checked.add(id);
-  try {
-    const msg = fn();
-    console.log(`  ok    ${name}${msg ? "  — " + msg : ""}`);
-  } catch (e) {
-    console.log(`  ПРОВАЛ ${name}: ${e.message}`);
-    fails++;
-  }
-}
-function must(cond, msg){ if (!cond) throw new Error(msg); }
-
-console.log("панель: каждый элемент должен давать наблюдаемое следствие\n");
+   Поддельный мир и обвязка вынесены в tests/menu/lib (TEST-SPLIT,
+   Stage 1); сами проверки пока все здесь. */
+import { html, исходникInput, ids, rateChips, els, listeners, attrs, classes, lightOpts, fsCalls, setLight, flushTimers, сброс, положить, arcs, texts, images, strokes, moves, styles, fonts, clears, radii, alphas, ovals, ops, fills, заливок, frames, скопировано } from './menu/lib/fake-dom.mjs';
+import { P, К, вид, ВИД, поставитьВид, rate0, opt0, checked, пуск, мигать, setSpan, setSpanRate, toDome, toReal, frame, fire, slide, check, must, отметитьПровал, провалов } from './menu/lib/harness.mjs';
 
 /* ── ползунок звёздных величин ── */
 check("mag", "ползунок «Звёзды»", () => {
@@ -259,9 +22,9 @@ check("mag", "ползунок «Звёзды»", () => {
 /* ── ползунок размера подписей ── */
 check("lbl", "ползунок «Подписи»", () => {
   P.cam.dome = true; P.cam.altitudeDeg = 30; P.rebuildFrame();
-  fonts = [];
+  сброс("fonts");
   slide("lbl", 50); P.draw(); const small = [...new Set(fonts.map(f=>parseInt(f)))].sort((a,b)=>a-b);
-  fonts = [];
+  сброс("fonts");
   slide("lbl", 150); P.draw(); const big = [...new Set(fonts.map(f=>parseInt(f)))].sort((a,b)=>a-b);
   must(small.length && big.length, "шрифты не записались");
   must(big[big.length-1] > small[small.length-1]*2, `размеры не выросли: ${small} против ${big}`);
@@ -530,7 +293,7 @@ check("navStep", "‹ и ›: нажатие переносит, удержан�
   P.cam.date = new Date(t0);
 
   /* Долгое — ход, и он не удваивается шагом: фильм не начинается прыжком. */
-  frames = [];
+  сброс("frames");
   fire("navNext","pointerdown"); flushTimers();
   must(P.playing() && P.state.playback.direction > 0, "удержание не пустило ход");
   let f = frames.pop(); f(0); f = frames.pop(); f(500);
@@ -540,7 +303,7 @@ check("navStep", "‹ и ›: нажатие переносит, удержан�
   fire("navNext","pointerup");
   must(!P.playing(), "отпустил, а ход идёт");
 
-  frames = [];
+  сброс("frames");
   fire("navPrev","pointerdown"); flushTimers();
   must(P.playing() && P.state.playback.direction < 0, "удержание «‹» не увело время назад");
   fire("navPrev","pointerup");
@@ -673,7 +436,7 @@ check("run", "показ даты и времени над картой", () => 
   must(/^S \d/.test(els["hudSt"].textContent),
        `в шапке рядом с часом не звёздное время: «${els["hudSt"].textContent}»`);
   /* и на ходу остаётся, и после остановки не пропадает */
-  frames = []; пуск();
+  сброс("frames"); пуск();
   must(!box.hidden, "при ходе показ пропал");
   const f = frames.pop(); f(0);
   пуск();
@@ -1028,7 +791,7 @@ check("рецепт ставит всё, что обещал", "и панель 
      снимают. */
   setSpan(3600);
   if (P.playing()) пуск();
-  frames = []; пуск();
+  сброс("frames"); пуск();
   let f = frames.pop(); f(0);
   const t0 = P.cam.date.getTime();
   f = frames.pop(); f(16.7);
@@ -1109,7 +872,7 @@ check("показ явлений", "идемпотентность, чередо
   const метка = P.cmpDate().getTime();
   // выборка аналеммы не должна пережить показ Марса: кадр движется ходом
   if (P.playing()) пуск();
-  frames = []; пуск();
+  сброс("frames"); пуск();
   let f = frames.pop(); f(0);
   const т0 = P.cam.date.getTime();
   /* на годовом ходу за кадр 16.7 мс набегает лишь 0.3 звёздных суток и
@@ -1123,7 +886,7 @@ check("показ явлений", "идемпотентность, чередо
   must(P.cmpDate().getTime() === метка, "Пуск перетёр явную отметку показа");
   /* и Пуск с совсем другой даты её тоже не трогает */
   P.cam.date = new Date(P.cam.date.getTime() + 30*86400000);
-  frames = []; пуск(); f = frames.pop(); f(0); пуск();
+  сброс("frames"); пуск(); f = frames.pop(); f(0); пуск();
   must(P.cmpDate().getTime() === метка, "Пуск перетёр явную отметку показа");
   /* прибираем за собой */
   P.opt.cmp = false;
@@ -1176,16 +939,16 @@ check("tTrail", "след: тонкая линия в своём буфере", 
   for (const k of ["fig","bnd","ecl","nam","moon","pl","mw","cl","dso","met","bh","sn","trail"]) P.opt[k] = false;
   P.opt.stars = true; P.opt.sun = true; P.syncT();
   P.rebuildFrame();
-  fills = 0; P.draw();
+  сброс("fills"); P.draw();
   const заливок = fills;
   fire("tTrail","click");
   must(P.opt.trail === true, "переключатель не включил след");
   /* главный холст со следом стирается КАЖДЫЙ кадр, как и без следа */
-  fills = 0; P.draw();
+  сброс("fills"); P.draw();
   must(fills >= заливок, `со следом заливок ${fills} против ${заливок} — главный холст не стирается`);
   /* за телом остаётся ТОНКАЯ точка: в буфер идут дуги волосяного
      радиуса, а диск Солнца в кадре — один и полноразмерный */
-  radii = []; P.draw();
+  сброс("radii"); P.draw();
   const тонкие = radii.filter(r => r > 0 && r <= 3).length;
   const толстые = radii.filter(r => r > 5).length;
   must(тонкие >= 1, "точки следа в буфере нет — линия не появится");
@@ -1199,13 +962,13 @@ check("tTrail", "след: тонкая линия в своём буфере", 
   P.draw();
   must(clears === 0, "после поворота буфер чистится каждый кадр");
   P.cam.date = new Date(P.cam.date.getTime() + 3600000);
-  clears = 0; P.draw();
+  сброс("clears"); P.draw();
   must(clears === 0, "ход времени очистил буфер — след не накопится");
   /* прицел со следом снова рисуется: он на живом слое и стирается сам */
   P.cam.altitudeDeg = 88; P.rebuildFrame();
   P.setTarget({ name: "x",
     ra: P.lst(P.cam.date, -P.cam.longitudeEastDeg), dec: P.cam.lat });
-  styles = []; P.draw();
+  сброс("styles"); P.draw();
   must(styles.includes("rgba(0,255,255,.85)"), "кольцо наводки пропало при следе — запрет должен быть снят");
   P.setTarget(null);
   fire("tTrail","click");
@@ -1235,7 +998,7 @@ check("следСветила", "след не обрывается горизо
   const S = P.sunSeen(P.julianDay(P.cam.date), P.state.observer);
   const ночью = P.horizontal(S.ra, S.dec, true).alt;
   P.draw();                       // первый кадр: буфер чистится сам
-  radii = []; arcs = 0; alphas = []; P.draw();
+  сброс("radii"); сброс("arcs"); сброс("alphas"); P.draw();
     const точкиНочью = radii.filter(r => r > 0 && r <= 3).length;
   const тусклыеНочью = alphas.filter(a => a > 0.2 && a < 0.6).length;
   /* кольцо = 0.8·px(9): при стендовом dpr 2 это ~15 */
@@ -1243,7 +1006,7 @@ check("следСветила", "след не обрывается горизо
   /* днём, на юге: точка обязана появиться и быть полной яркости */
   P.cam.azimuthNorthDeg = 180; P.cam.date = new Date(Date.UTC(2026, 6, 29, 10, 0));
   P.rebuildFrame(); P.draw();
-  radii = []; alphas = []; P.draw();
+  сброс("radii"); сброс("alphas"); P.draw();
   const точкиДнём = radii.filter(r => r > 0 && r <= 3).length;
   const яркиеДнём = alphas.filter(a => a > 0.9).length;
   P.opt.trail = false; P.setTrailSelected(true);
@@ -1274,7 +1037,7 @@ check("только светила", "звёзды гасятся, движен�
   must(безЗвёзд.arcs < сЗвёздами.arcs/3,
        `дуг было ${сЗвёздами.arcs}, стало ${безЗвёзд.arcs} — звёзды не погасли`);
   /* а светила на месте: их подписи остались */
-  texts = []; P.draw();
+  сброс("texts"); P.draw();
   must(texts.some(t => /^(Солнце|Луна|Венера|Марс|Юпитер|Сатурн)/.test(t)),
        "вместе со звёздами пропали и светила");
   fire("tStars","click");
@@ -2043,20 +1806,20 @@ check("на ходу тяжёлые слои грубее", "работа за �
      Раньше стенд молча наследовал opt.day от проверки «Дневное небо»
      выше по файлу: та оставляла его включённым. Скрытая связка. */
   const lightWas = P.opt.day; P.opt.day = true;
-  ВИД = вид(1000, 625, 2.88, { top: 112, bot: 148 });
+  поставитьВид(вид(1000, 625, 2.88, { top: 112, bot: 148 }));
   P.cam.dome = true; P.cam.altitudeDeg = 90;
   P.cam.date = new Date(Date.UTC(2026,6,30,20,0));
   P.rebuildFrame();
   if (P.playing()) пуск();
-  const drawOps = () => { ops = 0; P.draw(); return ops; };
+  const drawOps = () => { сброс("ops"); P.draw(); return ops; };
   const stop = drawOps();
-  frames = []; пуск();
+  сброс("frames"); пуск();
   const go = drawOps();
   пуск();
   const after = drawOps();
   must(go < stop*0.9, `на ходу ${go} операций против ${stop} в покое — не легче`);
   must(after === stop, `после остановки ${after} против ${stop} — полное качество не вернулось`);
-  ВИД = вид(1000, 700, 2, { top: 112, bot: 148 }); P.opt.day = lightWas;
+  поставитьВид(вид(1000, 700, 2, { top: 112, bot: 148 })); P.opt.day = lightWas;
   return `на ходу на ${(100*(stop-go)/stop).toFixed(0)}% меньше работы`;
 });
 check("отметка без кнопок", "отмечает шаг эпохи, показывает мигание", () => {
@@ -2115,7 +1878,7 @@ check("что меняется на каждой скорости", "догов�
     setSpan(span);
     P.rebuildFrame();
     const t0 = P.cam.date.getTime(), g0 = gap();
-    frames = []; пуск();
+    сброс("frames"); пуск();
     let f = frames.pop(); f(0);
     for (let k = 1; k <= 40; k++){ f = frames.pop(); f(k*250); }
     пуск();
@@ -2147,7 +1910,7 @@ check("небо не прыгает на крупных скоростях", "п
   const turn = span => {
     P.cam.date = new Date(Date.UTC(2026,6,30,21,0));
     setSpan(span);
-    frames = []; пуск();
+    сброс("frames"); пуск();
     let f = frames.pop(); f(0);
     let prev = null, worst = 0;
     for (let k = 1; k <= 10; k++){
@@ -2177,7 +1940,7 @@ check("шаг веками", "экранное время и мелькание"
   const run = (span, frames_) => {
     P.cam.date = new Date(t0);
     setSpan(span);
-    frames = []; пуск();
+    сброс("frames"); пуск();
     let f = frames.pop(); f(0);
     for (let k = 1; k <= frames_; k++){ f = frames.pop(); f(k*250); }
     пуск();
@@ -2210,7 +1973,7 @@ check("быстрый ход на Луне", "шаг оборотами свое
   const поворотЗаКадр = () => {
     /* меряем, насколько уходит звезда между двумя кадрами хода */
     const i = 0;
-    frames = []; пуск();
+    сброс("frames"); пуск();
     let f = frames.pop(); f(0);
     P.rebuildFrame();
     const t0 = P.cam.date.getTime();
@@ -2259,7 +2022,7 @@ check("светила на быстром ходе", "мельтешение в�
   P.cam.dome = true; P.cam.altitudeDeg = 30; P.cam.azimuthNorthDeg = 180;
   P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
   P.opt.sun = true; P.opt.moon = true; P.opt.pl = true;
-  const светила = () => { P.rebuildFrame(); texts = []; P.draw();
+  const светила = () => { P.rebuildFrame(); сброс("texts"); P.draw();
     return texts.filter(t => /^(Солнце|Луна|Венера|Марс|Юпитер|Сатурн|Меркурий)/.test(t)).length; };
   if (P.playing()) пуск();
   const стоя = светила();
@@ -2286,7 +2049,7 @@ check("плавность на больших промежутках", "шаго
   const проба = (span) => {
     setSpanRate(span);
     if (P.playing()) пуск();
-    frames = []; пуск();
+    сброс("frames"); пуск();
     let f = frames.pop(); f(0);
     const t0 = P.cam.date.getTime();
     let шагов = 0, кадров = 0;
@@ -2724,10 +2487,10 @@ check("sky", "под горизонтом светила нет ни на хол
      что угодно ещё того же размера. */
   const кадр = (сдвигСек) => {
     const alt = высотаВ(new Date(верх.getTime() + сдвигСек*1000));
-    radii = []; ovals = []; texts = []; P.draw();
+    сброс("radii"); сброс("ovals"); сброс("texts"); P.draw();
     const сДугами = radii.length + ovals.length,
           сТекстами = texts.filter(s => /Солнце/.test(s)).length;
-    P.opt.sun = false; radii = []; ovals = []; texts = []; P.draw(); P.opt.sun = true;
+    P.opt.sun = false; сброс("radii"); сброс("ovals"); сброс("texts"); P.draw(); P.opt.sun = true;
     const диски = сДугами - (radii.length + ovals.length);
     const подписи = сТекстами - texts.filter(s => /Солнце/.test(s)).length;
     const марки = К().scene.luminaries.sun;
@@ -3143,9 +2906,9 @@ check("tEq", "небесный экватор: одна окружность с�
   P.cam.dome = false; P.cam.fov = 120; P.cam.altitudeDeg = 20; P.cam.azimuthNorthDeg = 180;
   P.cam.date = new Date(Date.UTC(2027, 2, 20, 20, 21, 7));
   P.opt.eq = false; P.rebuildFrame();
-  const штрихиБез = (() => { strokes = 0; P.draw(); return strokes; })();
+  const штрихиБез = (() => { сброс("strokes"); P.draw(); return strokes; })();
   fire("tEq","click"); P.rebuildFrame();
-  strokes = 0; P.draw();
+  сброс("strokes"); P.draw();
   must(P.opt.eq === true, "кнопка не включила слой");
   must(strokes > штрихиБез, "экватор не добавил ни одного штриха");
   /* И это именно склонение ноль в координатах ДАТЫ, той же дверью, что
@@ -3179,10 +2942,10 @@ check("tMer", "меридиан: линия север — зенит — юг �
   P.opt.nam = true; P.opt.mer = false; P.rebuildFrame(); P.draw();
   const без = P.deriveMeridianMarks(К(), P.state.display).length;
   must(без === 0, "погашенный меридиан всё равно подписан");
-  const штрихиБез = (() => { strokes = 0; P.draw(); return strokes; })();
+  const штрихиБез = (() => { сброс("strokes"); P.draw(); return strokes; })();
 
   fire("tMer","click"); P.rebuildFrame();
-  strokes = 0; P.draw();
+  сброс("strokes"); P.draw();
   must(strokes > штрихиБез, "меридиан не добавил ни одного штриха");
 
   /* линия проходит через зенит и через точку юга: берём саму ломаную */
@@ -3256,7 +3019,7 @@ check("navStep", "быстрый ход: шаг назван, ручка не м
 
   /* век за секунду: ход обязан пойти квантом */
   setSpan(3155760000);
-  frames = []; пуск();
+  сброс("frames"); пуск();
   let f = frames.pop(); f(0); f = frames.pop(); f(300); P.draw();
   must(P.state.playback.quantumMs > 0, "быстрый ход идёт без кванта");
   must(els["navStep"].hidden, "без плана строка автопоказа показана");
@@ -3378,7 +3141,7 @@ check("timedock-предел", "полоса органов не съедает 
   must(низ <= Math.round(высота*dpr*0.4) + 1,
        `отступ ${низ} при высоте ${высота*dpr} — карта задушена`);
   /* и карта всё ещё рисуется: небо не должно исчезать ни при какой полосе */
-  arcs = 0; P.draw();
+  сброс("arcs"); P.draw();
   must(arcs > 50, `на карте всего ${arcs} дуг — экран чёрный`);
   /* поле для своего значения в раскрытом списке лежит поверх, а не в
      потоке: иначе список и распирал полосу */
@@ -4082,10 +3845,9 @@ const panelIds = [...ids].filter(id =>
 const missed = panelIds.filter(id => !checked.has(id));
 console.log("");
 if (missed.length){
-  console.log(`  ПРОВАЛ: элементы без проверки: ${missed.join(", ")}`);
-  fails++;
+  отметитьПровал(`элементы без проверки: ${missed.join(", ")}`);
 } else {
   console.log(`  ok    все ${panelIds.length} элементов панели покрыты`);
 }
-console.log(`\nитог: ${fails ? "ПРОВАЛОВ " + fails : "все проверки прошли"}`);
-process.exit(fails ? 1 : 0);
+console.log(`\nитог: ${провалов() ? "ПРОВАЛОВ " + провалов() : "все проверки прошли"}`);
+process.exit(провалов() ? 1 : 0);
