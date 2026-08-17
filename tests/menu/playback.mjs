@@ -4,7 +4,6 @@
    их порядок и их ожидания те же. Запускает всё tests/menu.mjs. */
 import { html, rateChips, els, flushTimers, сброс, frames } from './lib/fake-dom.mjs';
 import { P, вид, checked, пуск, setSpan, fire, check, must, отметитьПровал } from './lib/harness.mjs';
-
 /* ── ход ── */
 check("navStep", "‹ и ›: нажатие переносит, удержание показывает", () => {
   /* Один прибор вместо двух. Прежде внизу стояли ход со своим масштабом и

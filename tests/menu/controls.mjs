@@ -5,7 +5,6 @@
    их порядок и их ожидания те же. Запускает всё tests/menu.mjs. */
 import { html, els, сброс, arcs, fonts } from './lib/fake-dom.mjs';
 import { P, К, toDome, frame, fire, slide, check, must } from './lib/harness.mjs';
-
 /* ── ползунок звёздных величин ── */
 check("mag", "ползунок «Звёзды»", () => {
   P.opt.day = false; P.rebuildFrame();

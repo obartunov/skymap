@@ -4,7 +4,6 @@
    их порядок и их ожидания те же. Запускает всё tests/menu.mjs. */
 import { html, els, listeners, arcs } from './lib/fake-dom.mjs';
 import { P, К, вид, toDome, frame, fire, slide, check, must } from './lib/harness.mjs';
-
 /* ── дата и время ── */
 check("toHorizon", "концы полосы высоты — кнопки", () => {
   /* По словам «зенит» и «горизонт» жмут, чтобы разом уехать к краю, а

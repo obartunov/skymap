@@ -4,7 +4,6 @@
    их порядок и их ожидания те же. Запускает всё tests/menu.mjs. */
 import { html, исходникInput, els } from './lib/fake-dom.mjs';
 import { P, slide, check, must } from './lib/harness.mjs';
-
 /* ── прицеливание ── */
 check("alt", "ползунок высоты", () => {
   slide("alt", 70);

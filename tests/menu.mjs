@@ -9,14 +9,24 @@
    Ввоз модуля исполняет его проверки: они верхнего уровня, как и были.
    Собственное тело бегунка идёт после всех ввозов — поэтому итог и
    выходит последним. */
-import { ids, именаОписи } from './menu/lib/fake-dom.mjs';
-import { checked, отметитьПровал, провалов , выполнено } from './menu/lib/harness.mjs';
+import { именаОписи } from './menu/lib/fake-dom.mjs';
+import { отметитьПровал, провалов, выполнено } from './menu/lib/harness.mjs';
 import './menu/controls.mjs';
 import './menu/datetime.mjs';
 import './menu/playback.mjs';
 import './menu/aim.mjs';
 import './menu/horizon.mjs';
-import './menu/main.mjs';
+import './menu/layers.mjs';
+import './menu/panel.mjs';
+import './menu/badges.mjs';
+import './menu/chrome.mjs';
+import './menu/speed.mjs';
+import './menu/stories.mjs';
+import './menu/dock.mjs';
+import './menu/skylines.mjs';
+import './menu/search.mjs';
+/* Сторож разметки — последним: он спрашивает про ВСЕ органы разом. */
+import './menu/markup-contract.mjs';
 
 /* ── все ли стенды пришли? ─────────────────────────────────────────
    Опись (tests/menu-manifest.mjs) сверяет ИСХОДНИКИ, и забытый ввоз ей
@@ -30,16 +40,5 @@ if (непрозвучали.length)
                  + ` (первая — «${непрозвучали[0]}»): тематический стенд не подключён?`);
 else console.log(`  ok    выполнены все ${именаОписи.length} проверок описи`);
 
-/* ── ничего не забыто? ── */
-const panelIds = [...ids].filter(id =>
-  !["sky","note","topbar","hud","hudDir","hudSub","panel","altbar","azbar","hint",
-    "magOut","fovOut","timeOut","dimOut","dimRow","qres"].includes(id));
-const missed = panelIds.filter(id => !checked.has(id));
-console.log("");
-if (missed.length){
-  отметитьПровал(`элементы без проверки: ${missed.join(", ")}`);
-} else {
-  console.log(`  ok    все ${panelIds.length} элементов панели покрыты`);
-}
 console.log(`\nитог: ${провалов() ? "ПРОВАЛОВ " + провалов() : "все проверки прошли"}`);
 process.exit(провалов() ? 1 : 0);

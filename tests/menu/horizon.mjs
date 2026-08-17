@@ -4,7 +4,6 @@
    их порядок и их ожидания те же. Запускает всё tests/menu.mjs. */
 import { html, els, listeners, lightOpts, setLight, flushTimers, сброс, arcs, texts, strokes, styles, clears, radii, alphas, fills, заливок, frames } from './lib/fake-dom.mjs';
 import { P, К, вид, ВИД, checked, пуск, мигать, setSpan, toDome, toReal, frame, fire, check, must, отметитьПровал, tapSky } from './lib/harness.mjs';
-
 /* ── горизонт: рисуется всегда, метки нажимаются ── */
 checked.add("horizon");
 try {

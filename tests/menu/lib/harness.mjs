@@ -9,7 +9,7 @@
    Счёт провалов живёт здесь же, потому что здесь живёт check(): стенд,
    разложенный на файлы, обязан сходиться в одном итоге. */
 import { видДляСтенда } from '../../lib/вид.mjs';
-import { blocks, els, listeners, spanOpts, setLight, main, arcs, texts, images, strokes, moves, styles, fills, заливок, сброс, положить } from './fake-dom.mjs';
+import { blocks, els, listeners, spanOpts, setLight, main, arcs, texts, images, strokes, moves, styles, fills, заливок, сброс, положить, flushTimers } from './fake-dom.mjs';
 
 export let src = (blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'')
           .replace('window.SKYDATA','globalThis.SKYDATA')
@@ -114,4 +114,15 @@ export function tapSky(n=1){
     (listeners["sky"]||{}).pointerdown?.(ev);
     (listeners["sky"]||{}).pointerup?.(ev);
   }
+}
+
+/* Тап в заданную точку холста: как tapSky, но целимся нарочно. Жест
+   общий — им пользуются и нижняя полоса, и линии неба. */
+export function tapAt(px, py){
+  const dpr = ВИД.dpr;
+  const ev = { pointerId: 9, clientX: px/dpr, clientY: py/dpr,
+               preventDefault(){}, stopPropagation(){} };
+  (listeners["sky"]||{}).pointerdown?.(ev);
+  (listeners["sky"]||{}).pointerup?.(ev);
+  flushTimers();
 }
