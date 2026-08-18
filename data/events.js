@@ -109,9 +109,14 @@ window.EVENTS = [
             en: "Photograph the Sun every day at the same hour — and over a year it will trace a figure eight. There are two reasons: the Earth’s axis is tilted, so the Sun rides now higher, now lower, and the orbit is not a circle, so the Earth runs along it unevenly — true noon now leads the clock, now lags behind. These two motions added together give the loop that the ancients called the equation of time." },
     /* Наводимся на само Солнце: где оно окажется, зависит и от часа, и от
        времени года, а прибитый взгляд на юг оставлял его за краем кадра —
-       выходило пустое чёрное небо. Час выбирается по наибольшей высоте,
-       то есть около истинного полудня: в этот миг Солнце в тот же час
-       каждый день и рисует восьмёрку. */
+       выходило пустое чёрное небо.
+
+       ЧАС НАЗВАН, а не выбран: местный средний полдень — тот самый час,
+       по которому считается и нарисованная кривая явления
+       (atLocalMeanHour: 12). Прежде час брался «сейчас», и сюжет,
+       открытый вечером, ставил карту на 22:51: Солнце под ногами, след
+       пишет ночную восьмёрку внизу, а нарисованная кривая — дневную,
+       вверху. Две восьмёрки за разные часы на одном небе. */
     find: { kind: "now", planet: "Солнце" },
     /* Выборка ровно в сутки — без неё Солнце опишет обычный суточный
        круг, а не восьмёрку: снимок обязан приходиться на тот же час.
@@ -132,6 +137,7 @@ window.EVENTS = [
        Солнце — тот же порядок, что у «Солнца за день». След оставлен: он
        показывает, что вычисленная линия и есть путь самого Солнца. */
     set:  { dome: false, fov: 90, phenomenon: "sun-analemma",
+            localMeanHour: 12,
             sample: 86400, trail: true, day: false,
             /* Названия гасим: остаются только светила. Прежде я оставлял
                подписи ради имени Солнца, но вместе с ним на пустом небе
