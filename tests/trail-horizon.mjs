@@ -95,8 +95,12 @@ const пробы = (t, режим, правка) => {
   const л = пробы(t, "horizon").filter(s => s.entityId === "moon");
   must(л.length === 1, `лунных точек ${л.length}, ждали одну`);
   must(л[0] && л[0].colorRole === "moon-trail", "лунная точка не своей роли");
-  must(л[0] && Number.isFinite(л[0].screen.x) && Number.isFinite(л[0].screen.y),
-       "лунная точка без экранного места");
+  /* Точка хранится НАПРАВЛЕНИЕМ на небе (единичный вектор в
+     горизонтальной системе), а не местом на экране: renderer проецирует
+     её заново каждый кадр, и поворот взгляда след не стирает. */
+  must(л[0] && Number.isFinite(л[0].sky.x) &&
+       Math.abs(Math.hypot(л[0].sky.x, л[0].sky.y, л[0].sky.z) - 1) < 1e-9,
+       "лунная точка без направления");
 }
 
 /* B и D. ПЕРЕСЕЧЕНИЕ ГОРИЗОНТА. Идём по настоящему заходу Луны с мелким
@@ -149,12 +153,15 @@ const пробы = (t, режим, правка) => {
     for (let i = 1; i < ряд.length; i++){
       const п = ряд[i-1].точка, т = ряд[i].точка;
       if (!п || !т) continue;
-      худший = Math.max(худший, Math.hypot(т.screen.x - п.screen.x, т.screen.y - п.screen.y));
+      /* Разрыв меряем по НАПРАВЛЕНИЮ: угол между соседними точками. На
+         переходе через горизонт он должен оставаться маленьким. */
+      const скл = п.sky.x*т.sky.x + п.sky.y*т.sky.y + п.sky.z*т.sky.z;
+      худший = Math.max(худший, Math.acos(Math.max(-1, Math.min(1, скл)))*180/Math.PI);
     }
-    must(худший < окно.w*0.25,
-         `на переходе точка прыгнула на ${худший.toFixed(0)} пикселей — разрыв`);
+    must(худший < 1,
+         `на переходе точка прыгнула на ${худший.toFixed(2)}° — разрыв`);
     console.log(`  заход Луны: ${new Date(заход).toISOString().slice(11,16)} UT, `
-              + `17 точек подряд, наибольший шаг ${худший.toFixed(1)} px`);
+              + `17 точек подряд, наибольший шаг ${худший.toFixed(3)}°`);
   }
 }
 
@@ -164,11 +171,17 @@ const пробы = (t, режим, правка) => {
   const холст = { α: [], save(){}, restore(){}, beginPath(){}, fill(){},
                   globalAlpha: 1, fillStyle: "",
                   arc(){ холст.α.push(холст.globalAlpha); } };
+  const направление = (аз, выс) => { const c = Math.cos(выс*Math.PI/180);
+    return { x: Math.sin(аз*Math.PI/180)*c, y: Math.cos(аз*Math.PI/180)*c, z: Math.sin(выс*Math.PI/180) }; };
+  /* Внутренний горизонтальный азимут считается ОТ ЮГА, а камерный — от
+     севера: ноль здесь и есть направление взгляда при азимуте 180. */
   const снимок = [
-    { id:"a", entityId:"moon", screen:{x:10,y:20}, dotPx:2, colorRole:"moon-trail", aboveHorizon:true },
-    { id:"b", entityId:"moon", screen:{x:12,y:22}, dotPx:2, colorRole:"moon-trail", aboveHorizon:false },
+    { id:"a", entityId:"moon", sky:направление(0, 30), colorRole:"moon-trail", aboveHorizon:true },
+    { id:"b", entityId:"moon", sky:направление(2, 28), colorRole:"moon-trail", aboveHorizon:false },
   ];
-  P.drawTrailLayer(холст, снимок, { layers: { trail: true } });
+  P.state.camera.mode = "horizon"; P.state.camera.azimuthNorthDeg = 180;
+  P.state.camera.altitudeDeg = 30;
+  P.drawTrailLayer(холст, снимок, { layers: { trail: true } }, P.deriveFrame(P.state, окно).xf);
   must(холст.α.length === 2, `нарисовано ${холст.α.length} точек вместо двух`);
   must(Math.abs(холст.α[0] - 1) < 1e-9, `надгоризонтная точка приглушена до ${холст.α[0]}`);
   must(холст.α[1] > 0.15 && холст.α[1] < 0.6,

@@ -396,7 +396,7 @@ function renderCanvas(frame, display){
      свечением, каким оно есть в этот час. */
   drawGradientLayer(ctx, frame, display);
   /* след — под живыми объектами, поверх фона и зари */
-  drawTrailLayer(ctx, trailEngine.snapshot(), display);  // вся история — из движка
+  drawTrailLayer(ctx, trailEngine.snapshot(), display, frame.xf);  // вся история — из движка
   drawMilkyWayLayer(ctx, frame, display);
   ctx.globalAlpha = 1 - 0.72*frame.sky.level;
   /* Сетки нет: горизонта и меток сторон света для ориентировки хватает, а

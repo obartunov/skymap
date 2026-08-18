@@ -277,7 +277,7 @@ check("рецепт ставит всё, что обещал", "и панель 
      лежал бы старый. Пиксельного буфера больше нет — история живёт в
      движке, спрашиваем его напрямую. */
   P.trailEngine.append([{ id:"страж:1", entityId:"страж", instantMs:1,
-    screen:{x:1,y:1}, dotPx:1, colorRole:"sun-trail" }]);
+    sky:{x:0,y:1,z:0}, colorRole:"sun-trail" }]);
   P.showEvent(ев);
   must(!P.trailEngine.snapshot().some(t => t.entityId === "страж"),
        "показ не очистил историю следа — старый рисунок остался под новым");

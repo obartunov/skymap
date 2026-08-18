@@ -949,8 +949,12 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const тдс = тд.filter(s => s.entityId === "sun");
   must(тдс.length === 1 && тдс[0].colorRole === "sun-trail",
        'полдень: не ровно одна солнечная точка');
-  must(Number.isFinite(тдс[0].screen.x) && тдс[0].instantMs === кд.time.instant.getTime() &&
-       тдс[0].id === "sun:" + тдс[0].instantMs, 'точка без экрана, момента или ключа');
+  /* Точка хранит НАПРАВЛЕНИЕ, а не место на экране: единичный вектор в
+     горизонтальной системе, который renderer проецирует заново. */
+  must(Number.isFinite(тдс[0].sky.x) &&
+       Math.abs(Math.hypot(тдс[0].sky.x, тдс[0].sky.y, тдс[0].sky.z) - 1) < 1e-9 &&
+       тдс[0].instantMs === кд.time.instant.getTime() &&
+       тдс[0].id === "sun:" + тдс[0].instantMs, 'точка без направления, момента или ключа');
   /* полнолуние: лунная точка */
   P.state.time.instant = new Date(Date.UTC(2026, 7, 27, 20, 0));
   P.state.camera.azimuthNorthDeg = 202;
@@ -974,8 +978,8 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(тсв.length === 2, `под горизонтом точек следа ${тсв.length}, ждали две`);
   must(тсв.every(s => s.aboveHorizon === false),
        'подгоризонтная точка не помечена как подгоризонтная');
-  must(тсв.every(s => Number.isFinite(s.screen.x)),
-       'подгоризонтная точка без экранного места — проекция разошлась');
+  must(тсв.every(s => Number.isFinite(s.sky.x)),
+       'подгоризонтная точка без направления — считать было не от чего');
   must(тдс[0].aboveHorizon === true, 'полуденная точка помечена подгоризонтной');
   /* выключатели: след, слой Солнца, слой Луны */
   must(P.deriveSolarSystemTrailSamples(кд, кд.scene, { layers: { ...дн.layers, trail: false } }).length === 0,
@@ -1018,7 +1022,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* движок отдельно: дедуп, два момента, sun+moon в один момент */
   const дв = P.createTrailEngine();
   const т = (id, x) => ({ id, entityId: id.split(':')[0],
-    instantMs: +id.split(':')[1], screen: {x, y: 1}, dotPx: 1, colorRole: 'sun-trail' });
+    instantMs: +id.split(':')[1], sky: {x, y: 1, z: 0}, colorRole: 'sun-trail' });
   дв.append([т('sun:1000', 5)]); дв.append([т('sun:1000', 5)]);
   must(дв.snapshot().length === 1, 'один момент дважды — две точки');
   дв.append([т('sun:2000', 6), т('moon:1000', 7)]);
@@ -1050,22 +1054,38 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   }
   must(P.trailEngine.snapshot().filter(s => s.entityId === "sun").length === 10,
        'десять моментов не дали десять точек');
-  /* поворот взгляда чистит по нынешнему правилу (ключ обстановки) */
+  /* Поворот взгляда историю БОЛЬШЕ НЕ ЧИСТИТ: точка хранится
+     направлением на небе и проецируется заново, поэтому накопленное
+     переживает и поворот, и зум. Прежде здесь стояло обратное
+     требование — оно и означало «след исчезает от любого касания». */
   P.state.camera.azimuthNorthDeg = 161; P.draw();
   const с2 = P.trailEngine.snapshot();
-  must(с2.filter(s => s.entityId === "sun").length === 1,
-       'поворот взгляда не очистил экранную историю');
+  must(с2.filter(s => s.entityId === "sun").length >= 10,
+       `поворот взгляда стёр историю: осталось ${с2.filter(s => s.entityId === "sun").length} точек`);
+  /* А смена МЕСТА чистит: прежние направления — про другое небо. */
+  const былаШирота = P.state.observer.latitudeDeg;
+  P.state.observer.latitudeDeg = былаШирота + 10; P.rebuildFrame(); P.draw();
+  must(P.trailEngine.snapshot().filter(s => s.entityId === "sun").length === 1,
+       'смена места не очистила историю — точки остались от чужого неба');
+  P.state.observer.latitudeDeg = былаШирота; P.rebuildFrame(); P.draw();
   /* модель сама не чистит: прямой вызов модели не трогает движок */
   const кк = P.deriveFrame(P.state, окно);
+  const былоТочек = P.trailEngine.snapshot().length;
   P.deriveSolarSystemTrailSamples(кк, кк.scene, P.state.display);
-  must(P.trailEngine.snapshot().length === с2.length, 'модель точки очистила или пополнила историю');
-  /* ключ обстановки: время НЕ входит, окно и наблюдатель входят */
+  must(P.trailEngine.snapshot().length === былоТочек, 'модель точки очистила или пополнила историю');
+  /* Ключ обстановки: ни время, ни ВЗГЛЯД в него не входят — входит
+     только наблюдатель. Время не входило и раньше (ход времени и есть
+     то, что след записывает), взгляд перестал входить теперь. */
   const к1 = P.deriveTrailContextKey(P.state, кк);
   P.state.time.instant = new Date(Date.UTC(2027, 0, 1));
   must(P.deriveTrailContextKey(P.state, кк) === к1, 'время попало в ключ обстановки');
   P.state.time.instant = new Date(Date.UTC(2026, 7, 3, 18, 0));
-  must(P.deriveTrailContextKey(P.state, P.deriveFrame(P.state, { w: 640, h: 480, topInset: 0, botInset: 0 })) !== к1,
-       'окно не вошло в ключ обстановки');
+  must(P.deriveTrailContextKey(P.state, P.deriveFrame(P.state, { w: 640, h: 480, topInset: 0, botInset: 0 })) === к1,
+       'окно всё ещё в ключе обстановки — след будет стираться от поворота телефона');
+  const былаДолгота = P.state.observer.longitudeEastDeg;
+  P.state.observer.longitudeEastDeg = былаДолгота + 5;
+  must(P.deriveTrailContextKey(P.state, кк) !== к1, 'место не вошло в ключ обстановки');
+  P.state.observer.longitudeEastDeg = былаДолгота;
   слои.trail = былСлед; P.state.display.trail = былВыбор; P.trailEngine.clear("стенд");
   P.state.camera.azimuthNorthDeg = 202; P.rebuildFrame();
   console.log('  ok    C4b: владелец истории — дедуп, копия-снимок, ключ обстановки, сквозные');
@@ -1074,21 +1094,36 @@ console.log('  ok    отступы: NaN гибнет на границе comput
 /* 17в. C4c: renderer следа — тупой исполнитель снимка. */
 {
   const слои = { ...P.state.display.layers, trail: true };
+  /* Точка следа хранится НАПРАВЛЕНИЕМ (горизонтальный единичный вектор),
+     а не местом на экране: renderer проецирует её заново каждый кадр, и
+     потому поворот и зум след не стирают. Берём два направления повыше
+     горизонта, чтобы обе точки заведомо попали в кадр. */
+  const направление = (аз, выс) => {
+    const c = Math.cos(выс*P.D2R);
+    return { x: Math.sin(аз*P.D2R)*c, y: Math.cos(аз*P.D2R)*c, z: Math.sin(выс*P.D2R) };
+  };
   const снимок = [
-    { id:'sun:1', entityId:'sun', instantMs:1, screen:{x:10,y:20}, dotPx:2, colorRole:'sun-trail' },
-    { id:'moon:1', entityId:'moon', instantMs:1, screen:{x:30,y:40}, dotPx:2, colorRole:'moon-trail' },
+    { id:'sun:1', entityId:'sun', instantMs:1, sky:направление(0, 40), colorRole:'sun-trail' },
+    { id:'moon:1', entityId:'moon', instantMs:1, sky:направление(6, 42), colorRole:'moon-trail' },
   ];
+  const xf = P.кадр().xf;
   /* Прозрачность у холста теперь читается: renderer гасит подгоризонтную
      часть следа, и без начального значения он множил бы на NaN. */
   const ж = { оп:[], save(){}, restore(){}, beginPath(){}, globalAlpha: 1,
     arc(x,y,r){ ж.оп.push('arc '+[x,y,r].join()+' α'+(+ж.globalAlpha).toFixed(2)); },
     fill(){ ж.оп.push('fill '+ж.fillStyle); },
     fillStyle:'' };
-  P.drawTrailLayer(строго(ж), снимок, { layers: слои });
+  P.drawTrailLayer(строго(ж), снимок, { layers: слои }, xf);
   must(ж.оп.filter(o=>o.startsWith('fill')).length === 2 &&
-       ж.оп.some(o=>o.startsWith('arc 10,20,2')) && ж.оп.some(o=>o.includes('#ffd85e')) &&
-       ж.оп.some(o=>o.includes('#cfd3da')),
+       ж.оп.filter(o=>o.startsWith('arc')).length === 2 &&
+       ж.оп.some(o=>o.includes('#ffd85e')) && ж.оп.some(o=>o.includes('#cfd3da')),
        'снимок нарисован не по ролям и точкам');
+  /* И нарисован ИМЕННО ТУДА, куда проецируется направление. */
+  const где = (s) => { const в = xf.horizontalToCamera(s.sky, {x:0,y:0,z:0});
+    const p = xf.project(в, {x:0,y:0}); return [p.x, p.y]; };
+  const [сx, сy] = где(снимок[0]);
+  must(ж.оп.some(o => o.startsWith('arc ' + сx + ',' + сy)),
+       `точка не там, где её направление: ждали ${сx},${сy}, вышло ${ж.оп.filter(o=>o.startsWith('arc')).join(' | ')}`);
   must(слепок(снимок).length && P.trailEngine.snapshot().length === 0,
        'renderer добавил в движок');
   const до = слепок(снимок);
@@ -1096,7 +1131,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* выключенный след — ни одной команды; движок нетронут */
   const ж2 = { оп:[], save(){}, restore(){}, beginPath(){}, arc(){ ж2.оп.push('arc'); },
     fill(){ ж2.оп.push('fill'); }, fillStyle:'' };
-  P.drawTrailLayer(ж2, снимок, { layers: { ...слои, trail: false } });
+  P.drawTrailLayer(ж2, снимок, { layers: { ...слои, trail: false } }, xf);
   must(ж2.оп.length === 0, 'выключенный след что-то нарисовал');
   console.log('  ok    C4c: след рисуется из снимка по ролям, движок нетронут');
 }
@@ -1484,7 +1519,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const к = P.deriveFrame(P.state, окно);
   const т = P.deriveSolarSystemTrailSamples(к, к.scene, дн);
   const пл = т.filter(s => s.colorRole === "planet-trail");
-  must(пл.length >= 1 && пл.every(s => s.styleKey && s.dotPx >= 1),
+  must(пл.length >= 1 && пл.every(s => s.styleKey && Number.isFinite(s.sky.x)),
        'живость: на якоре нет планетной точки со styleKey');
   must(пл.some(s => s.entityId === "venus"), 'Венера якоря не оставила точку');
   /* под горизонтом и hidden точек не дают */
@@ -1497,7 +1532,7 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   /* renderer красит планетную точку по styleKey */
   const ж = { оп:[], save(){}, restore(){}, beginPath(){},
     arc(){ ж.оп.push('arc'); }, fill(){ ж.оп.push('fill ' + ж.fillStyle); }, fillStyle:'' };
-  P.drawTrailLayer(ж, [пл[0]], дн);
+  P.drawTrailLayer(ж, [пл[0]], дн, к.xf);
   must(ж.оп.length === 2 && ж.оп[1] !== 'fill #cfd3da' && !ж.оп[1].includes('undefined'),
        'цвет планетной точки не по styleKey: ' + ж.оп[1]);
   /* пиксельного буфера нет в сборке */
