@@ -13,10 +13,18 @@ check("поиск сроков — данными", "одно условие, о
   Object.assign(P.state.observer, мест);
   P.cam.date = new Date(Date.UTC(2026, 7, 6, 0, 0)); P.syncTimeInputs(); P.rebuildFrame();
 
-  /* восход и заход: одна величина, разное направление */
-  const солнце = (P.EVENTS || []).filter(e => e.find.op === "crossing"
+  /* восход и заход: одна величина, разное направление. Тело в условии
+     разное — Солнце у восхода и заката, Луна у сюжета про точки
+     восхода, — и это и есть смысл общего решателя: величина одна,
+     отличаются только цель и направление. */
+  const уГоризонта = (P.EVENTS || []).filter(e => e.find.op === "crossing"
                     && e.find.value.op === "altitude");
+  const солнце = уГоризонта.filter(e => e.find.value.target.name === "sun");
+  const луна   = уГоризонта.filter(e => e.find.value.target.name === "moon");
   must(солнце.length === 2, `сценариев Солнца у горизонта ${солнце.length}`);
+  must(луна.length === 1, `сценариев Луны у горизонта ${луна.length}`);
+  must(солнце.length + луна.length === уГоризонта.length,
+       "у горизонта ищется тело, которого стенд не знает");
   must(new Set(солнце.map(e => e.find.direction)).size === 2,
        "восход и заход не различаются направлением");
   for (const я of солнце){
