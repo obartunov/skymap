@@ -1062,6 +1062,17 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   const с2 = P.trailEngine.snapshot();
   must(с2.filter(s => s.entityId === "sun").length >= 10,
        `поворот взгляда стёр историю: осталось ${с2.filter(s => s.entityId === "sun").length} точек`);
+  /* Смена ШАГА чистит: след — запись одного опыта, и суточный шаг с
+     часовым рисуют разное. На снимке владельца вышла законченная
+     восьмёрка в одном углу и начало суточной дуги в другом — две записи
+     разных опытов на одном холсте. */
+  const шагБыл = P.state.time.step;
+  P.state.time.step = { ...шагБыл, hours: (шагБыл.hours || 0) + 1 };
+  P.rebuildFrame(); P.draw();
+  must(P.trailEngine.snapshot().filter(s => s.entityId === "sun").length === 1,
+       'смена шага не очистила историю — записи разных опытов смешались');
+  P.state.time.step = шагБыл; P.rebuildFrame(); P.draw();
+
   /* А смена МЕСТА чистит: прежние направления — про другое небо. */
   const былаШирота = P.state.observer.latitudeDeg;
   P.state.observer.latitudeDeg = былаШирота + 10; P.rebuildFrame(); P.draw();
@@ -1086,6 +1097,18 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.observer.longitudeEastDeg = былаДолгота + 5;
   must(P.deriveTrailContextKey(P.state, кк) !== к1, 'место не вошло в ключ обстановки');
   P.state.observer.longitudeEastDeg = былаДолгота;
+  /* Шаг тоже входит: след — запись ОДНОГО опыта. Суточный шаг рисует
+     аналемму, звёздный — путь среди звёзд, часовой — суточную дугу;
+     смешивать их в одном рисунке нельзя. */
+  const былШаг = P.state.time.step;
+  P.state.time.step = { ...былШаг, hours: (былШаг.hours || 0) + 1 };
+  must(P.deriveTrailContextKey(P.state, кк) !== к1, 'шаг не вошёл в ключ обстановки');
+  P.state.time.step = былШаг;
+  const былаВыборка = P.state.playback.sampleStepSec;
+  P.state.playback.sampleStepSec = (былаВыборка || 0) + 3600;
+  must(P.deriveTrailContextKey(P.state, кк) !== к1, 'выборка хода не вошла в ключ обстановки');
+  P.state.playback.sampleStepSec = былаВыборка;
+  must(P.deriveTrailContextKey(P.state, кк) === к1, 'ключ не вернулся к прежнему');
   слои.trail = былСлед; P.state.display.trail = былВыбор; P.trailEngine.clear("стенд");
   P.state.camera.azimuthNorthDeg = 202; P.rebuildFrame();
   console.log('  ok    C4b: владелец истории — дедуп, копия-снимок, ключ обстановки, сквозные');
