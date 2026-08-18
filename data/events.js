@@ -42,6 +42,66 @@ window.EVENTS = [
             layers: { stars: true, fig: true, nam: true, ecl: true, pl: true, sun: true } },
     hint: "Весь круг неба, север внизу, шаг год. Начало отмечено, сравнение включено: Пуск — и за Марсом потянется след."
   },
+  /* ── Петля Марса, вторым заходом: среди звёзд ──────────────────────
+     «Петля Марса» выше показывает петлю целиком, на всём круге неба и
+     шагом в год. Здесь тот же Марс, но вопрос другой: КАК он идёт
+     между звёзд изо дня в день.
+
+     И тут решает шаг. За час тело сдвигается по небу почти на пятнадцать
+     градусов — это Земля повернулась, а не Марс пошёл; собственный ход
+     Марса за тот же час меньше сотой доли градуса. Поэтому след при
+     обычном шаге рисует суточные дуги: вращение забивает всё.
+
+     Звёздные сутки — это и есть вычитание вращения. Через звёздные сутки
+     звезда возвращается ровно на прежнее место (проверено: 0.000°), а
+     планета — нет: у Марса остаётся 0.65° в сутки, у Юпитера 0.22°. Вот
+     этот остаток и есть движение среди звёзд, и оно идёт вдоль
+     эклиптики — пока не начнётся петля.
+
+     Поле около сорока градусов: петля Марса занимает пятнадцать-двадцать,
+     и в целом небе её не разглядеть, а в тесном поле она не помещается.
+     Наведение на сам Марс, след — только за ним, эклиптика включена: без
+     неё не с чем сравнивать. */
+  {
+    id: "mars-retro-nightly",
+    name: { ru: "Почему Марс идёт назад", en: "Why Mars goes backwards" },
+    note: { ru: "Смотрите на Марс каждые звёздные сутки — в тот час, когда звёзды "
+              + "возвращаются на прежние места. Тогда видно только его собственное "
+              + "движение: сперва вперёд вдоль эклиптики, потом остановка, потом "
+              + "назад. Земля на внутренней орбите обгоняет Марс, и он отстаёт на "
+              + "нашем небе — как обгоняемый поезд кажется едущим назад.",
+            en: "Watch Mars every sidereal day — at the hour when the stars return "
+              + "to their places. Then only his own motion shows: first forward "
+              + "along the ecliptic, then a halt, then backwards. The Earth, on the "
+              + "inner orbit, overtakes Mars, and he falls behind on our sky — as an "
+              + "overtaken train seems to run backwards." },
+    find: { op: "crossing",
+            value: { op: "ecliptic-longitude-rate",
+                     target: { kind: "planet", name: "mars" } },
+            target: 0, direction: "decreasing",
+            search: { stepSec: 86400, maxDays: 1100 }, beforeDays: 30,
+            /* Тридцать суток разбега, не сорок пять: ход идёт примерно
+               полторы звёздные сутки в секунду, и до поворота должно
+               быть двадцать секунд, а не тридцать пять. */
+            precision: "day" },
+    set:  { dome: false, fov: 40, aim: "Марс", target: false, day: false,
+            scale: "sid", trail: true, trailBodies: ["mars"],
+            layers: { stars: true, fig: true, nam: true, ecl: true, pl: true, trail: true } },
+    hint: { ru: "Шаг — звёздные сутки: вращение Земли вычтено, остаётся только "
+              + "движение Марса. Пуск — и след ляжет вдоль эклиптики, а потом "
+              + "завернёт назад.",
+            en: "The step is one sidereal day: the Earth's rotation is subtracted "
+              + "and only the motion of Mars is left. Press play — the trail runs "
+              + "along the ecliptic and then turns back." },
+    explain: { ru: "Марс не пятится. Земля идёт по внутренней орбите быстрее и "
+                 + "обгоняет его — и на время обгона Марс отстаёт на нашем небе. "
+                 + "Объяснить эти петли не могла ни одна система с Землёй в "
+                 + "середине; они и привели Коперника к гелиоцентрической.",
+               en: "Mars does not back up. The Earth runs faster on the inner orbit "
+                 + "and overtakes him, and during the overtaking he falls behind on "
+                 + "our sky. No system with the Earth in the middle could explain "
+                 + "these loops; they led Copernicus to the heliocentric one." }
+  },
   {
     id: "analemma",
     name: { ru: "Аналемма", en: "Analemma" },
