@@ -58,7 +58,8 @@ src += `\nglobalThis.__p={cam,orient,альфаОтСевера,направле
     note(tr(ЕСТЬ_АБСОЛЮТНОЕ?ТЕКСТЫ_НАКЛОНА.безнаправления:ТЕКСТЫ_НАКЛОНА.безсевера),7000);},
   сообщение:()=>({текст:document.getElementById("note").textContent,
                   скрыто:!!document.getElementById("note").hidden}),
-  сброс:()=>{датчикЖив=false;датчикОтвечал=false;сказалиПроНаправление=false;}};`;
+  сброс:()=>{датчикЖив=false;датчикОтвечал=false;сказалиПроНаправление=false;},
+  магнитноеСклонение,state};`;
 new Function(src)();
 const P = globalThis.__p;
 
@@ -165,9 +166,19 @@ must(P.альфаОтСевера({ type: "deviceorientationabsolute", alpha: nu
 {
   P.cam.dome = false;                    // в куполе низ зажат нулём, знак там не виден
   P.сброс();
+  /* Компас телефона показывает МАГНИТНЫЙ север, карта считает азимут от
+     ИСТИННОГО, и между ними склонение. Этот стенд про ПОВОРОТ — про то,
+     что три угла события разбираются как один поворот, — поэтому
+     склонение он берёт готовым у его хозяина и прибавляет к ожидаемому.
+     Проверка самой поправки живёт отдельно (tests/magnetic.mjs), а
+     проверка того, что она вообще применяется, — в стенде панели. */
+  const скл = P.магнитноеСклонение(P.state.observer.latitudeDeg,
+                                   P.state.observer.longitudeEastDeg, P.cam.date);
+  const отСевера = (a) => ((a % 360) + 540) % 360 - 180;
   P.orient({ type: "deviceorientationabsolute", alpha: 90, beta: 90 });
-  must(Math.abs(P.cam.azimuthNorthDeg - 270) < 1e-9,
-       `абсолютное событие дало азимут ${P.cam.azimuthNorthDeg}`);
+  must(Math.abs(отСевера(P.cam.azimuthNorthDeg - 270 - скл)) < 1e-9,
+       `абсолютное событие дало азимут ${P.cam.azimuthNorthDeg}, `
+       + `ждали 270 плюс склонение ${скл.toFixed(2)}°`);
   must(Math.abs(P.cam.altitudeDeg) < 1e-9,
        `телефон стоймя дал высоту ${P.cam.altitudeDeg}, а должен горизонт`);
   for (const [beta, высота] of [[180, 90], [150, 60], [120, 30], [105, 15]]){
@@ -195,8 +206,9 @@ must(P.альфаОтСевера({ type: "deviceorientationabsolute", alpha: nu
   for (const [имя, a, b, g] of [["левым боком вниз", 90, 0, -90],
                                 ["правым боком вниз", 270, 0, 90]]){
     P.orient({ type: "deviceorientationabsolute", alpha: a, beta: b, gamma: g });
-    must(Math.abs(((P.cam.azimuthNorthDeg + 180) % 360) - 180) < 1e-6,
-         `альбом (${имя}): азимут ${P.cam.azimuthNorthDeg}, а взгляд на север`);
+    must(Math.abs(отСевера(P.cam.azimuthNorthDeg - скл)) < 1e-6,
+         `альбом (${имя}): азимут ${P.cam.azimuthNorthDeg}, а взгляд на север `
+         + `(со склонением ${скл.toFixed(2)}°)`);
     must(Math.abs(P.cam.altitudeDeg) < 1e-6,
          `альбом (${имя}): высота ${P.cam.altitudeDeg}, а взгляд в горизонт`);
   }
