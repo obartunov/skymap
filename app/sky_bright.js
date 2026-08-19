@@ -543,6 +543,68 @@ function drawMeridianLayer(c, frame, display){
   c.restore();
 }
 
+/* ── Куда летит Солнце: апекс ─────────────────────────────────────────
+   Апекс — точка неба, В СТОРОНУ КОТОРОЙ Солнце движется ОТНОСИТЕЛЬНО
+   ОКРЕСТНЫХ ЗВЁЗД, со скоростью около 20 км/с. Система отсчёта названа
+   не для красоты: «солнечный апекс» бывает разный — относительно
+   ближайших звёзд, относительно местного стандарта покоя, относительно
+   центра Галактики, — и это РАЗНЫЕ направления. Здесь взят классический
+   стандартный апекс по окрестным звёздам: α 18ʰ04ᵐ, δ +30°, в Геркулесе
+   рядом с Вегой. Антиапекс — противоположная точка, в Голубе.
+
+   Это направление, а не тело: оно не восходит и не заходит по своим
+   правилам, а стоит среди звёзд неподвижно (в пределах, о которых
+   спорят каталоги) и вместе с ними обходит небо за сутки. Поэтому
+   считается как обычная точка небесной сферы. */
+const АПЕКС = { raH: 18 + 4/60, decDeg: 30 };
+const _апексТочка = (frame, raH, decDeg) => {
+  const v = frame.xf.j2000ToCamera(raH, decDeg);
+  if (v.y <= frame.xf.cut) return null;
+  const p = frame.xf.project(v, { x: 0, y: 0 });
+  return { x: p.x, y: p.y, alt: Math.asin(Math.max(-1, Math.min(1, v.altView)))/D2R };
+};
+const апексОбе = (frame) => [
+  { id: "apex",    точка: _апексТочка(frame, АПЕКС.raH, АПЕКС.decDeg) },
+  { id: "antapex", точка: _апексТочка(frame, (АПЕКС.raH + 12) % 24, -АПЕКС.decDeg) },
+];
+function drawApexLayer(c, frame, display){
+  if (!display.layers.apex) return;
+  c.save();
+  const r = frame.xf.px(7, 0.25);
+  for (const { id, точка } of апексОбе(frame)){
+    if (!точка) continue;
+    /* Апекс — кольцо со стрелкой внутрь, антиапекс — просто кольцо:
+       туда летим, оттуда улетаем. Цвет тише звёзд: это не объект неба,
+       а направление, и спорить с настоящими светилами ему нечем. */
+    c.strokeStyle = "rgba(150,225,205,.75)";
+    c.lineWidth = frame.xf.hair(1.1);
+    c.beginPath(); c.arc(точка.x, точка.y, r, 0, 7); c.stroke();
+    if (id === "apex"){
+      c.beginPath(); c.arc(точка.x, точка.y, r*0.32, 0, 7); c.stroke();
+    }
+  }
+  c.restore();
+}
+/* Подписи — по общему правилу: только когда включены названия. */
+function deriveApexMarks(frame, display){
+  if (!display.layers.apex || !display.layers.nam) return [];
+  const f = frame.viewport, метки = [];
+  for (const { id, точка } of апексОбе(frame)){
+    if (!точка) continue;
+    if (точка.x < 0 || точка.x > f.width || точка.y < 0 || точка.y > f.height) continue;
+    метки.push({ id, kind: "apex-label",
+      text: tr(id === "apex" ? { ru: "АПЕКС", en: "APEX" }
+                             : { ru: "АНТИАПЕКС", en: "ANTAPEX" }),
+      anchor: { x: точка.x, y: точка.y },
+      offsetPx: { x: 0, y: -frame.xf.px(11, 0.25) },
+      hitRadiusPx: frame.xf.px(20, 0.2),
+      font: labelFont(12),
+      colorRole: "horizon-mark-dim",
+      priority: 0 });
+  }
+  return метки;
+}
+
 /* Точка пересечения меридиана с небесным экватором: склонение ноль,
    высота 90° минус широта, и лежит она в стороне юга при северной
    широте и севера при южной. Её α и есть звёздное время. */
