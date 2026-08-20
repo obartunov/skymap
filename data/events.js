@@ -365,6 +365,57 @@ window.EVENTS = [
                  + "a year, while the nearest star is forty thousand billion away. "
                  + "It becomes visible over tens of thousands of years." }
   },
+  /* ── А относительно чего? ──────────────────────────────────────────
+     Вторая половина главы, и главная. Первый сюжет показал апекс —
+     ответ в системе окрестных звёзд. Здесь на одном небе стоят все три
+     ответа сразу, и они РАЗНЫЕ:
+
+       АПЕКС              20 км/с относительно окрестных звёзд;
+       ЦЕНТР ГАЛАКТИКИ    вокруг чего обращается вся система;
+       ВРАЩЕНИЕ           230 км/с туда, куда несёт Галактика.
+
+     Между апексом и направлением галактического вращения на небе
+     полсотни градусов — это и есть наглядный ответ на «куда мы летим»:
+     смотря относительно чего. Ради этого сюжет и сделан, а не ради
+     скорости в километрах.
+
+     Место — Кавказская горная обсерватория: центр Галактики над
+     Москвой поднимается всего на пять градусов и тонет в дымке, а
+     оттуда стоит на четырнадцати (замерено). Купол во весь небосвод,
+     взгляд в зенит: три метки разнесены на полнеба, в узкое поле их не
+     собрать. Середина июля, глубокая ночь — Солнце на двадцати пяти
+     градусах под горизонтом. */
+  {
+    id: "we-move-frames",
+    name: { ru: "А относительно чего мы летим?", en: "And relative to what do we fly?" },
+    note: { ru: "Три метки на одном небе — три разных ответа. Ночь в горах: "
+              + "центр Галактики низко над южным горизонтом, апекс и "
+              + "направление галактического вращения высоко.",
+            en: "Three marks on one sky — three different answers. A night in the "
+              + "mountains: the galactic centre low in the south, the apex and the "
+              + "direction of galactic rotation high above." },
+    find: { kind: "at", ms: 1784322000000 },
+    set:  { dome: true, zoom: 0.4, alt: 90, aim: false, target: false,
+            place: { lat: 43.74, lon: 42.67 },
+            layers: { stars: true, fig: true, nam: true, mw: true, apex: true } },
+    hint: { ru: "АПЕКС — куда Солнце летит среди соседних звёзд. ЦЕНТР ГАЛАКТИКИ "
+              + "— вокруг чего мы обращаемся. ВРАЩЕНИЕ — куда несёт нас Галактика. "
+              + "Почему ответы разные?",
+            en: "APEX is where the Sun flies among the neighbouring stars. GALACTIC "
+              + "CENTRE is what we orbit. ROTATION is where the Galaxy carries us. "
+              + "Why are the answers different?" },
+    explain: { ru: "Потому что «куда» без «относительно чего» не имеет смысла. "
+                 + "Относительно Солнца Земля идёт по орбите. Относительно соседних "
+                 + "звёзд вся наша система летит к апексу, километров двадцать в "
+                 + "секунду. Относительно центра Галактики — двести тридцать, и "
+                 + "совсем в другую сторону. Все три ответа верны сразу.",
+               en: "Because «where to» has no meaning without «relative to what». "
+                 + "Relative to the Sun the Earth follows its orbit. Relative to the "
+                 + "neighbouring stars our whole system flies towards the apex, some "
+                 + "twenty kilometres a second. Relative to the galactic centre — two "
+                 + "hundred and thirty, and in quite another direction. All three "
+                 + "answers are true at once." }
+  },
   /* ── Овальное Солнце ───────────────────────────────────────────────
      Второй сюжет о рефракции, и он не про восход, а про ФОРМУ. Первый
      показывал, что тело может быть под горизонтом и всё же видно;
