@@ -45,7 +45,11 @@ function поднять(hash){
     setAttribute(n,v){ this["attr:"+n] = v; }, removeAttribute(){},
     getAttribute(n){ return this["attr:"+n] ?? null; },
     getContext:()=>new FakeCtx(), setPointerCapture(){}, blur(){}, focus(){},
-    closest(){return null}, appendChild(){}, querySelectorAll(){return[]},
+    closest(){return null},
+    /* Дети запоминаются: запись библиотеки состоит из двух кусков — имя и
+       первая мысль записки, — и без этого стенду не на что смотреть. */
+    appendChild(el){ if (el && el !== this) this.children.push(el); return el; },
+    querySelectorAll(){return[]},
     getBoundingClientRect(){return {left:0,top:0,width:0,height:0,right:0,bottom:0}} });
   const cvs = mkEl('sky'); cvs.getContext = () => main;
   global.document = { getElementById: id => id==='sky' ? cvs : (els[id] ||= mkEl(id)),
@@ -202,8 +206,13 @@ function поднять(hash){
   const камера = [P.cam.dome, P.cam.altitudeDeg, P.cam.azimuthNorthDeg, P.cam.zoom, P.cam.fov].join("|");
   must(/Бетельгейзе на меридиане/.test(els["note"].textContent),
        `по-русски сказано «${els["note"].textContent}»`);
-  must(els["ev-star-meridian-transit"].textContent === "Бетельгейзе на меридиане",
-       `кнопка «${els["ev-star-meridian-transit"].textContent}»`);
+  /* У записи библиотеки теперь ДВЕ строки: имя и первая мысль записки —
+     прежде записка жила только в title, то есть на телефоне не
+     показывалась вовсе. Имя лежит в своём куске, поэтому и спрашиваем
+     его, а не всё содержимое кнопки. */
+  const имяЗаписи = (b) => (b.children.find(э => э.className === "evName") || {}).textContent;
+  must(имяЗаписи(els["ev-star-meridian-transit"]) === "Бетельгейзе на меридиане",
+       `кнопка «${имяЗаписи(els["ev-star-meridian-transit"])}»`);
 
   /* СМЕНА ЯЗЫКА НА ОТКРЫТОМ ЯВЛЕНИИ: слова другие, всё остальное то же,
      и решатель заново не звали. */
@@ -218,8 +227,13 @@ function поднять(hash){
        `после en сказано «${els["note"].textContent}»`);
   must(/Hour angle zero/.test(els["note"].textContent),
        `подсказка осталась русской: «${els["note"].textContent}»`);
-  must(els["ev-star-meridian-transit"].textContent === "Betelgeuse on the meridian",
-       `кнопка после en «${els["ev-star-meridian-transit"].textContent}»`);
+  must(имяЗаписи(els["ev-star-meridian-transit"]) === "Betelgeuse on the meridian",
+       `кнопка после en «${имяЗаписи(els["ev-star-meridian-transit"])}»`);
+  /* И вторая строка — тоже на новом языке: она берётся из записки, а
+     записка двуязычна. */
+  const проЗапись = (b) => (b.children.find(э => э.className === "evAbout") || {}).textContent || "";
+  must(/^The moment a star crosses the meridian/.test(проЗапись(els["ev-star-meridian-transit"])),
+       `строка «о чём» осталась русской: «${проЗапись(els["ev-star-meridian-transit"])}»`);
   must(/highest for the day/.test(els["ev-star-meridian-transit"].title),
        `описание кнопки после en «${(els["ev-star-meridian-transit"].title||"").slice(0,60)}»`);
 

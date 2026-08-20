@@ -749,10 +749,42 @@ function путиЯвления(observer, instant){
   const список = window.EVENTS || [];
   счёт.textContent = список.length ? `${список.length}` : "";
   const кнопки = [];
+  /* Первая мысль записки — коротко. Полная записка живёт в title, а title
+     показывается ПО НАВЕДЕНИЮ МЫШЬЮ, которого на телефоне нет вовсе:
+     тридцать две подробно написанные записки там не видел никто, и в
+     списке стояли одни имена. «Аналемма», «Дуга дня», «Бетельгейзе на
+     меридиане» — выбор вслепую.
+
+     Поэтому под именем встаёт ПЕРВАЯ ФРАЗА записки. Не вся записка: в
+     ней до ста слов, и тридцать два таких куска превратили бы список в
+     простыню, по которой нечего искать. Первая фраза — та, что отвечает
+     «что это», и написана она уже везде.
+
+     Точка ищется не всякая: в записках полно чисел вроде «23.4°» и
+     «3 минуты 56 секунд», и наивный разрез по точке рвал бы фразу
+     посередине. Считается концом только точка (или вопрос,
+     восклицание), за которой пробел и заглавная буква — либо конец
+     самой записки. Если первая фраза вышла длиннее меры, она мягко
+     обрезается по слову. */
+  const ПРЕДЕЛ_СТРОКИ = 120;
+  function перваяФраза(текст){
+    const t = String(текст || "").replace(/\s+/g, " ").trim();
+    if (!t) return "";
+    const m = t.match(/^[\s\S]*?[.!?](?=\s+[«"A-ZА-ЯЁ]|$)/);
+    let ф = (m ? m[0] : t).trim();
+    if (ф.length > ПРЕДЕЛ_СТРОКИ){
+      ф = ф.slice(0, ПРЕДЕЛ_СТРОКИ);
+      ф = ф.slice(0, Math.max(ф.lastIndexOf(" "), 40)).trim() + "…";
+    }
+    return ф;
+  }
   for (const ev of список){
     const b = document.createElement("button");
-    b.className = "t"; b.id = "ev-" + ev.id;
-    кнопки.push([b, ev]);
+    b.className = "t ev"; b.id = "ev-" + ev.id;
+    const имя = document.createElement("span"); имя.className = "evName";
+    const про = document.createElement("span"); про.className = "evAbout";
+    b.appendChild(имя); b.appendChild(про);
+    кнопки.push([b, ev, имя, про]);
     b.addEventListener("click", ()=>{
       showEvent(ev);
       document.getElementById("events").removeAttribute("open");
@@ -763,8 +795,9 @@ function путиЯвления(observer, instant){
      явления — и только их. Ни срок, ни камера, ни наблюдатель при этом
      не пересчитываются: язык не оркестрация. */
   приПереводе(() => {
-    for (const [b, ev] of кнопки){
-      b.textContent = tr(ev.name);
+    for (const [b, ev, имя, про] of кнопки){
+      имя.textContent = tr(ev.name);
+      про.textContent = перваяФраза(tr(ev.note));
       b.title = tr(ev.note);
     }
     сказатьПроЯвление();

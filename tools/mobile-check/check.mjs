@@ -471,7 +471,13 @@ await page.setViewport({ width: 412, height: 915, deviceScaleFactor: 3,
 await new Promise(r => setTimeout(r, 400));
 
 const центр = async (id) => page.evaluate((i)=>{
-  const r = document.getElementById(i).getBoundingClientRect();
+  const э = document.getElementById(i);
+  /* Сперва подвести к глазам, потом мерить. Список явлений длинный — у
+     каждой записи теперь две строки, имя и о чём она, — и нижние записи
+     лежат за краем панели. Человек до них доскроллит; палец стенда без
+     этого целился бы мимо, в то, что оказалось на их месте. */
+  if (э.scrollIntoView) э.scrollIntoView({ block: "center" });
+  const r = э.getBoundingClientRect();
   return { x: r.left + r.width/2, y: r.top + r.height/2 };
 }, id);
 const миг    = () => page.evaluate(() => +cam.date);

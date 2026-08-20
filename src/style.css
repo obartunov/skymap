@@ -399,6 +399,15 @@
   /* состояние показано галочкой, а не заливкой: залитые в столбик строки
      читались бы как сплошное пятно */
   .toggles.col .t::before{content:"·";display:inline-block;width:1.4em;color:var(--ink-dim)}
+  /* Запись библиотеки — две строки: имя и первая мысль записки. Прежде
+     записка жила только в title, то есть на телефоне не показывалась
+     никогда, и выбирать приходилось по одному имени. */
+  .toggles.col .t.ev{display:grid;grid-template-columns:1.4em 1fr;padding:7px 8px}
+  .toggles.col .t.ev::before{grid-row:1 / span 2}
+  .toggles.col .t.ev .evName{grid-column:2}
+  .toggles.col .t.ev .evAbout{grid-column:2;color:var(--ink-dim);font-size:11px;
+    line-height:1.3;margin-top:2px}
+  .toggles.col .t.ev .evAbout:empty{display:none}
   .toggles.col .t[aria-pressed=true]{background:transparent;color:var(--ink);border-color:transparent}
   .toggles.col .t[aria-pressed=true]::before{content:"✓";color:var(--spec-A)}
   /* Переключатель на две позиции — одна кнопка: написано, где мы сейчас,
