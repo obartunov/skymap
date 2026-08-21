@@ -208,7 +208,16 @@
     #earthbar .t{flex:1 1 0;min-width:0}
   }
   #earthbar .t{flex:0 0 auto}
-  .globe{font-size:15px;line-height:1;padding:2px 6px}
+  /* Глобус — прозрачная кнопка со своим рисунком. Собственного фона у
+     неё нет вовсе: браузер рисовал кнопке светлую плашку по умолчанию, и
+     на тёмной панели она белела заплаткой. */
+  .globe{background:none;border:0;padding:0 4px;line-height:0;cursor:pointer;
+    color:var(--ink-dim)}
+  .globe svg{width:17px;height:17px;display:block;
+    fill:none;stroke:currentColor;stroke-width:1.4;
+    stroke-linecap:round;stroke-linejoin:round}
+  .globe:hover{color:var(--ink)}
+  .globe:focus-visible{outline:1px solid var(--spec-A);outline-offset:2px}
   #note.fade{opacity:0}
   #hud{pointer-events:none;user-select:none}
   /* направление и время — одной строкой и одним кеглем: это два показания
@@ -236,7 +245,11 @@
   #panel > .body{padding:12px 14px 14px;display:grid;gap:11px}
 
 
-  .row{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:10px}
+  /* Подпись и её значение стоят рядом, а не через поле: столбец подписи
+     сужен до самой длинной из них, зазор — ровно чтобы слова не
+     слипались. Прежде было 52 и 10, и глаз перескакивал через пустоту,
+     теряя, к чему относится число. */
+  .row{display:grid;grid-template-columns:46px 1fr;align-items:center;gap:6px}
   .row[hidden]{display:none}
   .row label, .row .lab{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
   /* «Место» — кнопка: показывает точку, нажатие ставит сейчас и здесь */
