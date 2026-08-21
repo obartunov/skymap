@@ -660,9 +660,17 @@ console.log('\nдуга дня:');
   P.cam.date = new Date(Date.UTC(2026, 0, 24, 6, 0));
   P.showEvent(ev);
   if (!P.cam.dome) throw new Error("режим не Горизонт");
-  const слои = ["stars","fig","bnd","ecl","nam","sun","moon","pl","mw","cl","dso","met","bh","sn"];
+  /* Небо чистое: только Солнце. Со звёздами и планетами дуга тонет в
+     чужих следах, и рассказ рассыпается.
+
+     НАЗВАНИЯ (nam) — исключение, и оно осознанное: без сторон света дуга
+     висит в черноте, и её концы — точки восхода и захода — читаются как
+     обрыв неизвестно где. Дуга дня рассказывает о направлениях не меньше,
+     чем о высоте. */
+  const слои = ["stars","fig","bnd","ecl","sun","moon","pl","mw","cl","dso","met","bh","sn"];
   for (const k of слои)
     if (!!P.opt[k] !== (k === "sun")) throw new Error(`слой ${k}: ${P.opt[k]}`);
+  if (!P.opt.nam) throw new Error("стороны света выключены — дуга повиснет в черноте");
   /* час — около истинного полудня: Солнце на максимуме и в кадре */
   const S0 = P.sunSeen(P.julianDay(P.cam.date), P.state.observer);
   const h0 = P.horizontal(S0.ra, S0.dec, true);
