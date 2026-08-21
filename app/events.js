@@ -368,9 +368,20 @@ function applyRun(s){
   const готовый = s.scale && ШАГИ.find(ш => ш.id === s.scale);
   if (готовый){ setTimeScale(готовый); return; }
   /* Рецепт называет скорость — идём непрерывным ходом. */
-  if (s.sample) setSpan(s.sample);
+  /* Рецепт просит выборку двумя способами: ровным промежутком времени
+     (sample в секундах) или РАВНЫМ ПУТЁМ светила по небу
+     (sampleByMotion). Второе для аналеммы: за сутки её точка проходит от
+     0.05° у солнцестояний до 0.40° у равноденствий, и ровный шаг лепит
+     кашу у петель и дыры между ними. */
+  const поДвижению = s.sampleByMotion;
+  const секунды = поДвижению ? (поДвижению.aboutDays || 5)*86400 : (s.sample || 0);
+  if (секунды) setSpan(секунды);
   else if (s.span) setSpan(s.span);
-  state.playback.sampleStepSec = s.sample || 0;                 // секунды, как span
+  state.playback.sampleStepSec = секунды;                       // секунды, как span
+  state.playback.sampleMotion = поДвижению
+    ? { body: поДвижению.body || "sun", degrees: поДвижению.degrees || 1.5,
+        minDays: поДвижению.minDays || 1, maxDays: поДвижению.maxDays || 15 }
+    : null;
 }
 
 /* ── Чьё небо наследует сюжет ─────────────────────────────────────────

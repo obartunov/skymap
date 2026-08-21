@@ -217,6 +217,44 @@ function startPlay(){
   syncRunButtons();
   playRaf=requestAnimationFrame(step);
 }
+/* ── Шаг выборки: ровный или по движению ──────────────────────────────
+   Обычно снимки идут через ровный промежуток времени. Для аналеммы это
+   плохо: за сутки её точка проходит от 0.05° у солнцестояний до 0.40° у
+   равноденствий — восьмикратная разница. Ровный шаг в пять суток давал
+   промежутки на небе от 0.25° до 2.0°: у петель точки слипались в кашу,
+   а на прямых участках зияли дыры, и половина восьмёрки не читалась.
+
+   Поэтому рецепт может просить шаг НЕ во времени, а В ДВИЖЕНИИ: «снимай
+   через каждые полтора градуса пути». Шаг сам растягивается там, где
+   светило еле ползёт, и укорачивается там, где спешит. Замерено: цель
+   1.5° даёт 66 снимков за год, шаг от 4 до 15 суток, промежуток на небе
+   0.77…1.74° вместо 0.25…2.01°.
+
+   Шаг остаётся ЦЕЛЫМ ЧИСЛОМ СУТОК, и это не мелочь: аналемма — снимки в
+   один и тот же час, дробные сутки сдвигали бы час от кадра к кадру.
+
+   Скорость меряется тем же кадром, каким всё рисуется: положение сейчас
+   и через сутки. Лишний кадр на снимок, то есть полтора кадра в
+   секунду, — цена, которую видно только в профиле. */
+function шагВыборкиСек(){
+  const оп = state.playback.sampleMotion;
+  const ровный = state.playback.sampleStepSec;
+  if (!оп) return ровный;
+  const направление = (мс) => {
+    const к = deriveFrame({ ...state, time: { ...state.time, instant: new Date(мс) } },
+                          inputVp, { quality: "interactive" });
+    const т = к.sky[оп.body] || к.sky.sun, v = { x: 0, y: 0, z: 0 };
+    к.xf.cameraToHorizontal(к.xf.ofDateToCamera(т.ra, т.dec), v);
+    return v;
+  };
+  const a = направление(cam.date.getTime());
+  const b = направление(cam.date.getTime() + 86400000*state.playback.direction);
+  const скл = a.x*b.x + a.y*b.y + a.z*b.z;
+  const заСутки = Math.acos(Math.max(-1, Math.min(1, скл)))/D2R;
+  const дней = заСутки > 1e-6 ? оп.degrees/заСутки : оп.maxDays;
+  return Math.max(оп.minDays, Math.min(оп.maxDays, Math.round(дней)))*86400;
+}
+
 function step(ts){
   if (!state.playback.running) return;
   if (playPrev===null) playPrev=ts;           // ts может быть ровно 0
@@ -236,8 +274,9 @@ function step(ts){
       return;
     }
     пробаПрошлая = ts;
-    state.playback.quantumMs = state.playback.sampleStepSec*1000;
-    cam.date = new Date(cam.date.getTime() + state.playback.sampleStepSec*1000*state.playback.direction);
+    const шагСек = шагВыборкиСек();
+    state.playback.quantumMs = шагСек*1000;
+    cam.date = new Date(cam.date.getTime() + шагСек*1000*state.playback.direction);
     renderNow();
     playRaf = requestAnimationFrame(step);
     return;
@@ -385,7 +424,7 @@ setSpan = (sec) => {
   /* Выбор промежутка означает обычный непрерывный ход. Без этой строки
      выборка залипала: показал аналемму — и время до перезагрузки шло
      посуточными скачками, что бы ты ни выбрал. */
-  state.playback.sampleStepSec = 0;
+  state.playback.sampleStepSec = 0; state.playback.sampleMotion = null;
   state.playback.spanSec = clamp(sec, SPAN_MIN, SPAN_MAX);
   playRate = state.playback.spanSec/SCREEN; accumulatedMs = 0;
   syncNav();
@@ -534,6 +573,7 @@ bindToggle("tNam","nam"); bindToggle("tSun","sun"); bindToggle("tMoon","moon"); 
   сброс.addEventListener("click", ()=>{
     for (const k in OPT0) opt[k] = OPT0[k];
     state.playback.sampleStepSec = 0;                      // и посуточная выборка снимается
+    state.playback.sampleMotion = null;
     setPhenomenon(null);                                   // и показанное явление: «Сброс» возвращает небо
     syncToggles(); renderNow();
     note(tr({ ru: "Слои возвращены к умолчаниям",
