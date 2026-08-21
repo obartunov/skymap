@@ -427,7 +427,8 @@ function pickObjectAt(x, y, показ){
       if (d2 < limСлед*limСлед
           && (best === null || запас(d2, limСлед) < запас(bd, bestExtra))){
         bd = d2; best = { kind: "точка следа", instantMs: т.instantMs,
-                          entityId: т.entityId, знак: т.знак || null };
+                          entityId: т.entityId, знак: т.знак || null,
+                          узел: т.узел || null };
         /* bestExtra — СОБСТВЕННЫЙ радиус захвата объекта: последняя
            проверка указателя принимает попадание в пределах
            bestExtra + 3 CSS-пикселя. Ноль здесь и означал «попади в
@@ -558,6 +559,23 @@ function objectInfo(o){
                 v: `${String(ч.h).padStart(2, "0")}:${String(ч.mi).padStart(2, "0")}`,
                 v2: { ru: "снимки идут в один и тот же час",
                       en: "snapshots are taken at the same hour" } });
+    /* У узловой точки отмечен ДЕНЬ, а само равноденствие приходится на
+       свой час — и в отмеченный полдень Солнце ещё не дошло до экватора
+       (или уже прошло). Отсюда и то, что две отметки равноденствий на
+       восьмёрке стоят не на одной высоте. Говорим это прямо, а не
+       оставляем человеку гадать. */
+    if (o.узел){
+      const ту = показания(new Date(o.узел));
+      const δ = sunSeen(julianDay(д), state.observer).dec;
+      rows.push({ k: { ru: "точный миг", en: "exact moment" },
+                  v: `${formatDate(ту)}, ${String(ту.h).padStart(2, "0")}:`
+                   + `${String(ту.mi).padStart(2, "0")}`,
+                  v2: { ru: "отмечен день, а не мгновение",
+                        en: "the day is marked, not the instant" } });
+      rows.push({ k: { ru: "в этот час", en: "at this hour" },
+                  v: `${Math.abs(δ).toFixed(2)}° ${δ >= 0 ? "к северу" : "к югу"}`,
+                  v2: { ru: "от небесного экватора", en: "from the celestial equator" } });
+    }
     return rows;
   }
   if (o.kind === "точка эклиптики"){
