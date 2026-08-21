@@ -458,6 +458,23 @@ if (typeof window !== "undefined") window.__проба = Object.freeze({
     },
   }),
   get trail(){ return trailEngine.snapshot(); },
+  /* Экранные места точек следа и ответ указателя — для браузерных
+     проверок. Своей математики здесь нет: спрашиваем ровно те двери,
+     которыми пользуются рисование и наведение. */
+  точкиСледаНаЭкране(){
+    const п = (typeof presented !== "undefined") ? presented : null;
+    if (!п) return [];
+    const из = [];
+    for (const т of trailEngine.snapshot()){
+      const в = п.frame.xf.horizontalToCamera(т.sky, { x: 0, y: 0, z: 0 });
+      if (в.y <= п.frame.xf.cut) continue;
+      const э = { x: 0, y: 0 };
+      п.frame.xf.project(в, э);
+      из.push({ x: э.x/п.frame.viewport.dpr, y: э.y/п.frame.viewport.dpr,
+                instantMs: т.instantMs, знак: т.знак || null });
+    }
+    return из;
+  },
 });
 
 function earthPanBy(dx, dy){
