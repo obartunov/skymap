@@ -406,7 +406,10 @@ function applyEarth(){
       ? createMoonObserver({ latitudeDeg: lat, longitudeEastDeg: lon })
       : createEarthObserver({ latitudeDeg: lat, longitudeEastDeg: lon }));
   closeEarth();
-  applyCoords(lat, lon);
+  /* Имя идёт вместе с координатами: точка снята у известного места — его
+     имя, взята с пустого места — пустая строка. Прежнее имя не остаётся
+     ни в каком случае, иначе карта врала бы, что показывает Москву. */
+  applyCoords(lat, lon, город ? tr({ ru: город[0], en: город[1] }) : "");
   if (город) note(`${tr({ ru: город[0], en: город[1] })}: ${lat.toFixed(2)}°, ${lon.toFixed(2)}°`);
 }
 
