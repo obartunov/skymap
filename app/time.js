@@ -702,7 +702,9 @@ function useHere(auto){
   navigator.geolocation.getCurrentPosition(pos=>{
     cam.lat = pos.coords.latitude;
     cam.longitudeEastDeg = pos.coords.longitude;
-    setPlaceLabel(cam.lat, pos.coords.longitude);
+    /* Имя вместе с координатами: рядом известное место — его и назовём,
+       нет — строка останется пустой. */
+    подписатьМесто(cam.lat, pos.coords.longitude);
     located = true;
     note(tr({ ru: `Небо для ${cam.lat.toFixed(2)}°, ${pos.coords.longitude.toFixed(2)}°`,
               en: `Sky for ${cam.lat.toFixed(2)}°, ${pos.coords.longitude.toFixed(2)}°` }));

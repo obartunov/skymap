@@ -256,7 +256,9 @@ function applyScene(sc){
     const место = { latitudeDeg: sc.observer.lat, longitudeEastDeg: sc.observer.lon };
     Object.assign(state.observer,
       sc.observer.body === "moon" ? createMoonObserver(место) : createEarthObserver(место));
-    setPlaceLabel(место.latitudeDeg, место.longitudeEastDeg);
+    /* Сцена несёт координаты, а не имя: подписываем по ближайшему
+       известному месту, как и всякую точку без автора. */
+    подписатьМесто(место.latitudeDeg, место.longitudeEastDeg);
   }
   /* Часы ставим ПЕРЕД мигом: показания пишутся тут же, и поставь мы их
      после, поле даты успело бы показать чужое число. */
