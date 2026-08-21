@@ -49,6 +49,11 @@ mobile-check: $(OUT)
 	@cd tools/mobile-check && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && node check.mjs
 	@cd tools/mobile-check && node earth-gestures.mjs
 
+# Снимки панорамы горизонта (SUN-PANORAMA-1, приёмка A–H). Не часть
+# гейта: гейт отвечает «сломано или нет», а это картинки для человека.
+panorama-shot: $(OUT)
+	@cd tools/mobile-check && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && node panorama-shot.mjs
+
 # ── Гейт ─────────────────────────────────────────────────────────────
 # Одна команда, один ответ. Заведена не для удобства, а против моей же
 # ошибки: `make check | grep FAIL` отдаёт код возврата ГРЕПА, а не make,
@@ -108,4 +113,4 @@ dist: check
 clean:
 	rm -rf dist .pkg
 
-.PHONY: all release check mobile-check data verify-data dist clean
+.PHONY: all release check mobile-check panorama-shot data verify-data dist clean
