@@ -61,7 +61,9 @@ FakeCtx.prototype.stroke=function(){ strokes++; };
 FakeCtx.prototype.moveTo=function(){ moves++; };
 FakeCtx.prototype.lineTo=function(){ moves++; };
 for (const m of ["save","restore","beginPath","closePath","rect",
-                 "fill","fillRect","clip","translate","rotate","setTransform","clearRect","scale"])
+                 "fill","fillRect","clip","translate","rotate","setTransform","clearRect","scale",
+                 /* пунктир: им рисуются тропики и полярные круги на глобусе */
+                 "setLineDash"])
   FakeCtx.prototype[m]=function(){};
 /* счётчик рисующих вызовов — обёрткой поверх готовых, чтобы не отнять у
    стенда его собственные счётчики точек, обводок и подписей */
