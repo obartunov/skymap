@@ -333,6 +333,11 @@
   .cmprow{display:flex;align-items:center;gap:4px;margin-top:6px}
   .row output{font-size:12px;text-align:right;min-width:52px;color:var(--ink)}
   .row .pair{display:flex;align-items:center;gap:9px}
+  /* Дата и время в одной строке: числу нужно место под «дд.мм.гггг»,
+     часу довольно пяти знаков, и жать его дальше некуда. */
+  .row .pair.when{gap:8px}
+  .row .pair.when #date{flex:1 1 auto;min-width:0}
+  .row .pair.when #time{flex:0 0 4.6em}
 
   input[type=range]{
     -webkit-appearance:none;appearance:none;width:100%;height:1px;

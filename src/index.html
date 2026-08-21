@@ -168,20 +168,25 @@
         <ul id="placeqres" hidden></ul>
       </div>
     </div>
+    <!-- Дата и время — ОДНА строка: миг один, и говорить о нём дважды
+         панели незачем. Поля остаются раздельными: у них разные записи
+         (дд.мм.гггг и чч:мм) и разный разбор, а на телефоне поменять час,
+         не трогая числа, проще в своём поле. Подпись — кнопка, как и
+         прежде, только теперь одна и ставит весь нынешний миг.
+
+         Точный ввод, а не ползунок: непрерывно двигать время можно только
+         на нижней оси, а сюда пишут конкретный час. Ползунок точности не
+         даёт — её даёт число. -->
     <div class="row">
-      <button class="runlab" id="today" title="Поставить сегодняшнюю дату">Дата</button>
-      <input type="text" id="date" class="num" inputmode="numeric"
-             placeholder="дд.мм.гггг" spellcheck="false" autocomplete="off"
-             pattern="[0-9./\- ]*" maxlength="13">
-    </div>
-    <div class="row">
-      <button class="runlab" id="nowTime" title="Поставить текущее время">Время</button>
-      <!-- Точный ввод, а не ползунок: непрерывно двигать время можно
-           только на нижней оси, а сюда пишут конкретный час. Ползунок
-           точности не даёт — её даёт число. -->
-      <input type="text" id="time" class="num" inputmode="numeric"
-             placeholder="чч:мм" spellcheck="false" autocomplete="off"
-             pattern="[0-9.: ]*" maxlength="5">
+      <button class="runlab" id="nowBtn" title="Поставить нынешний миг">Когда</button>
+      <div class="pair when">
+        <input type="text" id="date" class="num" inputmode="numeric"
+               placeholder="дд.мм.гггг" spellcheck="false" autocomplete="off"
+               pattern="[0-9./\- ]*" maxlength="13">
+        <input type="text" id="time" class="num" inputmode="numeric"
+               placeholder="чч:мм" spellcheck="false" autocomplete="off"
+               pattern="[0-9.: ]*" maxlength="5">
+      </div>
     </div>
     <!-- Ход времени, его направление и скорость живут на оси внизу, и
          второго места для них нет. В панели остаётся точная установка:

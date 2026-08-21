@@ -170,28 +170,26 @@ check("navBar-вид", "ось времени видна и не лежит на
   must(размер && +размер[1] >= 20, `ручка ${размер ? размер[1] : "?"} px — мала для пальца`);
   return `полоса внизу с фоном и границей, захват ${высота[1]} px, ручка ${размер[1]} px`;
 });
-check("today", "кнопка «Дата»", () => {
-  P.cam.date = new Date(Date.UTC(2020,0,1,12,0));
-  fire("today","click");
+check("nowBtn", "«Когда» ставит нынешний миг целиком", () => {
+  /* Прежде подписей-кнопок было две — «Дата» ставила число, «Время» час.
+     После слияния строк делить стало нечего: миг один, и кнопка одна.
+     Проверяем обе половины разом, иначе легко получить кнопку, которая
+     ставит час и забывает число. */
+  P.cam.date = new Date(Date.UTC(2020, 0, 1, 3, 7));
+  fire("nowBtn", "click");
   const n = new Date();
-  must(P.cam.date.getFullYear() === n.getFullYear() && P.cam.date.getMonth() === n.getMonth()
-       && P.cam.date.getDate() === n.getDate(), `дата ${P.cam.date.toISOString()}`);
-  /* время дня не трогает */
-  must(P.cam.date.getHours() === 15 || P.cam.date.getUTCHours() === 12,
-       "нажатие на «Дата» сдвинуло время суток");
-  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
-  return "ставит сегодняшнее число";
-});
-check("nowTime", "кнопка «Время»", () => {
-  P.cam.date = new Date(Date.UTC(2020,0,1,3,7));
-  fire("nowTime","click");
-  const n = new Date();
+  must(P.cam.date.getFullYear() === n.getFullYear()
+       && P.cam.date.getMonth() === n.getMonth()
+       && P.cam.date.getDate() === n.getDate(),
+       `дата осталась ${P.cam.date.toISOString().slice(0, 10)}`);
   must(Math.abs(P.cam.date.getHours()*60 + P.cam.date.getMinutes()
                 - (n.getHours()*60 + n.getMinutes())) <= 1,
        `время ${P.cam.date.getHours()}:${P.cam.date.getMinutes()}`);
-  must(P.cam.date.getFullYear() === 2020, "нажатие на «Время» сдвинуло дату");
-  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
-  return "ставит текущее время, дату не трогает";
+  /* И поля остаются РАЗДЕЛЬНЫМИ: строка одна, а записи у них свои. */
+  must(/id="date"[\s\S]*?id="time"/.test(html), "поля даты и времени слились в одно");
+  must(/<div class="pair when">/.test(html), "поля не поставлены в одну строку");
+  P.cam.date = new Date(Date.UTC(2026, 6, 29, 21, 6));
+  return "одна кнопка ставит и число, и час; поля порознь";
 });
 check("run", "показ даты и времени над картой", () => {
   const box = document.getElementById("run");

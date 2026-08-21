@@ -115,8 +115,7 @@ function setLang(язык){
    разошлись бы. */
 const СЛОВА_ПАНЕЛИ = {
   labPlace:  { ru: "Место",            en: "Place" },
-  today:     { ru: "Дата",             en: "Date" },
-  nowTime:   { ru: "Время",            en: "Time" },
+  nowBtn:    { ru: "Когда",            en: "When" },
   lightNight:{ ru: "Всегда ночь",      en: "Always night" },
   lightReal: { ru: "Как видно",        en: "As seen" },
   lightRed:  { ru: "Ночной режим",     en: "Night mode" },
@@ -181,9 +180,8 @@ const ЗВАНИЯ_ПАНЕЛИ = {
   earthPick: { атрибут: "title", ru: "Выбрать точку на Земле", en: "Pick a point on Earth" },
   placeq:    { атрибут: "placeholder", ru: "Место: имя, координаты или точка на Луне",
                                        en: "Place: a name, coordinates or a point on the Moon" },
-  today:     { атрибут: "title", ru: "Поставить сегодняшнюю дату", en: "Set today’s date" },
+  nowBtn:    { атрибут: "title", ru: "Поставить нынешний миг", en: "Set the present moment" },
   date:      { атрибут: "placeholder", ru: "дд.мм.гггг", en: "dd.mm.yyyy" },
-  nowTime:   { атрибут: "title", ru: "Поставить текущее время", en: "Set the current time" },
   time:      { атрибут: "placeholder", ru: "чч:мм", en: "hh:mm" },
   tView:     { атрибут: "title", ru: "Переключить: Горизонт или Карта",
                                  en: "Switch: Horizon or Map" },
