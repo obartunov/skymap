@@ -461,6 +461,17 @@ if (typeof window !== "undefined") window.__проба = Object.freeze({
   /* Экранные места точек следа и ответ указателя — для браузерных
      проверок. Своей математики здесь нет: спрашиваем ровно те двери,
      которыми пользуются рисование и наведение. */
+  /* Что показывает нынешний кадр — для браузерных проверок. Шапка карты
+     говорит о часах ЧЕЛОВЕКА, а лаборатория рисует свой миг, и различать
+     их надо числом, а не на глаз. */
+  get показанныйМиг(){
+    const п = (typeof presented !== "undefined") ? presented : null;
+    return п ? п.frame.time.instant.toISOString() : null;
+  },
+  get показаннаяШирота(){
+    const п = (typeof presented !== "undefined") ? presented : null;
+    return п ? п.frame.observerFrame.latitudeDeg : null;
+  },
   точкиСледаНаЭкране(){
     const п = (typeof presented !== "undefined") ? presented : null;
     if (!п) return [];

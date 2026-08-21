@@ -52,7 +52,8 @@ let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m, '')
 src += `\nglobalThis.__p = { state, cam, setInputViewport, deriveFrame, createEarthObserver,
   лабораторныйКадр, лабораторнаяЛуна, лабораторныйМиг, лабораторноеСостояние,
   solarLon, julianDay, sunSeen, moonPhase, путиОписания, obliq,
-  врезкаАналеммы, выборПоВрезке, D2R };`;
+  врезкаАналеммы, выборПоВрезке, лабОткрыть, лабЗакрыть, лабВыбраннаяТочка,
+  rebuildFrame, setInputViewport, кадр: () => frame, D2R };`;
 new Function(src)();
 const P = globalThis.__p, D = P.D2R;
 const окно = { w: 1170, h: 2340, cssW: 390, cssH: 780, dpr: 3, topInset: 0, botInset: 0 };
@@ -504,6 +505,45 @@ const лодка = (день, ε = 20) => {
               + ` расходятся на ${((кБ.parameter - кА.parameter)/86400000).toFixed(0)} суток,`
               + ` при ведении пальца скачков нет`);
   }
+}
+
+/* 15. ОТКРЫТИЕ ЛАБОРАТОРИИ: свой кадр вместо обычного, а состояние
+      человека не тронуто ни на йоту. Восстанавливать при выходе нечего —
+      именно поэтому закрытие в одну строку, и это проверяется. */
+{
+  P.setInputViewport(окно);
+  P.state.observer = P.createEarthObserver({ latitudeDeg: ДОМ.широта,
+                                             longitudeEastDeg: ДОМ.долгота });
+  P.state.time.instant = ДОМ.миг;
+  const домаДо2 = JSON.stringify({ obs: P.state.observer, t: +P.state.time.instant,
+                                   cam: P.state.camera, disp: P.state.display });
+  P.rebuildFrame();
+  const обычныйМиг = +P.кадр().time.instant;
+  const л = P.лабОткрыть({ latitudeDeg: 23.45, elongationDeg: 20 });
+  must(л.active, "лаборатория не открылась");
+  must(л.выборки && л.выборки.length > 300,
+       `календарь на ${л.выборки && л.выборки.length} дней — не год`);
+  const узловых = л.выборки.filter(в => в.знак).length;
+  must(узловых === 4, `узловых дней во врезке ${узловых}, а не четыре`);
+  P.rebuildFrame();
+  const кЛаб = P.кадр();
+  must(Math.abs(кЛаб.observerFrame.latitudeDeg - 23.45) < 1e-9,
+       `кадр лаборатории стоит на широте ${кЛаб.observerFrame.latitudeDeg}`);
+  must(+кЛаб.time.instant !== обычныйМиг, "кадр лаборатории показывает миг человека");
+  /* Начальный день — ближайшее РАВНОДЕНСТВИЕ: у него эклиптика круче
+     всего к горизонту, и поворот месяца от широты виден резче. */
+  const λ = P.solarLon(new Date(л.selectedDayMs));
+  must(Math.min(Math.abs(λ), Math.abs(λ - 180), Math.abs(λ - 360)) < 2,
+       `опыт начинается не с равноденствия: λ☉ = ${λ.toFixed(1)}°`);
+  /* Состояние человека — побитно прежнее, и закрытие ничего не
+     «восстанавливает», потому что портить было нечего. */
+  const домаПосле2 = JSON.stringify({ obs: P.state.observer, t: +P.state.time.instant,
+                                      cam: P.state.camera, disp: P.state.display });
+  must(домаПосле2 === домаДо2, "открытие лаборатории изменило состояние человека");
+  P.лабЗакрыть(); P.rebuildFrame();
+  must(+P.кадр().time.instant === обычныйМиг, "после закрытия кадр не вернулся к человеку");
+  console.log(`  ok    лаборатория даёт свой кадр (φ 23.45°, ${узловых} узловых дня во врезке), `
+            + `состояние человека цело`);
 }
 
 console.log(`\nЛаборатория месяца: ${провалов ? "ПРОВАЛОВ " + провалов : "договоры держатся"}`);
