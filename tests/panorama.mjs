@@ -12,11 +12,29 @@ import { видДляСтенда } from './lib/вид.mjs';
 
 const h = fs.readFileSync(new URL('../dist/skymap.html', import.meta.url), 'utf8');
 const blocks = [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+/* Холст записывает: стенд рисования обязан видеть НАСТОЯЩИЕ вызовы, а
+   не верить, что функция отработала. */
+const холст = { линии: [], точки: [], тексты: [], заливки: [], перо: null, кисть: null, счёт: 0 };
+const сброс = () => { холст.линии = []; холст.точки = []; холст.тексты = [];
+                      холст.заливки = []; холст.счёт = 0; };
+let путь = null;
+/* Порядок записи важен: небо рисуется ПЕРВЫМ, панорама поверх него, и
+   отличить её рисунок от подстилающего можно только по очерёдности. */
+const N = () => ++холст.счёт;
 const ctx = new Proxy({}, { get: (t, k) => {
     if (k === 'canvas') return {};
     if (k === 'createRadialGradient') return () => ({ addColorStop(){} });
     if (k === 'measureText') return s => ({ width: String(s).length*7 });
-    return () => {}; }, set: () => true });
+    if (k === 'beginPath') return () => { путь = []; };
+    if (k === 'moveTo' || k === 'lineTo') return (x, y) => { (путь ||= []).push({x, y}); };
+    if (k === 'stroke') return () => { if (путь && путь.length)
+        холст.линии.push({ точки: путь.slice(), цвет: холст.перо, n: N() }); путь = null; };
+    if (k === 'arc') return (x, y, r) => { холст.точки.push({ x, y, r, цвет: холст.кисть, n: N() }); };
+    if (k === 'fillRect') return (x, y, w, h) => { холст.заливки.push({ x, y, w, h, цвет: холст.кисть }); };
+    if (k === 'fillText') return (t, x, y) => { холст.тексты.push({ текст: String(t), x, y, n: N() }); };
+    return () => {}; },
+  set: (t, k, v) => { if (k === 'strokeStyle') холст.перо = v;
+                      if (k === 'fillStyle') холст.кисть = v; return true; } });
 function mkEl(id){ return { id, dataset:{}, style:{setProperty(){},removeProperty(){}}, value:'',
   textContent:'', innerHTML:'', children:[], classList:{add(){},remove(){},toggle(){},contains(){return false}},
   clientWidth:1040, clientHeight:800, width:0, height:0, disabled:false,
@@ -36,9 +54,9 @@ global.setTimeout = () => 0; global.clearTimeout = () => {};
 global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
 let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m, '')
             .replace('window.SKYDATA', 'globalThis.SKYDATA');
-src += `\nglobalThis.__p={state,cam,rebuildFrame,кадр:()=>frame,setInputViewport,
-        createEarthObserver,путиОписания,горизонтальнаяТочка,
-        развернутьАзимуты,панорамныйКадр};`;
+src += `\nglobalThis.__p={state,cam,rebuildFrame,кадр:()=>frame,setInputViewport,draw,opt,
+        createEarthObserver,путиОписания,горизонтальнаяТочка,setBodyEarth,
+        развернутьАзимуты,панорамныйКадр,EVENTS:window.EVENTS,showEvent};`;
 new Function(src)();
 const P = globalThis.__p;
 const вид = видДляСтенда(P);
@@ -258,6 +276,68 @@ console.log('\n7. центр окна выводится из дуги:');
   must(п.вОкне(180) === null, "юг попал в окно дуги 30…60°");
   must(Math.abs(п.точка(45, 0).x - п.cx) < 1e-9, "середина дуги не в середине кадра");
   console.log(`  дуга 30…60° даёт центр ${п.азЦентр}°, юг вне окна`);
+}
+
+/* ── 8. Настоящее рисование: сюжет открывает панораму ─────────────── */
+console.log('\n8. сюжет «Солнце за день» рисует развёртку:');
+{
+  const ev = (P.EVENTS || []).find(e => e.id === "sun-day-path");
+  must(!!ev, "рецепта sun-day-path нет");
+  P.setBodyEarth();
+  P.state.observer.latitudeDeg = 55.8333; P.state.observer.longitudeEastDeg = 37.6167;
+  P.state.observer.offset = null;
+  const vp = вид(412, 850, 2, { top: 96, bot: 206 });
+  P.cam.date = ДЕНЬ;
+  P.showEvent(ev);
+  must(P.state.panorama.active, "рецепт не открыл панораму");
+  сброс();
+  P.draw();
+
+  /* строка горизонта: единственная линия во всю ширину кадра */
+  const через = холст.линии.filter(л => л.точки.length === 2 &&
+      Math.min(л.точки[0].x, л.точки[1].x) <= 0 &&
+      Math.max(л.точки[0].x, л.точки[1].x) >= vp.w &&
+      Math.abs(л.точки[0].y - л.точки[1].y) < 1e-9);
+  must(через.length >= 1, "линии горизонта во всю ширину нет");
+  const горизонт = через.length ? через[через.length - 1] : null;  // последняя такая — он
+  const горизонтY = горизонт ? горизонт.точки[0].y : NaN;
+  const после = горизонт ? горизонт.n : Infinity;
+
+  /* дуга панорамы — самая длинная ломаная, нарисованная ПОСЛЕ горизонта:
+     под панорамой лежит обычное небо, и его дуга такой же длины */
+  const дуга = холст.линии.filter(л => л.n > после)
+                          .sort((a, b) => b.точки.length - a.точки.length)[0];
+  must(дуга && дуга.точки.length > 50, `дуга не нарисована (${дуга ? дуга.точки.length : 0} точек)`);
+  const концы = [дуга.точки[0], дуга.точки[дуга.точки.length - 1]];
+  for (const [имя, т] of [["восход", концы[0]], ["заход", концы[1]]]){
+    must(т.x >= 0 && т.x <= vp.w && т.y >= 0 && т.y <= vp.h,
+         `${имя} нарисован вне кадра: (${т.x.toFixed(0)}, ${т.y.toFixed(0)})`);
+    must(Math.abs(т.y - горизонтY) < 0.5,
+         `${имя} нарисован не на горизонте: y ${т.y.toFixed(1)} против ${горизонтY.toFixed(1)}`);
+  }
+  must(концы[1].x - концы[0].x > 0.5*vp.w,
+       `дуга заняла ${(концы[1].x - концы[0].x).toFixed(0)} px из ${vp.w} — это не полная дуга`);
+  /* кружки на концах — те же места */
+  const наГоризонте = холст.точки.filter(т => т.n > после && Math.abs(т.y - горизонтY) < 0.5);
+  must(наГоризонте.length === 2, `кружков на концах ${наГоризонте.length}, ждали 2`);
+  /* подпись обязана называть картинку развёрткой, а не «Горизонтом» */
+  must(холст.тексты.some(т => т.текст === "Панорама горизонта"), "подписи панорамы нет");
+  /* стороны света стоят НА строке горизонта, а не по кривой */
+  const стороны = холст.тексты.filter(т => т.n > после &&
+      ["С","СВ","В","ЮВ","Ю","ЮЗ","З","СЗ"].includes(т.текст));
+  must(стороны.length >= 3, `сторон света на развёртке ${стороны.length}`);
+  must(стороны.every(т => т.y > горизонтY && т.y < горизонтY + 60),
+       "стороны света не легли под прямой горизонт");
+  console.log(`  ломаная ${дуга.точки.length} точек, концы x ${концы[0].x.toFixed(0)} и`
+            + ` ${концы[1].x.toFixed(0)} при ширине ${vp.w}, горизонт y ${горизонтY.toFixed(0)},`
+            + ` сторон света ${стороны.length}: ${стороны.map(т => т.текст).join(' ')}`);
+
+  /* соседний сюжет БЕЗ панорамы возвращает обычную карту */
+  const дуга2 = (P.EVENTS || []).find(e => e.id === "sun-day-arc");
+  if (дуга2){
+    P.showEvent(дуга2);
+    must(!P.state.panorama.active, "панорама пережила переход к сюжету без неё");
+  }
 }
 
 console.log(fails ? `\nпровалов: ${fails}` : '\nпанорама: все договоры соблюдены');

@@ -305,6 +305,10 @@ azEl.addEventListener("input", ()=>{ cam.azimuthNorthDeg=norm360(+azEl.value); r
     return clamp(cam.altitudeDeg + frame.xf.screenOffsetToAngleDeg(смещение), -20, 90);
   }
   setDome = function(on, keepCenter){
+    /* Панорама — не режим камеры, но человек, переключающий вид, просит
+       именно КАРТУ. Значит, развёртку закрываем: иначе кнопка вида
+       молча ничего не делала бы. */
+    if (state.panorama.active){ state.panorama.active = false; syncToggles(); draw(); }
     if (cam.dome === on) return;
     const a = keepCenter ? centerAlt() : cam.altitudeDeg;
     // поле, дающее тот же масштаб, что вписанный купол, — иначе при

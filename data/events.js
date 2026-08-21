@@ -951,9 +951,9 @@ window.EVENTS = [
             en: "The yellow arc is the path of the Sun across the sky on this day, from sunrise to sunset. It is not drawn by the trail and does not depend on whether the run of time was switched on: the arc is computed for the chosen date, and its ends are the exact sunrise and the exact sunset, not the nearest samples. Press Play, and the Sun will ride along its own arc. Change the date — the arc will be rebuilt: in summer it is high and long, in winter low and short, and the rising and setting points move apart along the horizon." },
     find: { kind: "now", planet: "Солнце" },
     set:  { dome: true, fov: "sky", zoom: "floor", alt: 90, az: 180, aim: false,
-            span: 86400, day: false, phenomenon: "sun-today",
+            span: 86400, day: false, phenomenon: "sun-today", panorama: true,
             layers: { sun: true, nam: true } },
-    hint: "Взгляд в зенит, всё небо в кадре: дуга целиком, от восхода до заката. Пуск — и Солнце пройдёт по ней свой день."
+    hint: "Панорама горизонта: горизонт развёрнут в прямую линию, и дуга целиком — от точки восхода до точки заката — стоит на ней концами."
   },
   /* ── Солнце за год ─────────────────────────────────────────────────
      Четыре суточных пути на одном небе: солнцестояния и равноденствия.
@@ -969,9 +969,9 @@ window.EVENTS = [
             en: "Four days of the year on one sky: the summer solstice — a high and long arc, the winter one — low and short, the equinoxes in between. In summer the Sun rises farther north-east and sets farther north-west, in winter the other way round; at the equinoxes — due east and due west. There are two equinoctial paths, but only one line is seen: the spring and autumn paths coincide, and that is not an omission of the map but the phenomenon itself. Change the place — at the equator all four arcs will stand almost upright and the day will be about twelve hours all year round." },
     find: { kind: "now", planet: "Солнце" },
     set:  { dome: true, fov: "sky", zoom: "floor", alt: 90, az: 180, aim: false,
-            span: 86400, day: false, phenomenon: "sun-seasons",
+            span: 86400, day: false, phenomenon: "sun-seasons", panorama: true,
             layers: { sun: true, nam: true } },
-    hint: "Взгляд в зенит, всё небо в кадре: четыре дневных пути Солнца — лето, равноденствия, зима."
+    hint: "Панорама горизонта: четыре дневных пути Солнца одной меркой — лето, равноденствия, зима. Видно и высоту дуги, и как разъезжаются точки восхода и заката."
   },
 
   /* ── Взаимные прохождения дисков ───────────────────────────────────
