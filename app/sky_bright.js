@@ -177,12 +177,14 @@ function drawHorizonLineLayer(c, frame, display){
    cam.azimuthNorthDeg — нажатие на «С» поворачивало на юг; модель с
    декларативным действием этот перевёртыш закрывает, стенд держит
    семантику: наведение по action ставит метку в центр экрана. */
-function deriveHorizonMarks(frame, display){
+function deriveHorizonMarks(frame, display, lang = state.ui.lang){
   if (!display.layers.nam) return [];
   const f = frame.flat, out = [], p = {x:0,y:0};
   /* Стороны света берутся по языку из одного места: буквы на горизонте и
-     буквы в шапке — одно и то же, и расходиться им нельзя. */
-  const ряд = СТОРОНЫ_СВЕТА[state.ui.lang] || СТОРОНЫ_СВЕТА.ru;
+     буквы в шапке — одно и то же, и расходиться им нельзя. Язык приходит
+     ДОВОДОМ: слой обязан рисовать по тому, что ему дали, а не заглядывать
+     в общее состояние. */
+  const ряд = СТОРОНЫ_СВЕТА[lang] || СТОРОНЫ_СВЕТА.ru;
   const ИМЕНА = ряд.map((имя, i) => [i*45, имя]);
   for (const [azN, text] of ИМЕНА){
     const A = (azN + 180)*D2R;
@@ -323,7 +325,10 @@ function эклиптическиеТочки(frame){
   const jd = frame.precession.jd;
   const eps = obliq((jd - 2451545)/36525);
   const se = Math.sin(eps), ce = Math.cos(eps);
-  const юг = state.observer.latitudeDeg < 0;
+  /* Полушарие — по широте КАДРА. Прежде смотрели в общее состояние, и
+     кадр, построенный не из него (лабораторный), назвал бы весну осенью:
+     человек стоит в Москве, а опыт перенёс наблюдателя за экватор. */
+  const юг = frame.observerFrame.latitudeDeg < 0;
   const подписи = {
     0:   tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.осень : ТОЧКИ_ЭКЛИПТИКИ.весна),
     90:  tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.зима  : ТОЧКИ_ЭКЛИПТИКИ.лето),
@@ -359,8 +364,9 @@ function deriveEclipticMarks(frame, display){
 
      Времена года зависят от полушария: то, что для нас весеннее
      равноденствие, южнее экватора осеннее. Смотрим на широту
-     наблюдателя и не врём ни тем, ни другим. */
-  const юг = state.observer.latitudeDeg < 0;
+     наблюдателя и не врём ни тем, ни другим. Широта берётся из КАДРА:
+     подпись обязана отвечать тому небу, которое нарисовано. */
+  const юг = frame.observerFrame.latitudeDeg < 0;
   const подписи = {
     0:   tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.осень : ТОЧКИ_ЭКЛИПТИКИ.весна),
     90:  tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.зима  : ТОЧКИ_ЭКЛИПТИКИ.лето),
@@ -629,7 +635,7 @@ function deriveApexMarks(frame, display){
    широте и севера при южной. Её α и есть звёздное время. */
 function deriveMeridianMarks(frame, display){
   if (!display.layers.mer || !display.layers.nam) return [];
-  const φ = state.observer.latitudeDeg;
+  const φ = frame.observerFrame.latitudeDeg;      // широта кадра, не общая
   const p = горизонтальнаяТочка(frame, φ >= 0 ? 180 : 0, 90 - Math.abs(φ));
   if (!p) return [];
   const f = frame.viewport;
