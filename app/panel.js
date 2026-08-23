@@ -69,7 +69,7 @@ function parseCoords(s){
    человек сам сейчас пишет в этой строке), она остаётся как есть. */
 function applyCoords(lat, lon, имя){
   cam.lat = lat; cam.longitudeEastDeg = lon;
-  if (имя !== undefined) cityEl.value = имя || "";
+  if (имя !== undefined){ cityEl.value = имя || ""; полеПодпись = true; }
   setPlaceLabel(lat, lon);
   note(tr({ ru: `Небо для ${lat.toFixed(2)}°, ${lon.toFixed(2)}°`,
             en: `Sky for ${lat.toFixed(2)}°, ${lon.toFixed(2)}°` }));
@@ -82,6 +82,9 @@ const dateEl=document.getElementById("date"), timeEl=document.getElementById("ti
    Список: столицы стран, центры регионов России, восьмитысячники,
    обсерватории. Данные и их проверка — data/places.js, places_check. */
 const cityEl=document.getElementById("placeq"), cityRes=document.getElementById("placeqres");
+/* В поле стоит подпись нынешнего места (её поставила карта), а не набор
+   человека. Смотри выделитьМесто ниже. */
+let полеПодпись = true;
 let PLACE_TRV=null, PLACE_ALL=null;   // триграммы лениво: PLACES большой, а поле трогают не всегда
 /* варианты имени порознь, как в поиске: у «Эверест (Джомолунгма)»
    триграммы всего имени размывают сходство ниже порога */
@@ -119,6 +122,7 @@ function имяБлизкогоМеста(lat, lon){
 function подписатьМесто(lat, lon){
   setPlaceLabel(lat, lon);
   cityEl.value = имяБлизкогоМеста(lat, lon);
+  полеПодпись = true;
 }
 
 function placeVariants(nm){
@@ -177,6 +181,8 @@ function tryCoords(){
   if (!c) return false;
   applyCoords(c.lat, c.lon);
   cityList=[]; cityRes.hidden=true; cityRes.innerHTML="";
+  /* координаты применены — строка стала подписью этого места */
+  полеПодпись = true;
   return true;
 }
 function pickPlace(p){
@@ -188,6 +194,7 @@ function pickPlace(p){
     p[4] === "moon" ? createMoonObserver(место) : createEarthObserver(место));
   setPlaceLabel(p[2], p[3]);
   cityEl.value = p[0];
+  полеПодпись = true;
   cityList=[]; cityRes.hidden=true; cityRes.innerHTML="";
   note(`${tr({ ru: p[0], en: p[1] })}: ${p[2].toFixed(2)}°, ${p[3].toFixed(2)}°`);
   renderNow();
@@ -196,7 +203,31 @@ function pickPlace(p){
    именно. Прежде строка молчала, и небо было «ниоткуда». */
 подписатьМесто(cam.lat, cam.longitudeEastDeg);
 
+/* Поле служит сразу двумя вещами: показывает, ГДЕ сейчас стоит карта, и
+   принимает новое место. На телефоне из-за этого выходил вздор: тап
+   ставит курсор, а не выделяет, и набранное дописывалось к стоящему
+   имени — «МоскваНовос». Список отвечал на такую строку Москвой (по
+   началу слова), а на «59.94, 30.31КГО» не отвечал вовсе, и человек
+   видел, что поиск сломался.
+
+   Различаются два состояния поля. ПОДПИСЬ — в нём стоит имя или
+   координаты нынешнего места, поставленные картой; такое содержимое при
+   первом касании ВЫДЕЛЯЕТСЯ, и первый же набранный знак его заменяет.
+   НАБОР — человек уже правит строку сам; тогда касание ставит курсор,
+   как в любом поле, и дописать середину слова по-прежнему можно.
+
+   Выделение просят и на отпускании пальца: мобильный браузер ставит
+   курсор ПОСЛЕ фокуса, и выделение, сделанное только в focus, он тут же
+   снимает. */
+function выделитьМесто(){
+  if (!полеПодпись) return;
+  try { cityEl.select(); } catch { /* поле ещё не в документе */ }
+}
+cityEl.addEventListener("focus", выделитьМесто);
+cityEl.addEventListener("pointerup", выделитьМесто);
+
 cityEl.addEventListener("input", ()=>{
+  полеПодпись = false;                    // дальше строку ведёт человек
   /* похоже на координаты — список не показываем: искать нечего */
   if (parseCoords(cityEl.value)){ cityList=[]; cityRes.hidden=true; return; }
   cityList=placeMatch(cityEl.value); renderCity();

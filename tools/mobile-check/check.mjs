@@ -989,6 +989,55 @@ await ждём(400);
          `остались в ${await page.evaluate(() => cam.date.getUTCFullYear())}`);
 await выбрать("1h");
 
+/* ── Ввод места пальцем ───────────────────────────────────────────────
+   Строка места делает два дела разом: показывает нынешнее место и
+   принимает новое. На телефоне это уже ломалось: тап ставит курсор, а не
+   выделяет, набранное дописывалось к стоящему имени («МоскваНовос»), и
+   поиск отвечал не тем. Поймать это можно только настоящим пальцем в
+   настоящем браузере — поддельный документ не знает ни выделения, ни
+   курсора. */
+console.log("\nввод места пальцем");
+{
+  const набрать = async (текст) => {
+    const т = await центр("placeq");
+    await page.touchscreen.tap(т.x + 24, т.y);      // тап в конец строки, как палец
+    await page.keyboard.type(текст, { delay: 40 });
+    await ждём(300);
+    return page.evaluate(() => ({
+      значение: document.getElementById("placeq").value,
+      строк: document.getElementById("placeqres").querySelectorAll("li").length,
+      первый: (document.getElementById("placeqres").querySelector("li") || {}).innerText || "" }));
+  };
+  await page.evaluate(() => { const п = document.getElementById("panel");
+                              if (п && п.hidden) document.getElementById("menu").click(); });
+  await ждём(300);
+  /* в поле стоит подпись нынешнего места — она обязана замениться */
+  const было = await page.evaluate(() => document.getElementById("placeq").value);
+  const а = await набрать("Новос");
+  проверка("набранное не дописалось к подписи места", а.значение === "Новос",
+           `в поле «${а.значение}» при подписи «${было}»`);
+  проверка("список отвечает на набранное", /Новосибирск/.test(а.первый),
+           `${а.строк} строк, первая «${а.первый.split("\n")[0]}»`);
+  /* выбор из списка пальцем ставит место и снова делает строку подписью */
+  const пункт = await page.evaluate(() => { const li = document.querySelector("#placeqres li");
+    if (!li) return null; const r = li.getBoundingClientRect();
+    return { x: r.left + r.width/2, y: r.top + r.height/2 }; });
+  if (пункт){ await page.touchscreen.tap(пункт.x, пункт.y); await ждём(300); }
+  const после = await page.evaluate(() => ({
+    поле: document.getElementById("placeq").value,
+    место: document.getElementById("place").textContent }));
+  проверка("выбор пальцем переставил место", /55\.02/.test(после.место),
+           `место «${после.место}», поле «${после.поле}»`);
+  /* и следующий набор снова заменяет, а не дописывает */
+  const б = await набрать("КГО");
+  проверка("следующий набор тоже заменяет подпись", б.значение === "КГО",
+           `в поле «${б.значение}»`);
+  await page.evaluate(() => { const п = document.getElementById("placeq");
+    п.value = ""; п.blur(); });
+  await page.evaluate(() => document.getElementById("menu").click());
+  await ждём(200);
+}
+
 /* Поворот проверяется НА ТОЙ ЖЕ странице: беда обычно сидит именно в
    пути пересчёта раскладки, а не в свежей загрузке. */
 console.log("\nповорот portrait → landscape → portrait");
