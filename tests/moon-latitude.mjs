@@ -70,6 +70,15 @@ const домаДо = JSON.stringify({ obs: P.state.observer, t: +P.state.time.in
                                 cam: P.state.camera, disp: P.state.display });
 const РАВНОДЕНСТВИЕ = Date.UTC(2026, 2, 20, 12, 0);
 const ЭЛОНГАЦИЯ = 20;
+/* ── КАНОНИЧЕСКИЙ КАДР — только для стендов и лекционных снимков ──────
+   Прежде эти три числа стояли в production-рецепте, и опыт открывался
+   прибитым взглядом. Теперь рецепт камеры не задаёт вовсе: человеку
+   карта один раз показывает, где месяц, и отпускает камеру
+   (EXPERIMENT-SKY-CONTEXT-1). А проверкам детерминированный кадр нужен
+   по-прежнему — сравнивать широты между собой можно только ОДНОЙ
+   камерой, — поэтому он живёт здесь. Сторож в конце следит, чтобы он не
+   уполз обратно в рецепт. */
+const ФИКСТУРА = { alt: 20, az: 270, zoom: 0.5 };
 const лаб = (ш, ε = ЭЛОНГАЦИЯ, день = РАВНОДЕНСТВИЕ) =>
   P.лабораторныйКадр(P.state, { active: true, selectedDayMs: день,
                                 latitudeDeg: ш, elongationDeg: ε }, окно);
@@ -210,12 +219,12 @@ console.log('\nкадр опыта: Луна, горизонт и эклипти
 {
   const ev = (P.EVENTS || []).find(e => e.id === "moon-latitude");
   must(!!ev, "рецепта moon-latitude нет — кадр брать негде");
-  const н = ev ? ev.set : { alt: 8, zoom: 1.6, az: 270 };
+  const н = ФИКСТУРА;
   P.state.camera.mode = "horizon";
   P.state.camera.altitudeDeg = н.alt; P.state.camera.azimuthNorthDeg = н.az;
   P.state.camera.zoom = н.zoom;
   const ε = (ev && ev.set.moonlat && ev.set.moonlat.elongationDeg) || ЭЛОНГАЦИЯ;
-  console.log(`  кадр рецепта: alt ${н.alt}°, аз ${н.az}°, ×${н.zoom}, ε = ${ε}°`);
+  console.log(`  фикстурный кадр: alt ${н.alt}°, аз ${н.az}°, ×${н.zoom}, ε = ${ε}°`);
   console.log('     φ      Луна y     горизонт y    эклиптика ±10°     всё в кадре');
   for (const ш of [60, 30, 23.45, 0, -30]){
     const к = лаб(ш, ε);
@@ -447,8 +456,9 @@ console.log('\nдоговор кадра показательного сюжет
   for (const [имя, w, h, dpr, top, bot] of кадры){
     const вп = { w, h, dpr, cssW: w/dpr, cssH: h/dpr, topInset: top, botInset: bot };
     P.setInputViewport(вп);
-    P.state.camera.mode = "horizon"; P.state.camera.zoom = с.zoom;
-    P.state.camera.altitudeDeg = с.alt; P.state.camera.azimuthNorthDeg = с.az;
+    P.state.camera.mode = "horizon"; P.state.camera.zoom = ФИКСТУРА.zoom;
+    P.state.camera.altitudeDeg = ФИКСТУРА.alt;
+    P.state.camera.azimuthNorthDeg = ФИКСТУРА.az;
     let худЛуна = null, худГор = null;
     for (const ш of [60, 45, 30, 23.45, 15, 0, -15, -30]){
       const к = P.лабораторныйКадр(P.state,
@@ -477,9 +487,18 @@ console.log('\nдоговор кадра показательного сюжет
     }
     must(худЛуна === null, `${имя}: на φ=${худЛуна} Луны нет в кадре`);
     must(худГор === null, `${имя}: на φ=${худГор} горизонта нет в кадре`);
-    console.log(`  ${имя}: alt ${с.alt}°, ×${с.zoom} — Луна и горизонт в кадре`
-              + ` на всех восьми широтах от +60 до −30`);
+    console.log(`  ${имя}: alt ${ФИКСТУРА.alt}°, ×${ФИКСТУРА.zoom} — Луна и горизонт`
+              + ` в кадре на всех восьми широтах от +60 до −30`);
   }
+  /* СТОРОЖ «фикстура против production». Договор «одна камера держит и
+     серп, и горизонт на всём участке» остаётся — но только для стендов
+     и лекционных снимков. Живому человеку камеру больше не назначают, и
+     если эти три числа однажды вернутся в рецепт (а вернуть их проще
+     всего именно «потому что так делает стенд»), проверка обязана
+     покраснеть здесь. */
+  for (const поле of ["alt", "az", "zoom", "dome", "fov"])
+    must(с[поле] === undefined,
+         `рецепт опыта снова назначает камеру: ${поле} = ${с[поле]}`);
   /* Небо опыта — договором, а не whitelist'ом: разрушительное поле
      layers гасило звёзды человека и делало из карты чёрный стенд. */
   must(!с.layers, "у опыта снова разрушительный whitelist слоёв (set.layers)");

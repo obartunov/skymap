@@ -188,11 +188,15 @@ function searchMatch(q){
   scored.sort((a,b)=> b.s - a.s || a.e.name.length - b.e.name.length);
   return scored.slice(0,8).map(x=>{ x.e.sim = x.sim; return x.e; });
 }
-function aimAt(e){
-  const c = resolve(e);
-  const h = horizontalIn(deriveSkyContext(cam.date, state.observer),
-                         c.ra, c.dec, c.now);
-  cam.azimuthNorthDeg  = norm360(h.az);
+/* Повернуть камеру в НАПРАВЛЕНИЕ. Отделено от aimAt нарочно: наводиться
+   приходится не только на то, что есть в указателе. Учебная Луна опыта
+   в поиске не значится вовсе (её нет на настоящем небе), а правило
+   наклона у неё обязано быть тем же — второго правила заводить нельзя.
+
+   Увеличение, вид и проекция здесь не трогаются: наведение отвечает за
+   то, КУДА смотрит камера, и только за это. */
+function навестиНаНебо(azГрад, altГрад){
+  cam.azimuthNorthDeg = norm360(azГрад);
   /* Наклон — не высота объекта, а тот, при котором объект попадает в
      удобное место кадра: в Горизонте центр проекции лежит у нижней
      кромки, и прежнее правило клало найденное под край. Диапазон камеры
@@ -200,8 +204,14 @@ function aimAt(e){
      решение требует отрицательного наклона, берётся ноль — тогда это
      лучшее достижимое место. Кадра нет только до первой отрисовки, и
      наводить в этот миг некуда: там прежнее правило. */
-  const наклон = frame ? aimCameraAltitude(h.alt, state.camera, frame.layout) : h.alt;
+  const наклон = frame ? aimCameraAltitude(altГрад, state.camera, frame.layout) : altГрад;
   cam.altitudeDeg = clamp(наклон, cam.dome?0:-20, 90);
+}
+function aimAt(e){
+  const c = resolve(e);
+  const h = horizontalIn(deriveSkyContext(cam.date, state.observer),
+                         c.ra, c.dec, c.now);
+  навестиНаНебо(h.az, h.alt);
   target = e;
   renderNow();
   return h;

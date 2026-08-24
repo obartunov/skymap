@@ -36,6 +36,15 @@ for (const [имяКадра, w, hh, dpr] of кадры){
   await стр.evaluate(()=>{ const p=document.getElementById("panel");
     if (p && !p.hidden) document.getElementById("menu").click(); });
   await new Promise(r=>setTimeout(r,6500));      // ждём, пока погаснет записка
+  /* ЛЕКЦИОННЫЙ КАДР ставится ЗДЕСЬ, а не рецептом. Рецепт камеру больше
+     не назначает: человеку карта один раз показывает, где месяц, и
+     отпускает камеру. Но снимки для лекции обязаны быть одинаковыми от
+     запуска к запуску и сравнимыми между широтами, поэтому инструмент
+     сам возвращает канонический кадр (те же alt 20°, аз 270°, ×0.5,
+     что и в стенде). */
+  await стр.evaluate(()=>{ cam.dome = true; cam.altitudeDeg = 20;
+    cam.azimuthNorthDeg = 270; setZoom(0.5); });
+  await new Promise(r=>setTimeout(r,300));
   /* TRACE-1: включаем След и ведём ползунок — за серпом должна остаться
      непрерывная дуга, и она не обязана исчезать на каждом шаге. */
   await стр.evaluate(()=>{ if (!opt.trail){ const b=document.getElementById("tTrail");
