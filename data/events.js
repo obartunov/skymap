@@ -944,6 +944,28 @@ window.EVENTS = [
      через кульминацию до заката, оказывается на одном экране. Нового
      преобразования для этого не нужно: так умеет существующая
      проекция. */
+  /* ── Месяц и широта ────────────────────────────────────────────────
+     Первый опыт на механизме переноса наблюдателя: один и тот же молодой
+     месяц, а человек едет по меридиану — и серп поворачивается. Луна
+     здесь УЧЕБНАЯ и это сказано вслух: λ = λ☉ + ε, β = 0. Она нужна,
+     чтобы в опыте менялась ровно одна величина — широта.
+     Ответа сюжет не сообщает: широту, где серп ложится лодочкой,
+     человек находит сам, ведя ползунок. */
+  {
+    id: "moon-latitude",
+    name: { ru: "Месяц и широта", en: "The crescent and latitude" },
+    note: { ru: "Один и тот же молодой месяц — и один и тот же час, и одна и та же элонгация от Солнца. Меняется только одно: где стоит наблюдатель. Ведите ползунок широты слева и смотрите, как поворачивается серп относительно горизонта. Где-то он ляжет лодочкой — найдите это место сами; и загляните на экватор, про который часто говорят, будто лодочка бывает именно там. Луна в этом опыте учебная: она держится ровно на эклиптике, чтобы в опыте менялась только широта.",
+            en: "The same young crescent — the same hour and the same elongation from the Sun. Only one thing changes: where the observer stands. Drag the latitude slider on the left and watch how the crescent turns with respect to the horizon. Somewhere it will lie like a boat — find that place yourself; and look at the equator, of which it is often said that the boat happens exactly there. The Moon in this experiment is a teaching one: it stays exactly on the ecliptic, so that only latitude changes." },
+    /* Дату опыта ставит сама лаборатория — ближайшее равноденствие, где
+       эклиптика к горизонту круче всего. Здесь только «сейчас», чтобы
+       год был тот, в котором человек живёт. */
+    find: { kind: "now", planet: "Луна" },
+    set:  { dome: true, zoom: 1.6, alt: 8, az: 270, aim: false,
+            span: 3600, day: false,
+            moonlat: { elongationDeg: 20 },
+            layers: { sun: true, moon: true, ecl: true, eq: true, nam: true } },
+    hint: "Ползунок широты — слева. Ведите его и смотрите на серп: где-то он ляжет лодочкой."
+  },
   {
     id: "sun-day-path",
     name: { ru: "Солнце за день", en: "The Sun in a day" },

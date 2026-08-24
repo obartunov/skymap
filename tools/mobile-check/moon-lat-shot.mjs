@@ -1,0 +1,66 @@
+/* Снимки опыта «Месяц и широта» (MOON-LATITUDE-1, приёмка A–E и два
+   лекционных кадра). Не часть гейта. Сюжет открывается тем же путём,
+   что у человека — кнопкой в библиотеке; широта ведётся ползунком. */
+import { createServer } from "node:http";
+import { readFile, mkdir } from "node:fs/promises";
+import { extname, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
+import puppeteer from "puppeteer-core";
+const ЗДЕСЬ = dirname(fileURLToPath(import.meta.url));
+const КОРЕНЬ = resolve(ЗДЕСЬ, "..", "..");
+const СНИМКИ = resolve(КОРЕНЬ, "artifacts", "moon-latitude");
+async function бп(){ if (process.env.CHROME) return {путь:process.env.CHROME,args:[]};
+  for (const и of ["chromium","chromium-browser","google-chrome"]) { try { const п=execFileSync("which",[и],{encoding:"utf8"}).trim(); if(п) return {путь:п,args:[]}; } catch {} }
+  const { default:s } = await import("@sparticuz/chromium"); return { путь: await s.executablePath(), args: s.args }; }
+function срв(корень){ const s=createServer(async(req,res)=>{ const п=resolve(корень,decodeURIComponent(req.url.split("?")[0]).replace(/^\/+/,"")||"skymap.html");
+    try{ const т=await readFile(п); res.writeHead(200,{"content-type":extname(п)===".html"?"text/html; charset=utf-8":"application/octet-stream"}); res.end(т);}catch{res.writeHead(404);res.end();}});
+  return new Promise(ok=>s.listen(0,"127.0.0.1",()=>ok({url:`http://127.0.0.1:${s.address().port}/skymap.html`,закрыть:()=>new Promise(r=>s.close(r))}))); }
+const бр=await бп(), сер=await срв(resolve(КОРЕНЬ,"dist"));
+await mkdir(СНИМКИ,{recursive:true});
+const б=await puppeteer.launch({executablePath:бр.путь,headless:"new",args:[...бр.args,"--no-sandbox"]});
+const кадры = [["телефон", 412, 850, 2], ["лекция", 1280, 720, 2]];
+for (const [имяКадра, w, hh, dpr] of кадры){
+  const стр=await б.newPage(); const лог=[];
+  стр.on("pageerror",e=>лог.push(e.message));
+  стр.on("console",m=>{ if(m.type()==="error") лог.push(m.text()); });
+  await стр.setViewport({width:w,height:hh,deviceScaleFactor:dpr,isMobile:dpr>1&&w<600,hasTouch:w<600});
+  await стр.goto(сер.url,{waitUntil:"load"});
+  await new Promise(r=>setTimeout(r,700));
+  await стр.evaluate(()=>{ document.getElementById("menu").click();
+    const д=document.getElementById("events"); if(д) д.open=true; });
+  await new Promise(r=>setTimeout(r,250));
+  const открыт = await стр.evaluate(()=>{ const b=document.getElementById("ev-moon-latitude");
+    if(!b) return false; b.click(); return true; });
+  if(!открыт){ console.log(`  ${имяКадра}: кнопки сюжета нет`); continue; }
+  await стр.evaluate(()=>{ const p=document.getElementById("panel");
+    if (p && !p.hidden) document.getElementById("menu").click(); });
+  await new Promise(r=>setTimeout(r,6500));      // ждём, пока погаснет записка
+  for (const [имя, φ] of [["A-plus60",60],["B-plus30",30],["C-лодочка-23.45",23.45],
+                          ["D-экватор-0",0],["E-minus30",-30]]){
+    await стр.evaluate((v)=>{ const s=document.getElementById("latSlide");
+      s.value=String(v); s.dispatchEvent(new Event("input",{bubbles:true})); }, φ);
+    await new Promise(r=>setTimeout(r,600));
+    const о = await стр.evaluate(()=>({ φ: state.latlab.latitudeDeg,
+      кадр: __проба.показаннаяШирота, k: state.lab && state.lab.active,
+      подпись: document.getElementById("latRead").value }));
+    await стр.screenshot({ path: resolve(СНИМКИ, `${имяКадра}-${имя}.png`) });
+    console.log(`  ${имяКадра} ${имя.padEnd(16)} φ ${String(о.φ).padStart(7)}`
+              + ` кадр ${String(о.кадр).padStart(7)} лаборатория ${о.k} подпись «${о.подпись}»`);
+  }
+  /* Насколько серп ВИДЕН: ширина освещённой части в пикселях при
+     нынешнем учебном радиусе. Число, а не «на глаз». */
+  for (const ε of [20, 45]){
+    await стр.evaluate((e)=>{ state.lab.elongationDeg = e;
+      const s=document.getElementById("latSlide"); s.value="23.45";
+      s.dispatchEvent(new Event("input",{bubbles:true})); }, ε);
+    await new Promise(r=>setTimeout(r,600));
+    const м = await стр.evaluate(()=>{ const л = __проба.показаннаяЛуна;
+      return л; });
+    await стр.screenshot({ path: resolve(СНИМКИ, `${имяКадра}-серп-e${ε}.png`) });
+    console.log(`  ${имяКадра} серп при ε=${ε}: ${JSON.stringify(м)}`);
+  }
+  console.log(`  ${имяКадра}: ` + (лог.length ? "ошибки "+лог.slice(0,2).join(" | ") : "консоль чиста"));
+  await стр.close();
+}
+await б.close(); await сер.закрыть();

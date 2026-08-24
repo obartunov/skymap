@@ -492,6 +492,20 @@ if (typeof window !== "undefined") window.__проба = Object.freeze({
     const п = (typeof presented !== "undefined") ? presented : null;
     return п ? п.frame.time.instant.toISOString() : null;
   },
+  /* Каким НАРИСОВАН серп: доля освещённости, радиус показа и ширина
+     светлой части в пикселях. Для приёмки «серп реально виден» — это
+     вопрос к показу, и отвечать на него надо числом. */
+  get показаннаяЛуна(){
+    const п = (typeof presented !== "undefined") ? presented : null;
+    const м = п && п.frame.scene && п.frame.scene.luminaries
+              && п.frame.scene.luminaries.moon;
+    if (!м) return null;
+    const dpr = п.frame.viewport.dpr || 1;
+    return { k: +(м.phaseFraction || 0).toFixed(4),
+             радиусPx: +(м.glyphRadiusPx/dpr).toFixed(1),
+             светлаяPx: +(2*м.glyphRadiusPx*(м.phaseFraction || 0)/dpr).toFixed(2),
+             учебный: !!м.учебныйРазмер, надГоризонтом: !!м.aboveHorizon };
+  },
   get показаннаяШирота(){
     const п = (typeof presented !== "undefined") ? presented : null;
     return п ? п.frame.observerFrame.latitudeDeg : null;

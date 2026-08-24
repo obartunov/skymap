@@ -462,6 +462,17 @@ function applyLayers(s){
      этого слова возвращает обычную карту, иначе развёртка пережила бы
      переход к чужому сюжету. */
   state.panorama.active = !!s.panorama;
+  /* Опыт «месяц и широта»: лаборатория месяца плюс ползунок широты.
+     Рецепт без этого слова закрывает и то и другое — как явление и
+     панораму выше, иначе учебная Луна пережила бы чужой сюжет. */
+  if (s.moonlat){
+    лабОткрыть({ elongationDeg: s.moonlat.elongationDeg,
+                 latitudeDeg: state.observer.latitudeDeg });
+    латОткрыть();
+  } else {
+    if (state.lab && state.lab.active) лабЗакрыть();
+    if (state.latlab && state.latlab.active) латЗакрыть();
+  }
   syncToggles();
   trailWipe = true;
   syncLayersN();
