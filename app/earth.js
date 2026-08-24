@@ -207,6 +207,107 @@ function earthCityCandidates(в, предел){
   return взято;
 }
 
+/* ── Врезка Земли: где сейчас стоит наблюдатель ───────────────────────
+
+   Второй ПОКАЗ той же карты, а не вторая карта. Геометрия одна:
+   earthToScreen/screenToEarth принимают вид аргументом, поэтому врезке
+   довольно своего прямоугольника — второй формулы lon/lat → x/y в дереве
+   не заводится.
+
+   Врезка рисуется в ГЛАВНЫЙ холст поверх неба (полноэкранная карта живёт
+   в своём непрозрачном холсте и небо закрывает). Так в одном кадре
+   оказываются обе половины опыта: слева внизу — где наблюдатель на
+   Земле, вокруг — что он оттуда видит.
+
+   Органов у врезки нет нарочно: это прибор наблюдения, а не редактор
+   места. «Смотреть отсюда», поиск и выбор точки остаются полноэкранной
+   карте. */
+let врезкаВидКеш = null;
+
+/* Прямоугольник врезки: нижний левый угол поля неба. Ширина — доля
+   короткой стороны, чтобы на телефоне она не съела кадр, а на лекции не
+   превратилась в марку. Высота вдвое меньше ширины: карта
+   равнопромежуточная, вся Земля 360×180. */
+function врезкаПрямоугольник(frame){
+  const л = frame.layout;
+  const поле = { x: 0, y: л.topInset, w: л.w, h: Math.max(1, л.h - л.topInset - л.botInset) };
+  const короткая = Math.min(поле.w, поле.h);
+  const W = Math.max(160*(л.w/Math.max(1, л.cssW)), Math.min(поле.w*0.42, короткая*0.62));
+  const H = W/2;
+  const отступ = 10*(л.w/Math.max(1, л.cssW));
+  /* Слева стоит не только дорожка ползунка (34 css px), но и подпись
+     широты с кнопкой «моя широта» — около сотни. Врезка начинается за
+     ними: замеряно по снимку, где она накрыла кнопку. */
+  const слева = 104*(л.w/Math.max(1, л.cssW));
+  return { x: поле.x + слева, y: поле.y + поле.h - H - отступ, w: W, h: H };
+}
+
+function drawЗемляВрезка(c, frame){
+  const r = врезкаПрямоугольник(frame);
+  const в = { полоса: { ...r }, x: r.x, y: r.y, w: r.w, h: r.h, зум: 1 };
+  врезкаВидКеш = в;
+  const дпр = frame.layout.w/Math.max(1, frame.layout.cssW);
+  c.save();
+  c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip();
+  c.fillStyle = "#06111c";
+  c.fillRect(r.x, r.y, r.w, r.h);
+  if (земляГотова){
+    const и = earthSourceRect(в, земляПодложка.naturalWidth || земляПодложка.width,
+                                 земляПодложка.naturalHeight || земляПодложка.height);
+    if (и) c.drawImage(земляПодложка, и.sx, и.sy, и.sw, и.sh, и.dx, и.dy, и.dw, и.dh);
+  }
+  /* Экватор — единственная линия: во врезке ширины на большее нет, а
+     мерка «север или юг» нужна. */
+  const э0 = earthToScreen(-180, 0, в), э1 = earthToScreen(180, 0, в);
+  c.strokeStyle = "rgba(150,205,255,.5)"; c.lineWidth = Math.max(1, дпр*0.7);
+  c.beginPath(); c.moveTo(э0.x, э0.y); c.lineTo(э1.x, э1.y); c.stroke();
+
+  const тн = точкаНаблюдения(state);
+  /* ПУТЬ НАБЛЮДАТЕЛЯ — из ТЕХ ЖЕ точек следа, что рисуют небо. Своей
+     истории у врезки нет и быть не должно: одно движение ползунка —
+     один опыт, и обе картинки обязаны быть двумя его представлениями.
+     Отсюда же и очистка: чистится след — исчезает и путь. */
+  const путь = trailEngine.snapshot()
+    .filter(т => т.parameter && т.parameter.kind === "observer.latitude"
+                 && т.entityId === "moon")
+    .map(т => т.parameter.value);
+  if (путь.length > 1){
+    c.strokeStyle = "rgba(207,211,218,.85)";
+    c.lineWidth = Math.max(1, дпр);
+    c.beginPath();
+    путь.forEach((φ, i) => { const p = earthToScreen(тн.lon, φ, в);
+                             if (i === 0) c.moveTo(p.x, p.y); else c.lineTo(p.x, p.y); });
+    c.stroke();
+  }
+  for (const φ of путь){
+    const p = earthToScreen(тн.lon, φ, в);
+    c.fillStyle = "rgba(207,211,218,.9)";
+    c.beginPath(); c.arc(p.x, p.y, Math.max(1, дпр*1.1), 0, 7); c.fill();
+  }
+  /* Крестик — та же точка наблюдения, что строит небо, и та же
+     географическая проекция. Декоративного движения по экрану нет. */
+  const т = earthToScreen(тн.lon, тн.lat, в);
+  c.strokeStyle = "#ffd85e"; c.lineWidth = Math.max(1, дпр);
+  const л = дпр*5;
+  c.beginPath();
+  c.moveTo(т.x - л, т.y); c.lineTo(т.x + л, т.y);
+  c.moveTo(т.x, т.y - л); c.lineTo(т.x, т.y + л);
+  c.stroke();
+  c.beginPath(); c.arc(т.x, т.y, дпр*2.6, 0, 7); c.stroke();
+  c.restore();
+  /* Рамка — чтобы врезка читалась как отдельный прибор, а не как пятно
+     на небе. */
+  c.strokeStyle = "rgba(180,200,225,.35)"; c.lineWidth = Math.max(1, дпр*0.7);
+  /* Рамка обычной ломаной, а не strokeRect: поддельный холст стендов
+     знает путь и штрих, и заводить в нём ещё один метод ради рамки
+     значило бы менять тестовую среду под украшение. */
+  c.beginPath();
+  c.moveTo(r.x, r.y); c.lineTo(r.x + r.w, r.y);
+  c.lineTo(r.x + r.w, r.y + r.h); c.lineTo(r.x, r.y + r.h); c.lineTo(r.x, r.y);
+  c.stroke();
+  return в;
+}
+
 function drawEarth(frame){
   if (!земляОткрыта) return;
   const c = земляХолст.getContext("2d");
@@ -477,6 +578,23 @@ if (typeof window !== "undefined") window.__проба = Object.freeze({
     /* Обратная проекция — та же пара, что у пальца. Стенд обязан уметь
        спросить «а какая это точка Земли», иначе крестик мог бы ездить
        декоративно, по экранным пикселям, и никто бы не заметил. */
+    /* Врезка: свой вид, своя обратная проекция — стенд обязан уметь
+       спросить «какая это точка Земли» и у неё тоже. */
+    get inset(){
+      const в = врезкаВидКеш;
+      if (!в) return null;
+      const тн = точкаНаблюдения(state);
+      const т = earthToScreen(тн.lon, тн.lat, в);
+      return { view: { ...в.полоса },
+               marker: { lat: тн.lat, lon: тн.lon },
+               markerScreen: { x: т.x, y: т.y },
+               назад: screenToEarth(т.x, т.y, в),
+               путь: trailEngine.snapshot()
+                 .filter(с => с.parameter && с.parameter.kind === "observer.latitude"
+                              && с.entityId === "moon")
+                 .map(с => ({ φ: с.parameter.value,
+                              экран: earthToScreen(тн.lon, с.parameter.value, в) })) };
+    },
     screenToEarth(px, py){
       return земляВидКеш ? screenToEarth(px, py, земляВидКеш) : null;
     },
