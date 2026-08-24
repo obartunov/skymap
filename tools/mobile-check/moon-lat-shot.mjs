@@ -68,6 +68,49 @@ for (const [имяКадра, w, hh, dpr] of кадры){
     await стр.screenshot({ path: resolve(СНИМКИ, `${имяКадра}-серп-e${ε}.png`) });
     console.log(`  ${имяКадра} серп при ε=${ε}: ${JSON.stringify(м)}`);
   }
+  /* F. След ВЫКЛЮЧЕН: крестик едет, небо перестраивается, следов нет.
+     G. ОЧИСТКА: до неё оба следа видны, после — исчезли оба, а крестик и
+     Луна на месте. Оба состояния — договор с человеком, и проверять их
+     надо в браузере, а не только стендом. */
+  const состояние = () => стр.evaluate(() => ({
+    небо: __проба.trail.filter(т => т.parameter
+            && т.parameter.kind === "observer.latitude").length,
+    земля: (__проба.earth.inset ? __проба.earth.inset.путь.length : 0),
+    крестик: __проба.earth.inset ? __проба.earth.inset.marker.lat : null,
+    луна: __проба.показаннаяЛуна ? __проба.показаннаяЛуна.k : null }));
+  const доОчистки = await состояние();
+  await стр.screenshot({ path: resolve(СНИМКИ, `${имяКадра}-G1-до-очистки.png`) });
+  /* очистка — тем же органом, что у человека: выключить и включить след */
+  await стр.evaluate(()=>{ document.getElementById("menu").click();
+    const д=document.getElementById("extra"); if(д) д.open=true;
+    const т=document.getElementById("trails"); if(т) т.open=true; });
+  await new Promise(r=>setTimeout(r,250));
+  await стр.evaluate(()=>document.getElementById("tTrail").click());   // след OFF
+  await new Promise(r=>setTimeout(r,150));
+  await стр.evaluate(()=>{ const p=document.getElementById("panel");
+    if (p && !p.hidden) document.getElementById("menu").click(); });
+  await new Promise(r=>setTimeout(r,300));
+  /* при выключенном следе широта всё равно ведёт небо и крестик */
+  await стр.evaluate(()=>{ const s=document.getElementById("latSlide");
+    s.value="45"; s.dispatchEvent(new Event("input",{bubbles:true})); });
+  await new Promise(r=>setTimeout(r,600));
+  const безСледа = await состояние();
+  await стр.screenshot({ path: resolve(СНИМКИ, `${имяКадра}-F-след-выключен.png`) });
+  /* включение чистит холст — это и есть Clear у человека */
+  await стр.evaluate(()=>{ document.getElementById("menu").click(); });
+  await new Promise(r=>setTimeout(r,250));
+  await стр.evaluate(()=>document.getElementById("tTrail").click());   // след ON = очистка
+  await new Promise(r=>setTimeout(r,150));
+  await стр.evaluate(()=>{ const p=document.getElementById("panel");
+    if (p && !p.hidden) document.getElementById("menu").click(); });
+  await new Promise(r=>setTimeout(r,600));
+  const послеОчистки = await состояние();
+  await стр.screenshot({ path: resolve(СНИМКИ, `${имяКадра}-G2-после-очистки.png`) });
+  console.log(`  ${имяКадра} F/G: до очистки небо ${доОчистки.небо} земля ${доОчистки.земля};`
+            + ` след выключен — небо ${безСледа.небо} земля ${безСледа.земля},`
+            + ` крестик ${безСледа.крестик} Луна k=${безСледа.луна};`
+            + ` после очистки небо ${послеОчистки.небо} земля ${послеОчистки.земля},`
+            + ` крестик ${послеОчистки.крестик} Луна k=${послеОчистки.луна}`);
   console.log(`  ${имяКадра}: ` + (лог.length ? "ошибки "+лог.slice(0,2).join(" | ") : "консоль чиста"));
   await стр.close();
 }
