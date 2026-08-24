@@ -54,7 +54,8 @@ let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m, '')
 src += `\nglobalThis.__p={state,cam,opt,LAYER_KEYS,rebuildFrame,кадр:()=>frame,setInputViewport,
         createEarthObserver,moonSeen,julianDay,horizontalIn,setZoom,setRefraction,syncToggles,
         drawStarsLayer,snapshotDisplay,trailEngine,draw,
-        латПоставить,опВыйти,опСначалаЖать,EVENTS:window.EVENTS,showEvent};`;
+        латПоставить,опВыйти,опСначалаЖать,EVENTS:window.EVENTS,showEvent,
+        нижняяПолосаCss,запросНеба,снятьЗапросНеба,ЗАПАС_ПОДПИСИ_PX};`;
 new Function(src)();
 const P = globalThis.__p;
 const D = Math.PI/180;
@@ -418,6 +419,30 @@ console.log('\nS12. выход не откатывает камеру:');
   must(!P.state.latlab.active && !P.state.lab.active, "опыт не закрылся");
   console.log(`  до входа аз ${доВхода.az.toFixed(1)}°, человек привёл на`
             + ` ${своя.az.toFixed(1)}° — после выхода ${после.az.toFixed(1)}°`);
+}
+
+/* ── S13: место у нижнего края неба просят, а не берут ──────────────── */
+console.log('\nS13. запросы места складываются наибольшим, а не суммой:');
+{
+  const док = 100;
+  const своё = P.нижняяПолосаCss(док);
+  must(своё === док + P.ЗАПАС_ПОДПИСИ_PX,
+       `без запросов полоса ${своё}, а ожидалась ось времени плюс запас подписи`);
+  P.запросНеба("проба-1", { bottomBandPx: 150, edgeClearancePx: 34 });
+  must(P.нижняяПолосаCss(док) === 184, `один запрос дал ${P.нижняяПолосаCss(док)} вместо 184`);
+  P.запросНеба("проба-2", { bottomBandPx: 200, edgeClearancePx: 10 });
+  must(P.нижняяПолосаCss(док) === 224,
+       `два запроса дали ${P.нижняяПолосаCss(док)}: полосы у одного края,`
+       + ` и складывать их нельзя — берётся наибольшее`);
+  P.запросНеба("проба-2", { bottomBandPx: 200, edgeClearancePx: 0 });
+  must(P.нижняяПолосаCss(док) === 224,
+       "запас меньше подписного отменил общий запас подписи");
+  P.снятьЗапросНеба("проба-2");
+  must(P.нижняяПолосаCss(док) === 184, "снятие чужого запроса не вернуло полосу");
+  P.снятьЗапросНеба("проба-1");
+  must(P.нижняяПолосаCss(док) === своё, "после снятия всех запросов полоса не вернулась");
+  must(P.снятьЗапросНеба("проба-1") === false, "повторное снятие не должно ничего трогать");
+  console.log(`  без запросов ${своё}; 150+34 → 184; плюс 200+24 → 224; после снятия ${своё}`);
 }
 
 console.log(провалов ? `\nпровалов: ${провалов}`

@@ -92,6 +92,12 @@
      широты (дорожка, значение, «моя широта»), и левое размещение
      накрывало её — замерено, 3608 px² пересечения на телефоне. */
   #expFoot{
+    /* Раскладка подвала — договор CSS, и JS не должен знать её ширину
+       в пикселях: иначе breakpoint размножится на два источника, и
+       однажды они разойдутся. Здесь подвал объявляет, ЧЕМ он стал:
+       overlay — местная плашка в углу, band — полоса поперёк низа.
+       Небо отдаёт место только полосе (см. запросНеба в app/labels.js). */
+    --expFootLayout:overlay;
     position:fixed;z-index:7;right:8px;bottom:calc(var(--dockH, 96px) + 6px);
     display:flex;flex-direction:column;gap:5px;align-items:flex-start;
     background:var(--panel);backdrop-filter:blur(14px);
@@ -104,7 +110,8 @@
     /* Прижат к самому низу: замерено, что на 412×850 подвал заходил на
        нарисованный диск Луны на 111 px² — немного, но это ровно то
        место, ради которого опыт открыт. */
-    #expFoot{max-width:min(76vw,300px);padding:5px 7px;gap:3px;
+    #expFoot{--expFootLayout:band;
+             max-width:min(76vw,300px);padding:5px 7px;gap:3px;
              bottom:calc(var(--dockH, 96px) - 6px)}
     #expHold{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
     #expTools .t{font-size:11px;min-height:28px;padding:3px 6px}

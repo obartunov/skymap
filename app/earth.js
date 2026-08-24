@@ -233,7 +233,7 @@ let врезкаРисунок = null;
    короткой стороны, чтобы на телефоне она не съела кадр, а на лекции не
    превратилась в марку. Высота вдвое меньше ширины: карта
    равнопромежуточная, вся Земля 360×180. */
-function врезкаПрямоугольник(frame){
+function врезкаПрямоугольник(frame, занято){
   const л = frame.layout;
   const поле = { x: 0, y: л.topInset, w: л.w, h: Math.max(1, л.h - л.topInset - л.botInset) };
   const короткая = Math.min(поле.w, поле.h);
@@ -264,6 +264,11 @@ function врезкаПрямоугольник(frame){
   const т = луна && (луна.screen || луна.anchor);
   const диск = т ? { x: т.x - луна.glyphRadiusPx, y: т.y - луна.glyphRadiusPx,
                      w: 2*луна.glyphRadiusPx, h: 2*луна.glyphRadiusPx } : null;
+  /* Не только диск: ПОДПИСЬ тоже часть того, за чем наблюдают, — на
+     телефоне при φ=+45 врезка накрывала «Луна 15%» на 568 px², пока
+     обходила один диск. Занятые места приходят доводом: подписи
+     раскладываются тем же кадром, но раньше, и знает их вызывающий. */
+  const мешает = [диск, ...(занято || [])].filter(Boolean);
   const пересек = (a, b) => (!a || !b) ? 0
     : Math.max(0, Math.min(a.x+a.w, b.x+b.w) - Math.max(a.x, b.x))
     * Math.max(0, Math.min(a.y+a.h, b.y+b.h) - Math.max(a.y, b.y));
@@ -279,13 +284,13 @@ function врезкаПрямоугольник(frame){
     for (const к of кандидаты)
       if (к.x >= поле.x && к.y >= поле.y
           && к.x + к.w <= поле.x + поле.w && к.y + к.h <= поле.y + поле.h
-          && пересек(к, диск) === 0) return к;
+          && мешает.every(м => пересек(к, м) === 0)) return к;
   }
   return { x: поле.x + слева, y: низ - H, w: W, h: H };
 }
 
-function drawЗемляВрезка(c, frame){
-  const r = врезкаПрямоугольник(frame);
+function drawЗемляВрезка(c, frame, занято){
+  const r = врезкаПрямоугольник(frame, занято);
   const в = { полоса: { ...r }, x: r.x, y: r.y, w: r.w, h: r.h, зум: 1 };
   врезкаВидКеш = в;
   const дпр = frame.layout.w/Math.max(1, frame.layout.cssW);

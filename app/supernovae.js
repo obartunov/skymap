@@ -369,7 +369,7 @@ function renderState(){
      стоит, пока небо показывает, что он оттуда видит. Полноэкранная
      карта не годится: она закрывает небо своим холстом. */
   if (state.latlab && state.latlab.active && !земляОткрыта)
-    drawЗемляВрезка(ctx, кадр);
+    drawЗемляВрезка(ctx, кадр, зоныЛуны(подписи.labelBoxes));
   renderUI(state, кадр);
   /* публикация — одним присваиванием и ТОЛЬКО после того, как холст,
      подписи и показания дошли до конца: иначе указатель увидел бы
@@ -498,6 +498,14 @@ function renderCanvas(frame, display){
   drawHoleLayer(ctx, frame.scene.holes, display);
   if (opt.met) drawShowers(frame);
   drawTarget(frame);
+}
+/* Где на этом кадре стоит подпись Луны. Врезке Земли этого довольно:
+   она обходит то, за чем наблюдают, а «Луна 15%» — часть показанного
+   объекта, не украшение. Берётся из ТОЙ ЖЕ раскладки подписей, которая
+   нарисована, — второго счёта прямоугольника нет. */
+function зоныЛуны(labelBoxes){
+  return (labelBoxes || []).filter(б => б.entityId === "moon")
+    .map(б => ({ x: б.x - б.w/2, y: б.y - б.h/2, w: б.w, h: б.h }));
 }
 function renderUI(state, frame){
   updateHud(frame);
