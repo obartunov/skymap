@@ -36,17 +36,24 @@ for (const [имяКадра, w, hh, dpr] of кадры){
   await стр.evaluate(()=>{ const p=document.getElementById("panel");
     if (p && !p.hidden) document.getElementById("menu").click(); });
   await new Promise(r=>setTimeout(r,6500));      // ждём, пока погаснет записка
-  for (const [имя, φ] of [["A-plus60",60],["B-plus30",30],["C-лодочка-23.45",23.45],
-                          ["D-экватор-0",0],["E-minus30",-30]]){
+  /* TRACE-1: включаем След и ведём ползунок — за серпом должна остаться
+     непрерывная дуга, и она не обязана исчезать на каждом шаге. */
+  await стр.evaluate(()=>{ if (!opt.trail){ const b=document.getElementById("tTrail");
+    if (b) b.click(); else opt.trail = true; } });
+  for (const [имя, φ] of [["A-plus60",60],["B-plus45",45],["B-plus30",30],
+                          ["C-лодочка-23.45",23.45],["C2-plus15",15],
+                          ["D-экватор-0",0],["D2-minus15",-15],["E-minus30",-30]]){
     await стр.evaluate((v)=>{ const s=document.getElementById("latSlide");
       s.value=String(v); s.dispatchEvent(new Event("input",{bubbles:true})); }, φ);
     await new Promise(r=>setTimeout(r,600));
     const о = await стр.evaluate(()=>({ φ: state.latlab.latitudeDeg,
       кадр: __проба.показаннаяШирота, k: state.lab && state.lab.active,
+      след: __проба.следТочки,
       подпись: document.getElementById("latRead").value }));
     await стр.screenshot({ path: resolve(СНИМКИ, `${имяКадра}-${имя}.png`) });
     console.log(`  ${имяКадра} ${имя.padEnd(16)} φ ${String(о.φ).padStart(7)}`
-              + ` кадр ${String(о.кадр).padStart(7)} лаборатория ${о.k} подпись «${о.подпись}»`);
+              + ` кадр ${String(о.кадр).padStart(7)} след ${JSON.stringify(о.след)}`
+              + ` подпись «${о.подпись}»`);
   }
   /* Насколько серп ВИДЕН: ширина освещённой части в пикселях при
      нынешнем учебном радиусе. Число, а не «на глаз». */

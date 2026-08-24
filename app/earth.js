@@ -495,6 +495,13 @@ if (typeof window !== "undefined") window.__проба = Object.freeze({
   /* Каким НАРИСОВАН серп: доля освещённости, радиус показа и ширина
      светлой части в пикселях. Для приёмки «серп реально виден» — это
      вопрос к показу, и отвечать на него надо числом. */
+  /* Сколько точек в следе и по какому параметру он идёт — для приёмки:
+     «след не исчезает на каждом шаге» надо проверять числом. */
+  get следТочки(){
+    const т = trailEngine.snapshot().filter(с => с.entityId === "moon");
+    return { точек: т.length,
+             параметр: т.length ? т[т.length-1].parameter.kind : null };
+  },
   get показаннаяЛуна(){
     const п = (typeof presented !== "undefined") ? presented : null;
     const м = п && п.frame.scene && п.frame.scene.luminaries
