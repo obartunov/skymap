@@ -81,8 +81,11 @@
   #latSlide{
     -webkit-appearance:slider-vertical;appearance:slider-vertical;
     writing-mode:vertical-lr;direction:rtl;
-    width:40px;height:min(52vh,420px);margin:0;
+    width:34px;height:min(52vh,420px);margin:0;
     background:transparent;touch-action:none;cursor:pointer;
+    /* Родной синий здесь чужой: карта ночная, и широкая синяя полоса
+       поверх звёзд читается как объект неба. Цвет берётся у карты. */
+    accent-color:var(--ink);opacity:.85;
   }
   #latSlide::-webkit-slider-runnable-track{width:3px;background:var(--rule);border-radius:2px}
   #latSlide::-moz-range-track{width:3px;background:var(--rule);border-radius:2px}
