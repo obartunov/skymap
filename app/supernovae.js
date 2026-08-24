@@ -400,7 +400,7 @@ function renderCanvas(frame, display){
      изменения десяток по трём файлам, и новую забудут — а кадр не
      обманешь. Само ВРЕМЯ в подпись не входит нарочно: ход времени и
      есть то, что след записывает; входит ШАГ, которым он идёт. */
-  const вид = deriveTrailContextKey(state, frame);
+  const вид = deriveTrailContextKey(state, frame, frame.trace);
   if (opt.trail && вид !== drawnView) trailWipe = true;
   drawnView = вид;
   if (trailWipe){ trailWipe = false; trailEngine.clear("owner-wipe"); }
