@@ -26,6 +26,7 @@ import './menu/dock.mjs';
 import './menu/skylines.mjs';
 import './menu/search.mjs';
 import './menu/latitude.mjs';
+import './menu/experiment.mjs';
 /* Сторож разметки — последним: он спрашивает про ВСЕ органы разом. */
 import './menu/markup-contract.mjs';
 

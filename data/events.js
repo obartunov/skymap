@@ -979,7 +979,30 @@ window.EVENTS = [
             span: 3600, day: false,
             moonlat: { elongationDeg: 45 },
             layers: { sun: true, moon: true, ecl: true, nam: true } },
-    hint: "Ползунок широты — слева. Ведите его и смотрите на серп: где-то он ляжет лодочкой."
+    hint: "Ползунок широты — слева. Ведите его и смотрите на серп: где-то он ляжет лодочкой.",
+    /* ОПИСАНИЕ ОПЫТА для общей оболочки (lib/experiment.js). Это не язык
+       и не разбор текста — договор данными: что смотрим, что меняем,
+       что нарочно держим, что показываем. Оболочка строится по нему, и
+       ветки «если это про широту» в ней нет. */
+    experiment: {
+      id: "moon-latitude",
+      title: { ru: "Почему месяц поворачивается?",
+               en: "Why does the crescent turn?" },
+      subtitle: { ru: "молодой месяц · один и тот же вечер",
+                  en: "a young crescent · the same evening" },
+      observe: ["moon"],
+      vary: { kind: "observer.latitude", min: -90, max: 90, step: 0.05 },
+      hold: ["date", "localMeanTime", "longitude", "moon.elongation"],
+      show: ["horizon", "ecliptic", "earthInset"],
+      trace: { parameter: "observer.latitude" },
+      ui: {
+        /* Органы, которые в этом опыте говорят не о том: место и время
+           здесь держатся нарочно, а поиск, снимок и ссылка уводят от
+           единственной ручки. Возвращаются при выходе — список один и
+           тот же в обе стороны. */
+        hideGlobalControls: ["shotTop", "shareTop", "refrTop", "hint"],
+      },
+    }
   },
   {
     id: "sun-day-path",

@@ -72,6 +72,34 @@
   /* Полоса широты. Дорожка тонкая, ручка крупная: пальцу нужно 44 px, а
      небу — место. На узком телефоне полоса стоит слева и отъедает 40 px
      ширины: столько же занимает правый столбик значков. */
+  /* Оболочка опыта. Небо остаётся главным: сверху узкая строка с
+     вопросом, снизу — ручка, что держится, и три команды. Дашборда из
+     карточек нарочно нет. */
+  #expShell[hidden]{display:none}
+  #expHead{
+    position:fixed;z-index:7;left:60px;right:60px;top:6px;
+    display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+    pointer-events:none;
+  }
+  #expTitle{font-size:15px;color:var(--ink);pointer-events:none}
+  #expSub{font-size:11px;color:var(--ink-dim);pointer-events:none}
+  #expExit{
+    pointer-events:auto;font:inherit;font-size:17px;line-height:1;
+    color:var(--ink);background:var(--panel);border:1px solid var(--rule);
+    border-radius:3px;min-width:32px;min-height:32px;cursor:pointer;
+  }
+  #expFoot{
+    position:fixed;z-index:7;left:8px;bottom:calc(var(--dockH, 96px) + 6px);
+    display:flex;flex-direction:column;gap:5px;align-items:flex-start;
+    background:var(--panel);backdrop-filter:blur(14px);
+    border:1px solid var(--rule);border-radius:4px;padding:6px 8px;max-width:min(60vw,340px);
+  }
+  #expVaryRow{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink)}
+  #expVary{width:150px}
+  #expHold{font-size:11px;color:var(--ink-dim);line-height:1.3}
+  #expTools{display:flex;gap:6px}
+  #expTools .t{font-size:12px;min-height:30px;padding:4px 8px}
+
   #latRail{
     position:fixed;z-index:6;left:8px;top:50%;transform:translateY(-50%);
     display:flex;flex-direction:column;align-items:center;gap:8px;

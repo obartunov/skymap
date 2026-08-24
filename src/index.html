@@ -29,6 +29,31 @@
   <button id="latHome" type="button">моя широта</button>
 </div>
 
+<!-- Оболочка опыта: вопрос, ручка и то, что нарочно держится. Строится
+     по описанию опыта (lib/experiment.js), а не под конкретный опыт. -->
+<div id="expShell" hidden>
+  <div id="expHead">
+    <div>
+      <div id="expTitle"></div>
+      <div id="expSub" class="num"></div>
+    </div>
+    <button id="expExit" type="button" aria-label="Выйти из опыта">×</button>
+  </div>
+  <div id="expFoot">
+    <div id="expVaryRow">
+      <span id="expVaryName"></span>
+      <span id="expVaryValue" class="num"></span>
+      <input type="range" id="expVary" hidden aria-label="Параметр опыта">
+    </div>
+    <div id="expHold" class="num"></div>
+    <div id="expTools">
+      <button class="t" id="expTrail" type="button" aria-pressed="false">След</button>
+      <button class="t" id="expClear" type="button">Очистить</button>
+      <button class="t" id="expReset" type="button">Сначала</button>
+    </div>
+  </div>
+</div>
+
 <div id="note" hidden></div>
 <!-- Объяснение сюжета: сперва наблюдение, потом вопрос. Кнопка
      появляется только у историй, у которых объяснение есть; карточка

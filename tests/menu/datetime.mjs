@@ -220,7 +220,7 @@ check("navBar-один", "скруббер времени во всём приб
      предельная величина, яркость. Список назван поимённо нарочно —
      новый ползунок времени должен ронять эту проверку, а не тихо
      попадать в исключения. */
-  const неВремя = /id="(az|alt|fov|zoom|mag|lbl|dim|latSlide)"/;   /* latSlide — широта опыта */
+  const неВремя = /id="(az|alt|fov|zoom|mag|lbl|dim|latSlide|expVary)"/;   /* latSlide и expVary — ручки опыта */
   const все = [...html.matchAll(/<input[^>]*type="range"[^>]*>/g)];
   const времени = все.filter(m => !неВремя.test(m[0]));
   must(времени.length === 0,
