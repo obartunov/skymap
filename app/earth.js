@@ -239,12 +239,19 @@ function врезкаПрямоугольник(frame){
   const короткая = Math.min(поле.w, поле.h);
   const W = Math.max(160*(л.w/Math.max(1, л.cssW)), Math.min(поле.w*0.42, короткая*0.62));
   const H = W/2;
-  const отступ = 10*(л.w/Math.max(1, л.cssW));
+  const дпр = л.w/Math.max(1, л.cssW);
+  const отступ = 10*дпр;
   /* Слева стоит не только дорожка ползунка (34 css px), но и подпись
      широты с кнопкой «моя широта» — около сотни. Врезка начинается за
      ними: замеряно по снимку, где она накрыла кнопку. */
-  const слева = 104*(л.w/Math.max(1, л.cssW));
-  return { x: поле.x + слева, y: поле.y + поле.h - H - отступ, w: W, h: H };
+  const слева = 104*дпр;
+  /* БЕЗОПАСНАЯ ОБЛАСТЬ ОПЫТА. Нижний блок оболочки (значение, что
+     держится, След/Очистить/Сначала) стоит поверх неба, и врезка обязана
+     знать его высоту, а не подбираться на глаз под один размер экрана.
+     Высоту публикует сама оболочка, замеряя разметку; вне опыта она
+     ноль, и место врезки прежнее. */
+  const снизу = (typeof опНизPx === "function" ? опНизPx() : 0)*дпр;
+  return { x: поле.x + слева, y: поле.y + поле.h - H - отступ - снизу, w: W, h: H };
 }
 
 function drawЗемляВрезка(c, frame){
@@ -631,7 +638,9 @@ if (typeof window !== "undefined") window.__проба = Object.freeze({
               && п.frame.scene.luminaries.moon;
     if (!м) return null;
     const dpr = п.frame.viewport.dpr || 1;
-    return { k: +(м.phaseFraction || 0).toFixed(4),
+    const т = м.screen || м.anchor || null;
+    return { x: т ? +(т.x/dpr).toFixed(1) : null, y: т ? +(т.y/dpr).toFixed(1) : null,
+             k: +(м.phaseFraction || 0).toFixed(4),
              радиусPx: +(м.glyphRadiusPx/dpr).toFixed(1),
              светлаяPx: +(2*м.glyphRadiusPx*(м.phaseFraction || 0)/dpr).toFixed(2),
              учебный: !!м.учебныйРазмер, надГоризонтом: !!м.aboveHorizon };

@@ -28,6 +28,7 @@ const опВыход = document.getElementById("expExit");
 const опРучка = document.getElementById("expVary");
 const опРучкаИмя = document.getElementById("expVaryName");
 const опРучкаЗнач = document.getElementById("expVaryValue");
+const опПодвал = document.getElementById("expFoot");
 
 /* Что сейчас открыто и с чего опыт начался: это состояние СЕАНСА, а не
    человека и не показа. */
@@ -76,6 +77,17 @@ function форматДняОпыта(миг){
   return state.ui.lang === "en"
     ? `${MONTHS_EN[d.getUTCMonth()]} ${d.getUTCDate()}`
     : `${d.getUTCDate()} ${MONTHS_GEN[d.getUTCMonth()]}`;
+}
+
+/* Высота нижнего блока оболочки в css-пикселях — безопасная область для
+   всего, что рисуется на небе снизу (сейчас это врезка Земли). Меряется
+   по разметке, а не задаётся числом: строка «зафиксировано» переносится
+   на телефоне, и высота меняется сама. */
+function опНизPx(){
+  if (!опСпец || опШелл.hidden) return 0;
+  const r = опПодвал.getBoundingClientRect ? опПодвал.getBoundingClientRect() : null;
+  const h = r && r.height ? r.height : 0;
+  return h ? h + 12 : 0;                 // плюс просвет между блоком и врезкой
 }
 
 function опПрименитьПолитику(вкл){

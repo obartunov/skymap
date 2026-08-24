@@ -88,11 +88,26 @@
     color:var(--ink);background:var(--panel);border:1px solid var(--rule);
     border-radius:3px;min-width:32px;min-height:32px;cursor:pointer;
   }
+  /* Подвал опыта стоит СПРАВА внизу: слева уже занята колонка ползунка
+     широты (дорожка, значение, «моя широта»), и левое размещение
+     накрывало её — замерено, 3608 px² пересечения на телефоне. */
   #expFoot{
-    position:fixed;z-index:7;left:8px;bottom:calc(var(--dockH, 96px) + 6px);
+    position:fixed;z-index:7;right:8px;bottom:calc(var(--dockH, 96px) + 6px);
     display:flex;flex-direction:column;gap:5px;align-items:flex-start;
     background:var(--panel);backdrop-filter:blur(14px);
     border:1px solid var(--rule);border-radius:4px;padding:6px 8px;max-width:min(60vw,340px);
+  }
+  /* На узком экране подвал прижимается к низу и держит «зафиксировано»
+     одной строкой: три строки текста накрывали Луну — то самое, ради
+     чего опыт и открыт. */
+  @media (max-width:620px){
+    /* Прижат к самому низу: замерено, что на 412×850 подвал заходил на
+       нарисованный диск Луны на 111 px² — немного, но это ровно то
+       место, ради которого опыт открыт. */
+    #expFoot{max-width:min(76vw,300px);padding:5px 7px;gap:3px;
+             bottom:calc(var(--dockH, 96px) - 6px)}
+    #expHold{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+    #expTools .t{font-size:11px;min-height:28px;padding:3px 6px}
   }
   #expVaryRow{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink)}
   #expVary{width:150px}
@@ -142,6 +157,12 @@
   }
   #menu[aria-expanded=true]{color:#05080c;background:var(--ink);border-color:var(--ink)}
   /* переключатель полного экрана в правом верхнем углу, той же коробкой */
+  /* Значки объявлены display:flex, и это перебивало атрибут hidden:
+     политика опыта честно ставила hidden, а кнопка оставалась на экране.
+     Проверка «э.hidden === true» такой дефект пропускает — на нём и
+     обманулась. Правило скрытия объявлено явно и рядом. */
+  #fsTop[hidden],#nightTop[hidden],#shotTop[hidden],#shareTop[hidden],
+  #tilt[hidden],#langTop[hidden],#refrTop[hidden],#hud[hidden]{display:none}
   #fsTop,#nightTop,#shotTop,#shareTop,#tilt,#langTop,#refrTop{
     position:fixed;top:max(12px,env(safe-area-inset-top));right:14px;z-index:6;
     width:34px;height:34px;

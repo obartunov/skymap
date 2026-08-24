@@ -10,7 +10,11 @@ import { P, fire, check, must } from './lib/harness.mjs';
 const опыт = () => (P.EVENTS || []).find(e => e.id === "moon-latitude");
 
 check("expTitle", "оболочка показывает вопрос опыта, а не имя механизма", () => {
+  P.setMenu(true);
   P.showEvent(опыт());
+  /* P5: выбор сюжета — законченное действие, меню закрывается само.
+     Третье касание ☰ было чистой служебной работой. */
+  must(els["panel"].hidden === true, "меню осталось открытым после запуска опыта");
   must(els["expShell"].hidden === false, "оболочка не открылась");
   must(/Почему месяц поворачивается/.test(els["expTitle"].textContent),
        `в заголовке «${els["expTitle"].textContent}»`);

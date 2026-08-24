@@ -78,6 +78,57 @@ for (const [имяКадра, w, hh, dpr] of кадры){
     земля: (__проба.earth.inset ? __проба.earth.inset.путь.length : 0),
     крестик: __проба.earth.inset ? __проба.earth.inset.marker.lat : null,
     луна: __проба.показаннаяЛуна ? __проба.показаннаяЛуна.k : null }));
+  /* Оболочка опыта: снимок начала — вопрос, ручка, «зафиксировано». */
+  const оболочка = await стр.evaluate(() => ({
+    виден: !document.getElementById("expShell").hidden,
+    вопрос: document.getElementById("expTitle").textContent,
+    ручка: document.getElementById("expVaryName").textContent + " "
+         + document.getElementById("expVaryValue").textContent,
+    держим: document.getElementById("expHold").textContent,
+    спрятано: ["shotTop","shareTop","refrTop","hint"]
+                .filter(id => document.getElementById(id).hidden) }));
+  console.log(`  ${имяКадра} оболочка: ${JSON.stringify(оболочка)}`);
+  /* ГЕОМЕТРИЯ РАСКЛАДКИ, числом: пересечения областей, а не «на глаз».
+     Врезка Земли рисуется на холсте, поэтому её прямоугольник берётся у
+     двери пробы и переводится в css-пиксели. */
+  const рамки = await стр.evaluate(() => {
+    const r = (id) => { const э = document.getElementById(id);
+      if (!э || э.hidden) return null; const b = э.getBoundingClientRect();
+      return b.width && b.height ? { x:b.x, y:b.y, w:b.width, h:b.height } : null; };
+    const дпр = window.devicePixelRatio || 1;
+    const в = __проба.earth.inset && __проба.earth.inset.view;
+    const врезка = в ? { x: в.x/дпр, y: в.y/дпр, w: в.w/дпр, h: в.h/дпр } : null;
+    const л = __проба.показаннаяЛуна;
+    const пересечение = (a, b) => (!a || !b) ? 0
+      : Math.max(0, Math.min(a.x+a.w, b.x+b.w) - Math.max(a.x, b.x))
+      * Math.max(0, Math.min(a.y+a.h, b.y+b.h) - Math.max(a.y, b.y));
+    const шапка = r("topbar"), заголовок = r("expHead"), подвал = r("expFoot"),
+          ручка = r("latRail"), выход = r("expExit");
+    return { шапка, заголовок, подвал, ручка, врезка, выход,
+             экран: { w: innerWidth, h: innerHeight },
+             перекрытия: {
+               "шапка×заголовок": пересечение(шапка, заголовок),
+               "подвал×врезка":   пересечение(подвал, врезка),
+               "ручка×врезка":    пересечение(ручка, врезка),
+               "подвал×ручка":    пересечение(подвал, ручка) },
+             /* P4: Луна с её нарисованным радиусом не должна попадать
+                ни под один прямоугольник оболочки. */
+             лунаПодUI: (() => { const м = __проба.показаннаяЛуна;
+               if (!м || м.x === null) return null;
+               const кв = { x: м.x - м.радиусPx, y: м.y - м.радиусPx,
+                            w: 2*м.радиусPx, h: 2*м.радиусPx };
+               return ["expFoot","expHead","latRail"].map(id => пересечение(кв, r(id)))
+                 .reduce((a,b) => a+b, 0); })(),
+             врезкаВнутри: врезка ? (врезка.x >= 0 && врезка.y >= 0
+               && врезка.x + врезка.w <= innerWidth
+               && врезка.y + врезка.h <= innerHeight) : null,
+             луна: л };
+  });
+  const кругло = (r) => r ? `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.w)}×${Math.round(r.h)}` : "—";
+  console.log(`  ${имяКадра} рамки: перекрытия ${JSON.stringify(рамки.перекрытия)}`
+            + `, врезка ${кругло(рамки.врезка)} внутри ${рамки.врезкаВнутри}`
+            + `, шапка ${кругло(рамки.шапка)}, заголовок ${кругло(рамки.заголовок)}`
+            + `, подвал ${кругло(рамки.подвал)}, Луна под органами ${рамки.лунаПодUI}`);
   const доОчистки = await состояние();
   await стр.screenshot({ path: resolve(СНИМКИ, `${имяКадра}-G1-до-очистки.png`) });
   /* очистка — тем же органом, что у человека: выключить и включить след */
