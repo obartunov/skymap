@@ -223,6 +223,11 @@ function earthCityCandidates(в, предел){
    места. «Смотреть отсюда», поиск и выбор точки остаются полноэкранной
    карте. */
 let врезкаВидКеш = null;
+/* Что врезка НАРИСОВАЛА в последний раз: крестик и путь. Проба обязана
+   отвечать про рисунок, а не считать то же самое заново своей дорогой —
+   иначе подмена внутри рисования останется ей не видна (на этом и
+   поймала красная проба). */
+let врезкаРисунок = null;
 
 /* Прямоугольник врезки: нижний левый угол поля неба. Ширина — доля
    короткой стороны, чтобы на телефоне она не съела кадр, а на лекции не
@@ -294,6 +299,8 @@ function drawЗемляВрезка(c, frame){
   c.moveTo(т.x, т.y - л); c.lineTo(т.x, т.y + л);
   c.stroke();
   c.beginPath(); c.arc(т.x, т.y, дпр*2.6, 0, 7); c.stroke();
+  врезкаРисунок = { вид: в, метка: { lat: тн.lat, lon: тн.lon }, экран: { x: т.x, y: т.y },
+                    путь: путь.slice() };
   c.restore();
   /* Рамка — чтобы врезка читалась как отдельный прибор, а не как пятно
      на небе. */
@@ -581,19 +588,13 @@ if (typeof window !== "undefined") window.__проба = Object.freeze({
     /* Врезка: свой вид, своя обратная проекция — стенд обязан уметь
        спросить «какая это точка Земли» и у неё тоже. */
     get inset(){
-      const в = врезкаВидКеш;
-      if (!в) return null;
-      const тн = точкаНаблюдения(state);
-      const т = earthToScreen(тн.lon, тн.lat, в);
-      return { view: { ...в.полоса },
-               marker: { lat: тн.lat, lon: тн.lon },
-               markerScreen: { x: т.x, y: т.y },
-               назад: screenToEarth(т.x, т.y, в),
-               путь: trailEngine.snapshot()
-                 .filter(с => с.parameter && с.parameter.kind === "observer.latitude"
-                              && с.entityId === "moon")
-                 .map(с => ({ φ: с.parameter.value,
-                              экран: earthToScreen(тн.lon, с.parameter.value, в) })) };
+      const р = врезкаРисунок;
+      if (!р) return null;
+      return { view: { ...р.вид.полоса },
+               marker: { ...р.метка },
+               markerScreen: { ...р.экран },
+               назад: screenToEarth(р.экран.x, р.экран.y, р.вид),
+               путь: р.путь.map(φ => ({ φ, экран: earthToScreen(р.метка.lon, φ, р.вид) })) };
     },
     screenToEarth(px, py){
       return земляВидКеш ? screenToEarth(px, py, земляВидКеш) : null;
