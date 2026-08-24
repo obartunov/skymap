@@ -72,6 +72,7 @@ panorama-shot: $(OUT)
 	@$(PY) build.py release >/dev/null
 	@$(MAKE) --no-print-directory check
 	@$(MAKE) --no-print-directory mobile-check
+	@cd tools/mobile-check && node geometry.mjs
 	@$(PY) build.py >/dev/null
 	@echo
 	@echo "ГЕЙТ ПРОЙДЕН: обе сборки, стенды и браузер"
