@@ -56,8 +56,9 @@ for (const [имяКадра, w, hh, dpr] of кадры){
               + ` подпись «${о.подпись}»`);
   }
   /* Насколько серп ВИДЕН: ширина освещённой части в пикселях при
-     нынешнем учебном радиусе. Число, а не «на глаз». */
-  for (const ε of [20, 45]){
+     нынешнем учебном радиусе. Число, а не «на глаз». Рецепт теперь сам
+     стоит на 45°, поэтому мерим только его и тот же кадр не трогаем. */
+  for (const ε of [45]){
     await стр.evaluate((e)=>{ state.lab.elongationDeg = e;
       const s=document.getElementById("latSlide"); s.value="23.45";
       s.dispatchEvent(new Event("input",{bubbles:true})); }, ε);
