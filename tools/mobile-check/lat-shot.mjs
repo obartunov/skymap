@@ -30,11 +30,11 @@ await стр.setViewport({width:412,height:850,deviceScaleFactor:2,isMobile:true
 await стр.goto(сер.url+СЦЕНА,{waitUntil:"load"});
 await new Promise(r=>setTimeout(r,700));
 /* открыть опыт как человек: меню → «Дополнительно» → кнопка */
-await стр.evaluate(()=>{ document.getElementById("menu").click();
-  const д=document.getElementById("extra"); if(д) д.open=true; });
+await стр.evaluate(()=>{ document.getElementById("menu").click(); });
 await new Promise(r=>setTimeout(r,250));
 const открыт = await стр.evaluate(()=>{ const b=document.getElementById("latLab"); if(!b) return false; b.click(); return true; });
 if (!открыт){ console.log("кнопки опыта нет"); process.exit(1); }
+await стр.screenshot({ path: resolve(СНИМКИ, "0-панель-кнопка.png") });
 await стр.evaluate(()=>document.getElementById("menu").click());
 await new Promise(r=>setTimeout(r,400));
 const шаги = [["1-моя-широта", null], ["2-plus60", 60], ["3-plus23.45", 23.45],
