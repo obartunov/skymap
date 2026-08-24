@@ -69,6 +69,39 @@
     /* правее — кнопка полного экрана; шапке туда нельзя */
     max-width:calc(100vw - 76px);
   }
+  /* Полоса широты. Дорожка тонкая, ручка крупная: пальцу нужно 44 px, а
+     небу — место. На узком телефоне полоса стоит слева и отъедает 40 px
+     ширины: столько же занимает правый столбик значков. */
+  #latRail{
+    position:fixed;z-index:6;left:8px;top:50%;transform:translateY(-50%);
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+    pointer-events:auto;
+  }
+  #latRail[hidden]{display:none}
+  #latSlide{
+    -webkit-appearance:slider-vertical;appearance:slider-vertical;
+    writing-mode:vertical-lr;direction:rtl;
+    width:40px;height:min(52vh,420px);margin:0;
+    background:transparent;touch-action:none;cursor:pointer;
+  }
+  #latSlide::-webkit-slider-runnable-track{width:3px;background:var(--rule);border-radius:2px}
+  #latSlide::-moz-range-track{width:3px;background:var(--rule);border-radius:2px}
+  #latSlide::-webkit-slider-thumb{
+    -webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+    background:var(--ink);border:2px solid #05080c;margin-left:-10px;
+  }
+  #latSlide::-moz-range-thumb{
+    width:22px;height:22px;border-radius:50%;background:var(--ink);border:2px solid #05080c;
+  }
+  #latRead{
+    font-size:13px;color:var(--ink);background:var(--panel);backdrop-filter:blur(14px);
+    border:1px solid var(--rule);border-radius:3px;padding:2px 6px;
+  }
+  #latHome{
+    font:inherit;font-size:12px;color:var(--ink);background:var(--panel);
+    backdrop-filter:blur(14px);border:1px solid var(--rule);border-radius:3px;
+    padding:5px 7px;min-height:32px;cursor:pointer;max-width:84px;line-height:1.15;
+  }
   #menu{
     flex:0 0 34px;width:34px;height:34px;
     background:var(--panel);backdrop-filter:blur(14px);
