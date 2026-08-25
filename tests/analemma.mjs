@@ -70,8 +70,13 @@ const часы = () => { const п = P.показания(P.cam.date);
   return `${String(п.h).padStart(2,"0")}:${String(п.mi).padStart(2,"0")}`; };
 const кадрСчёт = () => { счёт.arcs = 0; счёт.strokes = 0; счёт.texts = [];
   P.draw(); return { arcs: счёт.arcs, strokes: счёт.strokes, texts: счёт.texts.join("|") }; };
+/* Стенд говорит на языке ПАЛЬЦА: события несут CSS-пиксели страницы, а
+   кривая живёт в пикселях холста. Перевод здесь такой же, как у
+   настоящего браузера, и смешивать две системы нельзя даже в стенде. */
+const ДПР = 2;
+const вЭкран = (т) => ({ x: т.x/ДПР, y: т.y/ДПР });
 const тычок = (x, y, id = 1) => {
-  const e = { clientX: x, clientY: y, pointerId: id };
+  const e = { clientX: x/ДПР, clientY: y/ДПР, pointerId: id };
   const взял = P.аналеммаНажатие(e); P.аналеммаОтпускание(e); return взял;
 };
 /* Точка на кривой: берём саму ломаную органа. */
@@ -212,11 +217,11 @@ console.log('\nA9, A10. перекрестье восьмёрки: ведени�
     /* заходим на перекрестье СВОЕЙ ветвью, ведя палец по ней */
     const путь = [];
     for (let k = 6; k >= 0; k--) путь.push(т[Math.max(0, откуда - k*2)]);
-    const e = { clientX: путь[0].x, clientY: путь[0].y, pointerId: 7 };
+    const e = { clientX: путь[0].x/ДПР, clientY: путь[0].y/ДПР, pointerId: 7 };
     P.аналеммаНажатие(e);
     let прыжок = 0, прежняя = +P.cam.date;
     for (const п of путь.slice(1)){
-      P.аналеммаВедение({ clientX: п.x, clientY: п.y, pointerId: 7 });
+      P.аналеммаВедение({ clientX: п.x/ДПР, clientY: п.y/ДПР, pointerId: 7 });
       прыжок = Math.max(прыжок, дней(+P.cam.date, прежняя));
       прежняя = +P.cam.date;
     }

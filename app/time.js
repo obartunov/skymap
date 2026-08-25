@@ -709,6 +709,13 @@ let setMenu;
   setMenu = function(on){
     pan.hidden = !on;
     btn.setAttribute("aria-expanded", String(on));
+    /* Панель закрывает верхний левый угол неба, и годовой навигатор на
+       это время прячется. Значит открытие и закрытие меню МЕНЯЮТ
+       картинку — и обязаны попросить кадр. Иначе аналемма, включённая
+       при открытом меню, появлялась бы только после случайного
+       следующего кадра: тот же дефект, что был со входом в опыт. */
+    if (typeof state !== "undefined" && state.analemma && state.analemma.active)
+      scheduleRender();
   };
   btn.addEventListener("click", ()=> setMenu(pan.hidden));
   addEventListener("keydown", e=>{
