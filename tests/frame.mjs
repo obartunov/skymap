@@ -37,7 +37,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');   // без него BSC=null и эпохи пусты
-src += `\nglobalThis.__p={state,cam,tr,rebuildFrame,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,рисоватьМлечныйПуть,mwRasterTarget,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,drawSunMarkerLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,normalizeMark,collectLabelMarks,appendLabelMarks,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,renderLabelsFor,currentLabelPolicy,currentLabelPalette,insetsFor,resize,setInputViewport,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
+src += `\nglobalThis.__p={state,cam,tr,rebuildFrame,deriveFrame,computeLayout,createMoonObserver,drawBoundariesLayer,drawStarsLayer,BSC,drawGradientLayer,drawMilkyWayLayer,рисоватьМлечныйПуть,mwRasterTarget,drawGroundLayer,drawHorizonLineLayer,deriveHorizonMarks,appendHitTargets,draw,presented:()=>presented,deriveLuminaryScene,limbAngleOnScreen,D2R,drawSunLayer,drawSunMarkerLayer,earthshineIntensity,terminatorOffset,drawMoonLayer,drawEarthLayer,deriveEarthFromMoonScene,createMoonObserver,createEarthObserver,deriveSolarSystemTrailSamples,createTrailEngine,trailEngine,deriveTrailContextKey,drawTrailLayer,deriveLuminaryMarks,formatSunMark,formatMoonMark,PLANETS,derivePlanetScene,starRadius,markerScale,drawPlanetLayer,derivePlanetMarks,derivePlanetObjectTargets,deriveClusterScene,CLUSTERS,drawClusterLayer,deriveClusterMarks,deriveClusterObjectTargets,objectInfo,deriveDsoScene,DSO,deriveHoleScene,HOLES,deriveSupernovaScene,SNE,drawSupernovaLayer,deriveSupernovaMarks,deriveSupernovaObjectTargets,formatSupernovaMark,deriveFigureScene,deriveFigureMarks,deriveFigureObjectTargets,FIGS,deriveCompareScene,drawCompareLayer,drawHoleLayer,deriveHoleMarks,deriveHoleObjectTargets,j2000PositionAngleOnScreen,drawDsoLayer,deriveDsoMarks,deriveDsoObjectTargets,normalizeMark,collectLabelMarks,appendLabelMarks,deriveHorizonMarks2:deriveHorizonMarks,STARS,pickObject,pickObjectAt,horizontalToCamera,sunSeen,moonSeen,planetPos,_obsHelio,PLANETS,renderState,renderCanvas,renderUI,canvasPointFromClient,renderLabelsFor,currentLabelPolicy,currentLabelPalette,insetsFor,resize,setInputViewport,кадр:()=>frame,labelDebug:(v)=>{_labelDebug=v; return _labelStats;}};`;
 new Function(src)();
 const P = globalThis.__p;
 
@@ -1408,12 +1408,13 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   must(по.mars.hiddenReason === "behind-camera" && по.uranus.hiddenReason === "behind-camera" &&
        ["mercury","jupiter","saturn","neptune"].every(id => по[id].hiddenReason === "outside-viewport"),
        'границы cut/экран не различились: ' + сц.map(p=>p.id+':'+p.hiddenReason).join());
-  /* радиус и добавка цели — легаси-формулы от display.magnitudeLimit */
+  /* Радиус и добавка цели — от БЛЕСКА и увеличения, тем же откликом, что
+     у звёзд, и от предела величин не зависят: предел решает, показывать
+     ли объект, а не каким ему быть (см. tests/marker-size.mjs). Здесь
+     сторожится связка сцены: диск и цель считаются по одному радиусу. */
   const dpr = к.flat.w / Math.max(1, к.flat.cssW || к.flat.w);
-  must(по.venus.glyphRadiusPx ===
-         Math.max(1.2, P.starRadius(по.venus.magnitude, P.state.display.magnitudeLimit)*dpr*0.69) &&
-       по.venus.hitRadiusPx === P.starRadius(по.venus.magnitude, P.state.display.magnitudeLimit)*dpr,
-       'радиус или добавка цели уплыли от легаси-формул');
+  must(по.venus.glyphRadiusPx === Math.max(1.2, по.venus.hitRadiusPx/dpr*P.markerScale(к.flat)),
+       'диск планеты и добавка цели разошлись');
   must(по.venus.labelOffsetPx.y === -(по.venus.glyphRadiusPx + к.xf.px(4.5, 0.2)),
        'отступ подписи уплыл от легаси');
   /* Планета под горизонтом. Правило про ВИД С ЗЕМЛИ, а не про небо: в
@@ -1483,8 +1484,12 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   P.state.display.magnitudeLimit = былПредел;
   must(слепок(к3.sky.planets) === слепок(к.sky.planets),
        'display.magnitudeLimit тронул физику');
-  must(к3.scene.planets.find(p=>p.id==="venus").glyphRadiusPx !== по.venus.glyphRadiusPx,
-       'предел не дошёл до радиуса');
+  /* И ОБРАТНОЕ, ради чего разводили две семантики: предел величин до
+     размера планеты не доходит вовсе. Прежде здесь стояло требование
+     «дошёл», и Венера пухла тем сильнее, чем глубже человек открывал
+     небо (5.5 при пределе 3, 6.9 при 5, 7.6 при 6.5). */
+  must(к3.scene.planets.find(p=>p.id==="venus").glyphRadiusPx === по.venus.glyphRadiusPx,
+       'предел величин снова правит размером планеты');
   /* глобали безучастны: коверкаем зеркало после кадра. Курочим то,
      что в зеркале ЕСТЬ: mlim из него убрали ещё в C-серии, и порча
      несуществующего поля давно ничего не проверяла — это показала
