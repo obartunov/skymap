@@ -17,6 +17,10 @@ cvs.addEventListener("pointerdown", e=>{
   /* Захват указателя не везде есть: без него протяжка всё равно работает,
      а вот исключение здесь обрывало бы весь обработчик нажатия. */
   try { cvs.setPointerCapture(e.pointerId); } catch {}
+  /* Годовой навигатор спрашивается ПЕРВЫМ и только по своей кривой: если
+     палец лёг на восьмёрку, жест принадлежит ей, и небо в это время не
+     панорамируется. Мимо кривой — аналемма молчит, и всё идёт как прежде. */
+  if (аналеммаНажатие(e)) return;
   if (pts.size===0){ tapStart={x:e.clientX,y:e.clientY}; tapMoved=0;
                      axis=null; dragX=0; dragY=0; az0=cam.azimuthNorthDeg; alt0=cam.altitudeDeg; }
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -30,6 +34,7 @@ cvs.addEventListener("pointerdown", e=>{
   fadeHint();
 });
 cvs.addEventListener("pointermove", e=>{
+  if (аналеммаВедение(e)) return;
   if (!pts.has(e.pointerId)) return;
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
 
@@ -121,6 +126,9 @@ function singleTap(cx, cy){
   }
 }
 function endPtr(e){
+  /* Жест навигатора кончается здесь же: небо не должно узнать о нём
+     ни начала, ни конца. */
+  if (аналеммаОтпускание(e)) return;
   // короткое нажатие без протяжки — тап, а не поворот
   if (pts.size===1 && tapStart && tapMoved < 10){
     const now = e.timeStamp || Date.now();

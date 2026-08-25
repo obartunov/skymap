@@ -51,4 +51,25 @@ for (const [id, key, name] of layers){
     return `${key}: ${was} -> ${!was}`;
   });
 }
+/* Аналемма стоит в том же списке «Показать», но она НЕ слой: у неё нет
+   ключа в opt и она не входит в счётчик слоёв. Поэтому и проверка своя:
+   переключатель ведёт state.analemma.active, кадр от него меняется, а
+   ни один слой при этом не трогается. */
+check("tAnalemma", "переключатель «Аналемма» — орган, а не слой", () => {
+  P.cam.date = new Date(Date.UTC(2026,6,29,21,6));
+  P.cam.azimuthNorthDeg = 211; P.cam.altitudeDeg = 30; P.cam.dome = true;
+  P.rebuildFrame();
+  const слоиДо = P.LAYER_KEYS.map(k => !!P.opt[k]).join("");
+  const a = frame();
+  fire("tAnalemma", "click");
+  must(P.state.analemma.active === true, "аналемма не включилась");
+  must(P.opt.analemma === undefined, "аналемма завела себе ключ в слоях");
+  const b = frame();
+  must(a.arcs !== b.arcs || a.strokes !== b.strokes || a.moves !== b.moves
+       || a.texts.join("|") !== b.texts.join("|"), "включение ничего не изменило в кадре");
+  must(P.LAYER_KEYS.map(k => !!P.opt[k]).join("") === слоиДо, "аналемма тронула слои неба");
+  fire("tAnalemma", "click");
+  must(P.state.analemma.active === false, "аналемма не выключилась");
+  return "включается, слои не трогает";
+});
 /* ── день, ночь, вид, меню, яркость ── */

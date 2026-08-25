@@ -554,6 +554,11 @@ function bindToggle(id,key){
 }
 function syncToggles(){
   for (const {b, key} of TOGGLES) b.setAttribute("aria-pressed", String(!!opt[key]));
+  /* Аналемма не в TOGGLES нарочно: она не слой, а орган карты, и в
+     счётчик слоёв не входит. Но кнопка у неё в том же списке, и её
+     состояние обязано быть верным после любого пути включения. */
+  const кнА = document.getElementById("tAnalemma");
+  if (кнА) кнА.setAttribute("aria-pressed", String(!!(state.analemma && state.analemma.active)));
   syncLayersN();
 }
 /* Счётчик слоёв — тоже слова: «11 из 17» по-английски «11 of 17».

@@ -128,6 +128,7 @@ const СЛОВА_ПАНЕЛИ = {
   tBnd:      { ru: "Границы",          en: "Boundaries" },
   tEcl:      { ru: "Эклиптика",        en: "Ecliptic" },
   tEq:       { ru: "Экватор",          en: "Equator" },
+  tAnalemma: { ru: "Аналемма",         en: "Analemma" },
   tMer:      { ru: "Меридиан",         en: "Meridian" },
   tApex:     { ru: "Куда летим",       en: "Our motion" },
   tTrail:    { ru: "След",             en: "Trail" },

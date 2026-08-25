@@ -98,6 +98,12 @@ export function mkEl(id){
                 contains(c){ return classes.has(id+':'+c) || this.__свои.has(c); },
                 __свои: new Set() },
     clientWidth:1000, clientHeight:700, width:0, height:0,
+    /* Прямоугольник элемента: карта спрашивает его у разметки (кнопка
+       меню, подвал опыта, панель), и поддельный DOM обязан уметь
+       ответить. Нули честны: в стенде вёрстки нет, и всякий, кто ставит
+       что-то ОТНОСИТЕЛЬНО органа, получает здесь начало координат. */
+    getBoundingClientRect(){ return { x:0, y:0, left:0, top:0, right:0, bottom:0,
+                                      width:0, height:0 }; },
     toBlob(cb){ cb({ size: 1, type: "image/png" }); },
     click(){}, remove(){},
     addEventListener(ev,f){ (listeners[id] ||= {})[ev]=f;
