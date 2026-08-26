@@ -228,6 +228,21 @@ check("navBar-вид", "ось времени видна и не лежит на
   must(размер && +размер[1] >= 20, `ручка ${размер ? размер[1] : "?"} px — мала для пальца`);
   return `полоса внизу с фоном и границей, захват ${высота[1]} px, ручка ${размер[1]} px`;
 });
+check("youngMoon", "«Молодой месяц» ведёт дату, а не фазу", () => {
+  /* Кнопка стоит у ДАТЫ и меняет только её: фаза Луны не ручка, она
+     следствие даты, и час карты должен пережить переход — иначе сценарий
+     «выбрать день, потом найти закат» ломается на первом же шаге. */
+  P.cam.date = new Date(Date.UTC(2026, 8, 23, 20, 17));
+  const ч = P.cam.date.getHours(), м = P.cam.date.getMinutes();
+  const было = P.cam.date.toISOString().slice(0, 10);
+  fire("youngMoon", "click");
+  must(P.cam.date.toISOString().slice(0, 10) !== было, "дата не изменилась");
+  must(P.cam.date.getHours() === ч && P.cam.date.getMinutes() === м,
+       `час уехал: ${ч}:${м} → ${P.cam.date.getHours()}:${P.cam.date.getMinutes()}`);
+  const ε = P.evalValue({ op: "angular-separation", a: { kind: "body", name: "sun" },
+                          b: { kind: "body", name: "moon" } }, +P.cam.date);
+  return `${было} → ${P.cam.date.toISOString().slice(0,10)}, расхождение ${ε.toFixed(0)}°`;
+});
 check("nowBtn", "«Когда» ставит нынешний миг целиком", () => {
   /* Прежде подписей-кнопок было две — «Дата» ставила число, «Время» час.
      После слияния строк делить стало нечего: миг один, и кнопка одна.
