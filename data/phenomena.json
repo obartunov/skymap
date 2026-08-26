@@ -78,7 +78,7 @@
                 "name": "sun"
               }
             },
-            "levelDeg": 0,
+            "levelDeg": "sunrise",
             "bracketSec": 240,
             "noCrossing": "full-domain"
           }

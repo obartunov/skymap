@@ -33,7 +33,7 @@ global.TextDecoder=(await import('util')).TextDecoder;
 global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
-src+=`\nglobalThis.__p={state,cam,createEarthObserver,ОПИСАНИЯ,ОПИСАНИЯ_СПИСОК,ОПИСАНИЯ_ОТВЕРГНУТЫЕ,
+src+=`\nglobalThis.__p={state,cam,createEarthObserver,SUN_RISE_ALT_DEG,ОПИСАНИЯ,ОПИСАНИЯ_СПИСОК,ОПИСАНИЯ_ОТВЕРГНУТЫЕ,
         путиОписания,путиУзла,setPhenomenon,путиЯвления,EVENTS:window.EVENTS,solarLon};`;
 new Function(src)();
 const P=globalThis.__p;
@@ -56,9 +56,13 @@ const сутки = (observer, d) => дуга(observer, d).samples.map(s => s.par
   const т = дуга(м, new Date(Date.UTC(2026,5,21,12)));
   must(т.segments.length === 1, `Москва 21 июня: сегментов ${т.segments.length}, ждали 1`);
   const с = т.segments[0].samples;
-  must(Math.abs(с[0].position.altitude) < 0.01 &&
-       Math.abs(с[с.length-1].position.altitude) < 0.01,
-       `концы дуги не на горизонте: ${с[0].position.altitude.toFixed(3)}° и ${с[с.length-1].position.altitude.toFixed(3)}°`);
+  /* Концы — сам ДОГОВОР ВОСХОДА, а не истинный нуль высоты. Прежде здесь
+     стоял нуль, и «восход» внутри одного кадра значил две разные вещи:
+     дуга кончалась раньше, чем кончался светлый день. Порог один на всё
+     дерево (SUN_RISE_ALT_DEG), и сверяемся с ним, а не с числом. */
+  must(Math.abs(с[0].position.altitude - P.SUN_RISE_ALT_DEG) < 0.01 &&
+       Math.abs(с[с.length-1].position.altitude - P.SUN_RISE_ALT_DEG) < 0.01,
+       `концы дуги не на пороге восхода: ${с[0].position.altitude.toFixed(3)}° и ${с[с.length-1].position.altitude.toFixed(3)}°`);
   const верх = Math.max(...с.map(t => t.position.altitude));
   must(Math.abs(верх - 57.7) < 0.3, `кульминация ${верх.toFixed(1)}°, ждали 57.7°`);
   console.log(`  Москва, 21 июня: ${с.length} видимых точек, вершина ${верх.toFixed(1)}°`);
