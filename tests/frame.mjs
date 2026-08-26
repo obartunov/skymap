@@ -837,14 +837,18 @@ console.log('  ok    отступы: NaN гибнет на границе comput
       phaseFraction:k,limbAngleScreenRad:0.7,halo:{visible:false}}, P.state.display);
     return о.join('|');
   };
+  /* В снимках появилась ОДНА операция впереди — непрозрачный силуэт
+     (`path|arc|fill #0a0d14`): освещённость не есть прозрачность, и
+     сквозь тёмную сторону просвечивали звёзды. Всё прочее — порядок,
+     цвет пепла, сводка терминатора — прежнее. */
   must(снимок(0.06) ===
-    'save|translate 100,200|rotate 0.700|alpha 1|path|arc 10.0|fill rgba(66,80,108,.9)|path|m 0.0,-10.0|close term 574.3,0.0|fill #f2f1e8|path|arc 10.0|stroke|restore',
+    'save|translate 100,200|rotate 0.700|alpha 1|path|arc 10.0|fill #0a0d14|path|arc 10.0|fill rgba(66,80,108,.9)|path|m 0.0,-10.0|close term 574.3,0.0|fill #f2f1e8|path|arc 10.0|stroke|restore',
     'снимок серпа разошёлся');
   must(снимок(0.5) ===
-    'save|translate 100,200|rotate 0.700|alpha 1|path|arc 10.0|fill rgba(40,44,50,.9)|path|m 0.0,-10.0|close term 305.5,0.0|fill #f2f1e8|path|arc 10.0|stroke|restore',
+    'save|translate 100,200|rotate 0.700|alpha 1|path|arc 10.0|fill #0a0d14|path|arc 10.0|fill rgba(40,44,50,.9)|path|m 0.0,-10.0|close term 305.5,0.0|fill #f2f1e8|path|arc 10.0|stroke|restore',
     'снимок четверти разошёлся');
   must(снимок(0.97) ===
-    'save|translate 100,200|rotate 0.700|alpha 1|path|arc 10.0|fill rgba(40,44,50,.9)|path|m 0.0,-10.0|close term 18.3,0.0|fill #f2f1e8|path|arc 10.0|stroke|restore',
+    'save|translate 100,200|rotate 0.700|alpha 1|path|arc 10.0|fill #0a0d14|path|arc 10.0|fill rgba(40,44,50,.9)|path|m 0.0,-10.0|close term 18.3,0.0|fill #f2f1e8|path|arc 10.0|stroke|restore',
     'снимок почти полной разошёлся');
   console.log('  ok    C3b: Луна рисуется от сцены — ореол перед диском, фазы конечны, снимки держат');
 }
@@ -901,11 +905,14 @@ console.log('  ok    отступы: NaN гибнет на границе comput
     set globalAlpha(v){}, get globalAlpha(){ return 1; },
     set font(v){}, get font(){ return ''; }, textAlign:'', fillStyle:'', lineWidth:0 };
   P.drawEarthLayer(строго(ж), кл.scene.luminaries.earth, P.state.display);
-  /* эталон снят с drawEarthFromMoonLegacy ДО удаления на ЭТОМ ЖЕ
+  /* Эталон снят с drawEarthFromMoonLegacy ДО удаления на ЭТОМ ЖЕ
      состоянии стенда (az330, alt20, карта, Луна 0,0, 18UT):
-     translate 889.0,-212.8 · arc 43.4 · rotate 1.1318 · голубая часть */
+     translate 889.0,-212.8 · arc 43.4 · rotate 1.1318 · голубая часть.
+     К нему добавлена ОДНА заливка впереди — непрозрачный силуэт:
+     освещённость не есть прозрачность, и сквозь тёмную часть Земли
+     просвечивали звёзды. Порядок легаси в остальном сохранён дословно. */
   must(ж.оп.join('|') ===
-    'save|translate 889.0,-212.8|arc 0.0,0.0,43.4|fill rgba(24,32,46,.92)|rotate 1.1318|m 0.0,-43.4|close|fill #7fa8dc|restore',
+    'save|translate 889.0,-212.8|arc 0.0,0.0,43.4|fill #0a0d14|arc 0.0,0.0,43.4|fill rgba(24,32,46,.92)|rotate 1.1318|m 0.0,-43.4|close|fill #7fa8dc|restore',
     'журнал Земли разошёлся с легаси-эталоном: ' + ж.оп.join('|'));
   /* ворота слоя планет: без них Земля не рисуется */
   const жп = { оп:[], save(){ жп.оп.push(1); }, restore(){}, translate(){ жп.оп.push(1); },
