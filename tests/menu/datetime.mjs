@@ -174,9 +174,17 @@ check("date", "поле «Дата»", () => {
   P.rebuildFrame();
   must(Number.isFinite(К().observerFrame.st) && Number.isFinite(К().projection.K), "вид разъехался на -10000");
   must(frame().arcs > 0, "на -10000 не нарисовано ни звезды");
-  // две цифры года не принимаем: setFullYear(26) дал бы 1926
+  /* Две цифры года принимаются БУКВАЛЬНО: год 26 — это двадцать шестой,
+     а не тысяча девятьсот двадцать шестой. Прежде их отвергали из
+     опасения перед конструктором Date(y,…), который годам 0…99
+     достраивает век; дверь записи (сДатой) пишет через setFullYear и
+     ничего не достраивает. Область разбора обязана совпадать с областью
+     движка — он в этих годах считает (tests/date-parse.mjs). */
   slide("date", "29.07.26", "change");
-  must(P.cam.date.getFullYear() === -10000, `«29.07.26» приняли как ${P.cam.date.getFullYear()}`);
+  must(P.cam.date.getFullYear() === 26, `«29.07.26» дало ${P.cam.date.getFullYear()}`);
+  slide("date", "29.07.-1", "change");
+  must(P.cam.date.getFullYear() === -1, `«29.07.-1» дало ${P.cam.date.getFullYear()}`);
+  slide("date", "29.07.-10000", "change");
   // мусор не двигает дату
   const keep = P.cam.date.getTime();
   slide("date", "тридцатое", "change");
