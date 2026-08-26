@@ -128,6 +128,29 @@
     pointer-events:auto;
   }
   #latRail[hidden]{display:none}
+  /* Риски стоят ЗА ручкой в отдельном слое, чтобы не отнимать у родного
+     range ни жестов, ни клавиатуры. Сами кнопки-ориентиры получают
+     события, слой — нет. */
+  #latMarks{position:absolute;left:0;top:0;width:84px;height:100%;pointer-events:none}
+  #latMarks .lm{
+    position:absolute;left:0;width:34px;height:22px;margin-top:-11px;
+    display:flex;align-items:center;justify-content:center;
+    background:none;border:0;padding:0;cursor:pointer;pointer-events:auto;
+  }
+  #latMarks .lm::before{
+    content:"";display:block;height:1px;background:var(--rule);opacity:.85;
+    width:10px;
+  }
+  #latMarks .lm[data-род="полюс"]::before{width:16px;height:2px}
+  #latMarks .lm[data-род="экватор"]::before{width:20px;height:2px}
+  #latMarks .lm[data-род="тропик"]::before{width:16px}
+  #latMarks .lm:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
+  #latMarks .lmname{
+    position:absolute;left:38px;white-space:nowrap;font-size:11px;line-height:1.1;
+    color:var(--ink);background:var(--panel);backdrop-filter:blur(14px);
+    border:1px solid var(--rule);border-radius:3px;padding:1px 5px;
+    pointer-events:none;
+  }
   #latSlide{
     -webkit-appearance:slider-vertical;appearance:slider-vertical;
     writing-mode:vertical-lr;direction:rtl;

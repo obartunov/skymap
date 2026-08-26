@@ -23,6 +23,11 @@
      Значение читают все разом: и крестик на карте Земли, и кадр неба, и
      подпись; хозяин один — state.latlab.latitudeDeg. -->
 <div id="latRail" hidden>
+  <!-- Шкала с географией: полюса, полярные круги, тропики, экватор.
+       Риски не украшение — это точные точки опыта, и по ним можно
+       нажать. Ставит их app/latitude.js по НАСТОЯЩЕМУ ходу ручки, а не
+       по внешнему прямоугольнику: у родного range внутри свои отступы. -->
+  <div id="latMarks" aria-hidden="false"></div>
   <input type="range" id="latSlide" min="-90" max="90" step="0.05" value="0"
          orient="vertical" aria-label="Широта наблюдателя">
   <output id="latRead" class="num" for="latSlide">—</output>

@@ -220,6 +220,49 @@ for (const [имяКадра, w, h, dpr] of [["десктоп 1280×720", 1280, 
                `botInset ${м.P8.botInset} против ${докБезОпыта} до входа,`
                + ` горизонт ${м.P8.горизонтCss}`);
   }
+  /* ── B1: риски шкалы широты стоят там же, где встаёт ручка ────────
+     У родного вертикального range свой размер бегунка, и наш CSS до него
+     не доходит: при 22 px риски уезжали на 1.5° у полюсов. Сверяем не с
+     формулой, а с ОТВЕТОМ САМОЙ РУЧКИ — нажимаем по ней на высоте риски
+     и спрашиваем значение. Сменит браузер размер бегунка — покраснеет
+     здесь, с числом. */
+  {
+    const метки = await стр.evaluate(()=>[...document.querySelectorAll("#latMarks .lm")]
+      .map(э=>{ const b=э.getBoundingClientRect();
+                return { φ:+э.dataset.φ, y:b.y+b.height/2, имя:э.getAttribute("aria-label") }; }));
+    проверка("B1 семь ориентиров шкалы", метки.length === 7, `${метки.length}`);
+    const x = await стр.evaluate(()=>{ const b=document.getElementById("latSlide").getBoundingClientRect();
+      return b.x + b.width/2; });
+    let худ = 0, промежуток = Infinity;
+    for (let i = 0; i < метки.length; i++){
+      await стр.mouse.click(x, метки[i].y);
+      await new Promise(r=>setTimeout(r,90));
+      const v = await стр.evaluate(()=>+document.getElementById("latSlide").value);
+      худ = Math.max(худ, Math.abs(v - метки[i].φ));
+      if (i) промежуток = Math.min(промежуток, метки[i].y - метки[i-1].y);
+    }
+    проверка("B1 риски совпали с ходом ручки", худ <= 0.2, `худшее расхождение ${худ.toFixed(2)}°`);
+    проверка("B4 соседние ориентиры не теснятся", промежуток >= 24,
+             `наименьший промежуток ${промежуток.toFixed(0)} px`);
+    /* B5: подпись показывается ОДНА и только у ближнего ориентира */
+    await стр.evaluate(()=>латПоставить(наклонОси()));
+    await new Promise(r=>setTimeout(r,150));
+    const рядом = await стр.evaluate(()=>({
+      подписей: document.querySelectorAll("#latMarks .lmname").length,
+      текст: (document.querySelector("#latMarks .lmname")||{}).textContent || null,
+      φ: +state.latlab.latitudeDeg.toFixed(4),
+      полоса: document.getElementById("latRail").getBoundingClientRect().width }));
+    проверка("B5 подпись одна, у ближнего ориентира",
+             рядом.подписей === 1 && /тропик|Tropic/i.test(рядом.текст || ""),
+             `${рядом.текст} при φ=${рядом.φ}`);
+    проверка("B5 полоса не разрослась в таблицу", рядом.полоса <= 130,
+             `${рядом.полоса.toFixed(0)} px`);
+    await стр.evaluate(()=>латПоставить(45));
+    await new Promise(r=>setTimeout(r,150));
+    const далеко = await стр.evaluate(()=>document.querySelectorAll("#latMarks .lmname").length);
+    проверка("B2/B3 вдали от ориентира подписи нет", далеко === 0, `${далеко}`);
+  }
+
   /* P6: выход возвращает обычную карту */
   await стр.evaluate(()=>document.getElementById("expExit").click());
   await new Promise(r=>setTimeout(r,500));
