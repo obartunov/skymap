@@ -283,17 +283,82 @@ function applyScene(sc){
     if (п.layers){
       const слои = {};
       for (const k of п.layers) слои[k] = true;
+      /* Сцена — не событие истории сеанса: снимки и признаки рассказа
+         она не трогает (см. второй довод applyLayers). */
       applyLayers({ layers: слои, trail: п.layers.includes("trail"),
-                    phenomenon: п.phenomenon || null });
+                    phenomenon: п.phenomenon || null }, { жизненныйЦикл: false });
       opt.grid = п.grid|0;
       state.display.lighting = п.light;
     } else {
-      applyLayers({ phenomenon: п.phenomenon || null });
+      applyLayers({ phenomenon: п.phenomenon || null }, { жизненныйЦикл: false });
     }
     state.playback.sampleStepSec = 0;
     syncToggles();
   }
   syncTimeInputs();
+  renderNow();
+}
+
+/* ── Умолчания приложения — РЕЦЕПТ, а не сохранённая сцена ────────────
+   Три вещи, которые прежде путались, теперь названы порознь:
+
+     СЦЕНА              сохранённое состояние мира: «покажи именно это»
+     СНИМОК ЯВЛЕНИЯ     история нынешнего сеанса: «куда вернуться»
+     УМОЛЧАНИЯ          функция, а не запись: «дай чистое небо здесь и сейчас»
+
+   Поэтому умолчания СТРОЯТСЯ заново при каждом обращении: миг берётся
+   нынешний, а не снятый при загрузке. Иначе ссылка из 2030 года и кнопка
+   «к умолчаниям» стали бы одним и тем же, и воспроизводимость поехала бы
+   в обе стороны. Воспроизводимость обеспечивает ссылка; умолчания дают
+   чистое небо.
+
+   Место берётся ТОЙ ЖЕ цепочкой, что у чистого запуска: если человек уже
+   разрешил геолокацию, оно у него в state.observer и остаётся, иначе —
+   заводское место карты. Второй реализации цепочки здесь не заводим. */
+const МЕСТО_ПО_УМОЛЧАНИЮ = { lat: 55.8333, lon: 37.6167 };
+function makeDefaultScene(){
+  /* `located` поднимается ровно тогда, когда место пришло от устройства
+     (useHere): это и есть «цепочка чистого запуска», и своей второй мы
+     не заводим. */
+  const своё = (typeof located !== "undefined" && located)
+    ? { lat: округл(state.observer.latitudeDeg, 4),
+        lon: округл(state.observer.longitudeEastDeg, 4) }
+    : МЕСТО_ПО_УМОЛЧАНИЮ;
+  return {
+    v: 1,
+    observer: { body: "earth", lat: своё.lat, lon: своё.lon },
+    instant: Date.now(),
+    displayOffsetMin: null,
+    lang: state.ui.lang,
+    view: { dome: true, alt: 0, az: 180, zoom: 1, fov: 150 },
+    presentation: {
+      light: "catalog",
+      layers: SCENE_LAYER_KEYS.filter(k => !!OPT0[k]),
+      grid: OPT0.grid|0,
+      phenomenon: null,
+    },
+  };
+}
+
+/* «К умолчаниям»: чистое небо здесь и сейчас. Операция намеренно
+   разрушительная — она закрывает явление и лабораторию, снимает след и
+   выборку, а не «возвращает как было». Возврат к «как было» — это
+   ссылка (сцена) и снимок явления, у них свои двери. */
+function кУмолчаниям(){
+  /* Опыт закрывается СВОЕЙ дверью: у неё свои обязанности (вернуть слои,
+     которые он потребовал, и оболочку), и обходить её нельзя. */
+  if (typeof опВыйти === "function" && state.lab && state.lab.active) опВыйти();
+  if (state.lab && state.lab.active) лабЗакрыть();
+  if (state.latlab && state.latlab.active) латЗакрыть();
+  if (state.analemma) state.analemma.active = false;
+  if (state.daynight) state.daynight.active = false;
+  setPhenomenon(null);
+  trailEngine.clear("к умолчаниям");
+  state.playback.sampleStepSec = 0;
+  state.playback.sampleMotion = null;
+  for (const k in OPT0) opt[k] = OPT0[k];
+  applyScene(makeDefaultScene());
+  syncToggles();
   renderNow();
 }
 
