@@ -72,4 +72,37 @@ check("tAnalemma", "переключатель «Аналемма» — орга
   must(P.state.analemma.active === false, "аналемма не выключилась");
   return "включается, слои не трогает";
 });
+/* Профиль показа звёзд — не слой: он не в LAYER_KEYS, в счётчик слоёв не
+   входит и физики не трогает. Переключатель обязан менять ТОЛЬКО слабую
+   размерную подсказку: свет, предел, видимость и число звёзд общие. */
+check("tStarProf", "«Как глазом» и «Учебный вид» — показ, а не физика", () => {
+  P.cam.date = new Date(Date.UTC(2026,7,26,21,30));
+  P.opt.stars = true; P.rebuildFrame();
+  const слои = P.LAYER_KEYS.map(k => !!P.opt[k]).join("");
+  const до = { профиль: P.state.display.starProfile,
+               предел: P.state.display.magnitudeLimit,
+               mlim: +P.кадр().sky.mlim.toFixed(4),
+               свет: [-1,0,2,4,6].map(m => P.stellarLuminance(m).toFixed(3)).join("/"),
+               радиусы: [-1,0,2,4,6].map(m => +P.starRadius(m).toFixed(3)) };
+  must(до.профиль === "eye", `умолчание не «как глазом», а «${до.профиль}»`);
+  fire("tStarProf", "click");
+  P.rebuildFrame();
+  const после = { профиль: P.state.display.starProfile,
+                  предел: P.state.display.magnitudeLimit,
+                  mlim: +P.кадр().sky.mlim.toFixed(4),
+                  свет: [-1,0,2,4,6].map(m => P.stellarLuminance(m).toFixed(3)).join("/"),
+                  радиусы: [-1,0,2,4,6].map(m => +P.starRadius(m).toFixed(3)) };
+  must(после.профиль === "learning", `после нажатия профиль «${после.профиль}»`);
+  must(после.свет === до.свет, "переключатель изменил СВЕТ — это уже физика");
+  must(после.предел === до.предел && после.mlim === до.mlim,
+       "переключатель тронул предел величин или яркость неба");
+  must(P.LAYER_KEYS.map(k => !!P.opt[k]).join("") === слои, "тронуты слои неба");
+  const ростДо = до.радиусы[1]/до.радиусы[4], ростПосле = после.радиусы[1]/после.радиусы[4];
+  must(ростПосле > ростДо + 0.2,
+       `размерная подсказка не усилилась: ×${ростДо.toFixed(2)} → ×${ростПосле.toFixed(2)}`);
+  fire("tStarProf", "click");
+  must(P.state.display.starProfile === "eye", "обратно не вернулся");
+  return `свет один и тот же, подсказка ×${ростДо.toFixed(2)} → ×${ростПосле.toFixed(2)}`;
+});
+
 /* ── день, ночь, вид, меню, яркость ── */

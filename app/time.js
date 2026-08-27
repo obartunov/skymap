@@ -590,6 +590,21 @@ function syncToggles(){
   /* Аналемма не в TOGGLES нарочно: она не слой, а орган карты, и в
      счётчик слоёв не входит. Но кнопка у неё в том же списке, и её
      состояние обязано быть верным после любого пути включения. */
+  /* Кнопка звёздного профиля: не слой, поэтому в TOGGLES её нет и в
+     счётчик слоёв она не входит. Слово на ней говорит, что показано
+     СЕЙЧАС, а нажатие переводит в другой вид. */
+  const кнП = document.getElementById("tStarProf");
+  if (кнП){
+    const учебный = state.display.starProfile === "learning";
+    кнП.textContent = tr(учебный ? { ru: "Учебный вид", en: "Teaching view" }
+                                 : { ru: "Как глазом", en: "As seen by eye" });
+    кнП.title = tr(учебный
+      ? { ru: "Учебный вид: различия яркости усилены, чтобы легче сравнивать звёздные величины",
+          en: "Teaching view: brightness differences are exaggerated for comparing magnitudes" }
+      : { ru: "Как глазом: звёзды показаны примерно так, как они различаются на настоящем небе",
+          en: "As seen by eye: stars appear roughly as they differ in the real sky" });
+    кнП.setAttribute("aria-pressed", String(учебный));
+  }
   const кнА = document.getElementById("tAnalemma");
   if (кнА) кнА.setAttribute("aria-pressed", String(!!(state.analemma && state.analemma.active)));
   syncLayersN();

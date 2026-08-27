@@ -44,7 +44,7 @@ global.setTimeout = () => 0; global.clearTimeout = () => {};
 global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
 let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m, '')
             .replace('window.SKYDATA', 'globalThis.SKYDATA');
-src += `\nglobalThis.__p={документ:(id)=>document.getElementById(id),state,cam,opt,rebuildFrame,setInputViewport,currentScene,encodeScene,
+src += `\nglobalThis.__p={звёздныйПрофильПереключить,документ:(id)=>document.getElementById(id),state,cam,opt,rebuildFrame,setInputViewport,currentScene,encodeScene,
         decodeScene,applyScene,setRefraction,setMagnitudeLimit,setNavSpan,аналеммаПереключить,
         MAG_MIN,MAG_MAX,trailEngine,createEarthObserver,EVENTS:window.EVENTS,showEvent};`;
 new Function(src)();
@@ -197,6 +197,38 @@ console.log('\nE5. явление в ссылке открывается с на
     console.log(`  автор увёл опыт на −42°; в ссылке этого нет:`
               + ` ${строка.split(";").filter(ч=>/^[fpi]=/.test(ч)).join(";") || "(полей опыта нет)"}`);
   }
+}
+
+/* ── E6: способ показа звёзд переносится ссылкой ────────────────────── */
+console.log('\nE6. «как глазом» и «учебный вид» переносятся ссылкой:');
+{
+  for (const пр of ["learning", "eye"]){
+    P.звёздныйПрофильПереключить(пр);
+    const стр = P.encodeScene(P.currentScene());
+    must(стр.includes(`sp=${пр}`), `в ссылке нет способа показа: ${стр}`);
+    /* Получатель НАРОЧНО в другом виде: иначе совпадение пришло бы из
+       его собственного состояния, а не из ссылки. */
+    P.звёздныйПрофильПереключить(пр === "eye" ? "learning" : "eye");
+    const р = P.decodeScene("#" + стр);
+    must(р.scene && !р.error, "сцена не разобралась");
+    P.applyScene(р.scene);
+    must(P.state.display.starProfile === пр,
+         `после ссылки «${пр}» у получателя «${P.state.display.starProfile}»`);
+    must(р.warnings.length === 0, `на годной ссылке предупреждения: ${JSON.stringify(р.warnings)}`);
+  }
+  /* Старая ссылка про способ показа ничего не говорила — ничего и не
+     применяем, молча. */
+  P.звёздныйПрофильПереключить("learning");
+  const без = P.encodeScene(P.currentScene()).replace(/;sp=[a-z]+/, "");
+  const р2 = P.decodeScene("#" + без);
+  P.applyScene(р2.scene);
+  must(P.state.display.starProfile === "learning", "ссылка без поля сменила способ показа");
+  must(р2.warnings.length === 0, "на отсутствие поля выдано предупреждение");
+  /* Негодное значение — оставить как есть и СКАЗАТЬ. */
+  const плох = P.decodeScene("#" + P.encodeScene(P.currentScene()).replace(/sp=[a-z]+/, "sp=мусор"));
+  must(плох.scene && !плох.error, "негодный способ показа уничтожил всю ссылку");
+  must(плох.warnings.some(w => w.field === "sp"), "о негодном способе показа не сказано");
+  console.log(`  оба вида переносятся; ссылка без поля молчит, негодное поле — предупреждение`);
 }
 
 console.log(провалов ? `\nпровалов: ${провалов}`

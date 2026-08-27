@@ -185,3 +185,18 @@ function аналеммаПереключить(вкл){
   const кн = document.getElementById("tAnalemma");
   if (кн) кн.addEventListener("click", () => аналеммаПереключить());
 }
+
+/* Профиль показа звёзд — переключатель на две позиции. Своей физики он не
+   трогает вовсе: тот же каталог, те же величины, тот же предел и та же
+   видимость; меняется только слабая размерная подсказка. */
+function звёздныйПрофильПереключить(на){
+  state.display.starProfile = на
+    || (state.display.starProfile === "learning" ? "eye" : "learning");
+  syncToggles();
+  renderNow();
+  return state.display.starProfile;
+}
+{
+  const кн = document.getElementById("tStarProf");
+  if (кн) кн.addEventListener("click", () => звёздныйПрофильПереключить());
+}

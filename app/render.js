@@ -115,6 +115,10 @@ state.display = { layers: opt,
      свойство ПОКАЗА, а не места: атмосфера у Земли есть всегда, а вот
      рисовать её действие или нет — выбор человека. */
   refraction: true,
+  /* Показ звёзд: «как глазом» (умолчание обычной карты) или «учебный
+     вид», где различия величин усилены слабой размерной подсказкой.
+     Меняется ТОЛЬКО она: свет, предел, видимость и координаты общие. */
+  starProfile: "eye",
   trail: { selected: true, selectedId: null,
            bodies: { sun:false, moon:false, earth:false, mercury:false, venus:false,
                      mars:false, jupiter:false, saturn:false, uranus:false, neptune:false } } };

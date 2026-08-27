@@ -85,6 +85,10 @@ function currentScene(){
     span: { value: state.time.navSpan.value, unit: state.time.navSpan.unit },
     instruments: { analemma: !!(state.analemma && state.analemma.active),
                    daynight: !!(state.daynight && state.daynight.active) },
+    /* Способ показа звёзд — видимое состояние карты: «как глазом» и
+       «учебный вид» дают разное небо на одном и том же наблюдении.
+       Физика у них общая, поэтому это ПОКАЗ, а не астрономия. */
+    starProfile: state.display.starProfile,
   };
 }
 
@@ -123,6 +127,7 @@ const СХЕМА_V1 = [
   { key: "m", класс: "recoverable", обязательное: false },
   { key: "s", класс: "recoverable", обязательное: false },
   { key: "i", класс: "recoverable", обязательное: false },
+  { key: "sp", класс: "recoverable", обязательное: false },
 ];
 
 /* Запись: короткие поля через «;», внутри поля — через запятую.
@@ -144,6 +149,7 @@ function encodeScene(sc){
     i: () => sc.instruments
            ? `${sc.instruments.analemma ? "1" : "0"}${sc.instruments.daynight ? "1" : "0"}`
            : null,
+    sp: () => sc.starProfile || null,
   };
   const части = [SCENE_VERSION];
   for (const поле of СХЕМА_V1){
@@ -227,6 +233,9 @@ function decodeScene(текст){
                  if (!NAV_UNIT_MS[unit] && unit !== "month" && unit !== "year")
                    throw new Error(`мера промежутка: «${unit}»`);
                  return { value: число(v, "промежуток", 0.001, 10000), unit }; },
+    sp: (зн) => { if (зн !== "eye" && зн !== "learning")
+                    throw new Error(`показ звёзд: «${зн}»`);
+                  return зн; },
     i: (зн) => { if (!/^[01][01]$/.test(зн)) throw new Error(`приборы: «${зн}»`);
                  return { analemma: зн[0] === "1", daynight: зн[1] === "1" }; },
   };
@@ -278,6 +287,7 @@ function decodeScene(текст){
                optics: (разобрано.r === null && разобрано.m === null) ? null
                      : { refraction: разобрано.r, magLimit: разобрано.m },
                span: разобрано.s, instruments: разобрано.i,
+               starProfile: разобрано.sp,
                observer: разобрано.o, instant: разобрано.t, view: разобрано.v,
                presentation: p || (разобрано.f ? { light: null, grid: null,
                                                    layers: null, phenomenon: разобрано.f }
@@ -366,6 +376,9 @@ function applyScene(sc){
     if (sc.instruments.daynight !== undefined)
       state.daynight = { ...state.daynight, active: !!sc.instruments.daynight };
   }
+  /* Поля НЕТ — ничего не применяем: старая ссылка про способ показа
+     ничего не говорила, и нынешний у получателя остаётся. */
+  if (sc.starProfile) звёздныйПрофильПереключить(sc.starProfile);
   syncTimeInputs();
   renderNow();
 }
