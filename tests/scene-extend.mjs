@@ -44,7 +44,7 @@ global.setTimeout = () => 0; global.clearTimeout = () => {};
 global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
 let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m, '')
             .replace('window.SKYDATA', 'globalThis.SKYDATA');
-src += `\nglobalThis.__p={звёздныйПрофильПереключить,документ:(id)=>document.getElementById(id),state,cam,opt,rebuildFrame,setInputViewport,currentScene,encodeScene,
+src += `\nglobalThis.__p={звёздныйПрофильПереключить,setLayer,opt,документ:(id)=>document.getElementById(id),state,cam,opt,rebuildFrame,setInputViewport,currentScene,encodeScene,
         decodeScene,applyScene,setRefraction,setMagnitudeLimit,setNavSpan,аналеммаПереключить,
         MAG_MIN,MAG_MAX,trailEngine,createEarthObserver,EVENTS:window.EVENTS,showEvent};`;
 new Function(src)();
@@ -229,6 +229,54 @@ console.log('\nE6. «как глазом» и «учебный вид» пере
   must(плох.scene && !плох.error, "негодный способ показа уничтожил всю ссылку");
   must(плох.warnings.some(w => w.field === "sp"), "о негодном способе показа не сказано");
   console.log(`  оба вида переносятся; ссылка без поля молчит, негодное поле — предупреждение`);
+}
+
+/* ── C6, C7: названия созвездий в ссылке и старые ссылки ────────────── */
+console.log('\nC6, C7. фигуры и названия созвездий: ссылка и миграция:');
+{
+  const пара = () => `${P.opt.fig?1:0}/${P.opt.figNam?1:0}`;
+  const поставить = (f, n) => { P.setLayer("fig", f, "человек");
+                                P.setLayer("figNam", n, "человек"); };
+  /* C6: воля автора переносится дословно, и получатель нарочно начинает
+     с обратного — иначе совпадение пришло бы из его состояния. */
+  for (const [f, n] of [[true, false], [false, true]]){
+    поставить(f, n);
+    const стр = P.encodeScene(P.currentScene());
+    must(/(^|;)cn=[01]/.test(стр), `в ссылке нет поля названий созвездий: ${стр}`);
+    поставить(!f, !n);
+    const р = P.decodeScene("#" + стр);
+    must(р.scene && !р.error, "сцена не разобралась");
+    P.applyScene(р.scene);
+    must(P.opt.fig === f && P.opt.figNam === n,
+         `ссылка ${f?1:0}/${n?1:0} дала ${пара()}`);
+    must(р.warnings.length === 0, `предупреждения на годной ссылке: ${JSON.stringify(р.warnings)}`);
+  }
+  /* C7: старая ссылка про названия созвездий не знала — их видимость
+     СЧИТАЛАСЬ как fig && nam, и миграция восстанавливает наблюдавшееся
+     небо, а не наши догадки. Проверяем все четыре старых сочетания. */
+  for (const [f, nm, ждём] of [[true,true,true], [true,false,false],
+                               [false,true,false], [false,false,false]]){
+    поставить(f, true);
+    P.setLayer("nam", nm, "человек");
+    const старая = P.encodeScene(P.currentScene()).replace(/;cn=[01]/, "");
+    поставить(!f, !ждём);                       // получатель нарочно иной
+    P.setLayer("nam", !nm, "человек");
+    const р = P.decodeScene("#" + старая);
+    P.applyScene(р.scene);
+    must(P.opt.figNam === ждём,
+         `старая ссылка fig=${f?1:0} nam=${nm?1:0}: названия ${P.opt.figNam?1:0}, ждали ${ждём?1:0}`);
+    must(р.warnings.length === 0, "старая ссылка выдала предупреждение");
+  }
+  /* И явное «выключено» не должно приниматься за молчание старой ссылки. */
+  поставить(true, false);
+  const явное = P.encodeScene(P.currentScene());
+  must(явное.includes("cn=0"), `явное «выключено» не записалось: ${явное}`);
+  P.setLayer("nam", true, "человек"); поставить(true, true);
+  P.applyScene(P.decodeScene("#" + явное).scene);
+  must(P.opt.figNam === false,
+       "явное «названий нет» истолковано как молчание старой ссылки");
+  console.log(`  воля автора переносится, четыре старых сочетания мигрируют,`
+            + ` явный ноль не путается с молчанием`);
 }
 
 console.log(провалов ? `\nпровалов: ${провалов}`

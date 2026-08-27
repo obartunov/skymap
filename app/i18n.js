@@ -128,6 +128,7 @@ const СЛОВА_ПАНЕЛИ = {
   tBnd:      { ru: "Границы",          en: "Boundaries" },
   tEcl:      { ru: "Эклиптика",        en: "Ecliptic" },
   tEq:       { ru: "Экватор",          en: "Equator" },
+  tFigNam:   { ru: "Названия созвездий", en: "Constellation names" },
   tStarProf: { ru: "Как глазом",       en: "As seen by eye" },
   tStarProfУчебный: { ru: "Учебный вид", en: "Teaching view" },
   tAnalemma: { ru: "Аналемма",         en: "Analemma" },

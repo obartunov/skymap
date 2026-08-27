@@ -2384,24 +2384,37 @@ console.log('  ok    отступы: NaN гибнет на границе comput
   if (пары.length >= 2 && пары[0].spreadPx > пары[пары.length-1].spreadPx)
     must(пары[0].priority <= пары[пары.length-1].priority,
          'крупное созвездие не получило преимущества в раскладке');
-  /* метки: ворота nam, приоритет из сцены */
-  const дн = { layers: { ...P.state.display.layers, nam: true } };
+  /* Метки: ворота figNam — НАЗВАНИЯ СОЗВЕЗДИЙ, отдельно от общих
+     подписей. Прежде их гасил общий nam, и «найди фигуру» (имя без
+     фигуры) было невыразимо, а «узнай созвездие» отнимало заодно имена
+     звёзд и планет. Приоритет по-прежнему из сцены. */
+  const дн = { layers: { ...P.state.display.layers, figNam: true, nam: true } };
   const метки = P.deriveFigureMarks(сц, дн);
   must(метки.length === живые.length &&
        метки.every(m => m.kind === "figure-label" && m.action === null &&
                         m.priority === сц.find(ф => ф.id === m.entityId.replace(/^/, '')).priority),
        'метки фигур не по договору');
-  must(P.deriveFigureMarks(сц, { layers: { ...дн.layers, nam: false } }).length === 0,
-       'nam не гасит имена созвездий');
+  must(P.deriveFigureMarks(сц, { layers: { ...дн.layers, figNam: false } }).length === 0,
+       'figNam не гасит имена созвездий');
+  must(P.deriveFigureMarks(сц, { layers: { ...дн.layers, nam: false } }).length === живые.length,
+       'общие подписи отняли имена созвездий — ключи снова связаны');
+  must(P.deriveFigureMarks(сц, { layers: { ...дн.layers, fig: false } }).length === живые.length,
+       'выключенные фигуры отняли имена — «найди фигуру» снова невозможен');
   /* цели: измеритель явный; nam гасит и цели — дословно легаси */
   const цели = P.deriveFigureObjectTargets(сц, дн, имя => имя.length * 7);
   must(цели.length === живые.length &&
        цели.every(ц => ц.boxPx.w === ц.name.length * 7 && ц.boxPx.h > 0 &&
                        ц.anchor.x === сц.find(ф => ф.id === ц.id).screen.x),
        'цели фигур не из сцены или ширина не от измерителя');
-  must(P.deriveFigureObjectTargets(сц, { layers: { ...дн.layers, nam: false } },
+  /* Цель нажатия принадлежит ПОДПИСИ и идёт за её ключом: невидимая
+     подпись не смеет оставить невидимое место нажатия. Общие подписи её
+     больше не касаются. */
+  must(P.deriveFigureObjectTargets(сц, { layers: { ...дн.layers, figNam: false } },
          имя => 7).length === 0,
-       'nam=false не погасил цели фигур — легаси их гасил');
+       'figNam=false не погасил цели подписей — остался призрак нажатия');
+  must(P.deriveFigureObjectTargets(сц, { layers: { ...дн.layers, nam: false } },
+         имя => 7).length === живые.length,
+       'общие подписи отняли цели названий созвездий');
   /* каталог фигур не мутируется; глобали безучастны */
   const до = слепок(P.FIGS.map(ф => [ф.ru, ф.en, ф.polys.length]));
   const кг = P.deriveFrame(P.state, окно);

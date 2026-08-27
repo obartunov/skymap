@@ -445,6 +445,7 @@ function applyLayers(s, { жизненныйЦикл = true } = {}){
     if (s.layers){
       for (const k of LAYER_KEYS) opt[k] = false;
       for (const k in s.layers) opt[k] = s.layers[k];
+      if (!("figNam" in s.layers)) opt.figNam = !!s.layers.fig && !!s.layers.nam;
     }
     opt.trail = s.trail !== undefined ? !!s.trail : !!(s.layers && s.layers.trail);
     if (s.day !== undefined) setLight(s.day ? "sky" : "catalog");
@@ -491,6 +492,11 @@ function applyLayers(s, { жизненныйЦикл = true } = {}){
   else if (s.layers){
     for (const k of LAYER_KEYS) opt[k] = false;
     for (const k in s.layers) opt[k] = s.layers[k];
+    /* Рассказы писались, когда отдельного ключа названий созвездий не
+       было и их видимость считалась как fig && nam. Рецепт, который о
+       нём не знает, получает ровно то небо, какое видел его автор.
+       Назвал явно — слушаемся дословно. */
+    if (!("figNam" in s.layers)) opt.figNam = !!s.layers.fig && !!s.layers.nam;
   }
   /* ── След — не обычный слой ──────────────────────────────────────
      У него есть история, и она копится. Обычный слой можно взять у

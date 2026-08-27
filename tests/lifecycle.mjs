@@ -41,7 +41,7 @@ let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m, '')
             .replace('window.SKYDATA', 'globalThis.SKYDATA');
 src += `\nglobalThis.__p={state,cam,opt,LAYER_KEYS,rebuildFrame,setInputViewport,показания,
         начатьЯвление,закрытьЯвление,жцРецептТронул,жцЧеловекТронул,жцСлой,жцОткрыто,
-        trailEngine,setRefraction,setNavSpan,createEarthObserver,applyCoords,
+        trailEngine,setRefraction,setNavSpan,createEarthObserver,applyCoords,setLayer,opt,
         кУмолчаниям,currentScene,encodeScene,decodeScene,applyScene,
         EVENTS:window.EVENTS,showEvent,опВыйти,setPhenomenon};`;
 new Function(src)();
@@ -239,6 +239,20 @@ console.log('\nL10. закрытие опыта уносит лаборатор�
                           zoom: P.state.camera.zoom }) === C, "камера откатилась при выходе");
     console.log(`  лаборатория закрыта, учебной Луны нет, камера осталась ${C}`);
   }
+}
+
+/* ── C5: фигуры и названия созвездий — два независимых владения ─────── */
+console.log('\nC5. владение по ключу: фигуры и названия созвездий:');
+{
+  P.setLayer("fig", false, "человек"); P.setLayer("figNam", false, "человек");
+  P.начатьЯвление();
+  рецептСтавит({ слои: { fig: true, figNam: true } });
+  must(P.opt.fig && P.opt.figNam, "проба вакуумна: рассказ ключи не включил");
+  P.жцЧеловекТронул(P.жцСлой("figNam"));  P.opt.figNam = false;
+  P.закрытьЯвление();
+  must(P.opt.figNam === false, "названия созвездий, взятые человеком, откатили");
+  must(P.opt.fig === false, "фигуры не вернулись к тому, что было до рассказа");
+  console.log(`  fig вернулся рассказом, figNam остался человеческим`);
 }
 
 console.log(провалов ? `\nпровалов: ${провалов}`

@@ -89,6 +89,7 @@ function currentScene(){
        «учебный вид» дают разное небо на одном и том же наблюдении.
        Физика у них общая, поэтому это ПОКАЗ, а не астрономия. */
     starProfile: state.display.starProfile,
+    figNames: !!opt.figNam,
   };
 }
 
@@ -128,6 +129,12 @@ const СХЕМА_V1 = [
   { key: "s", класс: "recoverable", обязательное: false },
   { key: "i", класс: "recoverable", обязательное: false },
   { key: "sp", класс: "recoverable", обязательное: false },
+  /* Названия созвездий отдельным полем, а НЕ ещё одним именем в списке
+     слоёв. Список несёт только включённые ключи, и «figNam там нет»
+     значило бы сразу две разные вещи: новая ссылка выключила названия —
+     или старая ссылка про них не знала вовсе. Отдельное поле различает
+     эти случаи: есть поле — воля автора, нет поля — старая ссылка. */
+  { key: "cn", класс: "recoverable", обязательное: false },
 ];
 
 /* Запись: короткие поля через «;», внутри поля — через запятую.
@@ -150,6 +157,8 @@ function encodeScene(sc){
            ? `${sc.instruments.analemma ? "1" : "0"}${sc.instruments.daynight ? "1" : "0"}`
            : null,
     sp: () => sc.starProfile || null,
+    cn: () => sc.figNames === null || sc.figNames === undefined
+            ? null : (sc.figNames ? "1" : "0"),
   };
   const части = [SCENE_VERSION];
   for (const поле of СХЕМА_V1){
@@ -233,6 +242,9 @@ function decodeScene(текст){
                  if (!NAV_UNIT_MS[unit] && unit !== "month" && unit !== "year")
                    throw new Error(`мера промежутка: «${unit}»`);
                  return { value: число(v, "промежуток", 0.001, 10000), unit }; },
+    cn: (зн) => { if (зн !== "0" && зн !== "1")
+                    throw new Error(`названия созвездий: «${зн}»`);
+                  return зн === "1"; },
     sp: (зн) => { if (зн !== "eye" && зн !== "learning")
                     throw new Error(`показ звёзд: «${зн}»`);
                   return зн; },
@@ -287,7 +299,7 @@ function decodeScene(текст){
                optics: (разобрано.r === null && разобрано.m === null) ? null
                      : { refraction: разобрано.r, magLimit: разобрано.m },
                span: разобрано.s, instruments: разобрано.i,
-               starProfile: разобрано.sp,
+               starProfile: разобрано.sp, figNames: разобрано.cn,
                observer: разобрано.o, instant: разобрано.t, view: разобрано.v,
                presentation: p || (разобрано.f ? { light: null, grid: null,
                                                    layers: null, phenomenon: разобрано.f }
@@ -379,6 +391,15 @@ function applyScene(sc){
   /* Поля НЕТ — ничего не применяем: старая ссылка про способ показа
      ничего не говорила, и нынешний у получателя остаётся. */
   if (sc.starProfile) звёздныйПрофильПереключить(sc.starProfile);
+  /* Названия созвездий: если ссылка о них ГОВОРИТ — слушаемся дословно;
+     если молчит, значит она старая, и повторяем то, что её автор ВИДЕЛ:
+     тогда подписи созвездий показывались лишь при фигурах и общих
+     названиях сразу. Правило применяется только к молчащей ссылке —
+     новая независимость от него не страдает. */
+  if (sc.figNames !== null && sc.figNames !== undefined)
+    setLayer("figNam", sc.figNames, "система");
+  else if (sc.presentation && sc.presentation.layers)
+    setLayer("figNam", !!opt.fig && !!opt.nam, "система");
   syncTimeInputs();
   renderNow();
 }

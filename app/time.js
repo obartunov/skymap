@@ -531,7 +531,11 @@ const layersN = document.getElementById("layersN");
 /* Список задан явно, а не выведен из разметки: строй панели меняется
    чаще, чем состав слоёв, и счётчик, зависящий от вёрстки, однажды
    молча обнулился бы. */
-const LAYER_KEYS = ["stars","fig","bnd","ecl","eq","mer","apex","trail","nam","sun","moon","pl","mw","cl","dso","met","bh","sn"];
+/* figNam — НАЗВАНИЯ СОЗВЕЗДИЙ, отдельно от nam: тот управляет всеми
+   прочими подписями (стороны света, звёзды, планеты, светила, точки
+   эклиптики, апекс, меридиан), и отнимать их ради учебного режима
+   нельзя. */
+const LAYER_KEYS = ["stars","fig","figNam","bnd","ecl","eq","mer","apex","trail","nam","sun","moon","pl","mw","cl","dso","met","bh","sn"];
 function syncLayersN(){
   const on = LAYER_KEYS.filter(k => opt[k]).length;
   layersN.textContent = tr({ ru: `${on} из ${LAYER_KEYS.length}`,
@@ -612,7 +616,7 @@ function syncToggles(){
 /* Счётчик слоёв — тоже слова: «11 из 17» по-английски «11 of 17».
    Смена языка обязана переписать его сразу. */
 приПереводе(syncToggles);
-bindToggle("tStars","stars"); bindToggle("tEcl","ecl"); bindToggle("tEq","eq"); bindToggle("tMer","mer"); bindToggle("tApex","apex"); bindToggle("tTrail","trail"); bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
+bindToggle("tFigNam","figNam"); bindToggle("tStars","stars"); bindToggle("tEcl","ecl"); bindToggle("tEq","eq"); bindToggle("tMer","mer"); bindToggle("tApex","apex"); bindToggle("tTrail","trail"); bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
 setLayer = (key, on, источник = "система") => {
   opt[key] = !!on;
   if (источник === "человек") жцЧеловекТронул(жцСлой(key));

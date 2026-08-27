@@ -939,12 +939,13 @@ function deriveFigureScene(figures, frame){
    открывает объектный указатель, у надписи своего канала нет. */
 function deriveFigureMarks(figureScene, display){
   const marks = [];
-  if (!display.layers.nam) return marks;
-  /* Имя созвездия — подпись к ЕГО ФИГУРЕ. Погасили фигуры — гасим и
-     имена: иначе на пустом небе висят названия того, чего не нарисовано.
-     Прежде это чинилось в каждом рецепте по отдельности, и в половине
-     рецептов чинить забывали — правило вернее списка исключений. */
-  if (!display.layers.fig) return marks;
+  /* НАЗВАНИЕ СОЗВЕЗДИЯ — САМОСТОЯТЕЛЬНЫЙ ПОКАЗ. Прежде оно требовало и
+     общих названий (nam), и фигур (fig): «погасили фигуры — гасим и
+     имена, иначе они висят над пустотой». Теперь имя может показываться
+     БЕЗ фигуры нарочно — это учебный режим «найди фигуру»: название есть,
+     линий нет, и человек ищет рисунок сам. Обратный режим — «узнай
+     созвездие»: фигура без имени. */
+  if (!display.layers.figNam) return marks;
   for (const ф of figureScene){
     if (ф.glyph === "hidden") continue;
     marks.push({ id: "mark:" + ф.id, entityId: ф.entityId, kind: "figure-label",
@@ -963,7 +964,9 @@ function deriveFigureMarks(figureScene, display){
    у надписей созвездий кликабельность идёт вместе с подписями. */
 function deriveFigureObjectTargets(figureScene, display, measureTextPx){
   const out = [];
-  if (!display.layers.nam) return out;
+  /* Цель нажатия принадлежит ПОДПИСИ, а не фигуре, поэтому идёт за тем же
+     ключом: невидимая подпись не смеет оставить невидимое место нажатия. */
+  if (!display.layers.figNam) return out;
   for (const ф of figureScene){
     if (ф.glyph === "hidden") continue;
     out.push({ id: ф.id, kind: "figure", entityId: ф.entityId, name: ф.name,
