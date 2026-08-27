@@ -71,6 +71,20 @@ function currentScene(){
       grid: opt.grid|0,
       phenomenon: активноеЯвление || null,
     },
+    /* ── Что ещё меняет ВИДИМОЕ небо ──────────────────────────────────
+       Рефракция и предел величин меняют то, что человек реально видит:
+       без них ссылка обещает одно небо, а показывает другое. Аналемма и
+       полоса суток — тоже часть выбранного показа, а не открытая панель
+       и не положение пальца.
+
+       Промежуток оси — это ВИД времени, временной сородич увеличения.
+       Ход времени сюда не входит нарочно: ссылка не смеет запустить
+       часы у получателя, и политика выборки явления — тоже не её дело. */
+    optics: { refraction: !!state.display.refraction,
+              magLimit: округл(state.display.magnitudeLimit, 2) },
+    span: { value: state.time.navSpan.value, unit: state.time.navSpan.unit },
+    instruments: { analemma: !!(state.analemma && state.analemma.active),
+                   daynight: !!(state.daynight && state.daynight.active) },
   };
 }
 
@@ -100,6 +114,15 @@ const СХЕМА_V1 = [
   { key: "z", класс: "recoverable", обязательное: false },
   { key: "lang", класс: "recoverable", обязательное: false },
   { key: "f", класс: "atomic",      обязательное: false },
+  /* Новые поля v1: необязательные и восстановимые. Версию не поднимаем —
+     разбор идёт ПО СХЕМЕ, поэтому старая карта лишние ключи молча
+     пропустит, а новая примет старую ссылку без них. Поднимать версию
+     пришлось бы, если бы изменился смысл существующего поля, его запись
+     или появилось обязательное atomic-состояние. */
+  { key: "r", класс: "recoverable", обязательное: false },
+  { key: "m", класс: "recoverable", обязательное: false },
+  { key: "s", класс: "recoverable", обязательное: false },
+  { key: "i", класс: "recoverable", обязательное: false },
 ];
 
 /* Запись: короткие поля через «;», внутри поля — через запятую.
@@ -115,6 +138,12 @@ function encodeScene(sc){
     z: () => `${sc.displayOffsetMin}`,
     lang: () => sc.lang || null,
     f: () => п && п.phenomenon ? `${п.phenomenon}` : null,
+    r: () => sc.optics ? (sc.optics.refraction ? "1" : "0") : null,
+    m: () => sc.optics ? `${sc.optics.magLimit}` : null,
+    s: () => sc.span ? `${sc.span.value},${sc.span.unit}` : null,
+    i: () => sc.instruments
+           ? `${sc.instruments.analemma ? "1" : "0"}${sc.instruments.daynight ? "1" : "0"}`
+           : null,
   };
   const части = [SCENE_VERSION];
   for (const поле of СХЕМА_V1){
@@ -191,6 +220,15 @@ function decodeScene(текст){
     z: (зн) => число(зн, "сдвиг часов", -1080, 1080),
     lang: (зн) => { if (!ЯЗЫКИ.includes(зн)) throw new Error(`язык: «${зн}»`); return зн; },
     f: (зн) => { if (!зн) throw new Error("явление: пусто"); return зн; },
+    r: (зн) => { if (зн !== "0" && зн !== "1") throw new Error(`рефракция: «${зн}»`);
+                 return зн === "1"; },
+    m: (зн) => число(зн, "предел величин", MAG_MIN, MAG_MAX),
+    s: (зн) => { const [v, unit] = зн.split(",");
+                 if (!NAV_UNIT_MS[unit] && unit !== "month" && unit !== "year")
+                   throw new Error(`мера промежутка: «${unit}»`);
+                 return { value: число(v, "промежуток", 0.001, 10000), unit }; },
+    i: (зн) => { if (!/^[01][01]$/.test(зн)) throw new Error(`приборы: «${зн}»`);
+                 return { analemma: зн[0] === "1", daynight: зн[1] === "1" }; },
   };
   /* Умолчание восстановимого поля. У показа оно особое: «как у карты»,
      то есть поле просто не применяется. Второго списка умолчаний показа
@@ -199,9 +237,17 @@ function decodeScene(текст){
      применяется»: карта остаётся при том, что у неё было. Иначе у языка,
      показа и часов завелись бы вторые умолчания, которые однажды разойдутся
      с настоящими. Откат fr → ru получается сам собой: у карты язык ru. */
-  const УМОЛЧАНИЕ = { p: null, z: null, lang: null };
+  const УМОЛЧАНИЕ = { p: null, z: null, lang: null,
+                      r: null, m: null, s: null, i: null };
+  /* Отступление восстановимого поля — «ОСТАВИТЬ КАК ЕСТЬ», а не «взять
+     заводское»: второй набор умолчаний внутри разбора однажды разошёлся
+     бы с makeDefaultScene. Отсюда две разные истории: поля НЕТ — автор о
+     нём ничего не говорил, молчим; поле ЕСТЬ, но негодное — намерение
+     автора выполнить нельзя, оставляем как есть и ГОВОРИМ. */
   const ПОЧЕМУ = { p: "показ взят обычный", z: "часы взяты устройства",
-                   lang: "язык оставлен прежний" };
+                   lang: "язык оставлен прежний",
+                   r: "рефракция оставлена ваша", m: "предел величин оставлен ваш",
+                   s: "промежуток оси оставлен ваш", i: "приборы оставлены ваши" };
 
   const разобрано = {}, warnings = [];
   for (const поле of СХЕМА_V1){
@@ -229,6 +275,9 @@ function decodeScene(текст){
      камеру и слои, и негодное имя — это другое наблюдение, а не другой
      оттенок. Если показа нет вовсе, явление всё равно донесём. */
   const sc = { v: 1, lang: разобрано.lang,
+               optics: (разобрано.r === null && разобрано.m === null) ? null
+                     : { refraction: разобрано.r, magLimit: разобрано.m },
+               span: разобрано.s, instruments: разобрано.i,
                observer: разобрано.o, instant: разобрано.t, view: разобрано.v,
                presentation: p || (разобрано.f ? { light: null, grid: null,
                                                    layers: null, phenomenon: разобрано.f }
@@ -294,6 +343,23 @@ function applyScene(sc){
     }
     state.playback.sampleStepSec = 0;
     syncToggles();
+  }
+  /* Порядок: сперва то, что меняет само небо, потом приборы. Каждое поле
+     ставится СВОЕЙ существующей дверью — иначе получилось бы поле,
+     которое «формально сериализуется», а через настоящий путь установки
+     не проходит. Null значит «автор не говорил» — ничего не трогаем. */
+  if (sc.optics){
+    if (sc.optics.refraction !== null && sc.optics.refraction !== undefined)
+      setRefraction(sc.optics.refraction);
+    if (sc.optics.magLimit !== null && sc.optics.magLimit !== undefined)
+      setMagnitudeLimit(sc.optics.magLimit);
+  }
+  if (sc.span) setNavSpan(sc.span);
+  if (sc.instruments){
+    if (sc.instruments.analemma !== undefined)
+      аналеммаПереключить(!!sc.instruments.analemma);
+    if (sc.instruments.daynight !== undefined)
+      state.daynight = { ...state.daynight, active: !!sc.instruments.daynight };
   }
   syncTimeInputs();
   renderNow();
