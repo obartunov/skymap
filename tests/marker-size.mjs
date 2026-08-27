@@ -41,7 +41,7 @@ global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
 let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m, '')
             .replace('window.SKYDATA', 'globalThis.SKYDATA');
 src += `\nglobalThis.__p={state,cam,opt,rebuildFrame,кадр:()=>frame,setInputViewport,setZoom,
-        starRadius,markerScale,horizontalIn};`;
+        starRadius,stellarLuminance,markerScale,horizontalIn};`;
 new Function(src)();
 const P = globalThis.__p;
 const ДПР = 2;
@@ -134,6 +134,32 @@ console.log('\nD. предел величин — только порог вид
          `${m}m: радиус ${ряд.map(r => r.toFixed(2)).join(" / ")} при пределах 3/5/6.5`);
   }
   console.log(`  0m, 2m и 4m: радиус один и тот же при пределах 3, 5 и 6.5`);
+}
+
+/* ── E: величину несёт свет, а не площадь ───────────────────────────── */
+console.log('\nE. свет — главный канал, размер — слабая подсказка:');
+{
+  const L = (m) => P.stellarLuminance(m);
+  const R = (m) => P.starRadius(m);
+  /* Свет обязан падать заметно: пять величин — вдвое с лишним. */
+  const светПять = L(0)/L(5);
+  must(светПять > 2 && светПять < 4,
+       `свет на пяти величинах меняется в ${светПять.toFixed(2)} раза`);
+  /* Размер — слабо: полтора раза на пять величин, а не шесть, как было. */
+  const размерПять = R(0)/R(5);
+  must(Math.abs(размерПять - 1.5) < 0.02,
+       `размер на пяти величинах меняется в ${размерПять.toFixed(2)} раза`);
+  /* Порядок не перевёрнут ни в одном канале. */
+  for (const [a, b] of [[-1,0],[0,2],[2,4],[4,6]]){
+    must(L(a) >= L(b), `свет: ${a}m не ярче ${b}m`);
+    must(R(a) > R(b), `размер: ${a}m не крупнее ${b}m`);
+  }
+  /* Яркий конец насыщается, а не выпирает: у −1.5m свет тот же, что у −1m. */
+  must(L(-1.5) === 1 && L(-1) === 1, "яркий конец не насыщается");
+  must(R(-1.5) > R(-1), "у насыщенных по свету звёзд размер их больше не различает");
+  console.log(`  свет ${L(-1).toFixed(2)}/${L(0).toFixed(2)}/${L(2).toFixed(2)}`
+            + `/${L(4).toFixed(2)}/${L(6).toFixed(2)}, размер на пяти величинах`
+            + ` ×${размерПять.toFixed(2)} (было ×6)`);
 }
 
 console.log(провалов ? `\nпровалов: ${провалов}`
