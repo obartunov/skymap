@@ -228,6 +228,32 @@ check("navBar-вид", "ось времени видна и не лежит на
   must(размер && +размер[1] >= 20, `ручка ${размер ? размер[1] : "?"} px — мала для пальца`);
   return `полоса внизу с фоном и границей, захват ${высота[1]} px, ручка ${размер[1]} px`;
 });
+/* Четыре опорные даты года: кнопка ставит ДАТУ и ничего больше, год
+   берётся у нынешней даты карты, а не «сегодняшний». Проверки написаны
+   ЧЕТЫРЬМЯ строками, а не циклом: опись читает их по началу строки
+   `check("id", "имя"`, и собранное в цикле имя ей не видно. */
+function опорная(id, мес, день){
+  P.cam.date = new Date(Date.UTC(2031, 7, 27, 20, 17));
+  const ч = P.cam.date.getUTCHours(), м = P.cam.date.getUTCMinutes();
+  const кам = JSON.stringify({ az: P.state.camera.azimuthNorthDeg,
+                               alt: P.state.camera.altitudeDeg });
+  const ш = P.state.observer.latitudeDeg;
+  fire(id, "click");
+  const п = { y: P.cam.date.getUTCFullYear(), mo: P.cam.date.getUTCMonth(),
+              d: P.cam.date.getUTCDate() };
+  must(п.y === 2031, `год ${п.y}, а карта стояла в 2031`);
+  must(п.mo === мес && п.d === день, `дата ${п.mo+1}-${п.d}, ждали ${мес+1}-${день}`);
+  must(P.cam.date.getUTCHours() === ч && P.cam.date.getUTCMinutes() === м, "час карты уехал");
+  must(JSON.stringify({ az: P.state.camera.azimuthNorthDeg,
+                        alt: P.state.camera.altitudeDeg }) === кам, "камера тронута");
+  must(P.state.observer.latitudeDeg === ш, "широта тронута");
+  return `${п.y}-${п.mo+1}-${п.d}, час на месте`;
+}
+check("markMar", "опорная дата: около 20 марта", () => опорная("markMar", 2, 20));
+check("markJun", "опорная дата: около 21 июня", () => опорная("markJun", 5, 21));
+check("markSep", "опорная дата: около 22 сентября", () => опорная("markSep", 8, 22));
+check("markDec", "опорная дата: около 21 декабря", () => опорная("markDec", 11, 21));
+
 check("youngMoon", "«Молодой месяц» ведёт дату, а не фазу", () => {
   /* Кнопка стоит у ДАТЫ и меняет только её: фаза Луны не ручка, она
      следствие даты, и час карты должен пережить переход — иначе сценарий
