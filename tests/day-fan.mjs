@@ -39,7 +39,9 @@ global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
 let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m, '')
             .replace('window.SKYDATA', 'globalThis.SKYDATA');
 src += `\nglobalThis.__p={state,cam,opt,rebuildFrame,setInputViewport,соседниеДуги,СОСЕДНИХ_ДНЕЙ,
-        сутки,путиОписания,createEarthObserver,показания,trailEngine,SUN_RISE_ALT_DEG};`;
+        сутки,путиОписания,createEarthObserver,показания,trailEngine,SUN_RISE_ALT_DEG,
+        setLayer,звёздныйПрофильПереключить,EVENTS:window.EVENTS,showEvent,опВыйти,
+        закрытьЯвление,жцЧеловекТронул};`;
 new Function(src)();
 const P = globalThis.__p;
 
@@ -167,6 +169,45 @@ console.log('\nD7. переход широты в один и тот же лет
   for (const з of полярные)
     must(з.день === 24, `${з.φ}°: полярный день длиной ${з.день} ч`);
   console.log(`  ${ряд.map(з => `${з.φ}° ${з.день}ч`).join("  ")}`);
+}
+
+/* ── D8: явление владеет своим, а чужое остаётся человеку ───────────── */
+console.log('\nD8. вход и выход из явления «День и ночь»:');
+{
+  место(55.8333);
+  /* Чужое: слои и способ показа звёзд, к явлению не относящиеся. */
+  P.setLayer("fig", false, "человек"); P.setLayer("figNam", true, "человек");
+  P.звёздныйПрофильПереключить("learning");
+  /* Своё: до входа полосы и веера нет. */
+  P.state.daynight = { active: false, compare: false };
+  const ev = (P.EVENTS || []).find(e => e.id === "day-and-night");
+  must(!!ev, "рецепта «День и ночь» нет — проверять нечего");
+  P.showEvent(ev);
+  must(P.state.daynight.active && P.state.daynight.compare,
+       "явление не включило полосу суток и соседние дуги");
+  must(P.opt.fig === false && P.opt.figNam === true,
+       `явление тронуло чужие слои: fig ${P.opt.fig}, figNam ${P.opt.figNam}`);
+  must(P.state.display.starProfile === "learning",
+       "явление сменило способ показа звёзд");
+  /* Человек трогает ещё один чужой слой уже внутри явления. */
+  P.setLayer("mw", false, "человек");
+  P.опВыйти ? P.опВыйти() : P.закрытьЯвление();
+  must(P.state.daynight.active === false && P.state.daynight.compare === false,
+       "своё явление не вернуло: полоса или веер остались");
+  must(P.opt.fig === false && P.opt.figNam === true && P.opt.mw === false,
+       "закрытие откатило чужое, взятое человеком");
+  must(P.state.display.starProfile === "learning",
+       "закрытие сменило способ показа звёзд");
+  console.log(`  своё вернулось, чужое (fig/figNam/mw и способ показа) осталось человеку`);
+  /* А если человек сам погасил полосу внутри явления — она его. */
+  P.state.daynight = { active: false, compare: false };
+  P.showEvent(ev);
+  P.жцЧеловекТронул("сутки");
+  P.state.daynight = { ...P.state.daynight, compare: false };
+  (P.опВыйти || P.закрытьЯвление)();
+  must(P.state.daynight.compare === false,
+       "взятые человеком сутки откатили при закрытии");
+  console.log(`  взятое человеком закрытие не отнимает`);
 }
 
 console.log(провалов ? `\nпровалов: ${провалов}`

@@ -42,6 +42,10 @@ function жцСнимокОбластей(){
     рефракция: !!state.display.refraction,
     промежуток: { ...state.time.navSpan },
     след: trailEngine.snapshot(),
+    /* Полоса суток и соседние дуги — показ, которым владеет рассказ;
+       человек может забрать их себе своим переключателем. */
+    сутки: { active: !!(state.daynight && state.daynight.active),
+             compare: !!(state.daynight && state.daynight.compare) },
     слои: LAYER_KEYS.reduce((о, k) => (о[k] = !!opt[k], о), {}),
   };
 }
@@ -89,6 +93,7 @@ function закрытьЯвление({ откат = true } = {}){
   if (мой("рефракция")) setRefraction(с.рефракция);
   if (мой("промежуток")) setNavSpan(с.промежуток);
   if (мой("след")) trailEngine.restore(с.след);
+  if (мой("сутки")) state.daynight = { ...state.daynight, ...с.сутки };
   /* Возврат идёт ТОЙ ЖЕ дверью, с источником «возврат»: он меняет
      значение и НЕ приобретает владения — цикл уже закрыт. */
   for (const k of LAYER_KEYS)
