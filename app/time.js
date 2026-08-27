@@ -115,6 +115,7 @@ function parseHM(text){
   return { h, mi };
 }
 timeEl.addEventListener("change", ()=>{
+  жцЧеловекТронул("дата");
   const v = parseHM(timeEl.value);
   if (!v){ syncTimeInputs(); note(tr({ ru: "Время пишется как чч:мм", en: "Time is written as hh:mm" }), 2400); return; }
   stopPlay();
@@ -153,6 +154,7 @@ function parseDMY(text){
   return {y, mo, dd};
 }
 dateEl.addEventListener("change", ()=>{
+  жцЧеловекТронул("дата");
   const v = parseDMY(dateEl.value);
   if (!v){ syncTimeInputs(); note(tr({ ru: "Дата пишется как дд.мм.гггг", en: "Date is written as dd.mm.yyyy" }), 2400); return; }
   stopPlay();
@@ -552,6 +554,10 @@ function bindToggle(id,key){
   const b=document.getElementById(id);
   TOGGLES.push({b, key});
   b.addEventListener("click",()=>{
+    /* Человек тронул СВОЙ слой: с этого мига он его, что бы ни ставил
+       рассказ. Отметка одна и здесь — обработчику не надо знать, открыто
+       ли явление. */
+    жцЧеловекТронул(жцСлой(key));
     opt[key]=!opt[key];
     b.setAttribute("aria-pressed",String(opt[key]));
     /* включили след — начинаем рисунок с чистого холста, иначе на нём
@@ -780,6 +786,7 @@ function useHere(auto){
   }
   if (auto) note(tr({ ru: "Определяю место…", en: "Finding the place…" }), 0);
   navigator.geolocation.getCurrentPosition(pos=>{
+    жцЧеловекТронул("место");   // место от устройства — тоже человеческое
     cam.lat = pos.coords.latitude;
     cam.longitudeEastDeg = pos.coords.longitude;
     /* Имя вместе с координатами: рядом известное место — его и назовём,
@@ -1237,6 +1244,8 @@ if (window.DeviceOrientationEvent && matchMedia("(pointer:coarse)").matches){
     кнопка.addEventListener("contextmenu", (e) => e.preventDefault());
     кнопка.addEventListener("click", () => {
       if (гаситьНажатие){ гаситьНажатие = false; return; }
+      /* Человек сам переключил воздух — область его. */
+      жцЧеловекТронул("рефракция");
       setRefraction(state.display.refraction === false);
     });
   }

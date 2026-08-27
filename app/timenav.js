@@ -768,7 +768,8 @@ function шагХодаПодпись(мс){
   for (const п of ШАГИ){
     const b = document.createElement("button");
     b.className = "t"; b.id = "step-" + п.id;
-    b.addEventListener("click", ()=>{ setTimeScale(п); свернутьСвой(); pick.removeAttribute("open"); });
+    b.addEventListener("click", ()=>{ жцЧеловекТронул("промежуток");
+      setTimeScale(п); свернутьСвой(); pick.removeAttribute("open"); });
     list.appendChild(b);
     кнопкиШагов.push([b, п]);
   }
