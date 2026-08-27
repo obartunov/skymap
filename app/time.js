@@ -541,9 +541,26 @@ function syncLayersN(){
    ПРОГРАММНО — нажатость на кнопках разошлась бы с делом. А менять их
    программно нужно и рецептам явлений, и двум кнопкам ниже. */
 const TOGGLES = [];
-/* Слой ставится одной дверью: кнопка в панели и тап по карте зовут
-   setLayer, а он правит и значение, и нажатость кнопки. */
-let setLayer = (key, on) => { opt[key] = on; };
+/* Слой ставится ОДНОЙ дверью, и она же объявляет ИСТОЧНИК правки:
+
+       "человек"   орган панели, тап по карте, «только светила»
+       "рассказ"   рецепт по дороге показа
+       "возврат"   жизненный цикл восстанавливает прежнее
+       "система"   сцена и умолчания — там владение не спрашивают
+
+   Возврат МЕНЯЕТ значение, но владения НЕ приобретает: он исполняет уже
+   принятое решение, а не заявляет новое. Иначе одна будущая перестройка
+   двери тихо превратила бы откат в новое действие рассказа.
+
+   Пары «присвоить и отдельно отметить» быть не должно: через полгода их
+   разнесут, и отметка потеряется. Так и вышло с «только светила» —
+   четыре присваивания шли мимо владения, а небо после них приводил в
+   порядок сеансовый снимок, то есть дефект прятался. */
+let setLayer = (key, on, источник = "система") => {
+  opt[key] = !!on;
+  if (источник === "человек") жцЧеловекТронул(жцСлой(key));
+  else if (источник === "рассказ") жцРецептТронул(жцСлой(key));
+};
 /* Хозяева выбора тел для следа. Объявлены здесь, рядом с setLayer:
    органы панели их только зовут. */
 let setTrailBody = () => {};
@@ -554,11 +571,10 @@ function bindToggle(id,key){
   const b=document.getElementById(id);
   TOGGLES.push({b, key});
   b.addEventListener("click",()=>{
-    /* Человек тронул СВОЙ слой: с этого мига он его, что бы ни ставил
-       рассказ. Отметка одна и здесь — обработчику не надо знать, открыто
-       ли явление. */
-    жцЧеловекТронул(жцСлой(key));
-    opt[key]=!opt[key];
+    /* Одна дверь: она и ставит значение, и объявляет, что это сделал
+       человек. Обработчику не надо знать ни про владение, ни про то,
+       открыто ли явление. */
+    setLayer(key, !opt[key], "человек");
     b.setAttribute("aria-pressed",String(opt[key]));
     /* включили след — начинаем рисунок с чистого холста, иначе на нём
        останется всё, что было до сих пор */
@@ -582,8 +598,10 @@ function syncToggles(){
    Смена языка обязана переписать его сразу. */
 приПереводе(syncToggles);
 bindToggle("tStars","stars"); bindToggle("tEcl","ecl"); bindToggle("tEq","eq"); bindToggle("tMer","mer"); bindToggle("tApex","apex"); bindToggle("tTrail","trail"); bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
-setLayer = (key, on) => {
+setLayer = (key, on, источник = "система") => {
   opt[key] = !!on;
+  if (источник === "человек") жцЧеловекТронул(жцСлой(key));
+  else if (источник === "рассказ") жцРецептТронул(жцСлой(key));
   const п = TOGGLES.find(t => t.key === key);
   if (п) п.b.setAttribute("aria-pressed", String(opt[key]));
   if (key === "trail" && opt.trail) trailWipe = true;
@@ -602,8 +620,10 @@ bindToggle("tNam","nam"); bindToggle("tSun","sun"); bindToggle("tMoon","moon"); 
   const только = document.getElementById("onlyLum");
   const сброс  = document.getElementById("resetLayers");
   только.addEventListener("click", ()=>{
-    for (const {key} of TOGGLES) opt[key] = false;
-    opt.sun = true; opt.moon = true; opt.pl = true; opt.nam = true;
+    /* Это ОРГАН ЧЕЛОВЕКА: каждый действительно изменённый ключ
+       становится его — и потому идёт общей дверью, а не присваиванием. */
+    for (const {key} of TOGGLES) setLayer(key, false, "человек");
+    for (const k of ["sun", "moon", "pl", "nam"]) setLayer(k, true, "человек");
     syncToggles(); draw();
     note(tr({ ru: "Осталось только Солнце, Луна и планеты",
               en: "Only the Sun, the Moon and the planets are left" }), 2500);
