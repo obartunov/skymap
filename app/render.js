@@ -24,12 +24,30 @@ let drawnView = "";        // подпись вида последнего ка�
    астрономическое движение, а не число перерисовок холста. Внутреннее
    хранилище наружу не отдаётся — snapshot копирует. Пиксельный буфер
    ниже остаётся планетам и Земле-легаси до их перевода. */
+/* Снимок ПРИНАДЛЕЖИТ ЗВАВШЕМУ и не меняется вслед за движком: точки
+   копируются, вместе с вложенным смысловым вектором неба. Иначе снимок
+   был бы окном в живое хранилище, и всякий, кто его придержал (жизненный
+   цикл явления, стенд, будущая отмена), получил бы не прошлое состояние,
+   а нынешнее.
+
+   Обратная дверь — restore: она ЗАМЕНЯЕТ содержимое, а не подмешивает
+   его. Соблазн дописать (append) даёт «U и P» там, где просили «U».
+
+   Экраном здесь по-прежнему не пахнет: точка следа — смысловое положение
+   на небе, а не пиксель, и снимок хранит именно его. */
 function createTrailEngine(){
   const samplesById = new Map();
+  const копия = (s) => ({ ...s, sky: s.sky ? { ...s.sky } : s.sky,
+                          parameter: s.parameter && typeof s.parameter === "object"
+                                   ? { ...s.parameter } : s.parameter });
   return {
     append(samples){ for (const s of samples) samplesById.set(s.id, s); },
     clear(){ samplesById.clear(); },
-    snapshot(){ return Array.from(samplesById.values()); },
+    snapshot(){ return Array.from(samplesById.values(), копия); },
+    restore(снимок){
+      samplesById.clear();
+      for (const s of (снимок || [])) samplesById.set(s.id, копия(s));
+    },
   };
 }
 const trailEngine = createTrailEngine();
