@@ -373,7 +373,7 @@ function pickObjectAt(x, y, показ){
     const m = STARS.mag[i];
     if (!starPassesUserLimit(m, предел)) continue;
     test(frame.xf.j2000ToCamera(starRAAt(i, лет), starDecAt(i, лет)),
-         {kind:"звезда", i}, starRadius(m, предел)*dpr);
+         {kind:"звезда", i}, starRadius(m)*dpr);
   }
   /* галактика ловится по всему пятну: у Туманности Андромеды это три
      градуса, точкой в неё не попасть */

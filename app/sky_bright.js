@@ -778,8 +778,14 @@ function markerScale(f){
   const dpr  = f.w / Math.max(1, f.cssW || f.w);
   return dpr*0.60*Math.pow(zoom, 0.35);
 }
-function starRadius(mag, magnitudeLimit){
-  return markerRadius(mag, magnitudeLimit);
+/* ЗВЕЗДА НЕ РАЗДУВАЕТСЯ ОТ ТОГО, ЧТО ОТКРЫЛИ НЕБО ГЛУБЖЕ. Прежде опорой
+   служил пользовательский предел, и одна и та же звезда 0m росла с 2.74
+   до 4.80 css при переходе предела с 3 на 6.5 — замерено. Предел
+   отвечает на ОДИН вопрос: показывать ли звезду. Каким ей быть — вопрос
+   её блеска, и опора у этого вопроса постоянная, как уже сделано у
+   планет. */
+function starRadius(mag){
+  return markerRadius(mag, ОПОРА_ШКАЛЫ);
 }
 
 /* Слой звёзд на договоре шага 8: холст, кадр, display — и ничего
@@ -821,7 +827,7 @@ function drawStarsLayer(c, frame, display){
     if (v.altView < 0 || v.y <= frame.xf.cut) continue;
     frame.xf.project(v,p);
     if (p.x<-20||p.x>f.w+20||p.y<-20||p.y>f.h+20) continue;
-    const r = starRadius(m, mag)*scale;
+    const r = starRadius(m)*scale;
     c.globalAlpha = a;
     c.fillStyle = display.layers.col ? SPECTR[Math.min(6, STARS.spec[i])] : "#ffffff";
     c.beginPath();
