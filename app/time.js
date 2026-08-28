@@ -603,7 +603,7 @@ function syncToggles(){
     кнП.textContent = tr(учебный ? { ru: "Учебный вид", en: "Teaching view" }
                                  : { ru: "Как глазом", en: "As seen by eye" });
     кнП.title = tr(учебный
-      ? { ru: "Учебный вид: различия яркости усилены, чтобы легче сравнивать звёздные величины",
+      ? { ru: "Учебный вид: звёздная величина подчёркнута размером маркеров, как на традиционной звёздной карте",
           en: "Teaching view: brightness differences are exaggerated for comparing magnitudes" }
       : { ru: "Как глазом: звёзды показаны примерно так, как они различаются на настоящем небе",
           en: "As seen by eye: stars appear roughly as they differ in the real sky" });
