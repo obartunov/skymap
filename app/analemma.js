@@ -87,13 +87,33 @@ function аналеммаПерекрытаМеню(){
 const аналеммаВидна = () => !!(state.analemma && state.analemma.active)
                           && !аналеммаПерекрытаМеню();
 
+/* Куда на экране смещается точка, если азимут чуть увеличить. Спрашиваем
+   у САМОГО кадра, теми же дверями, которыми он рисует небо: своей копии
+   матрицы здесь нет и быть не должно. Берём точку в середине восьмёрки —
+   у горизонта и в зените ответ вырождается, и брать надо там, где
+   картинка есть. */
+function сторонаАзимутаНаЭкране(frame, altГрад = 30, azГрад = 180){
+  const v = { x: 0, y: 0, z: 0 }, p = { x: 0, y: 0 }, q = { x: 0, y: 0 };
+  const наЭкран = (alt, az, out) => {
+    const a = (az + 180)*Math.PI/180, h = alt*Math.PI/180, c = Math.cos(h);
+    frame.xf.horizontalToCamera({ x: Math.sin(a)*c, y: Math.cos(a)*c, z: Math.sin(h) }, v);
+    frame.xf.project(v, out);
+    return out;
+  };
+  наЭкран(altГрад, azГрад - 1, p);
+  наЭкран(altГрад, azГрад + 1, q);
+  const d = q.x - p.x;
+  return Math.abs(d) < 1e-9 ? 1 : Math.sign(d);
+}
 function аналеммаВрезка(frame){
   const выборки = аналеммаВыборки();
   const r = аналеммаПрямоугольник(frame);
-  const ключ = `${r.x}x${r.y}x${r.width}x${r.height}:${выборки.length}`;
+  /* Сторона входит в ключ: повернули небо — врезка обязана пересчитаться. */
+  const сторона = сторонаАзимутаНаЭкране(frame);
+  const ключ = `${r.x}x${r.y}x${r.width}x${r.height}:${выборки.length}:${сторона}`;
   if (state.analemma.врезка && state.analemma.врезка.ключ === ключ)
     return state.analemma.врезка;
-  const в = врезкаАналеммы(выборки, r);
+  const в = врезкаАналеммы(выборки, r, сторона);
   state.analemma.врезка = { ...в, ключ, rect: r,
     точки: в.точки.map(т => ({ ...т, x: т.x + r.x, y: т.y + r.y })) };
   return state.analemma.врезка;
@@ -170,7 +190,8 @@ function drawАналемму(c, frame){
   if (!аналеммаВидна()) return;
   const инстр = { active: true, выборки: аналеммаВыборки(),
                   selectedDayMs: +cam.date, врезка: state.analemma.врезка };
-  drawЛабВрезку(c, frame, инстр, () => аналеммаПрямоугольник(frame));
+  drawЛабВрезку(c, frame, инстр, () => аналеммаПрямоугольник(frame),
+                сторонаАзимутаНаЭкране(frame));
   state.analemma.врезка = инстр.врезка;
 }
 
