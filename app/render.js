@@ -118,7 +118,11 @@ state.display = { layers: opt,
   /* Показ звёзд: «как глазом» (умолчание обычной карты) или «учебный
      вид», где различия величин усилены слабой размерной подсказкой.
      Меняется ТОЛЬКО она: свет, предел, видимость и координаты общие. */
-  starProfile: "eye",
+  /* УМОЛЧАНИЕ — «учебный вид»: карта прежде всего должна работать как
+     карта, где звёзды читаются и величины различимы. «Как глазом» — это
+     осознанный переключатель для разговора о том, почему карта нарочно
+     преувеличивает различия. */
+  starProfile: "learning",
   trail: { selected: true, selectedId: null,
            bodies: { sun:false, moon:false, earth:false, mercury:false, venus:false,
                      mars:false, jupiter:false, saturn:false, uranus:false, neptune:false } } };
