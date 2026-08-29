@@ -3,7 +3,7 @@
 
    Выделено из tests/menu/main.mjs (TEST-SPLIT, Stage 4): проверки, их
    порядок и их ожидания те же. Запускает всё tests/menu.mjs. */
-import { arcs, texts, images, strokes, moves, styles } from './lib/fake-dom.mjs';
+import { arcs, texts, images, strokes, moves, styles, els } from './lib/fake-dom.mjs';
 import { P, вид, frame, fire, check, must } from './lib/harness.mjs';
 /* ── переключатели слоёв ── */
 const layers = [
@@ -148,6 +148,18 @@ check("tSkyView", "«Учебный вид» и «Как видно» — пар
   fire("tSkyView", "click");
   must(P.текущийВидНеба() === "learning" && P.state.display.lighting === "catalog"
        && P.state.display.starProfile === "learning", "обратно не вернулся");
+  /* «Свой вид» — производный СТАТУС пары, а не третье положение кнопки:
+     смешанную пару кнопка обязана признать словом, но нажатие из неё
+     ведёт в настоящий пресет, потому что применять «свой вид» нечего. */
+  P.звёздныйПрофильПереключить("eye");                // catalog + eye
+  P.syncT();
+  const кн = els["tSkyView"];
+  must(P.текущийВидНеба() === null, "смешанная пара названа известным режимом");
+  must(кн.textContent === "Свой вид", `на кнопке «${кн.textContent}», а не «Свой вид»`);
+  must(кн.getAttribute("aria-pressed") === "false", "«свой вид» показан как нажатый режим");
+  fire("tSkyView", "click");
+  must(P.текущийВидНеба() === "learning",
+       `из своего вида кнопка увела в «${P.текущийВидНеба()}»`);
   return `пара ставится целиком, подсказка ×${ростДо.toFixed(2)} → ×${ростПосле.toFixed(2)}`;
 });
 
