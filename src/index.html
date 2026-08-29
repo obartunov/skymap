@@ -281,8 +281,12 @@
       <details class="drop pick" id="lightPick">
         <summary title="Как показано небо"><span id="lightNow">Всегда ночь</span></summary>
         <div class="picklist">
+          <!-- «По яркости неба», а не «Как видно»: этот список — ОДНА ось,
+               освещение. «Как видно» называется смысловой режим (кнопка
+               tSkyView), который ставит освещение ВМЕСТЕ с показом звёзд.
+               Одинаковая надпись на двух разных операциях путала бы. -->
           <button class="t" data-light="night" id="lightNight" aria-pressed="true">Всегда ночь</button>
-          <button class="t" data-light="real" id="lightReal">Как видно</button>
+          <button class="t" data-light="real" id="lightReal">По яркости неба</button>
           <button class="t red" data-light="red" id="lightRed">Ночной режим</button>
         </div>
       </details>

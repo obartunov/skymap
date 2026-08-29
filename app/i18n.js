@@ -117,7 +117,7 @@ const СЛОВА_ПАНЕЛИ = {
   labPlace:  { ru: "Место",            en: "Place" },
   nowBtn:    { ru: "Когда",            en: "When" },
   lightNight:{ ru: "Всегда ночь",      en: "Always night" },
-  lightReal: { ru: "Как видно",        en: "As seen" },
+  lightReal: { ru: "По яркости неба",  en: "By sky brightness" },
   lightRed:  { ru: "Ночной режим",     en: "Night mode" },
   capEvents: { ru: "Явления",          en: "Events" },
   capLayers: { ru: "Что показывать",   en: "What to show" },
