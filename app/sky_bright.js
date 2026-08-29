@@ -67,7 +67,7 @@ function computeSkyState(instant, observer, dayOn, magnitudeLimit, xf, obsFrame)
      режим «как видно на небе» совпадает со «всегда ночь» — и это не
      упрощение, а то, что там и увидишь. */
   if (!dayOn || !observer.air)
-    return { sunAlt, level: 0, mlim: magnitudeLimit, glow: 1,
+    return { sunAlt, level: 0, mlim: magnitudeLimit, glow: 1, earthShadow: null,
              sun, moon, earthFromMoon, planets, moonUp: { alt:-90, k:0, loss:0 } };
   const level = sunAlt>=0 ? 1 : Math.max(0, 1 + sunAlt/18);
   let mlim = Math.min(magnitudeLimit, limitingMag(sunAlt));
@@ -76,7 +76,19 @@ function computeSkyState(instant, observer, dayOn, magnitudeLimit, xf, obsFrame)
   moon.loss = _moonLoss(mAlt, ph.k, sunAlt);
   const moonUp = { alt: mAlt, k: ph.k, loss: moon.loss };
   mlim = Math.min(mlim, magnitudeLimit - moon.loss);
-  return { sunAlt, level, mlim, glow, sun, moon, earthFromMoon, planets, moonUp };
+  /* Тень Земли: физика — здесь, в кадре. Азимут Солнца до сих пор кадру
+     не был нужен (заря считается только от высоты и потому одинакова по
+     всему горизонту), а тень без него не существует: она есть дуга,
+     самая высокая ПРОТИВ Солнца. Ворота дневного неба и воздуха уже
+     пройдены выше: тени нет ни в «Всегда ночь», ни на теле без
+     атмосферы. */
+  const sv = xf.horizontalOfDate(Ss.ra, Ss.dec);
+  const sunAz = norm360(Math.atan2(sv.x, sv.y)/D2R + 180);
+  const antiAzDeg = norm360(sunAz + 180);
+  const полосы = deriveEarthShadowBands({ sunAltDeg: sunAlt, antiAzDeg });
+  const earthShadow = полосы.length ? { sunAlt, sunAzDeg: sunAz, antiAzDeg, bands: полосы } : null;
+  return { sunAlt, level, mlim, glow, earthShadow,
+           sun, moon, earthFromMoon, planets, moonUp };
 }
 /* Адаптер прежнего имени: собственные движения (каталожный кэш по дате,
    не кадр) — и переписывание frame.sky в view для непереведённых
@@ -132,6 +144,60 @@ function drawGradientLayer(c, frame, display){
     const цвет = `rgb(${lerp(bg[0],hz[0],t)},${lerp(bg[1],hz[1],t)},${lerp(bg[2],hz[2],t)})`;
     _fillRegion(c, a, цвет, false, frame.flat);
   }
+}
+
+/* Тень Земли на договоре шага 8: полосы приходят готовыми из
+   frame.sky.earthShadow, слой только кладёт их на холст. Своей физики
+   здесь нет — ни радиуса Земли, ни оболочек, ни высоты Солнца.
+
+   Заливается НЕ один огромный контур, а маленькие четырёхугольники между
+   соседними азимутами. Причина прямая: drawPolysWith рвёт ломаную за
+   спиной и под горизонтом, и замыкать разорванный контур пришлось бы
+   вручную — ровно тем способом, которым земля однажды закрасила
+   эклиптику непрозрачной заливкой (220c616). У patch-а отсечение своё, и
+   потерять при этом можно только сам patch.
+
+   Тень — АТМОСФЕРНЫЙ ФОН, а не занавеска поверх объектов: рисуется до
+   горизонта, линий, звёзд и светил, и ничего уже нарисованного не
+   перекрашивает. Локальную видимость светил она в этой работе НЕ меняет:
+   местной яркости неба f(alt, az) в карте пока нет, и подделывать её
+   коэффициентом нельзя (см. EARTH-SHADOW-OBJECT-VISIBILITY-RECON). */
+function drawEarthShadowLayer(c, frame, display){
+  if (!display.layers.day) return;          // только режим «Как видно»
+  const т = frame.sky.earthShadow;
+  if (!т) return;                           // нет воздуха, или Солнце ещё высоко
+  /* EARTH-SHADOW-1 — только Горизонт. Геометрия от вида не зависит и в
+     Карте та же; ограничение продуктовое: явление живёт в первых
+     градусах над горизонтом, а широкое поле Карты растягивает там
+     проекцию сильнее всего. */
+  if (!frame.xf.dome) return;
+  const пер = horizontalPolyTransform(frame.xf);
+  const p = { x: 0, y: 0 };
+  const точка = (az, alt) => {
+    const v = пер(az, alt);
+    if (v.y <= frame.xf.cut) return null;
+    frame.xf.project(v, p);
+    return { x: p.x, y: p.y };
+  };
+  c.save();
+  for (const полоса of т.bands){
+    /* Сине-серый — тон тени, а не цвет ночи: чёрное сливалось бы с
+       небом, и подъёма границы не было бы видно. */
+    c.fillStyle = `rgba(28,38,66,${(0.42*полоса.weight).toFixed(3)})`;
+    const о = полоса.samples;
+    for (let i = 0; i + 1 < о.length; i++){
+      const a = о[i], b = о[i+1];
+      const углы = [точка(a.azDeg, a.lowerAltDeg), точка(a.azDeg, a.upperAltDeg),
+                    точка(b.azDeg, b.upperAltDeg), точка(b.azDeg, b.lowerAltDeg)];
+      if (углы.some(у => у === null)) continue;      // patch за спиной — только он
+      c.beginPath();
+      c.moveTo(углы[0].x, углы[0].y);
+      for (let k = 1; k < 4; k++) c.lineTo(углы[k].x, углы[k].y);
+      c.closePath();
+      c.fill();
+    }
+  }
+  c.restore();
 }
 
 /* земля: не пейзаж, а просто «ниже сюда не видно». Чёрное небо и чёрная
