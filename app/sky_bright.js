@@ -68,6 +68,7 @@ function computeSkyState(instant, observer, dayOn, magnitudeLimit, xf, obsFrame)
      упрощение, а то, что там и увидишь. */
   if (!dayOn || !observer.air)
     return { sunAlt, level: 0, mlim: magnitudeLimit, glow: 1, earthShadow: null,
+             antitwilight: null,
              sun, moon, earthFromMoon, planets, moonUp: { alt:-90, k:0, loss:0 } };
   const level = sunAlt>=0 ? 1 : Math.max(0, 1 + sunAlt/18);
   let mlim = Math.min(magnitudeLimit, limitingMag(sunAlt));
@@ -87,7 +88,10 @@ function computeSkyState(instant, observer, dayOn, magnitudeLimit, xf, obsFrame)
   const antiAzDeg = norm360(sunAz + 180);
   const полосы = deriveEarthShadowBands({ sunAltDeg: sunAlt, antiAzDeg });
   const earthShadow = полосы.length ? { sunAlt, sunAzDeg: sunAz, antiAzDeg, bands: полосы } : null;
-  return { sunAlt, level, mlim, glow, earthShadow,
+  /* Показ антисумерек берётся из ПОЛЯ, а не из этой геометрии: полосы
+     выше остаются оракулом и диагностикой. */
+  const antitwilight = deriveAntitwilightScene(sunAlt, sunAz, observer.air);
+  return { sunAlt, level, mlim, glow, earthShadow, antitwilight,
            sun, moon, earthFromMoon, planets, moonUp };
 }
 /* Адаптер прежнего имени: собственные движения (каталожный кэш по дате,
@@ -146,6 +150,102 @@ function drawGradientLayer(c, frame, display){
   }
 }
 
+/* ── ПОКАЗ АНТИСУМЕРЕК ────────────────────────────────────────────────
+   Между полем и холстом стоит presentation: физики здесь нет, формулы
+   поля сюда не переехали. Слой ниже не знает ни воздушной массы, ни
+   освещённой колонны, ни диффузного proxy — он получает готовые веса.
+
+   Постоянные ниже — КАЛИБРОВКА ПОКАЗА, а не измеренные величины. Веса
+   a = 0.1…0.2 из разведки физической константой не являются и сюда не
+   переносились. Всё, что можно крутить глазом, собрано в одном месте. */
+const АНТИСУМЕРКИ = {
+  шагAzDeg: 18, полуширинаAzDeg: 108,
+  высоты: [0, 1, 2, 3, 4, 5, 6.5, 8, 10, 13, 17, 23, 31],
+  тень:   { цвет: "26,36,64",    сила: 0.50 },
+  низ:    { цвет: "188,198,214", сила: 0.13 },
+  пояс:   { цвет: "236,152,146", сила: 0.46 },
+  прямойПоказатель: 0.5,   // сжатие: пояс — контраст, а не сырой максимум
+  поясКонтраст: 5,         // чем больше, тем ниже садится пояс относительно
+                           // сырого максимума покрасневшего сигнала
+};
+
+/* Веса показа из поля. Ничего не прибивается к геометрии: верх видимой
+   тени НЕ равен shadowBoundary(H), а положение пояса НЕ равно максимуму
+   отношения solarReddening — оно у границы насыщено (синего оттуда почти
+   не доходит) и максимум дало бы не там. Пояс строится из ВЕРНУВШЕГОСЯ
+   прямого света, помноженного на избыток красноты над верхним небом. */
+function deriveAntitwilightPresentation(поле, { высоты }){
+  const n = поле.length, m = высоты.length;
+  const тень = [], низ = [], пояс = [];
+  /* Опоры — верх разреза: там небо считается обычным сумеречным. */
+  const красноВерху = поле.map(стб => стб[m-1].solarReddening);
+  const диффВерху   = поле.map(стб => стб[m-1].diffuse);
+  const прямойВерху = поле.map(стб => стб[m-1].direct);
+  let прямойМакс = 1e-12, поясМакс = 1e-12, низМакс = 1e-12;
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++)
+    прямойМакс = Math.max(прямойМакс, поле[i][j].direct);
+  const сырой = [];
+  for (let i = 0; i < n; i++){
+    сырой.push([]);
+    for (let j = 0; j < m; j++){
+      const f = поле[i][j];
+      /* Тень отсчитывается от ВЕРХА разреза, где небо считается обычным
+         сумеречным: иначе слой подкрасил бы и зенит, ведь антисолнечная
+         сторона темнее солнечной на всех высотах. */
+      const верхДеф = Math.max(0, 1 - прямойВерху[i]/прямойМакс);
+      const сырДеф = Math.max(0, 1 - f.direct/прямойМакс);
+      const дефицит = верхДеф < 1 ? Math.max(0, (сырДеф - верхДеф)/(1 - верхДеф)) : сырДеф;
+      const избыток = Math.max(0, f.solarReddening - красноВерху[i]);
+      /* Пояс виден не там, где покрасневшего света БОЛЬШЕ всего, а там,
+         где он сильнее всего выделяется на своём фоне: с высотой фон сам
+         светлеет, и контраст падает. Отсюда делитель. */
+      const dn = f.direct/прямойМакс;
+      const п = Math.pow(dn, АНТИСУМЕРКИ.прямойПоказатель)*избыток
+                /(1 + АНТИСУМЕРКИ.поясКонтраст*dn);
+      const н = дефицит*Math.max(0, f.diffuse - диффВерху[i]);
+      поясМакс = Math.max(поясМакс, п); низМакс = Math.max(низМакс, н);
+      сырой[i].push({ дефицит, п, н });
+    }
+  }
+  for (let i = 0; i < n; i++){
+    тень.push([]); низ.push([]); пояс.push([]);
+    for (let j = 0; j < m; j++){
+      const с = сырой[i][j];
+      тень[i].push(с.дефицит);
+      пояс[i].push(с.п/поясМакс);
+      /* Нижняя полоса живёт ТОЛЬКО внутри тени: это возврат яркости там,
+         где прямого света нет вовсе, а не отдельная нарисованная лента. */
+      низ[i].push(с.н/низМакс);
+    }
+  }
+  return { тень, низ, пояс };
+}
+
+/* Разрез поля по сетке азимут × высота. Считается редко: результат
+   зависит только от высоты Солнца, поэтому кэшируется по ней. Шаг
+   квадратуры грубый — карте нужна форма, а не четвёртый знак. */
+let _антисумеркиКэш = null;
+function deriveAntitwilightScene(sunAltDeg, sunAzDeg, air){
+  const вес = shadowPresentationWeight(sunAltDeg);
+  if (!air || вес <= 0.004) return null;
+  const ключ = Math.round(sunAltDeg*20)/20;
+  if (_антисумеркиКэш && _антисумеркиКэш.ключ === ключ){
+    const к = _антисумеркиКэш;
+    return { antiAzDeg: norm360(sunAzDeg + 180), weight: вес,
+             azOffsets: к.azOffsets, alts: к.alts, w: к.w };
+  }
+  const смещения = [];
+  for (let d = -АНТИСУМЕРКИ.полуширинаAzDeg; d <= АНТИСУМЕРКИ.полуширинаAzDeg + 1e-9;
+       d += АНТИСУМЕРКИ.шагAzDeg) смещения.push(d);
+  const поле = смещения.map(d => АНТИСУМЕРКИ.высоты.map(a =>
+    localSkyField(norm360(sunAzDeg + 180 + d), a,
+      { sunAltDeg: ключ, sunAzDeg, air: true, stepScale: 2 })));
+  const w = deriveAntitwilightPresentation(поле, { высоты: АНТИСУМЕРКИ.высоты });
+  _антисумеркиКэш = { ключ, azOffsets: смещения, alts: АНТИСУМЕРКИ.высоты, w };
+  return { antiAzDeg: norm360(sunAzDeg + 180), weight: вес,
+           azOffsets: смещения, alts: АНТИСУМЕРКИ.высоты, w };
+}
+
 /* Тень Земли на договоре шага 8: полосы приходят готовыми из
    frame.sky.earthShadow, слой только кладёт их на холст. Своей физики
    здесь нет — ни радиуса Земли, ни оболочек, ни высоты Солнца.
@@ -162,14 +262,12 @@ function drawGradientLayer(c, frame, display){
    перекрашивает. Локальную видимость светил она в этой работе НЕ меняет:
    местной яркости неба f(alt, az) в карте пока нет, и подделывать её
    коэффициентом нельзя (см. EARTH-SHADOW-OBJECT-VISIBILITY-RECON). */
-function drawEarthShadowLayer(c, frame, display){
+function drawAntitwilightLayer(c, frame, display){
   if (!display.layers.day) return;          // только режим «Как видно»
-  const т = frame.sky.earthShadow;
+  const т = frame.sky.antitwilight;
   if (!т) return;                           // нет воздуха, или Солнце ещё высоко
-  /* EARTH-SHADOW-1 — только Горизонт. Геометрия от вида не зависит и в
-     Карте та же; ограничение продуктовое: явление живёт в первых
-     градусах над горизонтом, а широкое поле Карты растягивает там
-     проекцию сильнее всего. */
+  /* Только Горизонт: явление живёт в первых градусах над горизонтом, а
+     широкое поле Карты растягивает там проекцию сильнее всего. */
   if (!frame.xf.dome) return;
   const пер = horizontalPolyTransform(frame.xf);
   const p = { x: 0, y: 0 };
@@ -179,22 +277,27 @@ function drawEarthShadowLayer(c, frame, display){
     frame.xf.project(v, p);
     return { x: p.x, y: p.y };
   };
+  const заливка = (углы, цвет, a) => {
+    if (a <= 0.004) return;
+    c.fillStyle = `rgba(${цвет},${a.toFixed(3)})`;
+    c.beginPath();
+    c.moveTo(углы[0].x, углы[0].y);
+    for (let k = 1; k < 4; k++) c.lineTo(углы[k].x, углы[k].y);
+    c.closePath();
+    c.fill();
+  };
   c.save();
-  for (const полоса of т.bands){
-    /* Сине-серый — тон тени, а не цвет ночи: чёрное сливалось бы с
-       небом, и подъёма границы не было бы видно. */
-    c.fillStyle = `rgba(28,38,66,${(0.42*полоса.weight).toFixed(3)})`;
-    const о = полоса.samples;
-    for (let i = 0; i + 1 < о.length; i++){
-      const a = о[i], b = о[i+1];
-      const углы = [точка(a.azDeg, a.lowerAltDeg), точка(a.azDeg, a.upperAltDeg),
-                    точка(b.azDeg, b.upperAltDeg), точка(b.azDeg, b.lowerAltDeg)];
-      if (углы.some(у => у === null)) continue;      // patch за спиной — только он
-      c.beginPath();
-      c.moveTo(углы[0].x, углы[0].y);
-      for (let k = 1; k < 4; k++) c.lineTo(углы[k].x, углы[k].y);
-      c.closePath();
-      c.fill();
+  const { azOffsets: смещ, alts: выс, w, weight: общий } = т;
+  for (let i = 0; i + 1 < смещ.length; i++){
+    for (let j = 0; j + 1 < выс.length; j++){
+      const a0 = norm360(т.antiAzDeg + смещ[i]), a1 = norm360(т.antiAzDeg + смещ[i+1]);
+      const углы = [точка(a0, выс[j]), точка(a0, выс[j+1]),
+                    точка(a1, выс[j+1]), точка(a1, выс[j])];
+      if (углы.some(у => у === null)) continue;      // за спиной — только этот кусок
+      const ср = (t) => (t[i][j] + t[i][j+1] + t[i+1][j+1] + t[i+1][j])/4;
+      заливка(углы, АНТИСУМЕРКИ.тень.цвет, ср(w.тень)*АНТИСУМЕРКИ.тень.сила*общий);
+      заливка(углы, АНТИСУМЕРКИ.низ.цвет,  ср(w.низ)*АНТИСУМЕРКИ.низ.сила*общий);
+      заливка(углы, АНТИСУМЕРКИ.пояс.цвет, ср(w.пояс)*АНТИСУМЕРКИ.пояс.сила*общий);
     }
   }
   c.restore();

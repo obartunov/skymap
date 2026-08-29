@@ -444,7 +444,7 @@ function renderCanvas(frame, display){
   /* Тень Земли — часть атмосферного фона, и потому идёт сразу за зарёй:
      до горизонта, линий, звёзд, планет, Луны и подписей. Всё, что
      рисуется после, кладётся ПОВЕРХ неё и ею не перекрашивается. */
-  drawEarthShadowLayer(ctx, frame, display);
+  drawAntitwilightLayer(ctx, frame, display);
   /* след — под живыми объектами, поверх фона и зари */
   drawTrailLayer(ctx, trailEngine.snapshot(), display, frame.xf);  // вся история — из движка
   drawMilkyWayLayer(ctx, frame, display);

@@ -36,7 +36,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA')
   .replace('window.BSCDATA', 'globalThis.BSCDATA');
-src += `\nglobalThis.__p={state,cam,opt,rebuildFrame,deriveFrame,drawStarsLayer,drawEarthShadowLayer,
+src += `\nglobalThis.__p={state,cam,opt,rebuildFrame,deriveFrame,drawStarsLayer,drawAntitwilightLayer,
   drawEclipticLayer,drawHorizonLineLayer,setInputViewport,setSkyViewPreset,setLight,setMagnitudeLimit,
   shadowBoundaryDeg,shadowCoversSky,shadowPresentationWeight,deriveEarthShadowBands,
   ТЕНЬ_ОБОЛОЧКИ_КМ,кадр:()=>frame};`;
@@ -139,7 +139,7 @@ const окно = { w: 1200, h: 1200, cssW: 1200, cssH: 1200, dpr: 1 };
   };
   const нарисовано = () => {
     const c = холст();
-    P.drawEarthShadowLayer(c, P.deriveFrame(P.state, окно), P.state.display);
+    P.drawAntitwilightLayer(c, P.deriveFrame(P.state, окно), P.state.display);
     return c.заливок;
   };
   P.cam.dome = true; P.cam.azimuthNorthDeg = 90; P.cam.altitudeDeg = 10;
@@ -195,7 +195,7 @@ function кадрВ(msUTC, аз){
       .filter(s => Math.abs(((s.azDeg - т.antiAzDeg + 540)%360) - 180) < 2)
       .map(s => s.upperAltDeg)));
     const c = холстСледом();
-    P.drawEarthShadowLayer(c, f, P.state.display);
+    P.drawAntitwilightLayer(c, f, P.state.display);
     const пиксель = Math.min(...c.точки.map(p => p[1]));   // верх экрана — меньший y
     return { sunAlt: f.sky.sunAlt, смысл, пиксель, заливок: c.заливок };
   });
@@ -235,7 +235,7 @@ function кадрВ(msUTC, аз){
   const слепок = (сТенью) => {
     const f = кадрВ(Date.UTC(2026,7,3,16,37), 116);
     const c = холстСледом();
-    if (сТенью) P.drawEarthShadowLayer(c, f, P.state.display);
+    if (сТенью) P.drawAntitwilightLayer(c, f, P.state.display);
     const фон = { заливок: c.заливок, точек: c.точки.length };
     c.точки.length = 0; c.дуги.length = 0; c.штрихов = 0;
     P.drawEclipticLayer(c, f, P.state.display);
@@ -256,7 +256,7 @@ function кадрВ(msUTC, аз){
 {
   const тело = src.slice(src.indexOf('function draw('));
   const где = (имя) => тело.indexOf(имя + '(ctx');
-  const тень = где('drawEarthShadowLayer');
+  const тень = где('drawAntitwilightLayer');
   must(тень > 0, 'draw() не зовёт слой тени вовсе');
   for (const после of ['drawMilkyWayLayer','drawEclipticLayer','drawEquatorLayer',
                        'drawMeridianLayer','drawFiguresLayer','drawStarsLayer',
