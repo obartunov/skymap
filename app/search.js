@@ -260,7 +260,7 @@ function drawTarget(frame){
 function goToComet(id, apparitionId){
   const п = cometApparition(id, apparitionId);
   if (!п) return null;                        // недоступное появление — не идём
-  const jd = п.apparition.focus
+  const jd = п.apparition.referenceTime
     || (п.apparition.window ? (п.apparition.window[0] + п.apparition.window[1])/2
                             : п.apparition.orbit.tp);
   cam.date = new Date((jd - 2440587.5)*86400000);

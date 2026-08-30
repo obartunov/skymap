@@ -191,12 +191,12 @@ function nearestApparition(id, дата){
   let лучшее = null, ближе = Infinity;
   for (const a of c.apparitions){
     if (!a.available) continue;
-    const f = a.focus || (a.window ? (a.window[0] + a.window[1])/2 : null);
+    const f = a.referenceTime || (a.window ? (a.window[0] + a.window[1])/2 : null);
     if (f === null) continue;
     const d = Math.abs(f - jd);
     if (d < ближе){ ближе = d; лучшее = a; }
   }
-  return лучшее ? { apparition: лучшее.id, jd: лучшее.focus, daysAway: ближе } : null;
+  return лучшее ? { apparition: лучшее.id, jd: лучшее.referenceTime, daysAway: ближе } : null;
 }
 
 /* ── ВЫБРАТЬ НАЙДЕННОЕ ────────────────────────────────────────────────
@@ -226,5 +226,84 @@ function selectComet(id){
     навестиНаНебо(h.az, h.alt);
     renderNow();
   }
+  /* Результат выбора — общий механизм карточки, а не свой блок: поиск
+     общий, значит и ответ на него один. */
+  if (typeof showInfoCard === "function")
+    showInfoCard({ kind: "комета", comet: кид, entityId: "comet:" + кид }, 120, 120);
   return { observation: о, reason: причина, goTo: куда };
+}
+
+/* ── ПЕРЕХОД К ПОЯВЛЕНИЮ ──────────────────────────────────────────────
+   Кнопка ставит ОБЫЧНОЕ время сцены и больше ничего. Никакого
+   собственного времени кометы, никакого «исторического режима», никакого
+   принудительного появления: после перехода в состоянии не должно
+   остаться ни одного признака, которого не было бы, набери человек эту
+   дату руками.
+
+     кнопка → обычное время → обычная астрономия → положение → наводка
+
+   Наблюдателя не трогаем вовсе. Переход к появлению и доступность
+   объекта отсюда — разные утверждения, и второе обязано пересчитаться
+   для ТОГО ЖЕ места, а не приехать готовым из каталога. */
+function goToApparition(id, apparitionId){
+  const кид = canonicalComet(id) || id;
+  const к = COMETS.find(x => x.id === кид);
+  if (!к) return null;
+  const ап = к.apparitions.find(a => a.id === apparitionId) ||
+             к.apparitions.find(a => a.available);
+  if (!ап || !ап.available || !ап.referenceTime) return null;
+  stopPlay();
+  cam.date = new Date((ап.referenceTime - 2440587.5)*86400000);
+  state.time.instant = cam.date;
+  syncTimeInputs();
+  /* Дальше — обычный путь: состояние считается заново для нынешнего
+     наблюдателя, и только потом камера. */
+  const р = selectComet(кид);
+  return р;
+}
+
+/* ── КАРТОЧКА НАЙДЕННОГО ──────────────────────────────────────────────
+   Комета отличается от звезды не местом в интерфейсе, а тем, какие у неё
+   данные и какие действия. Поэтому карточка та же, что у всех, — меняется
+   её содержимое.
+
+   Строки собираются ИЗ ФАКТОВ состояния и пересчитываются при каждом
+   показе: сохранить текст и показать его после перехода значило бы
+   рассказывать о прошлом мгновении. */
+function cometCardRows(id, apparitionId){
+  const кид = canonicalComet(id) || id;
+  const о = cometObservation(кид, apparitionId || null, cam.date, state.observer);
+  if (!о) return [];
+  const пр = observationReason(о);
+  const вид = о.object.kind === "interstellar-comet"
+      ? { ru: "Межзвёздная комета", en: "Interstellar comet" }
+      : о.object.kind === "interstellar-object"
+      ? { ru: "Межзвёздный объект", en: "Interstellar object" }
+      : о.object.kind === "periodic"
+      ? { ru: "Периодическая комета", en: "Periodic comet" }
+      : { ru: "Комета", en: "Comet" };
+  const rows = [{ head: о.object.name, sub: вид }];
+  rows.push({ note: пр });
+  if (о.localGeometry){
+    rows.push({ k: { ru: "высота", en: "altitude" },
+                v: `${о.localGeometry.altitude.toFixed(1)}°` });
+    rows.push({ k: { ru: "азимут", en: "azimuth" },
+                v: `${о.localGeometry.azimuth.toFixed(0)}°` });
+    rows.push({ k: { ru: "Солнце", en: "Sun" },
+                v: `${о.observing.sunAltitude.toFixed(0)}°` });
+    rows.push({ k: { ru: "элонгация", en: "elongation" },
+                v: `${о.observing.solarElongation.toFixed(0)}°` });
+    /* Строка, которую нельзя выкидывать: без неё «высота +34.9°» легко
+       читается как «видно». */
+    rows.push({ note: { ru: "Яркость кометы не моделируется.",
+                        en: "Comet brightness is not modelled." } });
+  }
+  if (о.apparition.label)
+    rows.push({ k: { ru: "появление", en: "apparition" }, v: наЯзыке(о.apparition.label) });
+  if (о.ephemeris.status !== "valid"){
+    const куда = nearestApparition(кид, cam.date);
+    if (куда) rows.push({ act: "comet:" + кид + ":" + куда.apparition,
+                          action: { ru: "Перейти к появлению", en: "Go to apparition" } });
+  }
+  return rows;
 }

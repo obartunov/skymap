@@ -92,7 +92,7 @@ const JD19    = ЮД(2020, 7, 19) + 0.5;
   for (const c of P.COMETS) for (const a of c.apparitions){
     if (!a.available) continue;
     for (const dt of [-30, -3, 0.4, 12]){
-      const jd = a.focus + dt, о = a.orbit;
+      const jd = a.referenceTime + dt, о = a.orbit;
       const s = P.cometNucleusState(о, jd);
       const h = P.cometHeliocentric(о, jd), v = P.cometVelocity(о, jd);
       must(разн(s, h) < 1e-15, `${c.id}: положение состояния разошлось с cometHeliocentric`);

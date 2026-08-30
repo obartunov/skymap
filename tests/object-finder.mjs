@@ -29,6 +29,7 @@ global.document = new Proxy({}, { get: (t, k) => {
   return () => {};
 }, set: () => true });
 global.window = { devicePixelRatio: 2, DeviceOrientationEvent: null };
+global.innerWidth = 1000; global.innerHeight = 800;
 Object.defineProperty(global, 'navigator', { value: { geolocation: null }, configurable: true });
 global.addEventListener = () => {}; global.removeEventListener = () => {}; global.matchMedia = () => ({ matches: false });
 global.atob = s => Buffer.from(s, 'base64').toString('binary');
@@ -37,7 +38,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA').replace('window.BSCDATA', 'globalThis.BSCDATA');
 src += `\nglobalThis.__p={COMETS,searchCatalog,canonicalComet,cometObservation,nearestApparition,
-  ПРИЧИНЫ,ЭФЕМЕРИДА,observationReason,selectComet,cometApparition,state,cam,opt,deriveFrame,setInputViewport,goToComet};`;
+  ПРИЧИНЫ,ЭФЕМЕРИДА,observationReason,selectComet,goToApparition,cometCardRows,cometApparition,state,cam,opt,deriveFrame,setInputViewport,goToComet};`;
 new Function(src)();
 const P = globalThis.__p;
 let fails = 0, было = 0;
@@ -212,7 +213,7 @@ const наблюдатель = (имя) => Object.assign(
   for (const c of P.COMETS) for (const a of c.apparitions){
     if (!a.available) continue;
     for (const сдвиг of [-40, -5, 0, 5, 40]) for (const м of Object.keys(МЕСТА)){
-      const д = new Date(((a.focus + сдвиг) - 2440587.5)*86400000);
+      const д = new Date(((a.referenceTime + сдвиг) - 2440587.5)*86400000);
       const о = P.cometObservation(c.id, a.id, д, наблюдатель(м));
       проверено++;
       must(о.photometry === 'not_modelled',
@@ -279,6 +280,79 @@ const наблюдатель = (имя) => Object.assign(
   must(!р2.goTo, 'внутри своего появления предлагается куда-то перейти');
   ok(`срез пройден: «Борисов» в 2026 → 2I, эфемерида degraded, ` +
      `объяснено «${р.reason.ru}», названо появление 2019; в 2019 — ${р2.reason.key}`);
+}
+
+/* ── A. ПЕРЕХОД К ПОЯВЛЕНИЮ ───────────────────────────────────────────
+   Кнопка ставит ОБЫЧНОЕ время сцены и больше ничего. Если после перехода
+   в состоянии заведётся собственное время кометы или принудительное
+   появление, весь смысл потеряется: «перешёл к появлению» станет особым
+   режимом вместо обычной даты. */
+{
+  Object.assign(P.state.observer, наблюдатель('Сидней'));
+  P.cam.date = new Date(Date.UTC(2026, 7, 30, 21, 0));
+  P.state.time.instant = P.cam.date;
+  const доНабл = JSON.stringify(P.state.observer);
+  const ключиДо = Object.keys(P.state).sort().join(',');
+  const р = P.goToApparition('Борисов', '2019');
+  must(р, 'переход к появлению ничего не вернул');
+  /* A1: обычное время сцены изменилось. */
+  must(P.cam.date.getUTCFullYear() === 2019 && +P.state.time.instant === +P.cam.date,
+       `A1: время сцены ${P.cam.date.toISOString().slice(0, 10)}`);
+  /* A2: никакого своего времени у кометы не завелось. */
+  must(Object.keys(P.state).sort().join(',') === ключиДо, 'A2: в состоянии появились новые ключи');
+  const с = JSON.stringify(P.state);
+  for (const запрет of ['selectedCometTime', 'cometHistoricalMode', 'forcedApparition',
+                        'cometTime', 'historical'])
+    must(!с.includes(запрет), `A2: в состоянии завелось ${запрет}`);
+  must(!('time' in (P.state.display.comet || {})), 'A2: у выбранной кометы своё время');
+  /* A3: наблюдатель не тронут. */
+  must(JSON.stringify(P.state.observer) === доНабл, 'A3: переход подвинул наблюдателя');
+  /* A4: состояние пересчитано для ТОГО ЖЕ наблюдателя, а не взято из каталога. */
+  must(р.observation.ephemeris.status === 'valid', 'A4: эфемерида после перехода не valid');
+  const свежее = P.cometObservation('2I', '2019', P.cam.date, P.state.observer);
+  must(Math.abs(свежее.localGeometry.altitude - р.observation.localGeometry.altitude) < 1e-9,
+       'A4: карточка показывает не то, что даёт пересчёт');
+  /* A5: тот же опорный миг, разные места — разный ответ про горизонт при
+     ОДНОЙ гелиоцентрике. */
+  const сид = р.observation;
+  Object.assign(P.state.observer, наблюдатель('Москва'));
+  const мск = P.cometObservation('2I', '2019', P.cam.date, P.state.observer);
+  must(Math.abs(сид.ephemeris.ra - мск.ephemeris.ra) < 1e-9 &&
+       Math.abs(сид.ephemeris.dec - мск.ephemeris.dec) < 1e-9,
+       'A5: эфемерида разошлась между местами — наблюдатель влез в гелиоцентрику');
+  must(сид.localGeometry.aboveHorizon === true && мск.localGeometry.aboveHorizon === false,
+       `A5: Сидней ${сид.localGeometry.altitude.toFixed(1)}°, Москва ${мск.localGeometry.altitude.toFixed(1)}°`);
+  must(P.observationReason(мск).key === 'below_horizon', 'A5: из Москвы причина не below_horizon');
+  ok(`переход обычным временем: 2026 → ${P.cam.date.toISOString().slice(0, 10)}, ` +
+     `Сидней ${сид.localGeometry.altitude.toFixed(1)}° над, Москва ${мск.localGeometry.altitude.toFixed(1)}° под`);
+}
+
+/* ── C. КАРТОЧКА ГОВОРИТ О НЫНЕШНЕМ МИГЕ ──────────────────────────────
+   Строки собираются заново на каждый показ. Сохранённый текст после
+   перехода рассказывал бы о прошлом мгновении — и человек решил бы, что
+   переход не сработал. */
+{
+  Object.assign(P.state.observer, наблюдатель('Сидней'));
+  P.cam.date = new Date(Date.UTC(2026, 7, 30, 21, 0));
+  P.state.time.instant = P.cam.date;
+  const до = P.cometCardRows('2I');
+  const текст = р => JSON.stringify(р);
+  must(текст(до).includes('вне интервала'), 'в 2026 карточка не объяснила причину');
+  must(!текст(до).includes('высота'), 'в 2026 карточка показала высоту без эфемериды');
+  const кнопка = до.find(r => r.act);
+  must(кнопка && кнопка.act === 'comet:2I:2019', `кнопки перехода нет: ${кнопка && кнопка.act}`);
+  P.goToApparition('2I', '2019');
+  const после = P.cometCardRows('2I');
+  must(текст(после) !== текст(до), 'карточка не пересобралась после перехода');
+  must(текст(после).includes('высота') && текст(после).includes('элонгация'),
+       'после перехода нет местной геометрии');
+  must(текст(после).includes('Яркость кометы не моделируется'),
+       'строка о немоделируемой яркости пропала — «высота +34°» прочтётся как «видно»');
+  must(!после.some(r => r.act), 'внутри своего появления осталась кнопка перехода');
+  Object.assign(P.state.observer, наблюдатель('Москва'));
+  const мск = P.cometCardRows('2I');
+  must(текст(мск).includes('ниже горизонта'), 'из Москвы карточка не назвала горизонт');
+  ok('карточка пересобирается: 2026 объясняет и предлагает переход, 2019 — местная геометрия');
 }
 
 console.log(fails ? `\nПРОВАЛОВ: ${fails}` : '\nпоиск и видимость: границы держатся');
