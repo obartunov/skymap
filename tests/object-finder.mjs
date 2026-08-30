@@ -476,5 +476,46 @@ const наблюдатель = (имя) => Object.assign(
   ok('ответ закреплён: подсказка сквозная, закреплённая нажимается, наведение её не стирает');
 }
 
+/* ── Y. ПОЯВЛЕНИЕ ВЫБИРАЕТСЯ ПО МИГУ ──────────────────────────────────
+   Найдено в браузере: стоя в марте 1986 года, человек ищет Галлея и
+   получает карточку про появление 1910 с «вне интервала», а комета
+   исчезает с неба. Ответ был не про то появление, в котором человек
+   стоит. Причина: выбиралось ПЕРВОЕ доступное по порядку в каталоге. */
+{
+  const в1986 = new Date(Date.UTC(1986, 2, 21, 0, 0));
+  const о = P.cometObservation('1P', null, в1986, наблюдатель('Москва'));
+  must(о.apparition.id === '1986', `в марте 1986 выбрано появление ${о.apparition.id}`);
+  must(о.ephemeris.status === 'valid', `эфемерида ${о.ephemeris.status}`);
+  const в1910 = new Date(Date.UTC(1910, 3, 29, 0, 0));
+  must(P.cometObservation('1P', null, в1910, наблюдатель('Москва')).apparition.id === '1910',
+       'в 1910 выбрано не то появление');
+  /* Явно названное появление сильнее мига: спросили 1910 — отвечаем про
+     1910, пусть и «вне интервала». */
+  must(P.cometObservation('1P', '1910', в1986, наблюдатель('Москва')).ephemeris.status === 'degraded',
+       'явно названное появление подменено подходящим по мигу');
+  /* Вне всех окон — ближайшее, и карточка честно говорит «вне интервала». */
+  const вне = P.cometObservation('1P', null, new Date(Date.UTC(2026, 0, 1)), наблюдатель('Москва'));
+  must(вне.ephemeris.status === 'degraded' && вне.apparition.id === '1986',
+       `вне окон выбрано ${вне.apparition.id}/${вне.ephemeris.status}`);
+  /* И весь путь целиком: в 1986 поиск «Галлей» доводит комету до КАДРА. */
+  const окно = { w: 900, h: 900, cssW: 900, cssH: 900, dpr: 1 };
+  P.setInputViewport(окно, { top: 0, bot: 0 });
+  Object.assign(P.state.observer, наблюдатель('Москва'));
+  P.cam.date = в1986; P.state.time.instant = P.cam.date;
+  const р = P.selectComet('Галлей');
+  must(р.observation.apparition.id === '1986', 'поиск привёл не к тому появлению');
+  must(P.deriveFrame(P.state, окно).comet &&
+       P.deriveFrame(P.state, окно).comet.id === '1P', 'комета не дошла до кадра');
+  /* А из Москвы она в этот миг под горизонтом — и это надо СКАЗАТЬ, а не
+     оставить человека искать её глазами на карте. */
+  must(р.reason.key === 'below_horizon', `причина ${р.reason.key}`);
+  must(р.observation.localGeometry.altitude < 0, 'высота не отрицательна');
+  const строки = JSON.stringify(P.cometCardRows('1P'));
+  must(строки.includes('ниже горизонта') && строки.includes('азимут'),
+       'карточка не сказала ни про горизонт, ни куда смотреть');
+  ok(`появление по мигу: в 1986 выбрано 1986, комета в кадре, ` +
+     `из Москвы ${р.observation.localGeometry.altitude.toFixed(1)}° — сказано «${р.reason.ru}»`);
+}
+
 console.log(fails ? `\nПРОВАЛОВ: ${fails}` : '\nпоиск и видимость: границы держатся');
 process.exit(fails ? 1 : 0);

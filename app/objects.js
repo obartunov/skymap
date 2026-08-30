@@ -133,8 +133,26 @@ function cometObservation(id, apparitionId, дата, наблюдатель){
      словами, а не исчезнуть вместе с ним. */
   const к = COMETS.find(x => x.id === id);
   if (!к) return null;                        // такого объекта нет вовсе
-  const ап = apparitionId ? к.apparitions.find(a => a.id === apparitionId)
-                          : (к.apparitions.find(a => a.available) || к.apparitions[0]);
+  const jd = julianDay(дата);
+  /* Появление выбирается по МИГУ, а не по порядку в каталоге. Прежде
+     стояло find(a => a.available) — первое доступное, — и, стоя в 1986
+     году, человек искал Галлея и получал карточку про 1910 с «вне
+     интервала». Комета при этом честно исчезала с неба: рисовать
+     экстраполяцию нельзя. Ответ был не про то появление, в котором
+     человек стоит.
+
+     Порядок такой: сначала то, чьё окно содержит миг; если ни одно не
+     содержит — ближайшее по опорному мигу, и карточка скажет, что мы
+     не в его интервале. */
+  const ап = apparitionId
+    ? к.apparitions.find(a => a.id === apparitionId)
+    : (к.apparitions.find(a => a.available && a.window &&
+                               jd >= a.window[0] && jd <= a.window[1])
+       || (() => {
+            const б = nearestApparition(к.id, дата);
+            return б ? к.apparitions.find(a => a.id === б.apparition) : null;
+          })()
+       || к.apparitions.find(a => a.available) || к.apparitions[0]);
   if (!ап) return null;
   const объект = { id: к.id, name: к.name, kind: к.kind,
                    features: к.features || [], aliases: к.aliases || [] };
@@ -146,7 +164,6 @@ function cometObservation(id, apparitionId, дата, наблюдатель){
                   photometry: "not_modelled" };
   if (!ап.available) return ответ;
   const п = cometApparition(id, ап.id);
-  const jd = julianDay(дата);
   ответ.ephemeris.jd = jd;
   const кач = cometQualityAt(п.apparition, jd);
   if (кач === "degraded"){
