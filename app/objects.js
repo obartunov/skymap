@@ -216,6 +216,21 @@ function nearestApparition(id, дата){
   return лучшее ? { apparition: лучшее.id, jd: лучшее.referenceTime, daysAway: ближе } : null;
 }
 
+/* НАБЛЮДАТЕЛЬ ПОКАЗА — тот же, из которого собран КАДР, а не тот, что
+   записан у человека. Когда открыт перенос по широте, небо считается для
+   широты ползунка, и карточка обязана считаться для неё же.
+
+   Прежде карточка читала state.observer напрямую: небо ехало с полюса на
+   полюс, а «высота −16.4°» стояла как вкопанная. Именно этим переносом
+   человек и выбирает место для наблюдения — а ответ ему давали про
+   Москву. Дверь одна и та же, что у крестика на карте Земли, поэтому
+   разъехаться они не могут. */
+function наблюдательПоказа(){
+  const т = (typeof точкаНаблюдения === "function") ? точкаНаблюдения(state) : null;
+  if (!т || т.lat === state.observer.latitudeDeg) return state.observer;
+  return createEarthObserver({ latitudeDeg: т.lat, longitudeEastDeg: т.lon });
+}
+
 /* ── ВЫБРАТЬ НАЙДЕННОЕ ────────────────────────────────────────────────
    Динамический объект нельзя вести тем же путём, что запись каталога с
    постоянными координатами: у кометы координат нет, пока не назван миг.
@@ -229,7 +244,7 @@ function nearestApparition(id, дата){
    2019 год — разные действия, и второе человек должен выбрать сам. */
 function selectComet(id){
   const кид = canonicalComet(id) || id;
-  const о = cometObservation(кид, null, cam.date, state.observer);
+  const о = cometObservation(кид, null, cam.date, наблюдательПоказа());
   if (!о) return null;
   const причина = observationReason(о);
   const куда = о.ephemeris.status === "valid" ? null : nearestApparition(кид, cam.date);
@@ -252,7 +267,7 @@ function selectComet(id){
   if (о.ephemeris.status === "valid"){
     state.display.comet = Object.assign({}, state.display.comet,
                                         { id: кид, apparition: о.apparition.id });
-    const h = horizontalIn(deriveSkyContext(cam.date, state.observer),
+    const h = horizontalIn(deriveSkyContext(cam.date, наблюдательПоказа()),
                            о.ephemeris.ra, о.ephemeris.dec, false);
     навестиНаНебо(h.az, h.alt);
   } else {
@@ -309,7 +324,7 @@ function goToApparition(id, apparitionId){
    рассказывать о прошлом мгновении. */
 function cometCardRows(id, apparitionId){
   const кид = canonicalComet(id) || id;
-  const о = cometObservation(кид, apparitionId || null, cam.date, state.observer);
+  const о = cometObservation(кид, apparitionId || null, cam.date, наблюдательПоказа());
   if (!о) return [];
   const пр = observationReason(о);
   const вид = о.object.kind === "interstellar-comet"

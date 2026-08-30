@@ -38,7 +38,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA').replace('window.BSCDATA', 'globalThis.BSCDATA');
 src += `\nglobalThis.__p={COMETS,searchCatalog,canonicalComet,cometObservation,nearestApparition,
-  ПРИЧИНЫ,ЭФЕМЕРИДА,observationReason,selectComet,goToApparition,cometCardRows,cometApparition,state,cam,opt,deriveFrame,setInputViewport,goToApparition};`;
+  ПРИЧИНЫ,ЭФЕМЕРИДА,observationReason,selectComet,точкаНаблюдения,широтныйКадр,наблюдательПоказа,goToApparition,cometCardRows,cometApparition,state,cam,opt,deriveFrame,setInputViewport,goToApparition};`;
 new Function(src)();
 const P = globalThis.__p;
 let fails = 0, было = 0;
@@ -515,6 +515,52 @@ const наблюдатель = (имя) => Object.assign(
        'карточка не сказала ни про горизонт, ни куда смотреть');
   ok(`появление по мигу: в 1986 выбрано 1986, комета в кадре, ` +
      `из Москвы ${р.observation.localGeometry.altitude.toFixed(1)}° — сказано «${р.reason.ru}»`);
+}
+
+/* ── Ш. ПЕРЕНОС ПО ШИРОТЕ ─────────────────────────────────────────────
+   Найдено в браузере: небо при переносе по широте едет, а карточка стоит.
+   Причина — два разных наблюдателя: кадр собирался для широты ползунка,
+   а карточка читала state.observer, то есть место человека.
+
+   Этим переносом как раз и выбирают место для наблюдения, так что ответ
+   «высота −16.4°» на любой широте делал орган бессмысленным. */
+{
+  const окно = { w: 900, h: 900, cssW: 900, cssH: 900, dpr: 1 };
+  P.setInputViewport(окно, { top: 0, bot: 0 });
+  Object.assign(P.state.observer, наблюдатель('Москва'));
+  P.cam.date = new Date(Date.UTC(1986, 2, 21, 0, 0)); P.state.time.instant = P.cam.date;
+  P.selectComet('Галлей');
+  P.state.latlab = P.state.latlab || {};
+  const высотаКарточки = () => {
+    const с = P.cometCardRows('1P').find(r => r.k && r.k.ru === 'высота');
+    return с ? parseFloat(с.v) : null;
+  };
+  /* Ползунок закрыт — наблюдатель показа это человек. */
+  P.state.latlab.active = false;
+  must(P.наблюдательПоказа().latitudeDeg === P.state.observer.latitudeDeg,
+       'без переноса наблюдатель показа разошёлся с человеком');
+  const дома = высотаКарточки();
+  must(дома !== null && дома < 0, `дома высота ${дома}`);
+  /* Ползунок открыт — карточка обязана ехать за небом. */
+  const ряд = [];
+  for (const φ of [20, 0, -20, -60]){
+    P.state.latlab.active = true; P.state.latlab.latitudeDeg = φ;
+    must(P.точкаНаблюдения(P.state).lat === φ, `кадр не взял широту ${φ}`);
+    must(P.наблюдательПоказа().latitudeDeg === φ, `карточка не взяла широту ${φ}`);
+    ряд.push(высотаКарточки());
+  }
+  must(ряд.every((в, i) => i === 0 || в > ряд[i-1]),
+       `высота не растёт к югу: ${ряд.join(', ')}`);
+  must(ряд[ряд.length-1] > 0 && дома < 0,
+       `перенос не переводит через горизонт: дома ${дома}, на −60° ${ряд[ряд.length-1]}`);
+  /* Место человека при этом НЕ меняется: опыт его не трогает. */
+  must(P.state.observer.latitudeDeg === 55.75, 'перенос по широте изменил место человека');
+  /* И причина едет тоже, а не только число. */
+  P.state.latlab.latitudeDeg = -60;
+  const строки = JSON.stringify(P.cometCardRows('1P'));
+  must(!строки.includes('ниже горизонта'), 'на −60° карточка всё ещё говорит про горизонт');
+  P.state.latlab.active = false;
+  ok(`перенос по широте: дома ${дома}°, дальше ${ряд.join('° → ')}° — карточка едет за небом`);
 }
 
 console.log(fails ? `\nПРОВАЛОВ: ${fails}` : '\nпоиск и видимость: границы держатся');
