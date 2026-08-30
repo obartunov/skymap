@@ -110,7 +110,7 @@ const JD19    = ЮД(2020, 7, 19) + 0.5;
    при такой подмене частица осталась бы там, где ядро было. */
 {
   let максR = 0, максV = 0;
-  for (const [имя, о, jd] of [['NEOWISE', NEOWISE, JD19], ['Хейла — Боппа', БОПП, 2450539.5]]){
+  for (const [имя, о, jd] of [['NEOWISE', NEOWISE, JD19], ['Хейла — Боппа', БОПП, 2450540.0]]){
     for (const возраст of [0.5, 1, 3, 7, 10, 20, 40, 90]){
       const ч = P.cometDustParticle(о, jd, { releaseTime: jd - возраст, beta: 0 });
       const я = P.cometNucleusState(о, jd);
@@ -310,7 +310,7 @@ const JD19    = ЮД(2020, 7, 19) + 0.5;
    заточен под NEOWISE: другая орбита, другой наклон, другое расстояние.
    Проверяется то же самое — три сущности расходятся, оси живые. */
 {
-  const jd = 2450539.5;                        // около перигелия 1997 года
+  const jd = 2450540.0;                        // 01.04.1997 12:00 UT, около перигелия
   const E = земля(jd), g = P.cometGeocentric(БОПП, jd, E);
   const ион = P.cometIonTailDirection(БОПП, jd), V = P.cometVelocity(БОПП, jd);
   /* То же единое начало отсчёта, что и у NEOWISE: мгновенное ядро. */
