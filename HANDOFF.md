@@ -2759,6 +2759,17 @@ comaScale  dustStrength  dustBreadth  ionStrength  naturalExtent
 Договор: **геометрия хвоста физически обусловлена, относительная
 яркость пока — калибровка показа.**
 
+Отдельной строкой, чтобы слово NATURAL не прочли шире, чем оно есть:
+
+```text
+NATURAL = natural visual presentation of the geometrically
+          computed dust field,
+        ≠ calibrated dust photometry.
+
+Равные веса образцов НЕ являются утверждением о физическом
+распределении пыли.
+```
+
 #### Морфологии
 
 ```text
