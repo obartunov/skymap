@@ -34,6 +34,7 @@ global.document = new Proxy({}, { get: (t, k) => {
   return () => {};
 }, set: () => true });
 global.window = { devicePixelRatio: 2, DeviceOrientationEvent: null };
+global.innerWidth = 1000; global.innerHeight = 800;
 Object.defineProperty(global, 'navigator', { value: { geolocation: null }, configurable: true });
 global.addEventListener = () => {}; global.removeEventListener = () => {}; global.matchMedia = () => ({ matches: false });
 global.atob = s => Buffer.from(s, 'base64').toString('binary');
@@ -44,7 +45,7 @@ let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
 src += `\nglobalThis.__p={COMETS,cometApparition,cometNaturalGeometry,cometDustField,
   dustPresentationWeight,cometPresentationField,drawCometLayer,cometIonTailDirection,
   КОМЕТА_ВИД,
-  state,cam,opt,deriveFrame,setInputViewport,goToComet};`;
+  state,cam,opt,deriveFrame,setInputViewport,goToApparition,setFov};`;
 new Function(src)();
 const P = globalThis.__p;
 let fails = 0, было = 0;
@@ -64,9 +65,14 @@ function кадрКометы(id, ап, доп){
      половина веера уходит под горизонт и мерить нечего. */
   P.cam.dome = false;
   P.state.display.comet = Object.assign({ id, apparition: ап }, доп || {});
-  const р = P.goToComet(id, ап);
-  P.cam.fieldOfViewDeg = (доп && доп.fov) || 55;
-  must(р, `${id}: goToComet ничего не вернул`);
+  const р = P.goToApparition(id, ап);
+  /* Поле зрения ставится ОТДЕЛЬНЫМ обычным действием. Прежде его молча
+     ставила дверь перехода (setFov(45) внутри goToComet), и стенд об
+     этом не знал: строка ниже писала в несуществующее поле и ничего не
+     делала. Дверь осталась одна и лишних побочных действий не имеет —
+     значит наводку зовём сами. */
+  P.setFov((доп && доп.fov) || 55);
+  must(р, `${id}: goToApparition ничего не вернул`);
   P.state.display.comet = Object.assign({ id, apparition: ап }, доп || {});
   const кадр = P.deriveFrame(P.state, окно);
   return { кадр, поле: P.cometPresentationField(кадр) };
@@ -311,7 +317,7 @@ let сводка = '';
     ось: к.comet.natural.ion.dir,
     обр: к.comet.natural.dust.samples.map(о => [о.dir.x, о.dir.y, о.dir.z, о.weight]) });
   const с1 = слепокСемантики(a.кадр);
-  P.cam.fieldOfViewDeg = 18; P.cam.azimuthNorthDeg = 40; P.cam.altitudeDeg = 30; P.cam.dome = false;
+  P.cam.azimuthNorthDeg = 40; P.cam.altitudeDeg = 30; P.cam.dome = false; P.setFov(18);
   const б = P.deriveFrame(P.state, окно);
   const с2 = слепокСемантики(б);
   must(с1 === с2, 'физическое поле кометы поехало от камеры');
@@ -327,7 +333,7 @@ let сводка = '';
    видна в поле. */
 {
   const мера = (id, ап) => {
-    P.cam.fieldOfViewDeg = 45; P.cam.dome = false;
+    P.cam.dome = false; P.setFov(45);
     const { кадр, поле } = кадрКометы(id, ап);
     const н = кадр.comet.natural;
     const п = моменты(поле.dust, поле.w, поле.h), к = моменты(поле.coma, поле.w, поле.h);

@@ -429,6 +429,19 @@
   .picklist .t[aria-pressed=true]{background:transparent;color:var(--ink);border-color:transparent}
   .picklist .t[aria-pressed=true]::before{content:"✓";color:var(--spec-A)}
   .picklist .t:hover{background:rgba(200,212,220,.09)}
+  /* Кнопка-действие внутри справочной карточки. Карточка до сих пор
+     только рассказывала; кометам понадобился переход к появлению.
+     Никакого «кометного» стиля: берём язык карточки — та же кегль и та
+     же линия, что у её строк, — и общий вид кнопки .t. Ширина во всю
+     карточку, чтобы палец не промахивался, и видимый фокус с клавиатуры:
+     карточка теперь не только читается, но и нажимается. */
+  #card .cardact{
+    display:block;width:100%;margin:8px 0 2px;padding:6px 8px;
+    font:inherit;text-align:left;cursor:pointer;
+  }
+  #card .cardact:focus-visible{
+    outline:1px solid var(--spec-A);outline-offset:2px;
+  }
   #spanFree{
     margin-top:4px;width:100%;font-size:12px;padding:5px 8px;
     background:transparent;color:var(--ink);

@@ -180,7 +180,7 @@ check("tComets", "слой комет решает только присутст
   must(!/id="cometPick"/.test(htmlRaw), "верхний орган выбора кометы вернулся");
   must(!/id="cometNow"/.test(htmlRaw), "надпись выбранной кометы вернулась в шапку");
 
-  P.goToComet("C/2020 F3", "2020");
+  P.goToApparition("C/2020 F3", "2020");
   P.rebuildFrame();
   const было = К().comet;
   must(было, "после перехода к комете сцены нет");

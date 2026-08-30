@@ -28,6 +28,7 @@ global.document = new Proxy({}, { get: (t, k) => {
   return () => {};
 }, set: () => true });
 global.window = { devicePixelRatio: 2, DeviceOrientationEvent: null };
+global.innerWidth = 1000; global.innerHeight = 800;
 Object.defineProperty(global, 'navigator', { value: { geolocation: null }, configurable: true });
 global.addEventListener = () => {}; global.removeEventListener = () => {}; global.matchMedia = () => ({ matches: false });
 global.atob = s => Buffer.from(s, 'base64').toString('binary');
@@ -37,7 +38,7 @@ let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA').replace('window.BSCDATA', 'globalThis.BSCDATA');
 src += `\nglobalThis.__p={COMETS,cometApparition,cometQualityAt,cometHeliocentric,cometVelocity,
   cometGeocentric,cometIonTailDirection,cometOrbitalPath,deriveCometScene,drawCometLayer,
-  state,cam,opt,deriveFrame,setInputViewport,setSkyViewPreset,goToComet,
+  state,cam,opt,deriveFrame,setInputViewport,setSkyViewPreset,goToApparition,
   cometPresentationField,drawCometNatural,cometNaturalGeometry,cometDustField};`;
 new Function(src)();
 const P = globalThis.__p;
@@ -232,8 +233,8 @@ const ЮД = (y, m, d) => { if (m <= 2){ y--; m += 12; }
   for (const [id, хвостНужен] of [['C/2020 F3', true], ['2I', true], ['1I', false]]){
     P.state.display.comet = { id, diagnostic: true };
     const до = P.deriveFrame(P.state, окно2);
-    const р = P.goToComet(id);
-    must(р, `${id}: goToComet ничего не вернул`);
+    const р = P.goToApparition(id);
+    must(р, `${id}: goToApparition ничего не вернул`);
     const после = P.deriveFrame(P.state, окно2);
     const сц = после.comet;
     must(сц.quality !== 'degraded', `${id}: после перехода качество ${сц.quality} — дата не та`);
@@ -262,7 +263,7 @@ const ЮД = (y, m, d) => { if (m <= 2){ y--; m += 12; }
     строки.push(`${id}: ${откл.toFixed(0)}° от центра, ${пик.штрихов} штрихов, ` +
                 `хвост ${сц.natural ? 'есть' : 'нет'}`);
   }
-  must(P.goToComet('1P', '2061') === null, 'переход к недоступному появлению состоялся');
+  must(P.goToApparition('1P', '2061') === null, 'переход к недоступному появлению состоялся');
   ok('переход к комете: ' + строки.join('; '));
 }
 

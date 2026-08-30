@@ -59,7 +59,7 @@ win.matchMedia = () => ({ matches: false, addEventListener(){}, addListener(){} 
 win.requestAnimationFrame = f => win.setTimeout(() => f(win.performance.now()), 0);
 
 let src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join("\n");
-src += `\nglobalThis.__x = { cam, state, resize, renderNow, draw, goToComet, setFov };`;
+src += `\nglobalThis.__x = { cam, state, resize, renderNow, draw, goToApparition, setFov };`;
 win.eval(src);
 const X = win.__x;
 
@@ -68,7 +68,7 @@ const X = win.__x;
 X.cam.dome = false;
 X.cam.lat = 55.83; X.cam.longitudeEastDeg = 37.62;
 X.resize();
-const р = X.goToComet(ид, появление);
+const р = X.goToApparition(ид, появление);
 if (!р){ console.error("появление недоступно:", ид, появление || ""); process.exit(1); }
 /* Пыль просят явно — обычный вид неба её не несёт.
 
@@ -88,5 +88,7 @@ X.renderNow(); X.draw();
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, skyEl.__c.toBuffer("image/png"));
 const с = X.state.display.comet;
-console.log(`записан ${out}: ${с.id}/${с.apparition}, JD ${р.jd}, ` +
-            `азимут ${р.az.toFixed(1)}°, высота ${р.alt.toFixed(1)}°`);
+const г = р.observation.localGeometry;
+console.log(`записан ${out}: ${с.id}/${с.apparition}, JD ${р.observation.ephemeris.jd}, ` +
+            (г ? `азимут ${г.azimuth.toFixed(1)}°, высота ${г.altitude.toFixed(1)}°`
+               : `положение вне интервала решения`));

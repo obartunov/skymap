@@ -246,37 +246,16 @@ function drawTarget(frame){
 }
 
 
-/* ── «ПОКАЖИ МНЕ ЭТУ КОМЕТУ» ──────────────────────────────────────────
-   Выбор кометы — не запись id в состояние, а ДЕЙСТВИЕ. Разведка показала
-   границу, которую мы уже проходили с явлениями:
+/* Двери перехода к появлению здесь больше нет. Она была вторая: то же
+   действие делал goToApparition в app/objects.js, но с ДРУГИМИ побочными
+   действиями — та звала setFov, эта stopPlay и syncTimeInputs. Два пути к
+   одному состоянию оставляли разное состояние.
 
-     объект существует ≠ объект в сцене ≠ объект в камере ≠ объект виден
+   Хуже того, из production к goToComet уже никто не ходил: её держали
+   живой собственные стенды и инструмент съёмки. Код, который кажется
+   проверенным лишь потому, что до него доходят одни тесты, проверенным
+   не является. Оставлена одна дверь — goToApparition.
 
-   Выбранный «2I» при дате 2026 года давал сцену с конечными числами,
-   качеством degraded и головой в 60° от центра камеры — то есть пустое
-   небо. Поэтому дверь ставит ВСЁ: дату появления, наведение и поле.
-
-   Время и камера трогаются только своими публичными дверями. */
-function goToComet(id, apparitionId){
-  const п = cometApparition(id, apparitionId);
-  if (!п) return null;                        // недоступное появление — не идём
-  const jd = п.apparition.referenceTime
-    || (п.apparition.window ? (п.apparition.window[0] + п.apparition.window[1])/2
-                            : п.apparition.orbit.tp);
-  cam.date = new Date((jd - 2440587.5)*86400000);
-  state.time.instant = cam.date;
-  state.display.comet = { id: п.comet.id, apparition: п.apparition.id,
-                          diagnostic: state.display.comet && state.display.comet.diagnostic };
-  /* Наводимся на голову ПОСЛЕ установки времени: где она окажется,
-     зависит от даты. */
-  const сц = deriveCometScene(cam.date, state.display.comet);
-  if (!сц) return null;
-  const ra = ((Math.atan2(сц.head.y, сц.head.x)*12/Math.PI) + 24) % 24;
-  const dec = Math.asin(Math.max(-1, Math.min(1, сц.head.z)))*180/Math.PI;
-  const h = horizontalIn(deriveSkyContext(cam.date, state.observer), ra, dec, false);
-  навестиНаНебо(h.az, h.alt);
-  if (typeof setFov === "function" && !cam.dome) setFov(45);
-  renderNow();
-  return { comet: сц, az: h.az, alt: h.alt, jd };
-}
+   setFov(45) при этом НЕ унаследован: наводка на объект — отдельное
+   действие общего механизма, а не побочный эффект смены времени. */
 

@@ -38,7 +38,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA').replace('window.BSCDATA', 'globalThis.BSCDATA');
 src += `\nglobalThis.__p={COMETS,searchCatalog,canonicalComet,cometObservation,nearestApparition,
-  ПРИЧИНЫ,ЭФЕМЕРИДА,observationReason,selectComet,goToApparition,cometCardRows,cometApparition,state,cam,opt,deriveFrame,setInputViewport,goToComet};`;
+  ПРИЧИНЫ,ЭФЕМЕРИДА,observationReason,selectComet,goToApparition,cometCardRows,cometApparition,state,cam,opt,deriveFrame,setInputViewport,goToApparition};`;
 new Function(src)();
 const P = globalThis.__p;
 let fails = 0, было = 0;
@@ -292,19 +292,35 @@ const наблюдатель = (имя) => Object.assign(
   P.cam.date = new Date(Date.UTC(2026, 7, 30, 21, 0));
   P.state.time.instant = P.cam.date;
   const доНабл = JSON.stringify(P.state.observer);
-  const ключиДо = Object.keys(P.state).sort().join(',');
+  /* Рекурсивный СЛЕПОК ФОРМЫ состояния: прежняя проверка смотрела только
+     ключи верхнего уровня, и вложенное state.display.comet.time прошло бы
+     насквозь. */
+  const пути = (о, префикс = '') => {
+    const р = [];
+    if (!о || typeof о !== 'object') return р;
+    for (const k of Object.keys(о)){
+      р.push(префикс + k);
+      const v = о[k];
+      if (v && typeof v === 'object' && !(v instanceof Date) && !Array.isArray(v))
+        р.push(...пути(v, префикс + k + '.'));
+    }
+    return р;
+  };
+  const формаДо = new Set(пути(P.state));
   const р = P.goToApparition('Борисов', '2019');
   must(р, 'переход к появлению ничего не вернул');
   /* A1: обычное время сцены изменилось. */
   must(P.cam.date.getUTCFullYear() === 2019 && +P.state.time.instant === +P.cam.date,
        `A1: время сцены ${P.cam.date.toISOString().slice(0, 10)}`);
-  /* A2: никакого своего времени у кометы не завелось. */
-  must(Object.keys(P.state).sort().join(',') === ключиДо, 'A2: в состоянии появились новые ключи');
-  const с = JSON.stringify(P.state);
-  for (const запрет of ['selectedCometTime', 'cometHistoricalMode', 'forcedApparition',
-                        'cometTime', 'historical'])
-    must(!с.includes(запрет), `A2: в состоянии завелось ${запрет}`);
-  must(!('time' in (P.state.display.comet || {})), 'A2: у выбранной кометы своё время');
+  /* A2: никакого своего времени у кометы не завелось — НИГДЕ в дереве. */
+  const новые = пути(P.state).filter(п => !формаДо.has(п));
+  const РАЗРЕШЕНО = new Set(['display.comet.id', 'display.comet.apparition']);
+  must(новые.every(п => РАЗРЕШЕНО.has(п)),
+       `A2: в состоянии появились пути ${новые.filter(п => !РАЗРЕШЕНО.has(п)).join(', ')}`);
+  const ЗАПРЕТ = /comet.*(time|mode|historical)|(time|mode|historical).*comet|forcedApparition|apparitionTime/i;
+  for (const п of пути(P.state))
+    must(!ЗАПРЕТ.test(п.split('.').pop()) && !ЗАПРЕТ.test(п),
+         `A2: в состоянии завёлся путь ${п}`);
   /* A3: наблюдатель не тронут. */
   must(JSON.stringify(P.state.observer) === доНабл, 'A3: переход подвинул наблюдателя');
   /* A4: состояние пересчитано для ТОГО ЖЕ наблюдателя, а не взято из каталога. */
@@ -353,6 +369,71 @@ const наблюдатель = (имя) => Object.assign(
   const мск = P.cometCardRows('2I');
   must(текст(мск).includes('ниже горизонта'), 'из Москвы карточка не назвала горизонт');
   ok('карточка пересобирается: 2026 объясняет и предлагает переход, 2019 — местная геометрия');
+}
+
+/* ── F. КАДР НЕ ХРАНИТ ПРЕЖНЮЮ КОМЕТУ ─────────────────────────────────
+   Найденный дефект: выбрали NEOWISE, поискали Борисова на дате, которую
+   его решение не покрывает, — карточка про Борисова, а на небе висит
+   NEOWISE, да ещё на экстраполяции. Человек читает подпись и верит
+   картинке.
+
+   Договор НЕ «карточка и кадр про одно»: для Борисова в 2026 карточка
+   обязана говорить о Борисове, а кадр обязан не содержать кометы.
+   Требуй мы равенства — пришли бы к тому, чтобы всё-таки нарисовать
+   экстраполированного Борисова.
+
+       выбрана B → в кадре { B, ничего }, и НИКОГДА прежняя A.
+
+   Смотрим в САМ КАДР, а не в состояние: состояние можно поправить и
+   мимо кадра. */
+{
+  const окно = { w: 900, h: 900, cssW: 900, cssH: 900, dpr: 1 };
+  P.setInputViewport(окно, { top: 0, bot: 0 });
+  Object.assign(P.state.observer, наблюдатель('Москва'));
+  const вКадре = () => { const к = P.deriveFrame(P.state, окно).comet; return к ? к.id : null; };
+
+  /* A действительна и в кадре. */
+  P.cam.date = new Date(Date.UTC(2020, 6, 19, 0)); P.state.time.instant = P.cam.date;
+  P.selectComet('NEOWISE');
+  must(вКадре() === 'C/2020 F3', `A не попала в кадр: ${вКадре()}`);
+
+  /* A действительна → B действительна: кадр меняется A → B. */
+  P.cam.date = new Date(Date.UTC(2019, 11, 29, 0)); P.state.time.instant = P.cam.date;
+  const б = P.selectComet('Борисов');
+  must(б.observation.ephemeris.status === 'valid', 'B в свой год не valid');
+  must(вКадре() === '2I', `кадр не переехал на B: ${вКадре()}`);
+
+  /* A действительна → B недоступна: кадр меняется A → ничего. */
+  P.cam.date = new Date(Date.UTC(2020, 6, 19, 0)); P.state.time.instant = P.cam.date;
+  P.selectComet('NEOWISE');
+  must(вКадре() === 'C/2020 F3', 'подготовка: A снова в кадре');
+  P.cam.date = new Date(Date.UTC(2026, 7, 30, 21)); P.state.time.instant = P.cam.date;
+  const р = P.selectComet('Борисов');
+  must(р.observation.object.id === '2I', 'карточка не про B');
+  must(р.reason.key === 'outside_solution', `причина ${р.reason.key}`);
+  must(вКадре() !== 'C/2020 F3', 'в кадре осталась ПРЕЖНЯЯ комета — старое состояние');
+  must(вКадре() !== '2I', 'нарисована экстраполированная B — подлог вместо отказа');
+  must(вКадре() === null, `в кадре ${вКадре()}, а должно быть пусто`);
+  ok('кадр не хранит прежнюю комету: A→B меняет кадр, A→недоступная B очищает его');
+}
+
+/* ── O. ОДНА ДВЕРЬ ПЕРЕХОДА ───────────────────────────────────────────
+   Дверь, до которой доходят только стенды, проверенной не является:
+   она кажется покрытой ровно потому, что её держат живой тесты. */
+{
+  const fs = await import('fs');
+  const исходники = ['search.js', 'objects.js', 'panel.js', 'time.js', 'starinfo.js']
+    .map(f => fs.readFileSync(new URL('../app/' + f, import.meta.url), 'utf8'));
+  const весь = исходники.join('\n');
+  must(!/function\s+goToComet\b/.test(весь), 'вторая дверь перехода вернулась');
+  const дверей = (весь.match(/function\s+goToApparition\b/g) || []).length;
+  must(дверей === 1, `дверей перехода ${дверей}`);
+  /* И до неё доходит production, а не только стенд. */
+  must(/goToApparition\(/.test(fs.readFileSync(new URL('../app/starinfo.js', import.meta.url), 'utf8')),
+       'к двери перехода не ходит ни один production-путь');
+  /* Имя двери карточки — производственное, а не «для стенда». */
+  must(!/ДляСтенда/.test(весь), 'production зовёт дверь с именем «для стенда»');
+  ok('одна дверь перехода, до неё доходит карточка; имён «для стенда» в production нет');
 }
 
 console.log(fails ? `\nПРОВАЛОВ: ${fails}` : '\nпоиск и видимость: границы держатся');

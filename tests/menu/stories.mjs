@@ -67,7 +67,7 @@ check("точка следа", "у точки следа спрашивают д
   {
     const былВыбор = P.state.display.trail.selectedId;
     const былоТочек = P.trailSnapshot().length;
-    P.показатьКарточкуДляСтенда({ kind: "точка следа", entityId: "sun",
+    P.показатьКарточку({ kind: "точка следа", entityId: "sun",
                                   instantMs: Date.UTC(2027, 2, 20, 9, 29) });
     must(P.state.display.trail.selectedId === былВыбор,
          `карточка точки следа переставила выбранное тело на «${P.state.display.trail.selectedId}»`);
@@ -78,7 +78,7 @@ check("точка следа", "у точки следа спрашивают д
     /* А карточка самого ТЕЛА выбор ставит — это прежнее и нужное
        поведение. Спрашиваем через ту же дверь, но у Солнца: у него
        карточка собирается без сцены планет. */
-    P.показатьКарточкуДляСтенда({ kind: "солнце", entityId: "sun" });
+    P.показатьКарточку({ kind: "солнце", entityId: "sun" });
     must(P.state.display.trail.selectedId === "sun",
          `карточка тела перестала выбирать его для следа: «${P.state.display.trail.selectedId}»`);
     P.setTrailSelectedId(былВыбор);

@@ -41,7 +41,7 @@ let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
 src += `\nglobalThis.__p={COMETS,cometApparition,cometQualityAt,cometHeliocentric,cometVelocity,
   cometNucleusState,cometDustParticle,cometDustGrid,cometSyndynes,cometSynchrones,
   cometDustQualityAt,cometGeocentric,cometIonTailDirection,cometOrbitalPath,
-  deriveCometScene,drawCometLayer,state,cam,opt,deriveFrame,setInputViewport,goToComet};`;
+  deriveCometScene,drawCometLayer,state,cam,opt,deriveFrame,setInputViewport,goToApparition};`;
 new Function(src)();
 const P = globalThis.__p;
 let fails = 0, было = 0;
