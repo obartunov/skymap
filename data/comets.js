@@ -10,10 +10,30 @@
    этого хватает голове и хвосту в десятки градусов, но это НЕ эфемерида.
 
    Появление без решения помечается available:false и НЕ показывается.
-   Распространять чужое решение на его даты запрещено. */
+   Распространять чужое решение на его даты запрещено.
+
+   presentation — КАЛИБРОВКА ПОКАЗА, и ничем иным она не является. Эти
+   числа не участвуют ни в орбитальной механике, ни в динамике пыли, ни
+   в положении, ни в направлении хвостов: всё это приходит из решения.
+   Калибровка задаёт только то, чего у нас пока нет физической модели, —
+   насколько велика кома, насколько силён и широк пылевой отклик,
+   насколько заметен ионный хвост и как далеко тянуть показ:
+
+     comaScale      угловой масштаб комы, градусы
+     dustStrength   вес пылевого вклада относительно комы
+     dustBreadth    угловая мягкость отдельной пылинки, градусы
+     ionStrength    вес ионного вклада относительно комы
+     naturalExtent  до какого возраста пыли тянуть показ, сутки
+
+   Абсолютной звёздной величины здесь нет и быть не должно: вопрос
+   «видно ли это глазом» требует активности, r, Δ, фазовой функции и
+   яркости неба — другой слой и другой milestone. Пока договор такой:
+   геометрия хвоста физически обусловлена, относительная яркость —
+   калибровка показа. */
 const COMETS = [
   { id: "C/2020 F3", name: { ru: "NEOWISE", en: "NEOWISE" }, kind: "long-period",
     features: ["naked-eye", "ion-tail", "dust-tail"],
+    presentation: { comaScale: 0.25, dustStrength: 1.0,  dustBreadth: 0.35, ionStrength: 0.22, naturalExtent: 26 },
     apparitions: [{ id: "2020", available: true, focus: 2459049.5, label: { ru: "2020", en: "2020" },
       window: [2458940, 2459120],
       orbit: { q: 0.2946512493809196, e: 0.9991780262531292, i: 128.9375027594809,
@@ -23,6 +43,7 @@ const COMETS = [
                     ephemeris: "DE441", spk: "1003667", quality: "coarse" } }] },
   { id: "C/1995 O1", name: { ru: "Хейла — Боппа", en: "Hale-Bopp" }, kind: "long-period",
     features: ["naked-eye", "ion-tail", "dust-tail", "two-tails", "long-visibility"],
+    presentation: { comaScale: 0.55, dustStrength: 1.3,  dustBreadth: 0.50, ionStrength: 0.26, naturalExtent: 85 },
     apparitions: [{ id: "1997", available: true, focus: 2450539.5, label: { ru: "1997", en: "1997" },
       window: [2450300, 2450800],
       orbit: { q: 0.890537663547794, e: 0.9949810027633206, i: 89.28759424740302,
@@ -32,6 +53,7 @@ const COMETS = [
                     ephemeris: "DE441", spk: "1000132", quality: "coarse" } }] },
   { id: "2I", name: { ru: "Борисова", en: "Borisov" }, kind: "interstellar-comet",
     features: ["interstellar", "hyperbolic-orbit", "ion-tail", "dust-tail", "one-pass"],
+    presentation: { comaScale: 0.06, dustStrength: 0.30, dustBreadth: 0.04, ionStrength: 0.07, naturalExtent: 30 },
     apparitions: [{ id: "2019", available: true, focus: 2458846.5, label: { ru: "2019—2020", en: "2019-2020" },
       window: [2458700, 2459000],
       orbit: { q: 2.006520878500843, e: 3.356475782676596, i: 44.05264247909138,
@@ -41,6 +63,7 @@ const COMETS = [
                     ephemeris: "DE441", spk: "1003639", quality: "coarse" } }] },
   { id: "1P", name: { ru: "Галлея", en: "Halley" }, kind: "periodic",
     features: ["periodic", "historical", "future", "ion-tail", "dust-tail"],
+    presentation: { comaScale: 0.35, dustStrength: 0.90, dustBreadth: 0.35, ionStrength: 0.30, naturalExtent: 30 },
     apparitions: [
       { id: "1910", available: true, focus: 2418790.5, label: { ru: "1910", en: "1910" },
         window: [2418700, 2418900],
@@ -63,6 +86,7 @@ const COMETS = [
         blocked: "ждём fixture Horizons на это появление" }] },
   { id: "67P", name: { ru: "Чурюмова — Герасименко", en: "Churyumov-Gerasimenko" },
     kind: "periodic", features: ["periodic", "spacecraft", "dust-tail"],
+    presentation: { comaScale: 0.05, dustStrength: 0.25, dustBreadth: 0.10, ionStrength: 0.03, naturalExtent: 8 },
     apparitions: [{ id: "2015", available: true, focus: 2457270.5, label: { ru: "2015", en: "2015" },
       window: [2457100, 2457500],
       orbit: { q: 1.243265641416762, e: 0.6409081306555051, i: 7.040294906760007,

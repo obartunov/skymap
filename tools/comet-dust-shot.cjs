@@ -10,7 +10,11 @@
      npm i canvas jsdom
 
      node tools/comet-dust-shot.cjs out/neowise.png "C/2020 F3"
-     node tools/comet-dust-shot.cjs out/bopp.png    "C/1995 O1" 1997 */
+     node tools/comet-dust-shot.cjs out/bopp.png    "C/1995 O1" 1997
+     node tools/comet-dust-shot.cjs out/nat.png "C/2020 F3" "" 40 natural
+
+   Шестой довод natural снимает НАТУРАЛЬНЫЙ вид без надпечатки: тот же
+   кадр, что видит человек, до всякого разбора. */
 
 const fs = require("fs");
 const path = require("path");
@@ -75,7 +79,8 @@ if (!р){ console.error("появление недоступно:", ид, поя
 const ВОЗРАСТЫ = [0.5, 1, 1.5, 2, 3, 4, 6, 8, 11, 15, 20, 27, 36];
 const БЕТЫ = [0.03, 0.1, 0.3, 0.6, 1.0];
 X.state.display.comet = Object.assign({}, X.state.display.comet,
-  { diagnostic: true, dust: true, dustAges: ВОЗРАСТЫ, dustBetas: БЕТЫ,
+  { diagnostic: process.argv[6] !== "natural", dust: process.argv[6] !== "natural",
+    dustAges: ВОЗРАСТЫ, dustBetas: БЕТЫ,
     pastDays: 40, futureDays: 5, pathStepDays: 0.5 });
 X.setFov(Number(process.argv[5]) || 55);
 X.renderNow(); X.draw();

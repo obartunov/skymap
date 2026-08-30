@@ -37,7 +37,8 @@ let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA').replace('window.BSCDATA', 'globalThis.BSCDATA');
 src += `\nglobalThis.__p={COMETS,cometApparition,cometQualityAt,cometHeliocentric,cometVelocity,
   cometGeocentric,cometIonTailDirection,cometOrbitalPath,deriveCometScene,drawCometLayer,
-  state,cam,opt,deriveFrame,setInputViewport,setSkyViewPreset,goToComet};`;
+  state,cam,opt,deriveFrame,setInputViewport,setSkyViewPreset,goToComet,
+  cometPresentationField,drawCometNatural,cometNaturalGeometry,cometDustField};`;
 new Function(src)();
 const P = globalThis.__p;
 let fails = 0, было = 0;
@@ -247,14 +248,19 @@ const ЮД = (y, m, d) => { if (m <= 2){ y--; m += 12; }
          `${id}: голова вне кадра, экран (${p.x.toFixed(0)}, ${p.y.toFixed(0)})`);
     const откл = Math.acos(Math.max(-1, Math.min(1, v.y)))/D;
     must(откл < 20, `${id}: голова в ${откл.toFixed(0)}° от центра камеры`);
-    /* Пиксельный оракул: слой обязан что-то нарисовать. */
+    /* Пиксельный оракул: слой обязан что-то нарисовать. Хвост с
+       COMETS-NATURAL-PRESENTATION-1 больше не градиентная полоса, а поле
+       показа, поэтому спрашиваем поле: есть ли у объекта натуральный вид
+       и несёт ли он энергию. У межзвёздного объекта его нет вовсе. */
     const пик = пиксели(после, P.state.display);
     must(пик.заливок > 0, `${id}: голова не нарисована`);
     must(пик.штрихов >= 3, `${id}: путь и указатели не нарисованы (${пик.штрихов})`);
-    must(!!пик.градиентов === хвостНужен,
-         `${id}: хвост ${пик.градиентов ? 'нарисован' : 'отсутствует'}, а ожидалось иное`);
+    const поле = P.cometPresentationField(после);
+    const энергия = поле ? поле.total.reduce((a, b) => a + b, 0) : 0;
+    must(!!сц.natural === хвостНужен && (энергия > 0) === хвостНужен,
+         `${id}: натуральный вид ${сц.natural ? 'есть' : 'отсутствует'}, а ожидалось иное`);
     строки.push(`${id}: ${откл.toFixed(0)}° от центра, ${пик.штрихов} штрихов, ` +
-                `хвост ${пик.градиентов ? 'есть' : 'нет'}`);
+                `хвост ${сц.natural ? 'есть' : 'нет'}`);
   }
   must(P.goToComet('1P', '2061') === null, 'переход к недоступному появлению состоялся');
   ok('переход к комете: ' + строки.join('; '));
