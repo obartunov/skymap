@@ -278,6 +278,25 @@
            звёзды при этом обязаны быть видны, то есть он несовместим с
            «как видно на небе». Раньше это были два независимых органа, и
            их можно было включить вместе. -->
+      <!-- Кометы: выбрать комету значит попросить карту ПОКАЗАТЬ её, а не
+           поставить галочку. Кнопка зовёт публичное действие goToComet,
+           которое само ставит дату появления, наводит камеру и выбирает
+           поле; сама разметка ни времени, ни камеры не трогает.
+           Появление без решения видно, но выключено: каталог честно
+           говорит «знаю, что оно есть, но данных нет». -->
+      <details class="drop pick" id="cometPick">
+        <summary title="Показать комету"><span id="cometNow">Кометы</span></summary>
+        <div class="picklist">
+          <button class="t" data-comet="C/2020 F3" id="cometNeowise">NEOWISE 2020</button>
+          <button class="t" data-comet="C/1995 O1" id="cometHaleBopp">Хейла — Боппа 1997</button>
+          <button class="t" data-comet="1P" data-apparition="1910" id="cometHalley1910">Галлея 1910</button>
+          <button class="t" data-comet="1P" data-apparition="1986" id="cometHalley1986">Галлея 1986</button>
+          <button class="t" data-comet="1P" data-apparition="2061" id="cometHalley2061" disabled>Галлея 2061 — нет данных</button>
+          <button class="t" data-comet="2I" id="cometBorisov">Борисова 2019</button>
+          <button class="t" data-comet="67P" id="comet67P">Чурюмова — Герасименко 2015</button>
+          <button class="t" data-comet="1I" id="cometOumuamua">Оумуамуа 2017 — межзвёздный объект, не комета</button>
+        </div>
+      </details>
       <details class="drop pick" id="lightPick">
         <summary title="Как показано небо"><span id="lightNow">Всегда ночь</span></summary>
         <div class="picklist">

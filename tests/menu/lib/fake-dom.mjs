@@ -50,6 +50,8 @@ export class FakeCtx {
   get globalAlpha(){return this._ga} set globalAlpha(v){this._ga=v}
   measureText(t){ return {width:String(t).length*7}; }
   createRadialGradient(){ return {addColorStop(){}}; }
+  /* хвост кометы гаснет к концу — линейный градиент */
+  createLinearGradient(){ return {addColorStop(){}}; }
   arc(x,y,r){ arcs++; radii.push(r); if (r > 0 && r <= 3) alphas.push(this._ga); }
   ellipse(x,y,rx){ ovals.push(rx); }
   clearRect(){ clears++; }
@@ -123,7 +125,8 @@ export function mkEl(id){
                           return el; },
     /* строки выпадающего списка ищут через querySelectorAll по data-span */
     querySelectorAll(sel){ return sel === "[data-span]" ? spanOpts
-                         : sel === "[data-light]" ? lightOpts : [] },
+                         : sel === "[data-light]" ? lightOpts
+                         : sel === "[data-comet]" ? cometOpts : [] },
     removeAttribute(k){ delete (attrs[id]||{})[k]; },
   };
 }
@@ -136,6 +139,13 @@ export const spanOpts = [...html.matchAll(/<button class="t" data-span="(\d+)"[^
 /* освещение и ночной режим — один выбор из трёх; жмём нужную строку */
 export const lightOpts = [...html.matchAll(/data-light="(\w+)"[^>]*>([^<]+)</g)]
   .map(m => { const e = mkEl("light_"+m[1]); e.dataset.light = m[1]; e.textContent = m[2]; return e; });
+/* кометы — тот же приём: кнопки списка находят через data-comet, и своё
+   имя у каждой есть, поэтому берём их по id из разметки */
+export const cometOpts = [...html.matchAll(/data-comet="([^"]+)"(?:\s+data-apparition="([^"]+)")?\s+id="(\w+)"([^>]*)>/g)]
+  .map(m => { const e = mkEl(m[3]); e.dataset.comet = m[1];
+              if (m[2]) e.dataset.apparition = m[2];
+              if (/disabled/.test(m[4] || "")) e.disabled = true;
+              return e; });
 export function setLight(mode){
   const el = lightOpts.find(o => o.dataset.light === mode);
   if (!el) throw new Error(`нет режима ${mode}`);
@@ -154,7 +164,9 @@ global.document = {
      начинали отвечать правду. Стоило спектральный ряд убрать, как ложь
      вылезла: у цифры «3» оказался класс «off», поставленный цифрой «6». */
   createElement: () => mkEl('tmp' + (++созданных)), body: mkEl('body'),
-  addEventListener(){}, querySelectorAll: () => [],
+  addEventListener(){},
+  /* кнопки комет прибор ищет у ДОКУМЕНТА, а не внутри элемента */
+  querySelectorAll: (sel) => sel === "[data-comet]" ? cometOpts : [],
   documentElement: { requestFullscreen(){ fsCalls.push("request"); } },
   exitFullscreen(){ fsCalls.push("exit"); },
   fullscreenElement: null,

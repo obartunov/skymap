@@ -4,7 +4,7 @@
    Выделено из tests/menu/main.mjs (TEST-SPLIT, Stage 4): проверки, их
    порядок и их ожидания те же. Запускает всё tests/menu.mjs. */
 import { arcs, texts, images, strokes, moves, styles, els } from './lib/fake-dom.mjs';
-import { P, вид, frame, fire, check, must } from './lib/harness.mjs';
+import { P, вид, frame, fire, check, must, К, checked } from './lib/harness.mjs';
 /* ── переключатели слоёв ── */
 const layers = [
   ["tFig","fig","Фигуры"], ["tBnd","bnd","Границы"], ["tCol","col","Цвет"],
@@ -161,6 +161,45 @@ check("tSkyView", "«Учебный вид» и «Как видно» — пар
   must(P.текущийВидНеба() === "learning",
        `из своего вида кнопка увела в «${P.текущийВидНеба()}»`);
   return `пара ставится целиком, подсказка ×${ростДо.toFixed(2)} → ×${ростПосле.toFixed(2)}`;
+});
+
+/* Кометы: выбрать комету — значит попросить карту показать её. Кнопка
+   обязана перенести время и камеру через публичное действие, а не
+   поставить id. Выключенное появление не меняет вообще ничего. */
+/* Кнопки списка проверяются одной проверкой — она жмёт каждую, — поэтому
+   отмечаем их покрытыми явно: сторож разметки не знает, что список
+   обходится целиком. */
+for (const id of ["cometNeowise","cometHaleBopp","cometHalley1910","cometHalley1986",
+                  "cometHalley2061","cometBorisov","comet67P","cometOumuamua"]) checked.add(id);
+check("cometPick", "выбор кометы переносит к ней, а недоступное появление молчит", () => {
+  const было = { дата: +P.cam.date, аз: P.cam.azimuthNorthDeg, выс: P.cam.altitudeDeg };
+  fire("cometHalley2061", "click");
+  must(+P.cam.date === было.дата && P.cam.azimuthNorthDeg === было.аз
+       && P.cam.altitudeDeg === было.выс, "недоступное появление 2061 тронуло время или камеру");
+  const итоги = [];
+  for (const [id, ожидГод, хвост] of [["cometNeowise", 2020, true], ["cometHaleBopp", 1997, true],
+        ["cometHalley1910", 1910, true], ["cometHalley1986", 1986, true],
+        ["cometBorisov", 2019, true], ["comet67P", 2015, true],
+        ["cometOumuamua", 2017, false]]){
+    fire(id, "click");
+    const год = new Date(P.cam.date).getUTCFullYear();
+    must(год === ожидГод, `${id}: карта осталась в ${год}, а появление ${ожидГод}`);
+    P.rebuildFrame();
+    const сц = К().comet;
+    must(сц, `${id}: сцены кометы нет`);
+    must(сц.quality !== "degraded", `${id}: качество ${сц.quality} — дата не та`);
+    must(сц.hasTail === хвост, `${id}: хвост ${сц.hasTail ? "есть" : "нет"}, а ожидалось иное`);
+    const h = сц.head;
+    const ra = ((Math.atan2(h.y, h.x)*12/Math.PI) + 24) % 24;
+    const dec = Math.asin(Math.max(-1, Math.min(1, h.z)))*180/Math.PI;
+    const v = К().xf.j2000ToCamera(ra, dec);
+    const откл = Math.acos(Math.max(-1, Math.min(1, v.y)))*180/Math.PI;
+    must(откл < 20, `${id}: голова в ${откл.toFixed(0)}° от центра камеры`);
+    итоги.push(`${год}`);
+  }
+  const now = els["cometNow"];
+  must(now && /2017/.test(now.textContent), `надпись органа не назвала объект и год: «${now && now.textContent}»`);
+  return `перенос состоялся: ${итоги.join(", ")}; 2061 не тронуло ни времени, ни камеры`;
 });
 
 /* ── день, ночь, вид, меню, яркость ── */

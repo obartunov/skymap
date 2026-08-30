@@ -270,3 +270,4 @@ function goToComet(id, apparitionId){
   renderNow();
   return { comet: сц, az: h.az, alt: h.alt, jd };
 }
+
