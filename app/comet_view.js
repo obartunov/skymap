@@ -51,6 +51,7 @@ function cometPresentationField(frame){
   const W = Math.max(1, Math.ceil(xf.w/шаг)), H = Math.max(1, Math.ceil(xf.h/шаг));
   const кома = new Float32Array(W*H), пыль = new Float32Array(W*H), ион = new Float32Array(W*H);
   const градНаЯчейку = шаг/пикНаГрад;
+  let поле_σпыли = 0;
   const p = { x: 0, y: 0 };
   const наЭкран = (v) => {
     const ra = (Math.atan2(v.y, v.x)*12/Math.PI + 24) % 24;
@@ -108,6 +109,7 @@ function cometPresentationField(frame){
       const т = наЭкран(о.dir);
       if (т) мазок(пыль, т.x, т.y, σяч, о.weight*к);
     }
+    поле_σпыли = σград;
   }
   /* ИОН: узкий у комы, почти прямой, мягкий по краю, с продольной
      неоднородностью и затуханием с расстоянием. Ось физическая — она
@@ -147,6 +149,10 @@ function cometPresentationField(frame){
   const всего = new Float32Array(W*H);
   for (let i = 0; i < всего.length; i++) всего[i] = кома[i] + пыль[i] + ион[i];
   return { w: W, h: H, step: шаг, pxPerDeg: пикНаГрад, degPerCell: градНаЯчейку,
+           /* ширина ядра размытия — приёмке нужно знать, с чем сравнивать
+              поперечный размер веера: поле обязано быть ШИРЕ одной
+              размытой кривой, иначе ось β схлопнута */
+           dustSigmaDeg: поле_σпыли,
            head: голова, coma: кома, dust: пыль, ion: ион, total: всего };
 }
 /* Отрисовка натурального вида: поле переносится на холст через
