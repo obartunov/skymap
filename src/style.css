@@ -429,6 +429,34 @@
   .picklist .t[aria-pressed=true]{background:transparent;color:var(--ink);border-color:transparent}
   .picklist .t[aria-pressed=true]::before{content:"✓";color:var(--spec-A)}
   .picklist .t:hover{background:rgba(200,212,220,.09)}
+  /* СПИСОК КОМЕТ ЖИВЁТ В ПОТОКЕ, а не всплывает поверх панели.
+
+     Всплывающий список прижат правым краем к своей кнопке и растёт
+     влево. Для коротких списков это незаметно: «как показано небо» —
+     136 px, и он умещается. Кометные строки втрое длиннее: «Оумуамуа
+     2017 — межзвёздный объект, не комета» это 359 px при внутренней
+     ширине панели 238 px. Список уезжал за левый край, а #panel имеет
+     overflow-y:auto — значит и по горизонтали overflow становится auto,
+     и вылезшее ВЛЕВО не прокручивается, а просто срезается. Оставалась
+     узкая полоска: нажать можно, прочесть нельзя.
+
+     Лечим не подбором ширины, а устройством: список раскрывается в
+     потоке на всю ширину панели и переносит длинные строки. Панель и так
+     прокручиваемая, поэтому довод «раздвижение уводит вниз всё меню»,
+     верный для строки хода наверху, здесь не работает.
+
+     И раз список теперь ВНУТРИ панели, своя заливка ему вредна: два
+     полупрозрачных слоя друг на друге — ровно та муть, от которой
+     плотная заливка спасала всплывающие списки. Слой остаётся один,
+     панельный, а список отделён линией сверху. */
+  #cometPick{flex-basis:100%}
+  #cometPick summary{width:fit-content;max-width:100%}
+  #cometPick .picklist{
+    position:static;min-width:0;margin-top:6px;padding:6px 0 0;
+    background:transparent;backdrop-filter:none;
+    border:0;border-top:1px solid var(--rule);border-radius:0;
+  }
+  #cometPick .picklist .t{white-space:normal}
   #spanFree{
     margin-top:4px;width:100%;font-size:12px;padding:5px 8px;
     background:transparent;color:var(--ink);
