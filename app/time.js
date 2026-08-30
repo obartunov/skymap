@@ -488,16 +488,9 @@ function pick(i){
   if (e.kind === "комета"){
     const р = selectComet(e.comet);
     if (!р) return;
-    const имя = tr(р.observation.object.name);
-    const г = р.observation.localGeometry;
-    hudSub.textContent = г
-      ? `${имя}: ${tr(р.reason)}, высота ${г.altitude.toFixed(0)}°`
-      : `${имя}: ${tr(р.reason)}`;
-    if (р.goTo){
-      const год = new Date((р.goTo.jd - 2440587.5)*86400000).getUTCFullYear();
-      note(tr({ ru: `${имя}: ${tr(р.reason)}. Появление ${год} года — в «Явлениях»`,
-                en: `${имя}: ${tr(р.reason)}. The ${год} apparition is under “Phenomena”` }), 6000);
-    }
+    /* Ни строки под шапкой, ни записки: первую hud() переписывает на
+       каждом кадре, вторая уходит через несколько секунд. Ответ на поиск
+       живёт в ЗАКРЕПЛЁННОЙ карточке — там же, где кнопка перехода. */
     return;
   }
   const h=aimAt(e);
