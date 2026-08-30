@@ -620,7 +620,7 @@ function syncToggles(){
 /* Счётчик слоёв — тоже слова: «11 из 17» по-английски «11 of 17».
    Смена языка обязана переписать его сразу. */
 приПереводе(syncToggles);
-bindToggle("tFigNam","figNam"); bindToggle("tStars","stars"); bindToggle("tEcl","ecl"); bindToggle("tEq","eq"); bindToggle("tMer","mer"); bindToggle("tApex","apex"); bindToggle("tTrail","trail"); bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col");
+bindToggle("tFigNam","figNam"); bindToggle("tStars","stars"); bindToggle("tEcl","ecl"); bindToggle("tEq","eq"); bindToggle("tMer","mer"); bindToggle("tApex","apex"); bindToggle("tTrail","trail"); bindToggle("tFig","fig"); bindToggle("tBnd","bnd"); bindToggle("tCol","col"); bindToggle("tComets","comets");
 setLayer = (key, on, источник = "система") => {
   opt[key] = !!on;
   if (источник === "человек") жцЧеловекТронул(жцСлой(key));

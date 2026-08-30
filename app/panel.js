@@ -249,30 +249,7 @@ cityRes.addEventListener("click", e=>{
 });
 
 
-/* Орган выбора кометы. Кнопка НЕ пишет ни дату, ни камеру, ни поля
-   каталога — она зовёт публичное действие. Выключенное появление не
-   меняет состояние вовсе: у него нет решения, и притворяться нечем. */
-function выбратьКомету(id, apparitionId){
-  const р = goToComet(id, apparitionId);
-  const now = document.getElementById("cometNow");
-  if (!р){                                   // недоступное появление
-    if (now) now.textContent = tr({ ru: "Кометы", en: "Comets" });
-    return null;
-  }
-  const п = cometApparition(id, apparitionId);
-  const дата = new Date(cam.date);
-  if (now) now.textContent = `${tr(п.comet.name)} · ${дата.getUTCFullYear()}`;
-  const pick = document.getElementById("cometPick");
-  if (pick) pick.removeAttribute("open");
-  return р;
-}
-{
-  for (const кн of document.querySelectorAll("[data-comet]")){
-    /* Обработчик вешается и на выключенную кнопку намеренно: она обязана
-       МОЛЧАТЬ, а не отсутствовать. Стенд проверяет именно молчание. */
-    кн.addEventListener("click", () => {
-      if (кн.disabled) return;
-      выбратьКомету(кн.dataset.comet, кн.dataset.apparition || null);
-    });
-  }
-}
+/* Органа выбора кометы здесь больше нет. Комета — ОБЪЕКТ, и выбирается
+   она в общей строке поиска; слой «Кометы» в «Что показывать» отвечает
+   только на вопрос, рисовать ли их. Дверь goToComet осталась публичной и
+   зовётся искателем. */

@@ -93,7 +93,7 @@ const ctx = new Proxy(rawCtx, {
 });
 const opt = {fig:true,figNam:true,bnd:false,col:true,grad:true,hor:true,
 // opt.hor больше нет: горизонт не отключается
-             stars:true,ecl:true,eq:false,mer:false,apex:false,trail:false,nam:true,grid:0,lum:true,sun:true,moon:true,pl:true,day:false,mw:true,met:true,bh:false,sn:false,cl:true,dso:true};   // grid: 0 нет, 1 высоты, 2 экватор
+             stars:true,ecl:true,eq:false,mer:false,apex:false,trail:false,nam:true,grid:0,lum:true,sun:true,moon:true,pl:true,day:false,mw:true,met:true,bh:false,sn:false,cl:true,dso:true,comets:true};   // grid: 0 нет, 1 высоты, 2 экватор
 /* Умолчания слоёв, снятые до единой правки: по ним работает «Сброс».
    Снимок нужен именно здесь — сложи его позже, и он запомнит уже
    натроганное. */
