@@ -122,6 +122,12 @@ const ЮД = (y, m, d) => { if (m <= 2){ y--; m += 12; }
   const до = P.cometHeliocentric(б.orbit, jd - 400).r, после = P.cometHeliocentric(б.orbit, jd + 400).r;
   must(до > c0.r && после > c0.r, 'гипербола не расходится в обе стороны');
   must(P.cometHeliocentric(б.orbit, jd + 4000).r > после*2, 'тело возвращается — орбита замкнулась');
+  /* Решающее отличие гиперболы от вытянутого эллипса: скорость на
+     бесконечности не гаснет. Если кто-то подсунет гиперболу в
+     эллиптическую ветку, r ещё будет расти, а вот эта проверка упадёт. */
+  const ск = (t) => { const v = P.cometVelocity(б.orbit, t, 1); return Math.hypot(Math.hypot(v.x, v.y), v.z); };
+  const v1 = ск(jd + 20000), v2 = ск(jd + 100000);
+  must(v2 > v1*0.8, `скорость гаснет с расстоянием (${v1.toExponential(2)} → ${v2.toExponential(2)}) — это эллипс, а не гипербола`);
   const у = P.cometApparition('1I').apparition;
   must(у.orbit.e > 1 && P.cometApparition('1I').comet.kind === 'interstellar-object',
        'Оумуамуа не помечена как не-комета');
