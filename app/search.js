@@ -147,6 +147,15 @@ function buildIndex(){
   CLUSTERS.forEach(c=> ix.push({name: c[0] || c[1], en: c[1], kind:"скопление",
                                 ra: c[2], dec: c[3], mag: c[4]}));
   CONSTEL.forEach(([n,en,ra,dec])=> ix.push({name:n, en, kind:"созвездие", ra, dec}));
+  /* Кометы — ОБЪЕКТЫ каталога, а не режим показа неба, и потому ищутся
+     наравне со всем прочим. Запись одна на объект, а не на появление: у
+     Галлея одно тело и несколько возвращений. Ни даты, ни наблюдателя, ни
+     слоя здесь нет — указатель строится один раз и о состоянии карты не
+     знает. Координат у записи тоже нет: где комета, зависит от мига, и
+     это вопрос следующего шага, а не поиска. */
+  if (typeof COMETS !== "undefined") for (const c of COMETS)
+    ix.push({ name: c.name.ru, en: c.name.en, kind: "комета", comet: c.id,
+              alias: c.aliases || [] });
   SHOWERS.forEach(([n,en,ra,dec],i)=> ix.push({name:n, en, kind:"поток", ra, dec, i}));
   HOLES.forEach(([n,en,ra,dec,m,note])=> ix.push({name:n, en, kind:"чёрная дыра", ra, dec, note}));
   SNE.forEach(([n,en,ra,dec,yr,m,des])=> ix.push({name:n, en, kind:"сверхновая", ra, dec, note:des}));
@@ -154,7 +163,7 @@ function buildIndex(){
      раздувает объединение и топит сходство ниже порога */
   for (const e of ix){
     const vs = new Set();
-    for (const nm of [e.name, e.en]){
+    for (const nm of [e.name, e.en, ...(e.alias || [])]){
       vs.add(nm);
       const bare = nm.replace(/\s*\([^)]*\)\s*/g," ").trim();
       if (bare) vs.add(bare);

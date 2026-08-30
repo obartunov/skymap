@@ -29,10 +29,16 @@
    «видно ли это глазом» требует активности, r, Δ, фазовой функции и
    яркости неба — другой слой и другой milestone. Пока договор такой:
    геометрия хвоста физически обусловлена, относительная яркость —
-   калибровка показа. */
+   калибровка показа.
+
+   aliases — ИМЕНА ОДНОГО И ТОГО ЖЕ объекта, а не отдельные записи
+   каталога. У кометы их всегда несколько: обозначение, имя открывателя,
+   старое временное обозначение до подтверждения орбиты. «2I», «Борисов»
+   и «C/2019 Q4» обязаны приводить к одному объекту, а не к трём. */
 const COMETS = [
   { id: "C/2020 F3", name: { ru: "NEOWISE", en: "NEOWISE" }, kind: "long-period",
     features: ["naked-eye", "ion-tail", "dust-tail"],
+    aliases: ["C/2020 F3", "2020 F3", "NEOWISE", "Неовайз", "комета NEOWISE"],
     presentation: { comaScale: 0.25, dustStrength: 1.0,  dustBreadth: 0.35, ionStrength: 0.22, naturalExtent: 26 },
     apparitions: [{ id: "2020", available: true, focus: 2459049.5, label: { ru: "2020", en: "2020" },
       window: [2458940, 2459120],
@@ -43,6 +49,7 @@ const COMETS = [
                     ephemeris: "DE441", spk: "1003667", quality: "coarse" } }] },
   { id: "C/1995 O1", name: { ru: "Хейла — Боппа", en: "Hale-Bopp" }, kind: "long-period",
     features: ["naked-eye", "ion-tail", "dust-tail", "two-tails", "long-visibility"],
+    aliases: ["C/1995 O1", "1995 O1", "Hale-Bopp", "Hale–Bopp", "Хейл-Бопп", "Хейла — Боппа", "Хейла-Боппа"],
     presentation: { comaScale: 0.55, dustStrength: 1.3,  dustBreadth: 0.50, ionStrength: 0.26, naturalExtent: 85 },
     apparitions: [{ id: "1997", available: true, focus: 2450539.5, label: { ru: "1997", en: "1997" },
       window: [2450300, 2450800],
@@ -53,6 +60,7 @@ const COMETS = [
                     ephemeris: "DE441", spk: "1000132", quality: "coarse" } }] },
   { id: "2I", name: { ru: "Борисова", en: "Borisov" }, kind: "interstellar-comet",
     features: ["interstellar", "hyperbolic-orbit", "ion-tail", "dust-tail", "one-pass"],
+    aliases: ["2I", "2I/Borisov", "Borisov", "Борисов", "Борисова", "C/2019 Q4"],
     presentation: { comaScale: 0.06, dustStrength: 0.30, dustBreadth: 0.04, ionStrength: 0.07, naturalExtent: 30 },
     apparitions: [{ id: "2019", available: true, focus: 2458846.5, label: { ru: "2019—2020", en: "2019-2020" },
       window: [2458700, 2459000],
@@ -63,6 +71,7 @@ const COMETS = [
                     ephemeris: "DE441", spk: "1003639", quality: "coarse" } }] },
   { id: "1P", name: { ru: "Галлея", en: "Halley" }, kind: "periodic",
     features: ["periodic", "historical", "future", "ion-tail", "dust-tail"],
+    aliases: ["1P", "1P/Halley", "Halley", "Галлей", "Галлея", "комета Галлея"],
     presentation: { comaScale: 0.35, dustStrength: 0.90, dustBreadth: 0.35, ionStrength: 0.30, naturalExtent: 30 },
     apparitions: [
       { id: "1910", available: true, focus: 2418790.5, label: { ru: "1910", en: "1910" },
@@ -86,6 +95,7 @@ const COMETS = [
         blocked: "ждём fixture Horizons на это появление" }] },
   { id: "67P", name: { ru: "Чурюмова — Герасименко", en: "Churyumov-Gerasimenko" },
     kind: "periodic", features: ["periodic", "spacecraft", "dust-tail"],
+    aliases: ["67P", "67P/Churyumov-Gerasimenko", "Чурюмов — Герасименко", "Чурюмова — Герасименко", "Герасименко"],
     presentation: { comaScale: 0.05, dustStrength: 0.25, dustBreadth: 0.10, ionStrength: 0.03, naturalExtent: 8 },
     apparitions: [{ id: "2015", available: true, focus: 2457270.5, label: { ru: "2015", en: "2015" },
       window: [2457100, 2457500],
@@ -97,6 +107,7 @@ const COMETS = [
   /* Не комета: тот же орбитальный механизм, но никаких хвостов и комы. */
   { id: "1I", name: { ru: "Оумуамуа", en: "'Oumuamua" }, kind: "interstellar-object",
     features: ["interstellar", "hyperbolic-orbit", "one-pass", "no-tail"],
+    aliases: ["1I", "1I/'Oumuamua", "Oumuamua", "Оумуамуа", "Умуамуа"],
     apparitions: [{ id: "2017", available: true, focus: 2458018.5, label: { ru: "2017", en: "2017" },
       window: [2457950, 2458150],
       orbit: { q: 0.2559115812959116, e: 1.201133796102373, i: 122.7417062847286,

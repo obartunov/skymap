@@ -1,0 +1,235 @@
+/* OBJECT-FINDER-1: «нашёл» и «увижу отсюда» — разные утверждения.
+
+   Стенд держит ровно эту границу. Поиск обязан работать независимо от
+   даты, места, слоёв и камеры; состояние найденного обязано называть
+   ПРИЧИНУ, а не сводиться к visible: true/false.
+
+   Порядок проверок не случаен. Прежде чем спрашивать «над горизонтом
+   ли», стенд доказывает, что выбран нужный объект, нужное появление,
+   что эфемерида посчиталась и что время с наблюдателем действительно
+   применены. Иначе исчезновение кометы легко принять за работу
+   горизонта, хотя она пропала раньше и по другой причине. */
+
+import { readFileSync } from 'fs';
+const html = readFileSync(new URL('../dist/skymap.html', import.meta.url), 'utf8');
+const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+
+global.document = new Proxy({}, { get: (t, k) => {
+  if (k === 'getElementById' || k === 'createElement') return () => new Proxy(
+    { style: {}, classList: { add(){}, remove(){}, toggle(){}, contains: () => false },
+      dataset: {}, querySelectorAll: () => [], children: [] },
+    { get: (t2, k2) => k2 in t2 ? t2[k2] : (k2 === 'getContext'
+        ? () => new Proxy({ canvas: {} }, { get: (t3, k3) => k3 in t3 ? t3[k3]
+            : (k3 === 'measureText' ? () => ({ width: 7 }) : () => ({ addColorStop(){} })), set: () => true })
+        : () => {}), set: () => true });
+  if (k === 'querySelectorAll') return () => [];
+  if (k === 'body') return new Proxy({ style: { setProperty(){}, removeProperty(){} },
+    classList: { add(){}, remove(){}, toggle(){}, contains: () => false } },
+    { get: (t2, k2) => k2 in t2 ? t2[k2] : () => {}, set: () => true });
+  return () => {};
+}, set: () => true });
+global.window = { devicePixelRatio: 2, DeviceOrientationEvent: null };
+Object.defineProperty(global, 'navigator', { value: { geolocation: null }, configurable: true });
+global.addEventListener = () => {}; global.removeEventListener = () => {}; global.matchMedia = () => ({ matches: false });
+global.atob = s => Buffer.from(s, 'base64').toString('binary');
+global.TextDecoder = (await import('util')).TextDecoder;
+global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
+let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
+  .replace('window.SKYDATA', 'globalThis.SKYDATA').replace('window.BSCDATA', 'globalThis.BSCDATA');
+src += `\nglobalThis.__p={COMETS,searchCatalog,canonicalComet,cometObservation,nearestApparition,
+  НАБЛЮДАЕМОСТЬ,ЭФЕМЕРИДА,cometApparition,state,cam,opt,deriveFrame,setInputViewport,goToComet};`;
+new Function(src)();
+const P = globalThis.__p;
+let fails = 0, было = 0;
+const must = (c, m) => { if (!c){ fails++; console.log('  ПРОВАЛ ' + m); } };
+const ok = (t) => { if (fails === было) console.log('  ok    ' + t); было = fails; };
+
+const МЕСТА = {
+  Москва:    { latitudeDeg: 55.75, longitudeEastDeg: 37.62 },
+  КГО:       { latitudeDeg: 43.74, longitudeEastDeg: 42.67 },
+  Сидней:    { latitudeDeg: -33.87, longitudeEastDeg: 151.21 },
+  Полюс:     { latitudeDeg: 89.9, longitudeEastDeg: 0 },
+};
+const наблюдатель = (имя) => Object.assign(
+  { body: 'earth', air: true, pole: null, spin: null, rotationPeriodMs: null, offset: null },
+  МЕСТА[имя]);
+
+/* ── D1. ПОИСК НЕ ЗАВИСИТ ОТ ДАТЫ ─────────────────────────────────────
+   Борисов в 2026 году наблюдению недоступен вовсе. Найтись он обязан. */
+{
+  for (const д of ['2026-08-30T12:00:00Z', '1900-01-01T00:00:00Z', '2200-06-01T00:00:00Z']){
+    P.cam.date = new Date(д); P.state.time.instant = P.cam.date;
+    const р = P.searchCatalog('Борисов');
+    must(р.some(e => e.kind === 'комета' && e.comet === '2I'),
+         `на ${д.slice(0, 10)} «Борисов» не нашёлся`);
+  }
+  ok('D1: поиск не зависит от даты — Борисов находится и в 2026, и в 1900, и в 2200');
+}
+
+/* ── D2. И ОТ НАБЛЮДАТЕЛЯ ─────────────────────────────────────────────
+   Место меняет, ВИДНО ли объект, но не то, СУЩЕСТВУЕТ ли он. */
+{
+  const слепки = [];
+  for (const имя of Object.keys(МЕСТА)){
+    Object.assign(P.state.observer, наблюдатель(имя));
+    слепки.push(P.searchCatalog('Борисов').map(e => e.name + '/' + (e.comet || '')).join('|'));
+  }
+  must(new Set(слепки).size === 1, `поиск зависит от места: ${new Set(слепки).size} разных ответов`);
+  ok(`D2: поиск не зависит от места — четыре точки от Сиднея до полюса дали один ответ`);
+}
+
+/* ── D3. И ОТ СЛОЯ ────────────────────────────────────────────────────
+   Слой отвечает на вопрос «рисовать ли кометы», а не «существуют ли». */
+{
+  const до = P.searchCatalog('Борисов').map(e => e.name).join('|');
+  P.opt.comets = false;
+  const после = P.searchCatalog('Борисов').map(e => e.name).join('|');
+  P.opt.comets = true;
+  must(до === после, 'выключенный слой комет изменил результат поиска');
+  ok('D3: выключенный слой комет не меняет поиск');
+}
+
+/* ── D4. АЛИАСЫ ВЕДУТ К ОДНОМУ ОБЪЕКТУ ────────────────────────────────
+   Пять написаний — одна запись каталога, а не пять. */
+{
+  const имена = ['2I', 'Borisov', 'Борисов', '2I/Borisov', 'C/2019 Q4'];
+  const ид = имена.map(P.canonicalComet);
+  must(new Set(ид).size === 1 && ид[0] === '2I',
+       `алиасы разошлись: ${имена.map((n, i) => n + '→' + ид[i]).join(', ')}`);
+  for (const [n, ожид] of [['Галлей', '1P'], ['1P/Halley', '1P'], ['Halley', '1P'],
+                           ['NEOWISE', 'C/2020 F3'], ['Hale-Bopp', 'C/1995 O1'],
+                           ['Оумуамуа', '1I'], ['67P', '67P']])
+    must(P.canonicalComet(n) === ожид, `«${n}» дало ${P.canonicalComet(n)}, а не ${ожид}`);
+  /* И записей в каталоге по-прежнему шесть, а не двадцать. */
+  must(P.COMETS.length === 6, `в каталоге ${P.COMETS.length} объектов — алиасы стали записями`);
+  ok(`D4: пять написаний Борисова дают один 2I; каталог остался из ${P.COMETS.length} объектов`);
+}
+
+/* ── S. ДОСТИЖИМОСТЬ СОСТОЯНИЯ ────────────────────────────────────────
+   Прежде чем судить о горизонте, доказываем, что дошли куда собирались.
+   Иначе «кометы не видно» может означать что угодно на любом из шагов. */
+{
+  const дата = new Date(Date.UTC(2019, 11, 29, 0, 0));
+  const о = P.cometObservation('2I', null, дата, наблюдатель('КГО'));
+  must(о, 'состояние не построилось вовсе');
+  must(о.object.id === '2I', `выбран объект ${о.object.id}`);
+  must(о.apparition.id === '2019', `выбрано появление ${о.apparition.id}`);
+  must(о.ephemeris.status === 'valid', `эфемерида ${о.ephemeris.status}`);
+  must(typeof о.ephemeris.ra === 'number' && typeof о.ephemeris.dec === 'number',
+       'эфемерида без координат');
+  must(о.localGeometry && typeof о.localGeometry.altitude === 'number',
+       'местной геометрии нет');
+  /* Время применено: сдвинь на полгода — координаты обязаны уехать. */
+  const др = P.cometObservation('2I', '2019', new Date(Date.UTC(2019, 8, 29)), наблюдатель('КГО'));
+  must(др.ephemeris.status !== 'valid' || Math.abs(др.ephemeris.ra - о.ephemeris.ra) > 0.5,
+       'смена даты не изменила эфемериду — время не применено');
+  /* Наблюдатель применён: другое место — другая высота при той же эфемериде. */
+  const сид = P.cometObservation('2I', '2019', дата, наблюдатель('Сидней'));
+  must(Math.abs(сид.ephemeris.ra - о.ephemeris.ra) < 1e-9,
+       'место изменило ЭФЕМЕРИДУ — наблюдатель протёк в гелиоцентрику');
+  must(Math.abs(сид.localGeometry.altitude - о.localGeometry.altitude) > 5,
+       'место не изменило высоту — наблюдатель не применён');
+  ok(`достижимость: объект 2I, появление 2019, эфемерида valid, ` +
+     `высота КГО ${о.localGeometry.altitude.toFixed(1)}° против Сиднея ${сид.localGeometry.altitude.toFixed(1)}°`);
+}
+
+/* ── V. ДОСТИЖИМОСТЬ ЗНАЧЕНИЯ ─────────────────────────────────────────
+   Нужен случай, где смена МЕСТА действительно переводит объект через
+   горизонт. Случай, где обе точки дали одинаковую высоту, ничего не
+   доказывает. Объект, гелиоцентрика и появление при этом те же. */
+{
+  const дата = new Date(Date.UTC(2019, 11, 29, 0, 0));
+  const a = P.cometObservation('2I', '2019', дата, наблюдатель('Сидней'));
+  const b = P.cometObservation('2I', '2019', дата, наблюдатель('Москва'));
+  must(a.object.id === b.object.id && a.apparition.id === b.apparition.id,
+       'объект или появление разошлись между наблюдателями');
+  must(Math.abs(a.ephemeris.ra - b.ephemeris.ra) < 1e-9 &&
+       Math.abs(a.ephemeris.dec - b.ephemeris.dec) < 1e-9,
+       'эфемерида разошлась — значит наблюдатель влез не туда');
+  must(a.localGeometry.altitude > 0 && b.localGeometry.altitude < 0,
+       `горизонт не пересечён: Сидней ${a.localGeometry.altitude.toFixed(1)}°, ` +
+       `Москва ${b.localGeometry.altitude.toFixed(1)}°`);
+  must(a.localGeometry.aboveHorizon === true && b.localGeometry.aboveHorizon === false,
+       'признак aboveHorizon не следует за высотой');
+  must(b.observability.status === 'below_horizon',
+       `из Москвы состояние ${b.observability.status}, а не below_horizon`);
+  ok(`значение достижимо: одна эфемерида, Сидней ${a.localGeometry.altitude.toFixed(1)}° над, ` +
+     `Москва ${b.localGeometry.altitude.toFixed(1)}° под горизонтом`);
+}
+
+/* ── R. ПРИЧИНЫ НЕ СХЛОПНУТЫ ──────────────────────────────────────────
+   Ни одного visible: true/false. Каждое состояние обязано быть достижимо
+   и называть свою причину. */
+{
+  const виды = new Set();
+  const дата2026 = new Date(Date.UTC(2026, 7, 30, 12));
+  /* вне интервала решения */
+  const вне = P.cometObservation('2I', '2019', дата2026, наблюдатель('КГО'));
+  must(вне.ephemeris.status === 'degraded', `в 2026 эфемерида ${вне.ephemeris.status}`);
+  must(вне.localGeometry === null, 'вне интервала показана местная геометрия');
+  must(вне.observability.status === 'unknown', 'вне интервала состояние не unknown');
+  must(вне.observability.reason && вне.observability.reason.ru, 'причина не названа словами');
+  виды.add(вне.observability.status);
+  /* решения нет вовсе */
+  const нет = P.cometObservation('1P', '2061', дата2026, наблюдатель('КГО'));
+  must(нет.ephemeris.status === 'unavailable', `у 2061 эфемерида ${нет.ephemeris.status}`);
+  must(нет.apparition.available === false && нет.apparition.blocked, 'причина блокировки не сохранена');
+  /* ниже горизонта и светло — на реальных мигах */
+  for (const [ид, ап, д, м] of [
+        ['2I', '2019', new Date(Date.UTC(2019, 11, 29)), 'Москва'],
+        ['C/2020 F3', '2020', new Date(Date.UTC(2020, 6, 19, 12)), 'Москва'],
+        ['C/2020 F3', '2020', new Date(Date.UTC(2020, 6, 19, 0)), 'Москва']]){
+    const о = P.cometObservation(ид, ап, д, наблюдатель(м));
+    виды.add(о.observability.status);
+    must(о.observability.reason && о.observability.reason.ru && о.observability.reason.en,
+         `${ид} ${о.observability.status}: причина не названа на двух языках`);
+  }
+  must(виды.has('below_horizon') && виды.has('unknown'),
+       `состояния схлопнулись: получили только ${[...виды].join(', ')}`);
+  must(виды.size >= 3, `достижимо всего ${виды.size} состояния: ${[...виды].join(', ')}`);
+  /* Словарь объявлен целиком, и ни одно значение не выдумано на месте. */
+  for (const в of виды) must(P.НАБЛЮДАЕМОСТЬ.includes(в), `состояние ${в} вне словаря`);
+  ok(`причины порознь: достижимы ${[...виды].sort().join(', ')}`);
+}
+
+/* ── B. ЯРКОСТЬ НЕ ЗАЯВЛЯЕТСЯ ─────────────────────────────────────────
+   Фотометрической модели кометы у нас нет. Значит «видна» и «слишком
+   слаба» мы не говорим НИКОГДА — ни при каком месте и ни в какой миг.
+   Значения в словаре объявлены, но не выдаются: словарь описывает
+   вопрос, а не наши сегодняшние умения. */
+{
+  const запретные = new Set(['observable', 'too_faint']);
+  let проверено = 0;
+  for (const c of P.COMETS) for (const a of c.apparitions){
+    if (!a.available) continue;
+    for (const сдвиг of [-40, -5, 0, 5, 40]) for (const м of Object.keys(МЕСТА)){
+      const д = new Date(((a.focus + сдвиг) - 2440587.5)*86400000);
+      const о = P.cometObservation(c.id, a.id, д, наблюдатель(м));
+      проверено++;
+      must(!запретные.has(о.observability.status),
+           `${c.id}/${a.id} из ${м}: заявлено ${о.observability.status} — это фотометрия, которой нет`);
+      if (о.observability.status === 'geometrically_visible')
+        must(/яркость не оценена/.test(о.observability.reason.ru),
+             'геометрическая доступность выдана за видимость');
+    }
+  }
+  must(P.ЭФЕМЕРИДА.length === 3 && P.НАБЛЮДАЕМОСТЬ.length === 6, 'словари подрезаны');
+  ok(`яркость не заявлена ни разу на ${проверено} сочетаниях объекта, мига и места`);
+}
+
+/* ── N. КУДА ПЕРЕЙТИ ──────────────────────────────────────────────────
+   Человека нельзя оставить в 2026 году перед пустым экраном: если миг не
+   относится ни к одному появлению, надо назвать ближайшее. */
+{
+  const н = P.nearestApparition('2I', new Date(Date.UTC(2026, 7, 30)));
+  must(н && н.apparition === '2019', `ближайшее появление Борисова: ${н && н.apparition}`);
+  const г = P.nearestApparition('1P', new Date(Date.UTC(1950, 0, 1)));
+  must(г && (г.apparition === '1910' || г.apparition === '1986'),
+       `у Галлея выбрано ${г && г.apparition}`);
+  must(P.nearestApparition('1P', new Date(Date.UTC(2050, 0, 1))).apparition === '1986',
+       'к 2050 ближайшим оказалось не 1986 — а 2061 у нас без решения');
+  ok(`переход назван: Борисов → 2019, Галлей из 2050 → 1986 (2061 без решения не предлагается)`);
+}
+
+console.log(fails ? `\nПРОВАЛОВ: ${fails}` : '\nпоиск и видимость: границы держатся');
+process.exit(fails ? 1 : 0);
