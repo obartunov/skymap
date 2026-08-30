@@ -236,3 +236,37 @@ function drawTarget(frame){
   ctx.restore();
 }
 
+
+/* ── «ПОКАЖИ МНЕ ЭТУ КОМЕТУ» ──────────────────────────────────────────
+   Выбор кометы — не запись id в состояние, а ДЕЙСТВИЕ. Разведка показала
+   границу, которую мы уже проходили с явлениями:
+
+     объект существует ≠ объект в сцене ≠ объект в камере ≠ объект виден
+
+   Выбранный «2I» при дате 2026 года давал сцену с конечными числами,
+   качеством degraded и головой в 60° от центра камеры — то есть пустое
+   небо. Поэтому дверь ставит ВСЁ: дату появления, наведение и поле.
+
+   Время и камера трогаются только своими публичными дверями. */
+function goToComet(id, apparitionId){
+  const п = cometApparition(id, apparitionId);
+  if (!п) return null;                        // недоступное появление — не идём
+  const jd = п.apparition.focus
+    || (п.apparition.window ? (п.apparition.window[0] + п.apparition.window[1])/2
+                            : п.apparition.orbit.tp);
+  cam.date = new Date((jd - 2440587.5)*86400000);
+  state.time.instant = cam.date;
+  state.display.comet = { id: п.comet.id, apparition: п.apparition.id,
+                          diagnostic: state.display.comet && state.display.comet.diagnostic };
+  /* Наводимся на голову ПОСЛЕ установки времени: где она окажется,
+     зависит от даты. */
+  const сц = deriveCometScene(cam.date, state.display.comet);
+  if (!сц) return null;
+  const ra = ((Math.atan2(сц.head.y, сц.head.x)*12/Math.PI) + 24) % 24;
+  const dec = Math.asin(Math.max(-1, Math.min(1, сц.head.z)))*180/Math.PI;
+  const h = horizontalIn(deriveSkyContext(cam.date, state.observer), ra, dec, false);
+  навестиНаНебо(h.az, h.alt);
+  if (typeof setFov === "function" && !cam.dome) setFov(45);
+  renderNow();
+  return { comet: сц, az: h.az, alt: h.alt, jd };
+}

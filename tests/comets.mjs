@@ -37,7 +37,7 @@ let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA').replace('window.BSCDATA', 'globalThis.BSCDATA');
 src += `\nglobalThis.__p={COMETS,cometApparition,cometQualityAt,cometHeliocentric,cometVelocity,
   cometGeocentric,cometIonTailDirection,cometOrbitalPath,deriveCometScene,drawCometLayer,
-  state,cam,opt,deriveFrame,setInputViewport,setSkyViewPreset};`;
+  state,cam,opt,deriveFrame,setInputViewport,setSkyViewPreset,goToComet};`;
 new Function(src)();
 const P = globalThis.__p;
 let fails = 0, было = 0;
@@ -209,6 +209,55 @@ const ЮД = (y, m, d) => { if (m <= 2){ y--; m += 12; }
   must(угол > 20, `концы пути сошлись на ${угол.toFixed(1)}° — похоже на замкнутую кривую`);
   ok(`сцена: ион ${paИон.toFixed(0)}°, движение ${paДв.toFixed(0)}°, путь ${paПуть.toFixed(0)}°; `
      + `Оумуамуа без хвоста; 2061 не рисуется; путь Борисова открыт на ${угол.toFixed(0)}°`);
+}
+
+/* H. «ПОКАЖИ МНЕ ЭТУ КОМЕТУ»: четыре границы достижимости подряд.
+   Разведка Борисова показала, что сцена с конечными числами ничего не
+   доказывает: объект стоял в 60° от центра камеры при дате 2026 года. */
+{
+  const вид2 = видДляСтенда(P, must);
+  вид2(800, 800, 1, { top: 0, bot: 0 });
+  const окно2 = { w: 800, h: 800, cssW: 800, cssH: 800, dpr: 1 };
+  const пиксели = (кадр, display) => {
+    let штрихов = 0, заливок = 0, градиентов = 0;
+    const c = { save(){}, restore(){}, beginPath(){}, closePath(){}, moveTo(){}, lineTo(){},
+      stroke(){ штрихов++; }, fill(){ заливок++; }, arc(){},
+      createLinearGradient(){ градиентов++; return { addColorStop(){} }; },
+      set strokeStyle(v){}, set fillStyle(v){}, set lineWidth(v){}, set lineCap(v){} };
+    P.drawCometLayer(c, кадр, display);
+    return { штрихов, заливок, градиентов };
+  };
+  const строки = [];
+  for (const [id, хвостНужен] of [['C/2020 F3', true], ['2I', true], ['1I', false]]){
+    P.state.display.comet = { id, diagnostic: true };
+    const до = P.deriveFrame(P.state, окно2);
+    const р = P.goToComet(id);
+    must(р, `${id}: goToComet ничего не вернул`);
+    const после = P.deriveFrame(P.state, окно2);
+    const сц = после.comet;
+    must(сц.quality !== 'degraded', `${id}: после перехода качество ${сц.quality} — дата не та`);
+    /* Камера: голова обязана попасть В КАДР, а не «где-то за экраном». */
+    const h = сц.head;
+    const ra = ((Math.atan2(h.y, h.x)*12/Math.PI) + 24) % 24;
+    const dec = Math.asin(Math.max(-1, Math.min(1, h.z)))*180/Math.PI;
+    const v = после.xf.j2000ToCamera(ra, dec), p = { x: 0, y: 0 };
+    must(v.y > после.xf.cut, `${id}: голова за спиной камеры`);
+    после.xf.project(v, p);
+    must(p.x >= 0 && p.x < 800 && p.y >= 0 && p.y < 800,
+         `${id}: голова вне кадра, экран (${p.x.toFixed(0)}, ${p.y.toFixed(0)})`);
+    const откл = Math.acos(Math.max(-1, Math.min(1, v.y)))/D;
+    must(откл < 20, `${id}: голова в ${откл.toFixed(0)}° от центра камеры`);
+    /* Пиксельный оракул: слой обязан что-то нарисовать. */
+    const пик = пиксели(после, P.state.display);
+    must(пик.заливок > 0, `${id}: голова не нарисована`);
+    must(пик.штрихов >= 3, `${id}: путь и указатели не нарисованы (${пик.штрихов})`);
+    must(!!пик.градиентов === хвостНужен,
+         `${id}: хвост ${пик.градиентов ? 'нарисован' : 'отсутствует'}, а ожидалось иное`);
+    строки.push(`${id}: ${откл.toFixed(0)}° от центра, ${пик.штрихов} штрихов, ` +
+                `хвост ${пик.градиентов ? 'есть' : 'нет'}`);
+  }
+  must(P.goToComet('1P', '2061') === null, 'переход к недоступному появлению состоялся');
+  ok('переход к комете: ' + строки.join('; '));
 }
 
 console.log(fails ? `\nПРОВАЛОВ: ${fails}` : '\nкометы: договор держится');
