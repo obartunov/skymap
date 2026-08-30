@@ -218,7 +218,9 @@ function навестиНаНебо(azГрад, altГрад){
 }
 function aimAt(e){
   const c = resolve(e);
-  const h = horizontalIn(deriveSkyContext(cam.date, state.observer),
+  /* Наблюдатель ПОКАЗА, а не место человека: искатель обязан отвечать
+     про то небо, которое сейчас нарисовано. */
+  const h = horizontalIn(deriveSkyContext(cam.date, наблюдательПоказа(state)),
                          c.ra, c.dec, c.now);
   навестиНаНебо(h.az, h.alt);
   target = e;

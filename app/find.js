@@ -112,7 +112,7 @@ function звездаНаДату(запись, д){
 function планетаЦели(target, jd){
   const i = PLANETS_EN.findIndex(n => n.toLowerCase() === String(target.name).toLowerCase());
   if (i < 0) return null;
-  const q = planetPos(PLANETS[i], jd - 2451543.5, state.observer);
+  const q = planetPos(PLANETS[i], jd - 2451543.5, наблюдательПоказа(state));
   return { i, ra:q.ra, dec:q.dec, dist:q.dist };
 }
 
@@ -122,7 +122,9 @@ function экваториальныеЦели(target, t){
   if (!target || target.kind === "body"){
     const имя = (target && target.name) || "sun";
     if (имя === "sun"){ const с = sunPos(jd); return { ra: с.ra, dec: с.dec }; }
-    if (имя === "moon"){ const м = moonSeen(jd, state.observer); return { ra: м.ra, dec: м.dec }; }
+    /* Луна топоцентрична: её место зависит от широты, значит от
+       наблюдателя ПОКАЗА. */
+    if (имя === "moon"){ const м = moonSeen(jd, наблюдательПоказа(state)); return { ra: м.ra, dec: м.dec }; }
   }
   if (target.kind === "planet"){
     const п = планетаЦели(target, jd);
@@ -143,7 +145,7 @@ function экваториальныеЦели(target, t){
 }
 function гдеНаНебе(target, t){
   const э = экваториальныеЦели(target, t);
-  const ctx = deriveSkyContext(new Date(t), state.observer);
+  const ctx = deriveSkyContext(new Date(t), наблюдательПоказа(state));
   /* Светила и планеты считаются на дату, звёзды — из каталога J2000:
      флаг говорит переводчику, прикладывать ли прецессию. Ошибись тут — и
      найденный миг разойдётся с тем, что нарисовано. */

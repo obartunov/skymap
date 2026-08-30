@@ -37,7 +37,7 @@ function ступеньВысоты(altМакс){
 
 function drawПанораму(c, frame, state, display){
   const vp = frame.viewport, f = frame.flat;
-  const дуги = панорамныеДуги(путиЯвления(state.observer, frame.time.instant));
+  const дуги = панорамныеДуги(путиЯвления(наблюдательПоказа(state), frame.time.instant));
   const п = панорамныйКадр({ дуги, w: vp.width, h: vp.height,
                              topInset: f.topInset, botInset: f.botInset });
   /* Небо и земля: ровные полосы. Заря здесь не рисуется нарочно — в

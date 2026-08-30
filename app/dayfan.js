@@ -37,7 +37,7 @@ function соседниеДуги(observer, instant){
 /* Тише главной: полупрозрачно и тонко. Стиль берётся из той же палитры,
    что и у явления, — второго набора цветов не заводим. */
 function drawСоседниеДуги(c, frame){
-  const пути = соседниеДуги(state.observer, frame.time.instant);
+  const пути = соседниеДуги(наблюдательПоказа(state), frame.time.instant);
   if (!пути.length) return;
   const палитра = currentPathPalette(frame);
   const стиль = палитра.roles["comparison"] || палитра.roles["primary"];

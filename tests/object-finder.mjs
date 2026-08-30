@@ -537,7 +537,7 @@ const наблюдатель = (имя) => Object.assign(
   };
   /* Ползунок закрыт — наблюдатель показа это человек. */
   P.state.latlab.active = false;
-  must(P.наблюдательПоказа().latitudeDeg === P.state.observer.latitudeDeg,
+  must(P.наблюдательПоказа(P.state).latitudeDeg === P.state.observer.latitudeDeg,
        'без переноса наблюдатель показа разошёлся с человеком');
   const дома = высотаКарточки();
   must(дома !== null && дома < 0, `дома высота ${дома}`);
@@ -546,7 +546,7 @@ const наблюдатель = (имя) => Object.assign(
   for (const φ of [20, 0, -20, -60]){
     P.state.latlab.active = true; P.state.latlab.latitudeDeg = φ;
     must(P.точкаНаблюдения(P.state).lat === φ, `кадр не взял широту ${φ}`);
-    must(P.наблюдательПоказа().latitudeDeg === φ, `карточка не взяла широту ${φ}`);
+    must(P.наблюдательПоказа(P.state).latitudeDeg === φ, `карточка не взяла широту ${φ}`);
     ряд.push(высотаКарточки());
   }
   must(ряд.every((в, i) => i === 0 || в > ряд[i-1]),

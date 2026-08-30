@@ -17,7 +17,7 @@
    DayCycle. */
 
 function полосаСутокДанные(){
-  const с = сутки(state.observer, cam.date);
+  const с = сутки(наблюдательПоказа(state), cam.date);
   const начало = с.dayStartMs, конец = начало + 86400000;
   const доля = (t) => Math.max(0, Math.min(1, (+t - начало)/86400000));
   return { с, начало, конец,

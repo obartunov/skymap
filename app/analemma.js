@@ -25,8 +25,9 @@
    это календарь, а не картина неба, и от камеры он не зависит. */
 function аналеммаКлюч(){
   const п = показания(cam.date);
-  return `${п.y}|${state.observer.latitudeDeg.toFixed(4)}`
-       + `|${state.observer.longitudeEastDeg.toFixed(4)}`;
+  const н = наблюдательПоказа(state);
+  return `${п.y}|${н.latitudeDeg.toFixed(4)}`
+       + `|${н.longitudeEastDeg.toFixed(4)}`;
 }
 function аналеммаВыборки(){
   const ключ = аналеммаКлюч();
@@ -35,9 +36,9 @@ function аналеммаВыборки(){
   const п = показания(cam.date);
   const год = Date.UTC(п.y, 0, 1);
   state.analemma.выборки = путиОписания("sun.analemma",
-      { observer: state.observer, instant: new Date(год) })[0].trace.samples
+      { observer: наблюдательПоказа(state), instant: new Date(год) })[0].trace.samples
     .map(в => ({ ...в, ...(узловойЗнакПоДолготе(в.parameter,
-                            state.observer.longitudeEastDeg) || null) }));
+                            наблюдательПоказа(state).longitudeEastDeg) || null) }));
   state.analemma.ключВыборок = ключ;
   state.analemma.врезка = null;
   return state.analemma.выборки;
