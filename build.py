@@ -24,6 +24,7 @@ ORDER = [
  ("data/places.js",    None),          # места для выбора точки наблюдения
  ("data/places_moon.js", None),      # места на Луне: селенографические координаты
  ("data/events.js",     None),       # библиотека явлений: рецепты, а не даты
+ ("data/comets.js",     None),       # каталог комет: появления и их решения
  ("data/bsc.js",       None),          # метаданные звёзд из BSC5
  ("data/clusters.js",  None),          # звёздные скопления из OpenNGC
  ("data/amend.js",     None),          # поправки к BSC после 1991 года

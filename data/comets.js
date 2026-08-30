@@ -1,0 +1,83 @@
+/* Каталог комет: ДАННЫЕ, а не код. Добавление объекта не требует правки
+   астрономического движка.
+
+   Три уровня разделены намеренно: личность, ПОЯВЛЕНИЕ с решением и его
+   провенансом, и учебные метки, которые на положение не влияют.
+
+   Элементы взяты из сырых ответов JPL SBDB (API 1.3, full-prec), сверенных
+   по sha256; провенанс каждого решения — рядом с ним. Измеренная точность
+   класса «статические оскулирующие элементы + два тела» около 0.5°:
+   этого хватает голове и хвосту в десятки градусов, но это НЕ эфемерида.
+
+   Появление без решения помечается available:false и НЕ показывается.
+   Распространять чужое решение на его даты запрещено. */
+const COMETS = [
+  { id: "C/2020 F3", name: { ru: "NEOWISE", en: "NEOWISE" }, kind: "long-period",
+    features: ["naked-eye", "ion-tail", "dust-tail"],
+    apparitions: [{ id: "2020", available: true, label: { ru: "2020", en: "2020" },
+      window: [2458940, 2459120],
+      orbit: { q: 0.2946512493809196, e: 0.9991780262531292, i: 128.9375027594809,
+               node: 61.01042818536988, peri: 37.2786584481257, tp: 2459034.178898044365,
+               epoch: 2459036.5, equinox: "J2000" },
+      provenance: { source: "JPL SBDB", orbitId: "31", soln: "2024-07-30",
+                    ephemeris: "DE441", spk: "1003667", quality: "coarse" } }] },
+  { id: "C/1995 O1", name: { ru: "Хейла — Боппа", en: "Hale-Bopp" }, kind: "long-period",
+    features: ["naked-eye", "ion-tail", "dust-tail", "two-tails", "long-visibility"],
+    apparitions: [{ id: "1997", available: true, label: { ru: "1997", en: "1997" },
+      window: [2450300, 2450800],
+      orbit: { q: 0.890537663547794, e: 0.9949810027633206, i: 89.28759424740302,
+               node: 282.7334213961641, peri: 130.4146670659176, tp: 2450537.134907143944,
+               epoch: 2459837.5, equinox: "J2000" },
+      provenance: { source: "JPL SBDB", orbitId: "226", soln: "2022-08-01",
+                    ephemeris: "DE441", spk: "1000132", quality: "coarse" } }] },
+  { id: "2I", name: { ru: "Борисова", en: "Borisov" }, kind: "interstellar-comet",
+    features: ["interstellar", "hyperbolic-orbit", "ion-tail", "dust-tail", "one-pass"],
+    apparitions: [{ id: "2019", available: true, label: { ru: "2019—2020", en: "2019-2020" },
+      window: [2458700, 2459000],
+      orbit: { q: 2.006520878500843, e: 3.356475782676596, i: 44.05264247909138,
+               node: 308.1477292269942, peri: 209.1236864378081, tp: 2458826.052845906059,
+               epoch: 2458853.5, equinox: "J2000" },
+      provenance: { source: "JPL SBDB", orbitId: "54", soln: "2024-06-24",
+                    ephemeris: "DE441", spk: "1003639", quality: "coarse" } }] },
+  { id: "1P", name: { ru: "Галлея", en: "Halley" }, kind: "periodic",
+    features: ["periodic", "historical", "future", "ion-tail", "dust-tail"],
+    apparitions: [
+      { id: "1910", available: true, label: { ru: "1910", en: "1910" },
+        window: [2418700, 2418900],
+        orbit: { q: 0.587208, e: 0.967302, i: 162.2186, node: 58.5629, peri: 111.7371,
+                 tp: 2418781.6785, epoch: 2418800.5, equinox: "J2000" },
+        provenance: { source: "JPL SBDB alt_orbits", orbitId: "SAO/1910",
+                      spk: "1000036", quality: "coarse", note: "историческое решение SAO" } },
+      { id: "1986", available: true, label: { ru: "1986", en: "1986" },
+        window: [2446300, 2446700],
+        orbit: { q: 0.5748638313743413, e: 0.9679359956953211, i: 162.1905300439129,
+                 node: 59.09894720612437, peri: 112.2414314637764, tp: 2446469.973616146677,
+                 epoch: 2439875.5, equinox: "J2000" },
+        provenance: { source: "JPL SBDB", orbitId: "75", soln: "2025-11-21",
+                      spk: "1000036", quality: "coarse",
+                      note: "у решения есть негравитационные A1, A2, S0 — здесь НЕ учтены" } },
+      /* Появление 2061 существует, но решения на него у нас нет. Каталог
+         обязан сказать «не знаю», а не распространять решение 1986 года
+         через 75 лет и три негравитационных параметра. */
+      { id: "2061", available: false, label: { ru: "2061", en: "2061" },
+        blocked: "ждём fixture Horizons на это появление" }] },
+  { id: "67P", name: { ru: "Чурюмова — Герасименко", en: "Churyumov-Gerasimenko" },
+    kind: "periodic", features: ["periodic", "spacecraft", "dust-tail"],
+    apparitions: [{ id: "2015", available: true, label: { ru: "2015", en: "2015" },
+      window: [2457100, 2457500],
+      orbit: { q: 1.243265641416762, e: 0.6409081306555051, i: 7.040294906760007,
+               node: 50.13557380441372, peri: 12.79824973415729, tp: 2457247.588657863465,
+               epoch: 2457305.5, equinox: "J2000" },
+      provenance: { source: "JPL SBDB", orbitId: "K213/6", soln: "2024-02-01",
+                    ephemeris: "DE441", spk: "1000012", quality: "coarse" } }] },
+  /* Не комета: тот же орбитальный механизм, но никаких хвостов и комы. */
+  { id: "1I", name: { ru: "Оумуамуа", en: "'Oumuamua" }, kind: "interstellar-object",
+    features: ["interstellar", "hyperbolic-orbit", "one-pass", "no-tail"],
+    apparitions: [{ id: "2017", available: true, label: { ru: "2017", en: "2017" },
+      window: [2457950, 2458150],
+      orbit: { q: 0.2559115812959116, e: 1.201133796102373, i: 122.7417062847286,
+               node: 24.59690955523242, peri: 241.8105360304898, tp: 2458006.007321375231,
+               epoch: 2458080.5, equinox: "J2000" },
+      provenance: { source: "JPL SBDB", orbitId: "16", soln: "2018-06-26",
+                    ephemeris: "DE431", spk: "50788063", quality: "coarse" } }] },
+];

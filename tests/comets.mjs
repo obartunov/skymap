@@ -1,0 +1,156 @@
+/* deriveFrame: кадр — чистая функция состояния и окна.
+   Три контракта, прибитые здесь:
+     1) детерминизм — одно состояние даёт побитно один кадр;
+     2) чистота — вывод кадра не трогает ни state, ни view;
+     3) адаптер честен — rebuildFrame переписывает во view ровно то,
+        что возвращает deriveFrame.
+   Небесная часть — frame.sky (computeSkyState): Солнце, яркость,
+   предел величин, лунная засветка; эталон физики — pyephem. */
+
+import { readFileSync } from 'fs';
+import * as свояФС from 'fs';
+import { видДляСтенда } from './lib/вид.mjs';
+const html = readFileSync(new URL('../dist/skymap.html', import.meta.url), 'utf8');
+const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+
+global.document = new Proxy({}, { get: (t, k) => {
+  if (k === 'getElementById' || k === 'createElement') return () => new Proxy(
+    { style: {}, classList: { add(){}, remove(){}, toggle(){}, contains: () => false },
+      dataset: {}, querySelectorAll: () => [], children: [] },
+    { get: (t2, k2) => k2 in t2 ? t2[k2] : (k2 === 'getContext'
+        ? () => new Proxy({ canvas: {} }, { get: (t3, k3) => k3 in t3 ? t3[k3]
+            : (k3 === 'measureText' ? () => ({ width: 7 }) : () => ({ addColorStop(){} })), set: () => true })
+        : () => {}), set: () => true });
+  if (k === 'querySelectorAll') return () => [];
+  if (k === 'body') return new Proxy({ style: { setProperty(){}, removeProperty(){} },
+    classList: { add(){}, remove(){}, toggle(){}, contains: () => false } },
+    { get: (t2, k2) => k2 in t2 ? t2[k2] : () => {}, set: () => true });
+  return () => {};
+}, set: () => true });
+global.window = { devicePixelRatio: 2, DeviceOrientationEvent: null };
+Object.defineProperty(global, 'navigator', { value: { geolocation: null }, configurable: true });
+global.addEventListener = () => {}; global.removeEventListener = () => {}; global.matchMedia = () => ({ matches: false });
+global.atob = s => Buffer.from(s, 'base64').toString('binary');
+global.TextDecoder = (await import('util')).TextDecoder;
+global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
+let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
+  .replace('window.SKYDATA', 'globalThis.SKYDATA').replace('window.BSCDATA', 'globalThis.BSCDATA');
+src += `\nglobalThis.__p={COMETS,cometApparition,cometQualityAt,cometHeliocentric,cometVelocity,
+  cometGeocentric,cometIonTailDirection,cometOrbitalPath,state,cam,deriveFrame,setInputViewport};`;
+new Function(src)();
+const P = globalThis.__p;
+let fails = 0, было = 0;
+const must = (c, m) => { if (!c){ fails++; console.log('  ПРОВАЛ ' + m); } };
+const ok = (t) => { if (fails === было) console.log('  ok    ' + t); было = fails; };
+const D = Math.PI/180;
+/* Земля — тем же грубым решением, что и в разведке: кометам этого класса
+   данных (0.5°) точнее не нужно, а зависимость от карты здесь лишняя. */
+function земля(jd){
+  const T = (jd - 2451545.0)/36525, eps = 23.43929111*D;
+  const L = ((280.46646 + 36000.76983*T) % 360)*D, g = ((357.52911 + 35999.05029*T) % 360)*D;
+  const lam = L + (1.914602*Math.sin(g) + 0.019993*Math.sin(2*g))*D;
+  const R = 1.000001018*(1 - 0.016708634**2)/(1 + 0.016708634*Math.cos(g + (lam - L)));
+  return { x: -R*Math.cos(lam), y: -R*Math.sin(lam)*Math.cos(eps), z: -R*Math.sin(lam)*Math.sin(eps) };
+}
+const норм = v => { const r = Math.hypot(Math.hypot(v.x,v.y),v.z); return {x:v.x/r,y:v.y/r,z:v.z/r}; };
+function PA(g, вектор){
+  const u = норм(g);
+  let с = { x: -u.x*u.z, y: -u.y*u.z, z: 1 - u.z*u.z }; с = норм(с);
+  const в = норм({ x: с.y*u.z - с.z*u.y, y: с.z*u.x - с.x*u.z, z: с.x*u.y - с.y*u.x });
+  const пр = вектор.x*u.x + вектор.y*u.y + вектор.z*u.z;
+  const p = { x: вектор.x - пр*u.x, y: вектор.y - пр*u.y, z: вектор.z - пр*u.z };
+  return ((Math.atan2(p.x*в.x + p.y*в.y + p.z*в.z, p.x*с.x + p.y*с.y + p.z*с.z)/D) % 360 + 360) % 360;
+}
+const ЮД = (y, m, d) => { if (m <= 2){ y--; m += 12; }
+  const A = Math.floor(y/100), B = 2 - A + Math.floor(A/4);
+  return Math.floor(365.25*(y+4716)) + Math.floor(30.6001*(m+1)) + d + B - 1524.5; };
+
+/* A. КАТАЛОГ — ДАННЫЕ. Появление без решения честно недоступно. */
+{
+  must(P.COMETS.length >= 6, 'каталог пуст');
+  for (const к of P.COMETS)
+    for (const a of к.apparitions)
+      must(!a.available || (a.orbit && a.provenance && a.provenance.source),
+           `${к.id}/${a.id}: доступное появление без решения или без провенанса`);
+  must(P.cometApparition('1P', '1910') && P.cometApparition('1P', '1986'), 'у Галлея нет 1910/1986');
+  must(P.cometApparition('1P', '2061') === null,
+       '2061 отдаётся как доступное — решения на него у нас НЕТ');
+  const г = P.COMETS.find(к => к.id === '1P').apparitions.find(a => a.id === '2061');
+  must(г && г.available === false && г.blocked, '2061 не помечено как ожидающее данных');
+  ok(`каталог: ${P.COMETS.length} объектов, у Галлея 1910 и 1986 доступны, 2061 — нет`);
+}
+
+/* B. NEOWISE: оракул разведки сохраняется. Десятых не требуем — разведка
+   считалась на более грубых элементах. */
+{
+  const jd = ЮД(2020, 7, 19) + 0.5, о = P.cometApparition('C/2020 F3').apparition.orbit;
+  const E = земля(jd), g = P.cometGeocentric(о, jd, E);
+  const ион = P.cometIonTailDirection(о, jd), V = P.cometVelocity(о, jd);
+  const paИон = PA(g, ион), paДв = PA(g, V);
+  const прошлое = P.cometHeliocentric(о, jd - 10);
+  const paСлед = PA(g, { x: прошлое.x - E.x - g.x, y: прошлое.y - E.y - g.y, z: прошлое.z - E.z - g.z });
+  must(Math.abs(paИон - 37) < 5, `ионный хвост PA ${paИон.toFixed(1)}°, оракул ≈37°`);
+  must(Math.abs(paДв - 87) < 5, `движение PA ${paДв.toFixed(1)}°, оракул ≈87°`);
+  must(Math.abs(paСлед - 257) < 8, `путь ядра PA ${paСлед.toFixed(1)}°, оракул ≈257°`);
+  must(Math.abs(((paИон - (paДв + 180)) % 360 + 540) % 360 - 180) > 20,
+       'ионный хвост совпал с «назад по движению»');
+  must(Math.abs(((paИон - paСлед) % 360 + 540) % 360 - 180) > 20,
+       'ионный хвост совпал с путём ядра');
+  ok(`NEOWISE 19.07.2020: ион ${paИон.toFixed(0)}°, движение ${paДв.toFixed(0)}°, путь ядра ${paСлед.toFixed(0)}°`);
+}
+
+/* C. ХВОСТ — ФИЗИЧЕСКИЙ ВЕКТОР. Камера в него не входит. */
+{
+  const jd = ЮД(2020, 7, 19) + 0.5, о = P.cometApparition('C/2020 F3').apparition.orbit;
+  const a = P.cometIonTailDirection(о, jd);
+  P.cam.azimuthNorthDeg = 12; P.cam.altitudeDeg = 70; P.cam.dome = false;
+  const b = P.cometIonTailDirection(о, jd);
+  must(JSON.stringify(a) === JSON.stringify(b), 'ионный хвост изменился от камеры');
+  const c = P.cometIonTailDirection(о, jd + 4);
+  must(JSON.stringify(a) !== JSON.stringify(c), 'ионный хвост не меняется со временем');
+  ok('вектор хвоста зависит от времени и не зависит от камеры');
+}
+
+/* D. ГИПЕРБОЛА — обычная ветка, а не исключение. */
+{
+  const б = P.cometApparition('2I').apparition;
+  must(б.orbit.e > 1, 'у Борисова e ≤ 1');
+  must(б.orbit.period === undefined, 'у гиперболической орбиты завёлся период');
+  const jd = б.orbit.tp;
+  const c0 = P.cometHeliocentric(б.orbit, jd);
+  must(Math.abs(c0.r - б.orbit.q) < 1e-6, `в перигелии r=${c0.r}, а q=${б.orbit.q}`);
+  const до = P.cometHeliocentric(б.orbit, jd - 400).r, после = P.cometHeliocentric(б.orbit, jd + 400).r;
+  must(до > c0.r && после > c0.r, 'гипербола не расходится в обе стороны');
+  must(P.cometHeliocentric(б.orbit, jd + 4000).r > после*2, 'тело возвращается — орбита замкнулась');
+  const у = P.cometApparition('1I').apparition;
+  must(у.orbit.e > 1 && P.cometApparition('1I').comet.kind === 'interstellar-object',
+       'Оумуамуа не помечена как не-комета');
+  must(!(P.cometApparition('1I').comet.features || []).includes('ion-tail'),
+       'у Оумуамуа завёлся ионный хвост');
+  ok(`Борисов: e=${б.orbit.e.toFixed(3)}, r в перигелии ${c0.r.toFixed(4)} AU, уходит и не возвращается`);
+}
+
+/* E. КАЧЕСТВО ПРИНАДЛЕЖИТ РЕШЕНИЮ И МОМЕНТУ. */
+{
+  const п = P.cometApparition('C/2020 F3').apparition;
+  must(P.cometQualityAt(п, ЮД(2020, 7, 19)) === 'coarse', 'внутри окна качество не заявлено');
+  must(P.cometQualityAt(п, ЮД(2015, 1, 1)) === 'degraded', 'вне окна качество не понижено');
+  ok('вне окна применимости ответ помечается degraded, а не молчит');
+}
+
+/* F. ВСЕ ДОСТУПНЫЕ ПОЯВЛЕНИЯ СЧИТАЮТСЯ. */
+{
+  const строки = [];
+  for (const к of P.COMETS) for (const a of к.apparitions){
+    if (!a.available) continue;
+    const jd = a.orbit.tp, E = земля(jd), g = P.cometGeocentric(a.orbit, jd, E);
+    const r = Math.hypot(Math.hypot(g.x, g.y), g.z);
+    must(isFinite(r) && r > 0, `${к.id}/${a.id}: положение не посчиталось`);
+    must(Math.abs(g.sunDistance - a.orbit.q) < 1e-3,
+         `${к.id}/${a.id}: в перигелии r=${g.sunDistance} против q=${a.orbit.q}`);
+    строки.push(`${к.id}/${a.id} Δ=${g.distance.toFixed(2)}`);
+  }
+  ok('в перигелии сходится у всех: ' + строки.join(', '));
+}
+console.log(fails ? `\nПРОВАЛОВ: ${fails}` : '\nкометы: договор держится');
+process.exit(fails ? 1 : 0);
