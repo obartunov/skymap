@@ -37,7 +37,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA').replace('window.BSCDATA', 'globalThis.BSCDATA');
 src += `\nglobalThis.__p={COMETS,searchCatalog,canonicalComet,cometObservation,nearestApparition,
-  ПРИЧИНЫ,ЭФЕМЕРИДА,observationReason,cometApparition,state,cam,opt,deriveFrame,setInputViewport,goToComet};`;
+  ПРИЧИНЫ,ЭФЕМЕРИДА,observationReason,selectComet,cometApparition,state,cam,opt,deriveFrame,setInputViewport,goToComet};`;
 new Function(src)();
 const P = globalThis.__p;
 let fails = 0, было = 0;
@@ -241,6 +241,44 @@ const наблюдатель = (имя) => Object.assign(
   must(P.nearestApparition('1P', new Date(Date.UTC(2050, 0, 1))).apparition === '1986',
        'к 2050 ближайшим оказалось не 1986 — а 2061 у нас без решения');
   ok(`переход назван: Борисов → 2019, Галлей из 2050 → 1986 (2061 без решения не предлагается)`);
+}
+
+/* ── U. НАЙТИ ДИНАМИЧЕСКИЙ ОБЪЕКТ ─────────────────────────────────────
+   Борисов СЕГОДНЯ. Прежний путь вёл записи каталога через постоянные
+   координаты; у кометы их нет, пока не назван миг, и попытка навестись
+   дала бы undefined. Проверяем весь срез: запрос → объект → состояние →
+   объяснение и названное появление, куда можно перейти. */
+{
+  P.setInputViewport({ w: 900, h: 900, cssW: 900, cssH: 900, dpr: 1 }, { top: 0, bot: 0 });
+  Object.assign(P.state.observer, наблюдатель('КГО'));
+  P.cam.date = new Date(Date.UTC(2026, 7, 30, 21, 0));
+  P.state.time.instant = P.cam.date;
+  const попадание = P.searchCatalog('Борисов').find(e => e.kind === 'комета');
+  must(попадание && попадание.comet === '2I', 'Борисов не нашёлся сегодня');
+  const было = { дата: +P.cam.date, аз: P.cam.azimuthNorthDeg };
+  const р = P.selectComet(попадание.comet);
+  must(р, 'выбор кометы ничего не вернул — это и есть прежнее «ничего»');
+  must(р.observation.object.id === '2I', 'выбран не тот объект');
+  must(р.observation.ephemeris.status === 'degraded',
+       `сегодня эфемерида ${р.observation.ephemeris.status}`);
+  must(р.reason && р.reason.key === 'outside_solution' && р.reason.ru,
+       'причина не объяснена словами');
+  must(р.goTo && р.goTo.apparition === '2019', `предложено появление ${р.goTo && р.goTo.apparition}`);
+  /* Найти — не значит уехать: время и камера не тронуты. */
+  must(+P.cam.date === было.дата, 'поиск сам перенёс время');
+  must(P.cam.azimuthNorthDeg === было.аз, 'поиск навёл камеру в никуда');
+  /* А в свой год — тот же путь доводит до наводки на обычном небе. */
+  P.cam.date = new Date(Date.UTC(2019, 11, 29, 0, 0));
+  P.state.time.instant = P.cam.date;
+  const р2 = P.selectComet('Борисов');
+  must(р2.observation.ephemeris.status === 'valid', 'в 2019 эфемерида не valid');
+  must(р2.reason.key === 'below_horizon' || р2.reason.key === 'dark_sky' ||
+       р2.reason.key === 'bright_sky', `причина ${р2.reason.key} не про местную геометрию`);
+  must(P.state.display.comet && P.state.display.comet.id === '2I',
+       'комета не выбрана на обычном небе');
+  must(!р2.goTo, 'внутри своего появления предлагается куда-то перейти');
+  ok(`срез пройден: «Борисов» в 2026 → 2I, эфемерида degraded, ` +
+     `объяснено «${р.reason.ru}», названо появление 2019; в 2019 — ${р2.reason.key}`);
 }
 
 console.log(fails ? `\nПРОВАЛОВ: ${fails}` : '\nпоиск и видимость: границы держатся');

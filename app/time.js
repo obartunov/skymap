@@ -480,8 +480,27 @@ function renderRes(){
 }
 function pick(i){
   const e=qList[i]; if(!e) return;
-  const h=aimAt(e);
   qEl.value=e.name; qList=[]; qSel=-1; qRes.hidden=true; qEl.blur();
+  /* Комета — ДИНАМИЧЕСКИЙ объект: координат у записи каталога нет, пока
+     не назван миг. Прежний путь aimAt(e) навёл бы в undefined. И, что
+     важнее, «найти» и «уехать к появлению» — разные действия: время
+     здесь не трогается, а причина называется словами. */
+  if (e.kind === "комета"){
+    const р = selectComet(e.comet);
+    if (!р) return;
+    const имя = tr(р.observation.object.name);
+    const г = р.observation.localGeometry;
+    hudSub.textContent = г
+      ? `${имя}: ${tr(р.reason)}, высота ${г.altitude.toFixed(0)}°`
+      : `${имя}: ${tr(р.reason)}`;
+    if (р.goTo){
+      const год = new Date((р.goTo.jd - 2440587.5)*86400000).getUTCFullYear();
+      note(tr({ ru: `${имя}: ${tr(р.reason)}. Появление ${год} года — в «Явлениях»`,
+                en: `${имя}: ${tr(р.reason)}. The ${год} apparition is under “Phenomena”` }), 6000);
+    }
+    return;
+  }
+  const h=aimAt(e);
   if (h.alt < 0) hudSub.textContent = `${e.name}: под горизонтом, ${h.alt.toFixed(0)}°`;
 }
 let подсказано = "";

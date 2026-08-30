@@ -198,3 +198,33 @@ function nearestApparition(id, дата){
   }
   return лучшее ? { apparition: лучшее.id, jd: лучшее.focus, daysAway: ближе } : null;
 }
+
+/* ── ВЫБРАТЬ НАЙДЕННОЕ ────────────────────────────────────────────────
+   Динамический объект нельзя вести тем же путём, что запись каталога с
+   постоянными координатами: у кометы координат нет, пока не назван миг.
+   Поэтому ветка отдельная:
+
+     попадание поиска → канонический объект
+        → состояние на ТЕКУЩИЕ миг и наблюдателя
+        → наводка либо объяснение
+
+   Чего эта дверь НЕ делает: не переносит время. Найти объект и уехать в
+   2019 год — разные действия, и второе человек должен выбрать сам. */
+function selectComet(id){
+  const кид = canonicalComet(id) || id;
+  const о = cometObservation(кид, null, cam.date, state.observer);
+  if (!о) return null;
+  const причина = observationReason(о);
+  const куда = о.ephemeris.status === "valid" ? null : nearestApparition(кид, cam.date);
+  if (о.ephemeris.status === "valid"){
+    /* Показываем на ОБЫЧНОМ небе: слой и выбранная комета, дальше кадр
+       собирается тем же путём, что для любого другого тела. */
+    state.display.comet = Object.assign({}, state.display.comet,
+                                        { id: кид, apparition: о.apparition.id });
+    const h = horizontalIn(deriveSkyContext(cam.date, state.observer),
+                           о.ephemeris.ra, о.ephemeris.dec, false);
+    навестиНаНебо(h.az, h.alt);
+    renderNow();
+  }
+  return { observation: о, reason: причина, goTo: куда };
+}
