@@ -37,7 +37,7 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA').replace('window.BSCDATA', 'globalThis.BSCDATA');
 src += `\nglobalThis.__p={COMETS,searchCatalog,canonicalComet,cometObservation,nearestApparition,
-  НАБЛЮДАЕМОСТЬ,ЭФЕМЕРИДА,cometApparition,state,cam,opt,deriveFrame,setInputViewport,goToComet};`;
+  ПРИЧИНЫ,ЭФЕМЕРИДА,observationReason,cometApparition,state,cam,opt,deriveFrame,setInputViewport,goToComet};`;
 new Function(src)();
 const P = globalThis.__p;
 let fails = 0, было = 0;
@@ -151,15 +151,16 @@ const наблюдатель = (имя) => Object.assign(
        `Москва ${b.localGeometry.altitude.toFixed(1)}°`);
   must(a.localGeometry.aboveHorizon === true && b.localGeometry.aboveHorizon === false,
        'признак aboveHorizon не следует за высотой');
-  must(b.observability.status === 'below_horizon',
-       `из Москвы состояние ${b.observability.status}, а не below_horizon`);
+  must(P.observationReason(b).key === 'below_horizon',
+       `из Москвы причина ${P.observationReason(b).key}, а не below_horizon`);
   ok(`значение достижимо: одна эфемерида, Сидней ${a.localGeometry.altitude.toFixed(1)}° над, ` +
      `Москва ${b.localGeometry.altitude.toFixed(1)}° под горизонтом`);
 }
 
 /* ── R. ПРИЧИНЫ НЕ СХЛОПНУТЫ ──────────────────────────────────────────
-   Ни одного visible: true/false. Каждое состояние обязано быть достижимо
-   и называть свою причину. */
+   Ни visible: true/false, ни перечисления, сворачивающего геометрию и
+   небо в «наблюдаемость». Состояние держит факты, слова выводит
+   отдельная дверь — и каждая причина обязана быть достижима. */
 {
   const виды = new Set();
   const дата2026 = new Date(Date.UTC(2026, 7, 30, 12));
@@ -167,29 +168,38 @@ const наблюдатель = (имя) => Object.assign(
   const вне = P.cometObservation('2I', '2019', дата2026, наблюдатель('КГО'));
   must(вне.ephemeris.status === 'degraded', `в 2026 эфемерида ${вне.ephemeris.status}`);
   must(вне.localGeometry === null, 'вне интервала показана местная геометрия');
-  must(вне.observability.status === 'unknown', 'вне интервала состояние не unknown');
-  must(вне.observability.reason && вне.observability.reason.ru, 'причина не названа словами');
-  виды.add(вне.observability.status);
+  must(P.observationReason(вне).key === 'outside_solution',
+       `вне интервала причина ${P.observationReason(вне).key}`);
+  виды.add(P.observationReason(вне).key);
   /* решения нет вовсе */
   const нет = P.cometObservation('1P', '2061', дата2026, наблюдатель('КГО'));
   must(нет.ephemeris.status === 'unavailable', `у 2061 эфемерида ${нет.ephemeris.status}`);
   must(нет.apparition.available === false && нет.apparition.blocked, 'причина блокировки не сохранена');
-  /* ниже горизонта и светло — на реальных мигах */
+  must(P.observationReason(нет).key === 'no_solution', 'у 2061 причина не no_solution');
+  виды.add('no_solution');
+  /* ниже горизонта, светло и тёмное небо — на реальных мигах */
   for (const [ид, ап, д, м] of [
         ['2I', '2019', new Date(Date.UTC(2019, 11, 29)), 'Москва'],
         ['C/2020 F3', '2020', new Date(Date.UTC(2020, 6, 19, 12)), 'Москва'],
         ['C/2020 F3', '2020', new Date(Date.UTC(2020, 6, 19, 0)), 'Москва']]){
     const о = P.cometObservation(ид, ап, д, наблюдатель(м));
-    виды.add(о.observability.status);
-    must(о.observability.reason && о.observability.reason.ru && о.observability.reason.en,
-         `${ид} ${о.observability.status}: причина не названа на двух языках`);
+    const пр = P.observationReason(о);
+    виды.add(пр.key);
+    must(пр.ru && пр.en, `${ид}: причина ${пр.key} не названа на двух языках`);
   }
-  must(виды.has('below_horizon') && виды.has('unknown'),
-       `состояния схлопнулись: получили только ${[...виды].join(', ')}`);
-  must(виды.size >= 3, `достижимо всего ${виды.size} состояния: ${[...виды].join(', ')}`);
-  /* Словарь объявлен целиком, и ни одно значение не выдумано на месте. */
-  for (const в of виды) must(P.НАБЛЮДАЕМОСТЬ.includes(в), `состояние ${в} вне словаря`);
-  ok(`причины порознь: достижимы ${[...виды].sort().join(', ')}`);
+  must(виды.size >= 4, `достижимо всего ${виды.size} причины: ${[...виды].join(', ')}`);
+  for (const в of виды) must(P.ПРИЧИНЫ.includes(в), `причина ${в} вне словаря`);
+  /* Факты остаются РАЗДЕЛЬНЫМИ: причину можно пересчитать из них, но в
+     самом состоянии никакого свёрнутого суждения нет. */
+  const о = P.cometObservation('C/2020 F3', '2020', new Date(Date.UTC(2020, 6, 19)), наблюдатель('Москва'));
+  must(!('observability' in о) && !('visible' in о),
+       'в состоянии снова появилось свёрнутое суждение о видимости');
+  must(typeof о.localGeometry.aboveHorizon === 'boolean' &&
+       typeof о.observing.sunAltitude === 'number' &&
+       typeof о.observing.solarElongation === 'number',
+       'независимые факты не выложены порознь');
+  ok(`причины порознь: достижимы ${[...виды].sort().join(', ')}, ` +
+     `состояние держит факты, а не суждение`);
 }
 
 /* ── B. ЯРКОСТЬ НЕ ЗАЯВЛЯЕТСЯ ─────────────────────────────────────────
@@ -198,7 +208,6 @@ const наблюдатель = (имя) => Object.assign(
    Значения в словаре объявлены, но не выдаются: словарь описывает
    вопрос, а не наши сегодняшние умения. */
 {
-  const запретные = new Set(['observable', 'too_faint']);
   let проверено = 0;
   for (const c of P.COMETS) for (const a of c.apparitions){
     if (!a.available) continue;
@@ -206,14 +215,17 @@ const наблюдатель = (имя) => Object.assign(
       const д = new Date(((a.focus + сдвиг) - 2440587.5)*86400000);
       const о = P.cometObservation(c.id, a.id, д, наблюдатель(м));
       проверено++;
-      must(!запретные.has(о.observability.status),
-           `${c.id}/${a.id} из ${м}: заявлено ${о.observability.status} — это фотометрия, которой нет`);
-      if (о.observability.status === 'geometrically_visible')
-        must(/яркость не оценена/.test(о.observability.reason.ru),
-             'геометрическая доступность выдана за видимость');
+      must(о.photometry === 'not_modelled',
+           `${c.id}/${a.id} из ${м}: фотометрия объявлена посчитанной`);
+      const пр = P.observationReason(о);
+      must(P.ПРИЧИНЫ.includes(пр.key), `причина ${пр.key} вне словаря`);
+      must(!/не видн|невидим|not visible/i.test(пр.ru + пр.en),
+           `${c.id}/${a.id} из ${м}: сказано «не видна» — это фотометрия, которой нет`);
+      if (пр.key === 'dark_sky')
+        must(/яркость не оценена/.test(пр.ru), 'тёмное небо выдано за видимость');
     }
   }
-  must(P.ЭФЕМЕРИДА.length === 3 && P.НАБЛЮДАЕМОСТЬ.length === 6, 'словари подрезаны');
+  must(P.ЭФЕМЕРИДА.length === 3 && P.ПРИЧИНЫ.length === 5, 'словари подрезаны');
   ok(`яркость не заявлена ни разу на ${проверено} сочетаниях объекта, мига и места`);
 }
 

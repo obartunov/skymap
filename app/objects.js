@@ -61,40 +61,68 @@ function canonicalComet(запрос){
 }
 
 /* ── СОСТОЯНИЕ НАЙДЕННОГО ─────────────────────────────────────────────
-   Ни одного `visible: true/false`. Состояния названы порознь, потому что
-   у них разные причины и разные ответы человеку.
+   Ни одного `visible: true/false` — и ни одного перечисления, которое
+   сворачивало бы геометрию и небо в «наблюдаемость».
 
-   Словарь объявлен целиком, но НЕ все его значения мы умеем выдавать
-   сегодня, и делать вид, что умеем, нельзя:
+   Такое перечисление незаметно возвращает ту же ложь, ради устранения
+   которой всё и затевалось. «Над горизонтом на тёмном небе» — это не
+   степень видимости, это два независимых факта плюс третий, которого мы
+   не знаем:
+
+     геометрия     доступна / нет      считаем
+     небо          темно / светло      считаем
+     фотометрия    ?                   НЕ считаем
+
+   Поэтому состояние держит только факты, а слова для человека выводит
+   отдельная дверь observationReason. Добавится потом поглощение,
+   Луна, поверхностная яркость — они лягут рядом фактами, и ни одно
+   перечисление не придётся переименовывать.
 
      ephemeris.status
        valid        миг внутри окна, для которого решение принято
        degraded     положение считается, но окно уже позади или впереди
        unavailable  решения на это появление нет вовсе
 
-     observability.status
-       observable            ТРЕБУЕТ фотометрии кометы — у нас её нет,
-                             и это значение сегодня не выдаётся никогда
-       geometrically_visible над горизонтом, небо тёмное, яркость не оценена
-       below_horizon         ниже горизонта отсюда
-       bright_sky            над горизонтом, но Солнце ещё высоко
-       too_faint             ТРЕБУЕТ фотометрии — тоже не выдаётся
-       unknown               положение показать нечем
+     localGeometry.aboveHorizon
+     observing.sunAltitude, observing.solarElongation
 
-   Про яркость кометы: total magnitude и поверхностная яркость — разные
-   величины, кома размазана по площади, хвост тем более, активность
-   меняется и вспыхивает. Поэтому «комета не видна» мы не говорим НИКОГДА.
-   Говорим то, что знаем: ниже горизонта, светло, геометрически доступна.
-   Стенд проверяет, что запретные значения не выдаются. */
-const НАБЛЮДАЕМОСТЬ = ["observable", "geometrically_visible", "below_horizon",
-                       "bright_sky", "too_faint", "unknown"];
+   Фотометрической модели кометы у нас нет и вида она не подаёт:
+   photometry всегда "not_modelled". Total magnitude и поверхностная
+   яркость — разные величины, кома размазана по площади, хвост тем
+   более, активность вспыхивает. Поэтому «комета не видна» не говорится
+   НИКОГДА. Стенд это проверяет. */
 const ЭФЕМЕРИДА = ["valid", "degraded", "unavailable"];
+/* Ключи ПРИЧИН — это то, что мы говорим человеку, а не наше суждение об
+   объекте. Каждый выводится из независимых фактов выше. */
+const ПРИЧИНЫ = ["no_solution", "outside_solution", "below_horizon",
+                 "bright_sky", "dark_sky"];
 /* Порог горизонта — геометрический ноль. Рефракция и высота площадки
    сюда не входят: это отдельный вопрос, и вносить его молча нельзя. */
 const ГОРИЗОНТ_ГРАД = 0;
 /* Ниже −6° Солнце даёт небо, на котором комету уже ищут. Число это
    гражданские сумерки, а не оценка яркости кометы. */
 const СВЕТЛО_ГРАД = -6;
+
+/* Слова для человека, выведенные из фактов. Ни одного «не видна». */
+function observationReason(с){
+  if (!с) return null;
+  if (с.ephemeris.status === "unavailable")
+    return { key: "no_solution",
+             ru: "для этой даты нет принятого орбитального решения",
+             en: "no accepted orbital solution for this date" };
+  if (с.ephemeris.status === "degraded")
+    return { key: "outside_solution",
+             ru: "положение вне интервала, для которого принято это решение",
+             en: "position outside the interval this solution is accepted for" };
+  if (!с.localGeometry.aboveHorizon)
+    return { key: "below_horizon", ru: "сейчас ниже горизонта",
+             en: "below the horizon now" };
+  if (с.observing.sunAltitude > СВЕТЛО_ГРАД)
+    return { key: "bright_sky", ru: "над горизонтом, но небо ещё слишком светлое",
+             en: "above the horizon, but the sky is still too bright" };
+  return { key: "dark_sky", ru: "над горизонтом, небо тёмное; яркость не оценена",
+           en: "above the horizon, sky is dark; brightness not estimated" };
+}
 
 /* Полное состояние кометы для ВЫБРАННЫХ мига и наблюдателя.
    Ни камеры, ни слоёв, ни экрана здесь нет. */
@@ -115,12 +143,8 @@ function cometObservation(id, apparitionId, дата, наблюдатель){
   const ответ = { object: объект, apparition: появление,
                   ephemeris: { status: "unavailable", jd: null },
                   localGeometry: null, observing: null,
-                  observability: { status: "unknown", reason: null } };
-  if (!ап.available){
-    ответ.observability.reason = { ru: "решения на это появление нет",
-                                   en: "no orbital solution for this apparition" };
-    return ответ;
-  }
+                  photometry: "not_modelled" };
+  if (!ап.available) return ответ;
   const п = cometApparition(id, ап.id);
   const jd = julianDay(дата);
   ответ.ephemeris.jd = jd;
@@ -130,19 +154,11 @@ function cometObservation(id, apparitionId, дата, наблюдатель){
        или ещё впереди. Показывать такое молча — значит выдавать
        экстраполяцию за эфемериду. */
     ответ.ephemeris.status = "degraded";
-    ответ.observability.reason = {
-      ru: "положение вне интервала, для которого принято это решение",
-      en: "position outside the interval this solution is accepted for" };
     return ответ;
   }
   ответ.ephemeris.status = "valid";
   const сц = deriveCometScene(дата, { id: к.id, apparition: ап.id });
-  if (!сц){
-    ответ.ephemeris.status = "unavailable";
-    ответ.observability.reason = { ru: "положение не построилось",
-                                   en: "position could not be computed" };
-    return ответ;
-  }
+  if (!сц){ ответ.ephemeris.status = "unavailable"; return ответ; }
   const ra = ((Math.atan2(сц.head.y, сц.head.x)*12/Math.PI) + 24) % 24;
   const dec = Math.asin(Math.max(-1, Math.min(1, сц.head.z)))*180/Math.PI;
   Object.assign(ответ.ephemeris, { ra, dec, quality: сц.quality,
@@ -163,20 +179,6 @@ function cometObservation(id, apparitionId, дата, наблюдатель){
       Math.sin(b1)*Math.sin(b2) + Math.cos(b1)*Math.cos(b2)*Math.cos(a1 - a2))))/D;
   };
   ответ.observing = { sunAltitude: hs.alt, solarElongation: уг(ra, dec, S.ra, S.dec) };
-  if (!ответ.localGeometry.aboveHorizon){
-    ответ.observability = { status: "below_horizon",
-      reason: { ru: "сейчас ниже горизонта", en: "below the horizon now" } };
-  } else if (hs.alt > СВЕТЛО_ГРАД){
-    ответ.observability = { status: "bright_sky",
-      reason: { ru: "над горизонтом, но Солнце ещё высоко",
-                en: "above the horizon, but the Sun is still high" } };
-  } else {
-    /* Дальше этого мы не идём: сказать «видна» значило бы заявить
-       фотометрию кометы, которой у нас нет. */
-    ответ.observability = { status: "geometrically_visible",
-      reason: { ru: "геометрически доступна, яркость не оценена",
-                en: "geometrically accessible, brightness not estimated" } };
-  }
   return ответ;
 }
 /* Появление, к которому стоит перейти, если выбранный миг не относится
