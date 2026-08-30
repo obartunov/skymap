@@ -36,7 +36,8 @@ global.setTimeout = () => 0; global.requestAnimationFrame = () => 0; global.canc
 let src = (blocks[0] + '\n' + blocks[1]).replace(/^"use strict";/m, '')
   .replace('window.SKYDATA', 'globalThis.SKYDATA').replace('window.BSCDATA', 'globalThis.BSCDATA');
 src += `\nglobalThis.__p={COMETS,cometApparition,cometQualityAt,cometHeliocentric,cometVelocity,
-  cometGeocentric,cometIonTailDirection,cometOrbitalPath,state,cam,deriveFrame,setInputViewport};`;
+  cometGeocentric,cometIonTailDirection,cometOrbitalPath,deriveCometScene,drawCometLayer,
+  state,cam,opt,deriveFrame,setInputViewport,setSkyViewPreset};`;
 new Function(src)();
 const P = globalThis.__p;
 let fails = 0, было = 0;
@@ -158,5 +159,57 @@ const ЮД = (y, m, d) => { if (m <= 2){ y--; m += 12; }
   }
   ok('в перигелии сходится у всех: ' + строки.join(', '));
 }
+/* G. СЦЕНА И ЭКРАН. Пять сущностей идут раздельно; слой только проектирует. */
+{
+  const вид = видДляСтенда(P, must);
+  вид(1000, 1000, 1, { top: 0, bot: 0 });
+  const окно = { w: 1000, h: 1000, cssW: 1000, cssH: 1000, dpr: 1 };
+  Object.assign(P.state.observer, { body:'earth', latitudeDeg:43.7361, longitudeEastDeg:42.6675,
+    air:true, pole:null, spin:null, rotationPeriodMs:null, offset:null });
+  P.state.display.comet = { id: 'C/2020 F3', diagnostic: true };
+  P.state.time.instant = new Date(Date.UTC(2020, 6, 19, 12));
+  const кадр = P.deriveFrame(P.state, окно);
+  const сц = кадр.comet;
+  must(сц && сц.id === 'C/2020 F3', 'сцены кометы в кадре нет');
+  must(сц.hasTail === true, 'у кометы нет хвоста');
+  must(сц.path.length > 20, 'путь ядра пуст');
+  /* Хвост, движение и путь — разные направления, и это видно в сцене. */
+  const g = сц.head;
+  const paИон = PA(g, сц.ionTail), paДв = PA(g, сц.motion);
+  const paПуть = PA(g, сц.path[0]);
+  must(Math.abs(paИон - 37) < 6 && Math.abs(paДв - 86) < 6,
+       `сцена разошлась с оракулом: ион ${paИон.toFixed(0)}, движение ${paДв.toFixed(0)}`);
+  must(Math.abs(((paИон - paПуть) % 360 + 540) % 360 - 180) > 20, 'путь ядра совпал с хвостом');
+  /* Слой рисует и не выдумывает: считаем операции холста. */
+  const холст = () => { const o = { дуг:0, штрихов:0, gradient:0,
+    save(){}, restore(){}, beginPath(){}, moveTo(){}, lineTo(){}, closePath(){},
+    stroke(){ o.штрихов++; }, fill(){}, arc(){ o.дуг++; },
+    createLinearGradient(){ o.gradient++; return { addColorStop(){} }; } }; return o; };
+  const c1 = холст(); P.drawCometLayer(c1, кадр, P.state.display);
+  must(c1.штрихов >= 3 && c1.дуг >= 1, `слой почти ничего не нарисовал: ${JSON.stringify(c1)}`);
+  /* Оумуамуа: тот же механизм, но без хвоста и без комы. */
+  P.state.display.comet = { id: '1I' };
+  P.state.time.instant = new Date(Date.UTC(2017, 8, 9, 12));
+  const у = P.deriveFrame(P.state, окно);
+  must(у.comet && у.comet.hasTail === false, 'Оумуамуа получила кометный хвост');
+  const c2 = холст(); P.drawCometLayer(c2, у, P.state.display);
+  must(c2.gradient === 0, 'Оумуамуа нарисована с хвостом');
+  /* Недоступное появление не вычисляется и не рисуется. */
+  P.state.display.comet = { id: '1P', apparition: '2061' };
+  const н = P.deriveFrame(P.state, окно);
+  must(н.comet === null, 'недоступное появление 2061 попало в сцену');
+  const c3 = холст(); P.drawCometLayer(c3, н, P.state.display);
+  must(c3.штрихов === 0 && c3.дуг === 0, '2061 нарисовано на экране');
+  /* Гипербола: путь открыт — концы расходятся, а не смыкаются. */
+  P.state.display.comet = { id: '2I', pastDays: 200, futureDays: 200, pathStepDays: 5 };
+  P.state.time.instant = new Date(Date.UTC(2019, 11, 8, 12));
+  const б = P.deriveFrame(P.state, окно).comet;
+  const у1 = б.path[0], у2 = б.path[б.path.length-1];
+  const угол = Math.acos(Math.max(-1, Math.min(1, у1.x*у2.x + у1.y*у2.y + у1.z*у2.z)))/D;
+  must(угол > 20, `концы пути сошлись на ${угол.toFixed(1)}° — похоже на замкнутую кривую`);
+  ok(`сцена: ион ${paИон.toFixed(0)}°, движение ${paДв.toFixed(0)}°, путь ${paПуть.toFixed(0)}°; `
+     + `Оумуамуа без хвоста; 2061 не рисуется; путь Борисова открыт на ${угол.toFixed(0)}°`);
+}
+
 console.log(fails ? `\nПРОВАЛОВ: ${fails}` : '\nкометы: договор держится');
 process.exit(fails ? 1 : 0);
