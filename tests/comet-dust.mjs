@@ -266,11 +266,18 @@ const JD19    = ЮД(2020, 7, 19) + 0.5;
 {
   const E = земля(JD19), g = P.cometGeocentric(NEOWISE, JD19, E);
   const ион = P.cometIonTailDirection(NEOWISE, JD19), V = P.cometVelocity(NEOWISE, JD19);
-  const прошлое = P.cometHeliocentric(NEOWISE, JD19 - 10);
-  const след = { x: прошлое.x - E.x - g.x, y: прошлое.y - E.y - g.y, z: прошлое.z - E.z - g.z };
+  /* Все смещения считаются ОТ ОДНОГО НАЧАЛА — мгновенного ядра. Первая
+     версия этого раздела брала началом голову из cometGeocentric, то
+     есть положение на запаздывающий момент, а пылинку — на мгновенный.
+     У NEOWISE смещение суточной пылинки 7.3e−5 AU, а сдвиг ядра за время
+     света 8.2e−5 AU: смесь двух геометрий разворачивала направление
+     свежей пыли на 30°. Направление взгляда g остаётся опорой для PA —
+     там разница ниже секунды дуги. */
+  const я = P.cometNucleusState(NEOWISE, JD19);
+  const от = (т) => ({ x: т.x - я.x, y: т.y - я.y, z: т.z - я.z });
+  const след = от(P.cometHeliocentric(NEOWISE, JD19 - 10));
   const пыль = P.cometDustParticle(NEOWISE, JD19, { releaseTime: JD19 - 10, beta: 0.6 });
-  const пв = { x: пыль.x - E.x - g.x, y: пыль.y - E.y - g.y, z: пыль.z - E.z - g.z };
-  const paИон = PA(g, ион), paДв = PA(g, V), paСлед = PA(g, след), paПыль = PA(g, пв);
+  const paИон = PA(g, ион), paДв = PA(g, V), paСлед = PA(g, след), paПыль = PA(g, от(пыль));
   const отст = отЯдра(E, g, пыль);
   const врозь = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
   must(врозь(paИон, 37) < 5, `ион ${paИон.toFixed(1)}°, оракул ≈37°`);
@@ -282,6 +289,17 @@ const JD19    = ЮД(2020, 7, 19) + 0.5;
   /* Разведочное число оставлено широким допуском СОЗНАТЕЛЬНО: элементы
      другие, и требовать десятых было бы подгонкой. */
   must(врозь(paПыль, 13) < 8, `пыль β=0.6/10 сут: ${paПыль.toFixed(1)}°, разведка давала ≈13°`);
+  /* Предельный случай, который обязан выполняться по физике: только что
+     выпущенную пылинку световое давление гонит ПРЯМО ОТ СОЛНЦА, и её
+     направление сходится с ионным. Расхождение растёт с возрастом — это
+     и есть изгиб хвоста. Проверка не спорит с тем, что пыль ≠ ион: она
+     говорит, откуда именно пыль начинает расходиться. */
+  const молодая = P.cometDustParticle(NEOWISE, JD19, { releaseTime: JD19 - 0.5, beta: 0.6 });
+  const paМол = PA(g, от(молодая));
+  must(врозь(paМол, paИон) < 6,
+       `свежая пылинка ушла не от Солнца: ${paМол.toFixed(1)}° против иона ${paИон.toFixed(1)}°`);
+  must(врозь(paМол, paПыль) > 10,
+       `изгиба нет: пыль в 0.5 и в 10 суток лежит на одном луче`);
   ok(`NEOWISE 19.07: ион ${paИон.toFixed(1)}°, движение ${paДв.toFixed(1)}°, ` +
      `путь ${paСлед.toFixed(1)}°, пыль β=.6/10сут ${paПыль.toFixed(1)}° на ${отст.toFixed(2)}° от ядра ` +
      `(разведка на округлённых элементах: 13°/4.43°)`);
@@ -295,15 +313,20 @@ const JD19    = ЮД(2020, 7, 19) + 0.5;
   const jd = 2450539.5;                        // около перигелия 1997 года
   const E = земля(jd), g = P.cometGeocentric(БОПП, jd, E);
   const ион = P.cometIonTailDirection(БОПП, jd), V = P.cometVelocity(БОПП, jd);
-  const прошлое = P.cometHeliocentric(БОПП, jd - 10);
-  const след = { x: прошлое.x - E.x - g.x, y: прошлое.y - E.y - g.y, z: прошлое.z - E.z - g.z };
+  /* То же единое начало отсчёта, что и у NEOWISE: мгновенное ядро. */
+  const я = P.cometNucleusState(БОПП, jd);
+  const от = (т) => ({ x: т.x - я.x, y: т.y - я.y, z: т.z - я.z });
+  const след = от(P.cometHeliocentric(БОПП, jd - 10));
   const пыль = P.cometDustParticle(БОПП, jd, { releaseTime: jd - 10, beta: 0.6 });
-  const пв = { x: пыль.x - E.x - g.x, y: пыль.y - E.y - g.y, z: пыль.z - E.z - g.z };
   const врозь = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
-  const paИон = PA(g, ион), paПыль = PA(g, пв), paСлед = PA(g, след), paДв = PA(g, V);
+  const paИон = PA(g, ион), paПыль = PA(g, от(пыль)), paСлед = PA(g, след), paДв = PA(g, V);
   must(врозь(paПыль, paИон) > 5, `Боппа: пыль легла на ион (${paПыль.toFixed(1)}° и ${paИон.toFixed(1)}°)`);
   must(врозь(paПыль, paСлед) > 10, `Боппа: пыль легла на путь ядра`);
-  const я = P.cometNucleusState(БОПП, jd);
+  /* Предельный случай проверяется и на втором объекте: он про физику, а
+     не про NEOWISE. */
+  const мол = P.cometDustParticle(БОПП, jd, { releaseTime: jd - 0.5, beta: 0.6 });
+  must(врозь(PA(g, от(мол)), paИон) < 6,
+       `Боппа: свежая пылинка ушла не от Солнца (${PA(g, от(мол)).toFixed(1)}°)`);
   const б1 = разн(P.cometDustParticle(БОПП, jd, { releaseTime: jd - 10, beta: 0.03 }), я);
   const б2 = разн(P.cometDustParticle(БОПП, jd, { releaseTime: jd - 10, beta: 0.6 }), я);
   must(б2/б1 > 10, `Боппа: β схлопнулось (${б1.toExponential(2)} против ${б2.toExponential(2)})`);
@@ -326,6 +349,93 @@ const JD19    = ЮД(2020, 7, 19) + 0.5;
   must(P.cometDustQualityAt(п.apparition, JD19, п.apparition.window[1] + 50) === 'degraded',
        'наблюдение вне окна не помечено');
   ok('качество пылинки — худшее из двух моментов, а не качество наблюдения');
+}
+
+/* ── E. ДИАГНОСТИЧЕСКАЯ СЦЕНА ─────────────────────────────────────────
+   Веер причин на одном кадре: голова, ионный хвост, путь ядра, синдины
+   и синхроны — пять РАЗНЫХ сущностей, и на сцене они остаются разными.
+   Красоты здесь нет и не должно быть: естественный вид хвостов — это
+   COMETS-NATURAL-PRESENTATION-1. */
+{
+  const { видДляСтенда } = await import('./lib/вид.mjs');
+  const вид = видДляСтенда(P, must);
+  вид(1000, 1000, 1, { top: 0, bot: 0 });
+  const окно = { w: 1000, h: 1000, cssW: 1000, cssH: 1000, dpr: 1 };
+  Object.assign(P.state.observer, { body:'earth', latitudeDeg:43.7361, longitudeEastDeg:42.6675,
+    air:true, pole:null, spin:null, rotationPeriodMs:null, offset:null });
+  P.state.time.instant = new Date(Date.UTC(2020, 6, 19, 12));
+  /* Пыль не появляется сама: обычный вид неба её не несёт. */
+  P.state.display.comet = { id: 'C/2020 F3', diagnostic: true };
+  must(P.deriveFrame(P.state, окно).comet.dust === null, 'пыль появилась без спроса');
+  P.state.display.comet = { id: 'C/2020 F3', diagnostic: true, dust: true };
+  const к = P.deriveFrame(P.state, окно).comet, п = к.dust;
+  must(п && п.syndynes.length === 6 && п.synchrones.length === 6 && п.particles.length === 36,
+       `сетка на сцене: ${п && п.syndynes.length}/${п && п.synchrones.length}/${п && п.particles.length}`);
+  must(п.syndynes.every(с => с.kind === 'syndyne' && с.points.length === 6),
+       'синдина на сцене потеряла имя или узлы');
+  must(п.synchrones.every(с => с.kind === 'synchrone' && с.points.length === 6),
+       'синхрона на сцене потеряла имя или узлы');
+  must(п.syndynes.every(с => с.beta !== undefined && с.age === undefined),
+       'у синдины на сцене появился возраст — это ось синхроны');
+  must(п.synchrones.every(с => с.age !== undefined && с.beta === undefined),
+       'у синхроны на сцене появилось β — это ось синдины');
+  must(п.particles.every(ч => Math.abs(дл(ч.dir) - 1) < 1e-12), 'узел сетки не единичный вектор');
+  /* Пыль на сцене — не хвост и не путь. */
+  const врозь = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
+  const paИон = PA(к.head, к.ionTail);
+  const дальняя = п.syndynes[4].points[5];     // β=0.6, возраст 40 суток
+  const paПыль = PA(к.head, дальняя), paПуть = PA(к.head, к.path[0]);
+  must(врозь(paПыль, paПуть) > 20, `пыль на сцене легла на путь ядра: ${paПыль.toFixed(0)}°/${paПуть.toFixed(0)}°`);
+  must(врозь(paПыль, paИон) > 5, `пыль на сцене легла на ионный хвост`);
+  /* Голова и пыль обязаны жить НА ОДНОМ моменте. Проверяется предельным
+     случаем: свежая пылинка на сцене уходит от Солнца, то есть по ионному
+     направлению. Если сцена посчитает голову на запаздывающий момент, а
+     пылинку на мгновенный, это направление развернёт — у NEOWISE сдвиг за
+     время света и суточное смещение пылинки одного порядка. */
+  P.state.display.comet = { id: 'C/2020 F3', diagnostic: true, dust: true,
+                            dustAges: [0.5, 20], dustBetas: [0.6] };
+  const св = P.deriveFrame(P.state, окно).comet;
+  must(врозь(PA(св.head, св.dust.particles[0].dir), PA(св.head, св.ionTail)) < 6,
+       `свежая пыль на сцене в ${PA(св.head, св.dust.particles[0].dir).toFixed(0)}°, ` +
+       `ион в ${PA(св.head, св.ionTail).toFixed(0)}° — голова и пыль на разных моментах`);
+  P.state.display.comet = { id: 'C/2020 F3', diagnostic: true, dust: true };
+  /* Камера крутится — сцена пыли не шевелится. */
+  const слепок = JSON.stringify(п.particles.map(ч => ч.dir));
+  P.cam.azimuthNorthDeg = 137; P.cam.altitudeDeg = 20; P.cam.dome = true;
+  must(JSON.stringify(P.deriveFrame(P.state, окно).comet.dust.particles.map(ч => ч.dir)) === слепок,
+       'сцена пыли поехала от камеры');
+  /* Слой рисует оба семейства и узлы, и делает это РАЗНЫМИ штрихами. */
+  const холст = () => { const o = { дуг:0, штрихов:0, пунктиров:0, сплошных:0, стиль:[], gradient:0,
+    save(){}, restore(){}, beginPath(){}, moveTo(){}, lineTo(){}, closePath(){}, fill(){},
+    setLineDash(d){ o._пунктир = d && d.length > 0; },
+    stroke(){ o.штрихов++; o.стиль.push(o.strokeStyle); if (o._пунктир) o.пунктиров++; else o.сплошных++; },
+    arc(){ o.дуг++; },
+    createLinearGradient(){ o.gradient++; return { addColorStop(){} }; } }; return o; };
+  P.cam.azimuthNorthDeg = 0; P.cam.altitudeDeg = 45; P.cam.dome = false;
+  const кадр = P.deriveFrame(P.state, окно);
+  const c1 = холст(); P.drawCometLayer(c1, кадр, P.state.display);
+  must(c1.пунктиров >= 6 && c1.сплошных >= 7,
+       `семейства не различены штрихом: сплошных ${c1.сплошных}, пунктиров ${c1.пунктиров}`);
+  must(new Set(c1.стиль).size >= 4, `на кадре ${new Set(c1.стиль).size} различных цветов линий`);
+  must(c1.дуг >= 1 + п.particles.length, `узлы сетки не нарисованы: дуг ${c1.дуг}`);
+  /* Без пыли слой рисует прежнее и ничего лишнего: 1A не тронут. */
+  P.state.display.comet = { id: 'C/2020 F3', diagnostic: true };
+  const c2 = холст(); P.drawCometLayer(c2, P.deriveFrame(P.state, окно), P.state.display);
+  must(c2.пунктиров === 0 && c2.дуг === 1, `обычный вид получил пыль: дуг ${c2.дуг}`);
+  /* Качество: хвост в 40 суток уходит за окно решения — сцена обязана
+     сказать degraded, а не растянуть решение ради длинной кривой. */
+  P.state.display.comet = { id: 'C/2020 F3', dust: true, dustAges: [1, 3] };
+  must(P.deriveFrame(P.state, окно).comet.dust.quality === 'coarse', 'короткий хвост помечен degraded');
+  P.state.display.comet = { id: 'C/2020 F3', dust: true, dustAges: [1, 400] };
+  const д = P.deriveFrame(P.state, окно).comet.dust;
+  must(д.quality === 'degraded', `выброс за 400 суток до наблюдения, а качество ${д.quality}`);
+  must(д.particles.length === 12 && д.particles.some(ч => ч.quality === 'coarse'),
+       'узлы внутри окна потеряли своё качество вместе с общим');
+  /* Недоступное появление не получает пыли, как не получало и сцены. */
+  P.state.display.comet = { id: '1P', apparition: '2061', dust: true };
+  must(P.deriveFrame(P.state, окно).comet === null, 'у недоступного появления появилась пыль');
+  ok(`сцена: 6 синдин и 6 синхрон, 36 узлов; штрихи ${c1.сплошных} сплошных и ${c1.пунктиров} пунктирных; ` +
+     `пыль ${paПыль.toFixed(0)}° против пути ${paПуть.toFixed(0)}° и иона ${paИон.toFixed(0)}°`);
 }
 
 console.log(fails ? `\nПРОВАЛОВ: ${fails}` : '\nпыль: договор держится');

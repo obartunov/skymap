@@ -363,6 +363,10 @@ const КОМЕТА_ПОКАЗ = {
   солнцеЦвет: "rgba(255,214,120,0.85)",
   движениеЦвет: "rgba(140,230,150,0.85)",
   указательГрад: 6,
+  /* Пыль: два семейства кривых обязаны быть различимы на одном кадре. */
+  синдинаЦвет: "rgba(226,168,86,0.85)",
+  синхронаЦвет: "rgba(150,170,200,0.75)",
+  пылинкаЦвет: "rgba(245,225,190,0.9)",
 };
 function drawCometLayer(c, frame, display){
   const к = frame.comet;
@@ -423,6 +427,41 @@ function drawCometLayer(c, frame, display){
     }
     c.fillStyle = КОМЕТА_ПОКАЗ.головаЦвет;
     c.beginPath(); c.arc(голова.x, голова.y, к.hasTail ? 4 : 2.6, 0, 6.283185); c.fill();
+  }
+  /* ПЫЛЬ (COMETS-1B). Учебная диагностика: видно, что синдина и синхрона —
+     разные семейства, а не одна кривая, проведённая дважды. Синдины идут
+     сплошным, синхроны — пунктиром, узлы сетки — точками. Плотностью и
+     прозрачностью настоящего хвоста здесь никто не занимается: это
+     COMETS-NATURAL-PRESENTATION-1. */
+  if (к.dust){
+    const ломаная = (точки) => {
+      c.beginPath();
+      let вело = false;
+      for (const v of точки){
+        const т = точка(v, q);
+        if (!т){ вело = false; continue; }
+        if (вело) c.lineTo(т.x, т.y); else c.moveTo(т.x, т.y);
+        вело = true;
+      }
+      c.stroke();
+    };
+    c.lineWidth = 1.4;
+    if (c.setLineDash) c.setLineDash([]);
+    for (const с of к.dust.syndynes){
+      c.strokeStyle = КОМЕТА_ПОКАЗ.синдинаЦвет; ломаная(с.points);
+    }
+    c.lineWidth = 1;
+    if (c.setLineDash) c.setLineDash([3, 3]);
+    for (const с of к.dust.synchrones){
+      c.strokeStyle = КОМЕТА_ПОКАЗ.синхронаЦвет; ломаная(с.points);
+    }
+    if (c.setLineDash) c.setLineDash([]);
+    c.fillStyle = КОМЕТА_ПОКАЗ.пылинкаЦвет;
+    for (const ч of к.dust.particles){
+      const т = точка(ч.dir, q);
+      if (!т) continue;
+      c.beginPath(); c.arc(т.x, т.y, 1.5, 0, 6.283185); c.fill();
+    }
   }
   c.restore();
 }
