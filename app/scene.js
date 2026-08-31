@@ -90,6 +90,14 @@ function currentScene(){
        Физика у них общая, поэтому это ПОКАЗ, а не астрономия. */
     starProfile: state.display.starProfile,
     figNames: !!opt.figNam,
+    /* ВЫБРАННАЯ КОМЕТА — часть видимого неба, а не открытая панель. Без
+       неё ссылка обещает одно небо, а показывает другое: получатель
+       приходил на верную дату и в верное место, и не находил кометы, о
+       которой ссылка. Хранится каноническое имя объекта и появление —
+       того же, чем живёт искатель. */
+    comet: state.display.comet
+      ? { id: state.display.comet.id, apparition: state.display.comet.apparition || null }
+      : null,
   };
 }
 
@@ -124,6 +132,10 @@ const СХЕМА_V1 = [
      пропустит, а новая примет старую ссылку без них. Поднимать версию
      пришлось бы, если бы изменился смысл существующего поля, его запись
      или появилось обязательное atomic-состояние. */
+  /* Выбранная комета. Восстановимая: негодное имя — это отсутствие
+     кометы на карте, а не другое наблюдение, поэтому ссылка не
+     отвергается целиком. */
+  { key: "c", класс: "recoverable", обязательное: false },
   { key: "r", класс: "recoverable", обязательное: false },
   { key: "m", класс: "recoverable", обязательное: false },
   { key: "s", класс: "recoverable", обязательное: false },
@@ -156,6 +168,8 @@ function encodeScene(sc){
     i: () => sc.instruments
            ? `${sc.instruments.analemma ? "1" : "0"}${sc.instruments.daynight ? "1" : "0"}`
            : null,
+    c: () => sc.comet && sc.comet.id
+           ? `${sc.comet.id}${sc.comet.apparition ? "~" + sc.comet.apparition : ""}` : null,
     sp: () => sc.starProfile || null,
     cn: () => sc.figNames === null || sc.figNames === undefined
             ? null : (sc.figNames ? "1" : "0"),
@@ -300,6 +314,10 @@ function decodeScene(текст){
                      : { refraction: разобрано.r, magLimit: разобрано.m },
                span: разобрано.s, instruments: разобрано.i,
                starProfile: разобрано.sp, figNames: разобрано.cn,
+               comet: разобрано.c ? (() => {
+                 const ч = String(разобрано.c).split("~");
+                 return { id: ч[0], apparition: ч[1] || null };
+               })() : null,
                observer: разобрано.o, instant: разобрано.t, view: разобрано.v,
                presentation: p || (разобрано.f ? { light: null, grid: null,
                                                    layers: null, phenomenon: разобрано.f }
@@ -370,6 +388,15 @@ function applyScene(sc){
     }
     state.playback.sampleStepSec = 0;
     syncToggles();
+  }
+  /* Выбранная комета — СВОЕЙ дверью, тем же selectComet, которым ходит
+     искатель, а не записью в состояние: иначе ссылка ставила бы поле,
+     которое через настоящий путь установки не проходит. Дверь сама
+     решит, есть ли что рисовать в этот миг, и сама скажет, если нет. */
+  if (sc.comet && sc.comet.id && typeof selectComet === "function"){
+    if (sc.comet.apparition)
+      state.display.comet = { id: sc.comet.id, apparition: sc.comet.apparition };
+    selectComet(sc.comet.id);
   }
   /* Порядок: сперва то, что меняет само небо, потом приборы. Каждое поле
      ставится СВОЕЙ существующей дверью — иначе получилось бы поле,
