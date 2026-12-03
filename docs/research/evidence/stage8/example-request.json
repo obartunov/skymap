@@ -1,0 +1,24 @@
+{
+  "schema": "skymap.science/1",
+  "model": "sha256:5609cc27380cabc4d05e055d549c5ffb134c7ae33ea482b173d11309f8f4b78a",
+  "observer": {
+    "body": "earth",
+    "latitudeDeg": 55.75,
+    "longitudeEastDeg": 37.6
+  },
+  "instant": "2026-08-12T23:00:00.000Z",
+  "query": {
+    "op": "crossing",
+    "value": {
+      "op": "altitude",
+      "target": "body:sun"
+    },
+    "threshold": -0.833,
+    "direction": "increasing",
+    "search": {
+      "maxDays": 1,
+      "stepSec": 600,
+      "direction": "future"
+    }
+  }
+}

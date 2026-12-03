@@ -1,0 +1,59 @@
+{
+  "schema": "skymap.science/1",
+  "model": "sha256:5609cc27380cabc4d05e055d549c5ffb134c7ae33ea482b173d11309f8f4b78a",
+  "request": {
+    "schema": "skymap.science/1",
+    "model": "sha256:5609cc27380cabc4d05e055d549c5ffb134c7ae33ea482b173d11309f8f4b78a",
+    "observer": {
+      "body": "earth",
+      "latitudeDeg": 55.75,
+      "longitudeEastDeg": 37.6
+    },
+    "instant": "2026-08-12T23:00:00.000Z",
+    "query": {
+      "op": "crossing",
+      "value": {
+        "op": "altitude",
+        "target": "body:sun"
+      },
+      "threshold": -0.833,
+      "direction": "increasing",
+      "search": {
+        "maxDays": 1,
+        "stepSec": 600,
+        "direction": "future"
+      }
+    }
+  },
+  "provenance": {
+    "sourcesSha256": {
+      "data/embedded.js": "44fcf381b75cd6f566cbd90bcc6a4fb3d3d5a0ab69c6491f8888c305cad956b9",
+      "data/bsc.js": "8590101de062b8684489ae104156289f83c688918315e9495dcd06b17061be68",
+      "data/catalog.js": "582e431af83f088ea317018a1a7c9fa4f7192732e31228582d9c9c4804c555d0",
+      "data/comets.js": "626010a94d031472d5e54ee9cc14f7eb49bf94712362e5ee3df57f429259b4be",
+      "lib/civil_time.js": "5b9bc0208c573e32e1ded5cd2a45d2b8fb0e0baec7cd4f0f9d1493f1dae24fb2",
+      "lib/sample.js": "86e24e5ab1ea4ed6b2a656f803f7b6c34412fdb06c0f86be7b8aba3637b0efa8",
+      "lib/event_search.js": "46fb0a7c5a308cdd52d9ecf7187617152f04315f9bcb5061e1278a8a65d8d05f",
+      "lib/astro.js": "4760dce308c7f0b67a6fa185d66e17856b440025aaa089a4032003a823b3ef83",
+      "lib/geom.js": "05afaee80102c2f005b252c20158fbbfb95a35d4433388902754338efa0f3aa0",
+      "lib/precess.js": "474d37d2ec498f9aac53e14a2e22e8ffff4ef60396725bac28bdf67e3c55682b",
+      "lib/stellar.js": "51b7e934ca5f6765463c1b17bf54ca71ef21bffe6b678bbe6e3435420ac805da",
+      "lib/sunmoon.js": "0508e0e8874c25d852349ea54756000bc9772d494ec106af5e3b81bdc303da56",
+      "lib/planets.js": "d01f1d8c77cf1e255538785222ef94f557081ec5fb8d2a490356c421c266e2fc",
+      "lib/find_engine.js": "b4422ee82c336ef719fcf8bbaaf87070e5e9b8a38af08209c8ceff872729b6c7",
+      "lib/science_api.js": "47eeadec5749a47a3aa352a16d1bddcc5b2c0d7678c85862e50b5837649f8d31",
+      "tools/build-science.py": "f433c7c2ce396c96ac618426bfc642cc37e7a00679cd4d1623d5620145851a2d"
+    },
+    "catalog": "BSC5 V/50; AstroNet quantized J2000 positions; BSC proper motions",
+    "time": "ECMAScript ISO proleptic Gregorian / POSIX-like milliseconds; UT≈UTC; no leap seconds or TT/ΔT correction",
+    "coordinates": "model equatorial mean of date; geometric horizontal, azimuth north through east; lunar parallax on Earth only, solar/planet positions centre-based; zenith azimuth convention not physical",
+    "models": "SkyMap Meeus/Schlyter approximations; Vondrak long-term precession; linear stellar motion with zero unknown radial velocity; simplified lunar rotation",
+    "validity": "v1 input limits: star Earth years -10000..10000; solar-system or Moon observer 1800..2200. Input limits are not accuracy guarantees. Ancient Earth rotation and lunar observer accuracy unvalidated."
+  },
+  "result": {
+    "status": "found",
+    "instant": "2026-08-13T01:57:16.816Z",
+    "value": -0.8335523440615079,
+    "unit": "deg"
+  }
+}

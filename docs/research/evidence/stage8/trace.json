@@ -1,0 +1,321 @@
+{
+  "model": "sha256:5609cc27380cabc4d05e055d549c5ffb134c7ae33ea482b173d11309f8f4b78a",
+  "wrappedFunctions": 188,
+  "paths": 89,
+  "calls": 4211,
+  "cases": 8,
+  "edges": {
+    "<consumer> -> runScience": 8,
+    "_obsHelio -> earthHelio": 189,
+    "_obsHelio -> moonOffset": 1,
+    "_obsHelio -> требуетНаблюдателя": 189,
+    "_ofDateToHorizontal -> _horizComp": 190,
+    "computeObserverFrame -> julianDay": 1,
+    "computeObserverFrame -> lst": 191,
+    "computeObserverFrame -> poleMatrix": 1,
+    "createFindContext -> требуетНаблюдателя": 8,
+    "earthHelio -> sunRect": 189,
+    "evalValueIn -> гдеНаНебеIn": 185,
+    "evalValueIn -> угловоеРасстояние": 1,
+    "findCrossingInstantIn -> searchTimeCrossing": 2,
+    "findEventIn -> findContextFor": 2,
+    "findEventIn -> findCrossingInstantIn": 2,
+    "fromRect -> obliq": 1,
+    "gmst -> julianDay": 191,
+    "horizontalIn -> _ofDateToHorizontal": 190,
+    "j2000ToOfDate -> precMatrix": 3,
+    "lst -> gmst": 191,
+    "ltEclPole -> ltSum": 3,
+    "ltEquPole -> ltSum": 3,
+    "moonOffset -> moonPos": 1,
+    "moonPos -> obliq": 3,
+    "moonSeen -> _obsHelio": 2,
+    "moonSeen -> moonPos": 2,
+    "moonSeen -> требуетНаблюдателя": 2,
+    "moonTopo -> _moonTopo": 2,
+    "moonTopo -> observerVec": 2,
+    "planetPos -> _obsHelio": 1,
+    "planetPos -> kepler": 1,
+    "planetPos -> требуетНаблюдателя": 1,
+    "precMatrix -> ltEclPole": 3,
+    "precMatrix -> ltEquPole": 3,
+    "runScience -> computeObserverFrame": 5,
+    "runScience -> createEarthObserver": 7,
+    "runScience -> createFindContext": 8,
+    "runScience -> createMoonObserver": 1,
+    "runScience -> evalValueIn": 2,
+    "runScience -> findEventIn": 2,
+    "runScience -> horizontalIn": 5,
+    "runScience -> julianDay": 8,
+    "runScience -> scienceFields": 26,
+    "runScience -> scienceFinite": 26,
+    "runScience -> scienceInstant": 10,
+    "runScience -> scienceModern": 9,
+    "runScience -> scienceNumber": 22,
+    "runScience -> scienceTarget": 5,
+    "runScience -> scienceValue": 3,
+    "runScience -> stellarIndexByHR": 2,
+    "runScience -> stellarJ2000At": 2,
+    "runScience -> локальныеКоординаты": 5,
+    "scienceResolver -> julianDay": 3,
+    "scienceResolver -> stellarIndexByHR": 3,
+    "scienceResolver -> stellarOfDateAt": 3,
+    "scienceTarget -> stellarIndexByHR": 3,
+    "scienceValue -> scienceFields": 3,
+    "scienceValue -> scienceTarget": 4,
+    "searchTimeCrossing -> validateSearchDomain": 2,
+    "searchTimeCrossing -> отклонение": 184,
+    "starDecAt -> _пмПересчёт": 5,
+    "starRAAt -> _пмПересчёт": 5,
+    "stellarJ2000At -> starDecAt": 5,
+    "stellarJ2000At -> starRAAt": 5,
+    "stellarOfDateAt -> j2000ToOfDate": 3,
+    "stellarOfDateAt -> stellarJ2000At": 3,
+    "sunPos -> obliq": 186,
+    "sunSeen -> _obsHelio": 186,
+    "sunSeen -> fromRect": 1,
+    "sunSeen -> sunPos": 186,
+    "sunSeen -> требуетНаблюдателя": 186,
+    "гдеНаНебеIn -> computeObserverFrame": 185,
+    "гдеНаНебеIn -> horizontalIn": 185,
+    "гдеНаНебеIn -> локальныеКоординаты": 185,
+    "дискЦели -> computeObserverFrame": 2,
+    "дискЦели -> julianDay": 3,
+    "дискЦели -> moonSeen": 2,
+    "дискЦели -> moonTopo": 2,
+    "дискЦели -> экваториальныеЦели": 1,
+    "локальныеКоординаты -> дискЦели": 1,
+    "локальныеКоординаты -> экваториальныеЦели": 189,
+    "отклонение -> evalValueIn": 184,
+    "планетаЦели -> planetPos": 1,
+    "угловоеРасстояние -> дискЦели": 2,
+    "угловоеРасстояние -> расстояниеМежду": 1,
+    "экваториальныеЦели -> julianDay": 190,
+    "экваториальныеЦели -> scienceResolver": 3,
+    "экваториальныеЦели -> sunSeen": 186,
+    "экваториальныеЦели -> планетаЦели": 1
+  },
+  "requests": [
+    {
+      "schema": "skymap.science/1",
+      "model": "sha256:5609cc27380cabc4d05e055d549c5ffb134c7ae33ea482b173d11309f8f4b78a",
+      "observer": {
+        "body": "earth",
+        "latitudeDeg": 55.75,
+        "longitudeEastDeg": 37.6
+      },
+      "instant": "2026-08-12T23:00:00.000Z",
+      "query": {
+        "op": "observe",
+        "target": "hr:2491"
+      }
+    },
+    {
+      "schema": "skymap.science/1",
+      "model": "sha256:5609cc27380cabc4d05e055d549c5ffb134c7ae33ea482b173d11309f8f4b78a",
+      "observer": {
+        "body": "earth",
+        "latitudeDeg": 27.72,
+        "longitudeEastDeg": 85.32
+      },
+      "instant": "-002999-06-21T12:00:00.000Z",
+      "query": {
+        "op": "observe",
+        "target": "hr:424"
+      }
+    },
+    {
+      "schema": "skymap.science/1",
+      "model": "sha256:5609cc27380cabc4d05e055d549c5ffb134c7ae33ea482b173d11309f8f4b78a",
+      "observer": {
+        "body": "earth",
+        "latitudeDeg": -90,
+        "longitudeEastDeg": 0
+      },
+      "instant": "2100-01-15T12:00:00.000Z",
+      "query": {
+        "op": "crossing",
+        "value": {
+          "op": "altitude",
+          "target": "body:sun"
+        },
+        "threshold": -0.833,
+        "direction": "increasing",
+        "search": {
+          "maxDays": 1,
+          "stepSec": 600,
+          "direction": "future"
+        }
+      }
+    },
+    {
+      "schema": "skymap.science/1",
+      "model": "sha256:5609cc27380cabc4d05e055d549c5ffb134c7ae33ea482b173d11309f8f4b78a",
+      "observer": {
+        "body": "moon",
+        "latitudeDeg": 15,
+        "longitudeEastDeg": 22
+      },
+      "instant": "2026-08-12T23:00:00.000Z",
+      "query": {
+        "op": "observe",
+        "target": "body:sun"
+      }
+    },
+    {
+      "schema": "skymap.science/1",
+      "model": "sha256:5609cc27380cabc4d05e055d549c5ffb134c7ae33ea482b173d11309f8f4b78a",
+      "observer": {
+        "body": "earth",
+        "latitudeDeg": 55.75,
+        "longitudeEastDeg": 37.6
+      },
+      "instant": "2026-08-12T23:00:00.000Z",
+      "query": {
+        "op": "observe",
+        "target": "planet:mars"
+      }
+    },
+    {
+      "schema": "skymap.science/1",
+      "model": "sha256:5609cc27380cabc4d05e055d549c5ffb134c7ae33ea482b173d11309f8f4b78a",
+      "observer": {
+        "body": "earth",
+        "latitudeDeg": 55.75,
+        "longitudeEastDeg": 37.6
+      },
+      "instant": "2026-08-12T23:00:00.000Z",
+      "query": {
+        "op": "observe",
+        "target": "body:moon"
+      }
+    },
+    {
+      "schema": "skymap.science/1",
+      "model": "sha256:5609cc27380cabc4d05e055d549c5ffb134c7ae33ea482b173d11309f8f4b78a",
+      "observer": {
+        "body": "earth",
+        "latitudeDeg": 55.75,
+        "longitudeEastDeg": 37.6
+      },
+      "instant": "2026-08-12T23:00:00.000Z",
+      "query": {
+        "op": "value",
+        "value": {
+          "op": "angular-separation",
+          "a": "hr:2491",
+          "b": "body:moon"
+        }
+      }
+    },
+    {
+      "schema": "skymap.science/1",
+      "model": "sha256:5609cc27380cabc4d05e055d549c5ffb134c7ae33ea482b173d11309f8f4b78a",
+      "observer": {
+        "body": "earth",
+        "latitudeDeg": 55.75,
+        "longitudeEastDeg": 37.6
+      },
+      "instant": "2026-08-12T23:00:00.000Z",
+      "query": {
+        "op": "crossing",
+        "value": {
+          "op": "altitude",
+          "target": "body:sun"
+        },
+        "threshold": -0.833,
+        "direction": "increasing",
+        "search": {
+          "maxDays": 1,
+          "stepSec": 600,
+          "direction": "future"
+        }
+      }
+    }
+  ],
+  "results": [
+    {
+      "target": "hr:2491",
+      "jdUtcLike": 2461265.4583333335,
+      "equatorialOfDate": {
+        "raHours": 6.771535016591361,
+        "decDeg": -16.758254309164272
+      },
+      "horizontalGeometric": {
+        "altDeg": -29.192185816260444,
+        "azNorthDeg": 76.48437819355672
+      },
+      "stellarJ2000": {
+        "raHours": 6.751715272254657,
+        "decDeg": -16.728907287326294
+      }
+    },
+    {
+      "target": "hr:424",
+      "jdUtcLike": 625869,
+      "equatorialOfDate": {
+        "raHours": 21.88261972033544,
+        "decDeg": 62.58733667796728
+      },
+      "horizontalGeometric": {
+        "altDeg": 2.6311004572135377,
+        "azNorthDeg": 11.559894036459866
+      },
+      "stellarJ2000": {
+        "raHours": 2.5299999713897705,
+        "decDeg": 89.26000213623047
+      }
+    },
+    {
+      "status": "not-found-in-sampled-window",
+      "instant": null
+    },
+    {
+      "target": "body:sun",
+      "jdUtcLike": 2461265.4583333335,
+      "equatorialOfDate": {
+        "raHours": 9.509768641889181,
+        "decDeg": 14.733854502263517
+      },
+      "horizontalGeometric": {
+        "altDeg": -64.94811675881496,
+        "azNorthDeg": 55.06938712864036
+      }
+    },
+    {
+      "target": "planet:mars",
+      "jdUtcLike": 2461265.4583333335,
+      "equatorialOfDate": {
+        "raHours": 6.077304199633238,
+        "decDeg": 23.689059857461107
+      },
+      "horizontalGeometric": {
+        "altDeg": 10.374849168612613,
+        "azNorthDeg": 62.81587322072414
+      }
+    },
+    {
+      "target": "body:moon",
+      "jdUtcLike": 2461265.4583333335,
+      "equatorialOfDate": {
+        "raHours": 9.731566543121104,
+        "decDeg": 13.431419009995217
+      },
+      "horizontalGeometric": {
+        "altDeg": -19.17929690121663,
+        "azNorthDeg": 18.58814591243066
+      }
+    },
+    {
+      "value": 53.24196010495878,
+      "unit": "deg"
+    },
+    {
+      "status": "found",
+      "instant": "2026-08-13T01:57:16.816Z",
+      "value": -0.8335523440615079,
+      "unit": "deg"
+    }
+  ],
+  "traceOnOffEqual": true
+}

@@ -1,0 +1,33 @@
+{
+  "result": [
+    {
+      "name": "Sirius",
+      "hr": 2491,
+      "instant": "2026-08-12T23:00:00Z",
+      "named": {
+        "alt": -29.192185816260444,
+        "az": 76.48437819355672
+      },
+      "catalog": {
+        "alt": -29.192185816260444,
+        "az": 76.48437819355672
+      },
+      "deltaAltitudeDeg": 0
+    },
+    {
+      "name": "Arcturus",
+      "hr": 5340,
+      "instant": "3026-01-15T12:00:00Z",
+      "named": {
+        "alt": 2.6620938798480176,
+        "az": 291.6495253645603
+      },
+      "catalog": {
+        "alt": 2.6620938798480176,
+        "az": 291.6495253645603
+      },
+      "deltaAltitudeDeg": 0
+    }
+  ],
+  "nonStarNameAccepted": false
+}

@@ -1,0 +1,20 @@
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ -29.188079620691227
+- -29.192185816260444
+       ^
+
+    at file:///mnt/data/skymap-stage8/tests/science-api.mjs:73:9 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: -29.188079620691227,
+  expected: -29.192185816260444,
+  operator: 'strictEqual'
+}
+
+Node.js v22.16.0

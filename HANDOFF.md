@@ -3681,3 +3681,7 @@ headless feasibility, shared meteor scene, remaining locale dependencies fixed,
 90/90 tests on both builds, source inventory and F20/F21/F22 frontiers.
 Next: narrow serializable science API for SkyCraft and independent science
 validation. No master or GitHub changes; browser and historical product HOLDs unchanged.
+
+### ARCH-AUDIT-8 — scientific API checkpoint
+
+See canonical STATE.md and [Science API v1](docs/science-api.md). `make science` produces standalone ES module; JSON requests explicitly bind observer, date, stable HR/body/planet ID, operation and exact source/catalog fingerprint. Independent process replay succeeded; existing 91 stands pass in both builds. Shared stellar coordinates fix name/catalog discrepancy in scoped tests. Twelve ambiguous named stars, scientific validity ranges, time scales, F20–F22 and browser HOLD remain open. Next: bounded time-series and first replayable SkyCraft experiment, not broad UI refactoring. No GitHub or master changes.

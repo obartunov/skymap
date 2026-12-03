@@ -1,0 +1,4 @@
+64263e8 ARCH-AUDIT-6: bind presentation locale, fonts and measured hit targets to frame
+2047b48 Bind presentation metrics and stellar profile to retained frames
+80c4e93 ARCH-AUDIT-4: own camera transform results and reuse explicit hot-loop buffers
+bcd1583 ARCH-AUDIT-3: deterministic epoch cache and explicit frame inputs

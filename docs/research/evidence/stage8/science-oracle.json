@@ -1,0 +1,488 @@
+{
+  "swisseph": "2.10.03",
+  "flags": 2132,
+  "summary": {
+    "planet_deg": {
+      "n": 28,
+      "max_abs_error": 0.026941368319272643,
+      "budget": 0.5,
+      "within_budget": true
+    },
+    "sunrise_seconds": {
+      "n": 4,
+      "max_abs_error": 1.3412520289421082,
+      "budget": 120,
+      "within_budget": true
+    },
+    "sirius_arcsec": {
+      "n": 3,
+      "max_abs_error": 28.362850940383584,
+      "budget": 60,
+      "within_budget": true
+    }
+  },
+  "rows": [
+    {
+      "kind": "planet_deg",
+      "target": "mercury",
+      "date": "2000-01-01T12:00:00.000Z",
+      "error": 0.0011703962665083898,
+      "oracleRaDeg": 272.092906399839,
+      "oracleDecDeg": -24.421055837922868,
+      "flags": 3668,
+      "result": {
+        "raHours": 18.139612749026636,
+        "decDeg": -24.421090480635012
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "venus",
+      "date": "2000-01-01T12:00:00.000Z",
+      "error": 0.0016713651713522407,
+      "oracleRaDeg": 239.90466913175618,
+      "oracleDecDeg": -18.452845616405863,
+      "flags": 3668,
+      "result": {
+        "raHours": 15.993756658982745,
+        "decDeg": -18.45334717505475
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "mars",
+      "date": "2000-01-01T12:00:00.000Z",
+      "error": 0.0009407092123757322,
+      "oracleRaDeg": 330.5288089320492,
+      "oracleDecDeg": -13.17893112438156,
+      "flags": 3668,
+      "result": {
+        "raHours": 22.03531189760128,
+        "decDeg": -13.178521065025627
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "jupiter",
+      "date": "2000-01-01T12:00:00.000Z",
+      "error": 0.015018338737510475,
+      "oracleRaDeg": 23.872194666773876,
+      "oracleDecDeg": 8.596838022994016,
+      "flags": 3668,
+      "result": {
+        "raHours": 1.5923393243740216,
+        "decDeg": 8.604774226879801
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "saturn",
+      "date": "2000-01-01T12:00:00.000Z",
+      "error": 0.023727160147681756,
+      "oracleRaDeg": 38.7678233137977,
+      "oracleDecDeg": 12.616908102904757,
+      "flags": 3668,
+      "result": {
+        "raHours": 2.5831754129558933,
+        "decDeg": 12.603691079848245
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "uranus",
+      "date": "2000-01-01T12:00:00.000Z",
+      "error": 0.0031634339209839573,
+      "oracleRaDeg": 317.4851118666753,
+      "oracleDecDeg": -17.01847025784137,
+      "flags": 3668,
+      "result": {
+        "raHours": 21.165476691698693,
+        "decDeg": -17.01988030509274
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "neptune",
+      "date": "2000-01-01T12:00:00.000Z",
+      "error": 0.01235716446018003,
+      "oracleRaDeg": 305.4436957894605,
+      "oracleDecDeg": -19.21223299293813,
+      "flags": 3668,
+      "result": {
+        "raHours": 20.362060590314464,
+        "decDeg": -19.214860065309864
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "mercury",
+      "date": "2026-06-21T12:00:00.000Z",
+      "error": 0.002456320113135996,
+      "oracleRaDeg": 115.549915753026,
+      "oracleDecDeg": 21.25218337133018,
+      "flags": 3668,
+      "result": {
+        "raHours": 7.703503411893818,
+        "decDeg": 21.252159181046988
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "venus",
+      "date": "2026-06-21T12:00:00.000Z",
+      "error": 0.0010915246211364615,
+      "oracleRaDeg": 132.3301670797663,
+      "oracleDecDeg": 19.82650068170275,
+      "flags": 3668,
+      "result": {
+        "raHours": 8.821935670489157,
+        "decDeg": 19.82674020559456
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "mars",
+      "date": "2026-06-21T12:00:00.000Z",
+      "error": 0.007067214775424391,
+      "oracleRaDeg": 52.51112321595128,
+      "oracleDecDeg": 18.558631283069438,
+      "flags": 3668,
+      "result": {
+        "raHours": 3.5002641048214134,
+        "decDeg": 18.556668787264393
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "jupiter",
+      "date": "2026-06-21T12:00:00.000Z",
+      "error": 0.0006889120108065511,
+      "oracleRaDeg": 120.35122946128736,
+      "oracleDecDeg": 20.94786659485044,
+      "flags": 3668,
+      "result": {
+        "raHours": 8.02337780242112,
+        "decDeg": 20.94831236473426
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "saturn",
+      "date": "2026-06-21T12:00:00.000Z",
+      "error": 0.02664667704664619,
+      "oracleRaDeg": 13.52690384312817,
+      "oracleDecDeg": 3.2506669251137246,
+      "flags": 3668,
+      "result": {
+        "raHours": 0.9001362633278518,
+        "decDeg": 3.240970928558739
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "uranus",
+      "date": "2026-06-21T12:00:00.000Z",
+      "error": 0.02099680459799747,
+      "oracleRaDeg": 61.21701733996086,
+      "oracleDecDeg": 20.642951365597813,
+      "flags": 3668,
+      "result": {
+        "raHours": 4.082600009227849,
+        "decDeg": 20.647157888691794
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "neptune",
+      "date": "2026-06-21T12:00:00.000Z",
+      "error": 0.0025909034967872033,
+      "oracleRaDeg": 4.52913343358567,
+      "oracleDecDeg": 0.4811825315345019,
+      "flags": 3668,
+      "result": {
+        "raHours": 0.301784142204167,
+        "decDeg": 0.4801384479723955
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "mercury",
+      "date": "2026-08-12T17:48:00.000Z",
+      "error": 0.0014228852005277923,
+      "oracleRaDeg": 127.64230598586532,
+      "oracleDecDeg": 19.571398671957187,
+      "flags": 3668,
+      "result": {
+        "raHours": 8.509386452733406,
+        "decDeg": 19.57144883782544
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "venus",
+      "date": "2026-08-12T17:48:00.000Z",
+      "error": 0.001959121897454079,
+      "oracleRaDeg": 184.96639640884305,
+      "oracleDecDeg": -3.3874274223445364,
+      "flags": 3668,
+      "result": {
+        "raHours": 12.330977209552442,
+        "decDeg": -3.3865179511412955
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "mars",
+      "date": "2026-08-12T17:48:00.000Z",
+      "error": 0.0043148409096376815,
+      "oracleRaDeg": 91.00790706003862,
+      "oracleDecDeg": 23.687243258923466,
+      "flags": 3668,
+      "result": {
+        "raHours": 6.066879879014289,
+        "decDeg": 23.687091302527005
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "jupiter",
+      "date": "2026-08-12T17:48:00.000Z",
+      "error": 0.0007558055396081759,
+      "oracleRaDeg": 132.13546589840297,
+      "oracleDecDeg": 18.33366053413019,
+      "flags": 3668,
+      "result": {
+        "raHours": 8.808986718775156,
+        "decDeg": 18.33407602487394
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "saturn",
+      "date": "2026-08-12T17:48:00.000Z",
+      "error": 0.026941368319272643,
+      "oracleRaDeg": 14.350972789216298,
+      "oracleDecDeg": 3.33836663954934,
+      "flags": 3668,
+      "result": {
+        "raHours": 0.9550396776768669,
+        "decDeg": 3.329201954992369
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "uranus",
+      "date": "2026-08-12T17:48:00.000Z",
+      "error": 0.02297298884537422,
+      "oracleRaDeg": 63.449826155751616,
+      "oracleDecDeg": 21.037628980124865,
+      "flags": 3668,
+      "result": {
+        "raHours": 4.231600861411584,
+        "decDeg": 21.041890497631318
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "neptune",
+      "date": "2026-08-12T17:48:00.000Z",
+      "error": 0.0028150924999540894,
+      "oracleRaDeg": 4.29402304553056,
+      "oracleDecDeg": 0.3323506265769115,
+      "flags": 3668,
+      "result": {
+        "raHours": 0.2860969012703966,
+        "decDeg": 0.33120062620161667
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "mercury",
+      "date": "2035-12-21T00:00:00.000Z",
+      "error": 0.00375959012001314,
+      "oracleRaDeg": 290.1965474267096,
+      "oracleDecDeg": -24.102332747184157,
+      "flags": 3668,
+      "result": {
+        "raHours": 19.346709452773148,
+        "decDeg": -24.101925004797057
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "venus",
+      "date": "2035-12-21T00:00:00.000Z",
+      "error": 0.0019446357766803467,
+      "oracleRaDeg": 304.82627123652316,
+      "oracleDecDeg": -21.516912072602985,
+      "flags": 3668,
+      "result": {
+        "raHours": 20.321886496871162,
+        "decDeg": -21.516434222474633
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "mars",
+      "date": "2035-12-21T00:00:00.000Z",
+      "error": 0.011201656876111967,
+      "oracleRaDeg": 8.6257495094725,
+      "oracleDecDeg": 3.7561950698879696,
+      "flags": 3668,
+      "result": {
+        "raHours": 0.5757277461127993,
+        "decDeg": 3.760944790447462
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "jupiter",
+      "date": "2035-12-21T00:00:00.000Z",
+      "error": 0.018860297755339022,
+      "oracleRaDeg": 39.05939541499595,
+      "oracleDecDeg": 14.029343145184582,
+      "flags": 3668,
+      "result": {
+        "raHours": 2.6026929368722675,
+        "decDeg": 14.025359296030592
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "saturn",
+      "date": "2035-12-21T00:00:00.000Z",
+      "error": 0.0078019382202270575,
+      "oracleRaDeg": 141.58575582093852,
+      "oracleDecDeg": 16.045902770344576,
+      "flags": 3668,
+      "result": {
+        "raHours": 9.438866773844056,
+        "decDeg": 16.053242004777186
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "uranus",
+      "date": "2035-12-21T00:00:00.000Z",
+      "error": 0.013354455414178616,
+      "oracleRaDeg": 104.84208111582979,
+      "oracleDecDeg": 23.12603712829906,
+      "flags": 3668,
+      "result": {
+        "raHours": 6.990440050713884,
+        "decDeg": 23.125833411921665
+      }
+    },
+    {
+      "kind": "planet_deg",
+      "target": "neptune",
+      "date": "2035-12-21T00:00:00.000Z",
+      "error": 0.00433136280458102,
+      "oracleRaDeg": 20.8438078635561,
+      "oracleDecDeg": 6.93970275299608,
+      "flags": 3668,
+      "result": {
+        "raHours": 1.3893193097727097,
+        "decDeg": 6.938014472996974
+      }
+    },
+    {
+      "kind": "sunrise_seconds",
+      "date": "2000-01-01T12:00:00.000Z",
+      "error": 0.4911258816719055,
+      "oracleJd": 2451545.7494461937,
+      "result": {
+        "status": "found",
+        "instant": "2000-01-02T05:59:11.660Z",
+        "value": -0.8328859038399206,
+        "unit": "deg"
+      },
+      "latitudeDeg": 55.75,
+      "longitudeEastDeg": 37.6
+    },
+    {
+      "kind": "sunrise_seconds",
+      "date": "2026-06-21T12:00:00.000Z",
+      "error": 0.5721956491470337,
+      "oracleJd": 2461213.5311989835,
+      "result": {
+        "status": "found",
+        "instant": "2026-06-22T00:44:55.020Z",
+        "value": -0.8325525992591445,
+        "unit": "deg"
+      },
+      "latitudeDeg": 55.75,
+      "longitudeEastDeg": 37.6
+    },
+    {
+      "kind": "sunrise_seconds",
+      "date": "2026-08-12T17:48:00.000Z",
+      "error": 1.3412520289421082,
+      "oracleJd": 2461265.581461519,
+      "result": {
+        "status": "found",
+        "instant": "2026-08-13T01:57:16.934Z",
+        "value": -0.8333087364602354,
+        "unit": "deg"
+      },
+      "latitudeDeg": 55.75,
+      "longitudeEastDeg": 37.6
+    },
+    {
+      "kind": "sunrise_seconds",
+      "date": "2035-12-21T00:00:00.000Z",
+      "error": 0.39303749799728394,
+      "oracleJd": 2464682.748154224,
+      "result": {
+        "status": "found",
+        "instant": "2035-12-21T05:57:20.918Z",
+        "value": -0.8325965055780854,
+        "unit": "deg"
+      },
+      "latitudeDeg": 55.75,
+      "longitudeEastDeg": 37.6
+    },
+    {
+      "kind": "sirius_arcsec",
+      "date": "2000-01-01T12:00:00.000Z",
+      "error": 28.362850940383584,
+      "oracleUnit": [
+        -0.18745522882187937,
+        0.9392175287954774,
+        -0.28762991984606473
+      ],
+      "result": {
+        "raHours": 6.751999855041504,
+        "decDeg": -16.719999313354492
+      }
+    },
+    {
+      "kind": "sirius_arcsec",
+      "date": "2026-08-12T23:00:00.000Z",
+      "error": 28.28988879755985,
+      "oracleUnit": [
+        -0.1873772516887871,
+        0.9391867899156549,
+        -0.2877810612209995
+      ],
+      "result": {
+        "raHours": 6.751715272254657,
+        "decDeg": -16.728907287326294
+      }
+    },
+    {
+      "kind": "sirius_arcsec",
+      "date": "2100-01-01T12:00:00.000Z",
+      "error": 28.120817902530444,
+      "oracleUnit": [
+        -0.18716215187732585,
+        0.9391018628054819,
+        -0.2881978837186743
+      ],
+      "result": {
+        "raHours": 6.750930386444519,
+        "decDeg": -16.75347091308471
+      }
+    }
+  ]
+}
