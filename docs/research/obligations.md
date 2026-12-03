@@ -1,0 +1,17 @@
+# Typed obligation graph — stage 2
+
+Code revision `3a8a6785cb4a2d5473568fc7422d75dfe0cf93c4`. Edges below are semantic dependencies, not merely dynamic call edges. Evidence paths relative to this document. GREEN is scoped, not a whole-invariant acceptance. RED = witnessed counterexample; YELLOW = open.
+
+| Edge / invariant | Dependency and preconditions | Source anchor | Oracle / workload | Evidence | State / scope |
+|---|---|---|---|---|---|
+| F1 I3 | explicit observer -> FIND, even with UI latitude experiment active | app/find.js; lib/find_engine.js:createFindContext/findContextFor | interleave observers, same input same output, negative control on old code | evidence/context-red.log, context-green.log | GREEN for 10 new assertions; baseline RED preserved |
+| F2 I3/I4 | daycycle -> pure context, Earth local mean solar day | lib/daycycle.js:сутки; lib/find_engine.js:findEventIn | south/north latitude; UI state unchanged | tests/find-context.mjs; suite-summary.json | GREEN tested Earth cases; lunar day YELLOW |
+| F3 I4 | headless VM -> event search and registry, no DOM/state | lib/find_engine.js; tests/find-headless.mjs | actual pure libraries, fixture star resolver, Earth/Moon/geo, crossing/minimum, acceptance/classification | evidence/find-trace.log | GREEN for fixture; trace shows 66 vertices/103 edges, not exhaustive |
+| F4 I1 | geometric altitude -> topocentric Earth model | lib/find_engine.js:evalValueIn; lib/sunmoon.js | independent Swiss Ephemeris 2.10.03/Moshier, 4 dates x 4 sites x 2 bodies; UT≈UTC, mean of date | evidence/ephemeris-audit.json; tools/architecture/ephemeris-audit.py | GREEN sample budgets Sun .05°, Moon .5°; full epoch range YELLOW |
+| F5 I1 | eclipse target -> local/geocentric geometry, classification | lib/find_engine.js:findContextFor/classifyEventIn | existing event fixtures, headless local/geocentric; no independent event catalog comparison yet | suite-summary.json; tests/find-headless.mjs | GREEN existing regression only; independent event oracle YELLOW |
+| F6 I2 | instant -> precession -> FrameEngine, cache order irrelevant | lib/geom.js:computePrecession/deriveSkyContext/deriveFrame | same instant after nearby vs distant previous time | evidence/precession-cache-counterexample.log; tools/architecture/precession-order-probe.mjs | RED same JD different matrix and altitude; not fixed |
+| F7 I6 | experiment -> explicit immutable input and stable object resolution | lib/find_engine.js:createFindContext; app/find.js:resolveFindStar | mutation of source observer/pole; fixture resolver | tests/find-headless.mjs | GREEN shallow value ownership in fixture; serializable target IDs and callbacks YELLOW |
+| F8 I5 | instant -> civil time and physical epoch | lib/civil_time.js; lib/astro.js | existing calendar, ephemeris and event suites; no complete UT1/TT/historical range audit | evidence/suite-summary.json | GREEN regression only; full timescale/epoch contract YELLOW |
+| F9 I7/I8 | built artifact -> full app execution | build.py; tests/*.mjs; browser gate | all 82 stand files on both builds; native browser navigation and mobile gestures not tested | evidence/suite-summary.json, browser-check-prior.log | GREEN Node tests/build; browser/offline/UX acceptance YELLOW/HOLD |
+
+Next graph frontier: F6, actual precession dependency path from frame and standalone science. Later extend to rendering, events across epochs, cache ownership and target identity. UI composition from prior HANDOFF is not silently approved. No whole-project invariants marked green.

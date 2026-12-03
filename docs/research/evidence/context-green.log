@@ -1,0 +1,10 @@
+PASS explicit Earth observer independent of active latitude experiment
+PASS daily cycle is independent of active latitude experiment
+PASS explicit local Moon altitude uses same topocentric geometry as frame
+PASS solar altitude from lunar observer uses displaced Sun
+PASS geocentric event is independent of latitude lab and lunar display
+PASS explicit geocentric and local disc geometry do not mix
+PASS event body restriction uses the explicit observer
+PASS no state.observer writes, including temporary replacement
+PASS explicit nested evaluation and exception do not leak context
+PASS A B A order and observer value unchanged

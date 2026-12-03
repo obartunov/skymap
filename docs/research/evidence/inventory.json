@@ -1,0 +1,607 @@
+{
+  "files": 54,
+  "topLevelDefinitions": 1026,
+  "duplicateNames": [],
+  "exactDuplicateFunctionBodies": [],
+  "candidates": [
+    {
+      "name": "cometDustParticle",
+      "file": "lib/astro.js",
+      "line": 263,
+      "kind": "FunctionDeclaration",
+      "otherTextReference": true
+    },
+    {
+      "name": "setBodyEarth",
+      "file": "lib/geom.js",
+      "line": 206,
+      "kind": "FunctionDeclaration",
+      "otherTextReference": true
+    },
+    {
+      "name": "almucantar",
+      "file": "lib/precess.js",
+      "line": 303,
+      "kind": "FunctionDeclaration",
+      "otherTextReference": true
+    },
+    {
+      "name": "траекторияКадра",
+      "file": "app/events.js",
+      "line": 838,
+      "kind": "FunctionDeclaration",
+      "otherTextReference": true
+    },
+    {
+      "name": "evalValue",
+      "file": "app/find.js",
+      "line": 24,
+      "kind": "FunctionDeclaration",
+      "otherTextReference": true
+    },
+    {
+      "name": "findCrossingInstant",
+      "file": "app/find.js",
+      "line": 26,
+      "kind": "FunctionDeclaration",
+      "otherTextReference": true
+    },
+    {
+      "name": "дискиВМиг",
+      "file": "app/find.js",
+      "line": 30,
+      "kind": "FunctionDeclaration",
+      "otherTextReference": true
+    },
+    {
+      "name": "horizontal",
+      "file": "app/search.js",
+      "line": 10,
+      "kind": "FunctionDeclaration",
+      "otherTextReference": true
+    },
+    {
+      "name": "ofDateToHorizontal",
+      "file": "app/search.js",
+      "line": 13,
+      "kind": "FunctionDeclaration",
+      "otherTextReference": false
+    },
+    {
+      "name": "j2000ToHorizontal",
+      "file": "app/search.js",
+      "line": 14,
+      "kind": "FunctionDeclaration",
+      "otherTextReference": false
+    },
+    {
+      "name": "shotCaption",
+      "file": "app/shot.js",
+      "line": 39,
+      "kind": "FunctionDeclaration",
+      "otherTextReference": true
+    },
+    {
+      "name": "parseTimeSpan",
+      "file": "app/time.js",
+      "line": 413,
+      "kind": "FunctionDeclaration",
+      "otherTextReference": true
+    }
+  ],
+  "dependencies": {
+    "lib/astro.js": [],
+    "lib/civil_time.js": [],
+    "lib/daycycle.js": [
+      "app/phenomena.js",
+      "app/search.js",
+      "lib/astro.js",
+      "lib/civil_time.js",
+      "lib/find_engine.js",
+      "lib/sunmoon.js"
+    ],
+    "lib/event_search.js": [
+      "app/time.js",
+      "lib/sample.js"
+    ],
+    "lib/experiment.js": [
+      "app/i18n.js",
+      "app/render.js"
+    ],
+    "lib/find_engine.js": [
+      "app/render.js",
+      "app/search.js",
+      "app/time.js",
+      "lib/astro.js",
+      "lib/event_search.js",
+      "lib/geom.js",
+      "lib/planets.js",
+      "lib/sample.js",
+      "lib/sunmoon.js"
+    ],
+    "lib/geom.js": [
+      "app/clusters.js",
+      "app/constel.js",
+      "app/dso.js",
+      "app/holes.js",
+      "app/labels.js",
+      "app/render.js",
+      "app/sky_bright.js",
+      "app/supernovae.js",
+      "app/time.js",
+      "lib/astro.js",
+      "lib/latlab.js",
+      "lib/moonlab.js",
+      "lib/planets.js",
+      "lib/precess.js",
+      "lib/state.js",
+      "lib/sunmoon.js"
+    ],
+    "lib/latlab.js": [
+      "lib/geom.js",
+      "lib/state.js"
+    ],
+    "lib/magnetic.js": [],
+    "lib/moonlab.js": [
+      "app/phenomena.js",
+      "app/render.js",
+      "lib/astro.js",
+      "lib/civil_time.js",
+      "lib/daycycle.js",
+      "lib/geom.js",
+      "lib/precess.js",
+      "lib/state.js",
+      "lib/sunmoon.js"
+    ],
+    "lib/panorama.js": [],
+    "lib/planets.js": [
+      "app/render.js",
+      "app/sky_bright.js",
+      "lib/astro.js",
+      "lib/geom.js",
+      "lib/precess.js",
+      "lib/sunmoon.js"
+    ],
+    "lib/precess.js": [
+      "app/render.js",
+      "lib/astro.js",
+      "lib/geom.js"
+    ],
+    "lib/sample.js": [
+      "app/time.js"
+    ],
+    "lib/state.js": [
+      "app/time.js",
+      "app/timenav.js"
+    ],
+    "lib/sunmoon.js": [
+      "app/render.js",
+      "app/time.js",
+      "lib/astro.js",
+      "lib/civil_time.js",
+      "lib/daycycle.js",
+      "lib/geom.js",
+      "lib/planets.js",
+      "lib/precess.js",
+      "lib/sample.js"
+    ],
+    "lib/trail.js": [],
+    "app/analemma.js": [
+      "app/phenomena.js",
+      "app/sky_frame.js",
+      "app/starinfo.js",
+      "app/time.js",
+      "lib/civil_time.js",
+      "lib/geom.js",
+      "lib/latlab.js",
+      "lib/moonlab.js",
+      "lib/precess.js",
+      "lib/state.js",
+      "lib/sunmoon.js"
+    ],
+    "app/boot.js": [
+      "app/hud.js",
+      "app/i18n.js",
+      "app/input.js",
+      "app/labels.js",
+      "app/panel.js",
+      "app/scene.js",
+      "app/sky_frame.js",
+      "app/time.js",
+      "lib/state.js"
+    ],
+    "app/clusters.js": [
+      "app/i18n.js",
+      "app/render.js",
+      "lib/geom.js",
+      "lib/precess.js"
+    ],
+    "app/comet_view.js": [
+      "app/time.js",
+      "lib/geom.js",
+      "lib/precess.js"
+    ],
+    "app/constel.js": [
+      "app/render.js",
+      "app/starinfo.js",
+      "lib/astro.js",
+      "lib/geom.js",
+      "lib/precess.js"
+    ],
+    "app/dayfan.js": [
+      "app/lifecycle.js",
+      "app/phenomena.js",
+      "app/render.js",
+      "app/sky_bright.js",
+      "app/sky_frame.js",
+      "app/time.js",
+      "lib/geom.js",
+      "lib/latlab.js",
+      "lib/state.js"
+    ],
+    "app/daynight.js": [
+      "app/i18n.js",
+      "lib/daycycle.js",
+      "lib/geom.js",
+      "lib/latlab.js",
+      "lib/state.js"
+    ],
+    "app/dso.js": [
+      "app/i18n.js",
+      "app/render.js",
+      "lib/astro.js",
+      "lib/geom.js",
+      "lib/precess.js"
+    ],
+    "app/earth.js": [
+      "app/experiment.js",
+      "app/i18n.js",
+      "app/panel.js",
+      "app/phenomena.js",
+      "app/render.js",
+      "app/sky_frame.js",
+      "app/starinfo.js",
+      "app/time.js",
+      "lib/astro.js",
+      "lib/geom.js",
+      "lib/latlab.js",
+      "lib/precess.js",
+      "lib/state.js",
+      "lib/sunmoon.js"
+    ],
+    "app/events.js": [
+      "app/experiment.js",
+      "app/find.js",
+      "app/i18n.js",
+      "app/input.js",
+      "app/latitude.js",
+      "app/lifecycle.js",
+      "app/panel.js",
+      "app/phenomena.js",
+      "app/render.js",
+      "app/search.js",
+      "app/sky_frame.js",
+      "app/time.js",
+      "app/timenav.js",
+      "lib/astro.js",
+      "lib/experiment.js",
+      "lib/geom.js",
+      "lib/moonlab.js",
+      "lib/sample.js",
+      "lib/state.js",
+      "lib/sunmoon.js"
+    ],
+    "app/experiment.js": [
+      "app/earth.js",
+      "app/events.js",
+      "app/i18n.js",
+      "app/labels.js",
+      "app/latitude.js",
+      "app/lifecycle.js",
+      "app/phenomena.js",
+      "app/render.js",
+      "app/sky_frame.js",
+      "app/time.js",
+      "lib/experiment.js",
+      "lib/geom.js",
+      "lib/moonlab.js",
+      "lib/state.js"
+    ],
+    "app/find.js": [
+      "app/constel.js",
+      "app/search.js",
+      "lib/astro.js",
+      "lib/find_engine.js",
+      "lib/latlab.js",
+      "lib/precess.js",
+      "lib/state.js"
+    ],
+    "app/holes.js": [
+      "app/i18n.js",
+      "app/render.js",
+      "lib/geom.js",
+      "lib/precess.js"
+    ],
+    "app/hud.js": [
+      "app/i18n.js",
+      "app/time.js",
+      "lib/geom.js",
+      "lib/state.js"
+    ],
+    "app/i18n.js": [
+      "app/hud.js",
+      "app/sky_frame.js",
+      "lib/state.js"
+    ],
+    "app/input.js": [
+      "app/analemma.js",
+      "app/i18n.js",
+      "app/panel.js",
+      "app/render.js",
+      "app/search.js",
+      "app/sky_frame.js",
+      "app/time.js",
+      "app/timenav.js",
+      "lib/astro.js",
+      "lib/geom.js",
+      "lib/state.js"
+    ],
+    "app/labels.js": [
+      "app/i18n.js",
+      "app/input.js",
+      "app/panel.js",
+      "app/render.js",
+      "app/sky_frame.js",
+      "app/timenav.js",
+      "lib/geom.js"
+    ],
+    "app/latitude.js": [
+      "app/experiment.js",
+      "app/i18n.js",
+      "app/sky_frame.js",
+      "app/starinfo.js",
+      "lib/astro.js",
+      "lib/geom.js",
+      "lib/state.js",
+      "lib/sunmoon.js"
+    ],
+    "app/lifecycle.js": [
+      "app/panel.js",
+      "app/phenomena.js",
+      "app/render.js",
+      "app/time.js",
+      "app/timenav.js",
+      "lib/daycycle.js",
+      "lib/geom.js",
+      "lib/state.js"
+    ],
+    "app/milkyway.js": [
+      "app/time.js",
+      "lib/astro.js",
+      "lib/geom.js",
+      "lib/precess.js"
+    ],
+    "app/objects.js": [
+      "app/i18n.js",
+      "app/render.js",
+      "app/search.js",
+      "app/sky_frame.js",
+      "app/starinfo.js",
+      "app/time.js",
+      "lib/astro.js",
+      "lib/geom.js",
+      "lib/latlab.js",
+      "lib/state.js",
+      "lib/sunmoon.js"
+    ],
+    "app/panel.js": [
+      "app/i18n.js",
+      "app/input.js",
+      "app/lifecycle.js",
+      "app/render.js",
+      "app/search.js",
+      "app/sky_frame.js",
+      "app/time.js",
+      "lib/geom.js",
+      "lib/state.js"
+    ],
+    "app/panorama.js": [
+      "app/events.js",
+      "app/i18n.js",
+      "app/render.js",
+      "app/sky_bright.js",
+      "lib/geom.js",
+      "lib/latlab.js",
+      "lib/panorama.js",
+      "lib/state.js"
+    ],
+    "app/phenomena.js": [
+      "app/events.js",
+      "app/render.js",
+      "app/search.js",
+      "app/time.js",
+      "lib/astro.js",
+      "lib/civil_time.js",
+      "lib/geom.js",
+      "lib/planets.js",
+      "lib/sample.js",
+      "lib/sunmoon.js"
+    ],
+    "app/render.js": [
+      "app/input.js",
+      "app/time.js",
+      "lib/geom.js",
+      "lib/state.js",
+      "lib/trail.js"
+    ],
+    "app/scene.js": [
+      "app/analemma.js",
+      "app/events.js",
+      "app/experiment.js",
+      "app/i18n.js",
+      "app/latitude.js",
+      "app/lifecycle.js",
+      "app/objects.js",
+      "app/panel.js",
+      "app/render.js",
+      "app/sky_frame.js",
+      "app/time.js",
+      "app/timenav.js",
+      "lib/astro.js",
+      "lib/geom.js",
+      "lib/moonlab.js",
+      "lib/state.js"
+    ],
+    "app/search.js": [
+      "app/input.js",
+      "app/render.js",
+      "app/showers.js",
+      "app/sky_frame.js",
+      "app/time.js",
+      "lib/astro.js",
+      "lib/geom.js",
+      "lib/latlab.js",
+      "lib/planets.js",
+      "lib/precess.js",
+      "lib/state.js",
+      "lib/sunmoon.js"
+    ],
+    "app/shot.js": [
+      "app/i18n.js",
+      "app/render.js",
+      "app/starinfo.js",
+      "app/time.js",
+      "app/timenav.js",
+      "lib/geom.js"
+    ],
+    "app/showers.js": [
+      "app/input.js",
+      "app/render.js",
+      "lib/geom.js",
+      "lib/precess.js",
+      "lib/sunmoon.js"
+    ],
+    "app/sky_bright.js": [
+      "app/comet_view.js",
+      "app/constel.js",
+      "app/events.js",
+      "app/hud.js",
+      "app/i18n.js",
+      "app/input.js",
+      "app/labels.js",
+      "app/render.js",
+      "lib/astro.js",
+      "lib/daycycle.js",
+      "lib/geom.js",
+      "lib/planets.js",
+      "lib/precess.js",
+      "lib/state.js",
+      "lib/sunmoon.js"
+    ],
+    "app/sky_frame.js": [
+      "app/analemma.js",
+      "app/clusters.js",
+      "app/constel.js",
+      "app/dayfan.js",
+      "app/daynight.js",
+      "app/dso.js",
+      "app/earth.js",
+      "app/holes.js",
+      "app/hud.js",
+      "app/input.js",
+      "app/labels.js",
+      "app/milkyway.js",
+      "app/panorama.js",
+      "app/render.js",
+      "app/search.js",
+      "app/showers.js",
+      "app/sky_bright.js",
+      "app/supernovae.js",
+      "app/time.js",
+      "lib/geom.js",
+      "lib/moonlab.js",
+      "lib/planets.js",
+      "lib/precess.js",
+      "lib/state.js",
+      "lib/sunmoon.js"
+    ],
+    "app/sound.js": [
+      "app/time.js"
+    ],
+    "app/starinfo.js": [
+      "app/clusters.js",
+      "app/constel.js",
+      "app/dso.js",
+      "app/holes.js",
+      "app/i18n.js",
+      "app/input.js",
+      "app/objects.js",
+      "app/render.js",
+      "app/sky_bright.js",
+      "app/sky_frame.js",
+      "app/supernovae.js",
+      "app/time.js",
+      "app/timenav.js",
+      "lib/astro.js",
+      "lib/geom.js",
+      "lib/planets.js",
+      "lib/precess.js",
+      "lib/state.js",
+      "lib/sunmoon.js"
+    ],
+    "app/supernovae.js": [
+      "app/i18n.js",
+      "app/render.js",
+      "lib/geom.js",
+      "lib/precess.js"
+    ],
+    "app/time.js": [
+      "app/analemma.js",
+      "app/constel.js",
+      "app/hud.js",
+      "app/i18n.js",
+      "app/input.js",
+      "app/labels.js",
+      "app/lifecycle.js",
+      "app/objects.js",
+      "app/panel.js",
+      "app/render.js",
+      "app/scene.js",
+      "app/search.js",
+      "app/sky_frame.js",
+      "lib/astro.js",
+      "lib/daycycle.js",
+      "lib/geom.js",
+      "lib/magnetic.js",
+      "lib/precess.js",
+      "lib/state.js",
+      "lib/sunmoon.js"
+    ],
+    "app/timenav.js": [
+      "app/constel.js",
+      "app/i18n.js",
+      "app/input.js",
+      "app/labels.js",
+      "app/lifecycle.js",
+      "app/phenomena.js",
+      "app/render.js",
+      "app/sky_frame.js",
+      "app/sound.js",
+      "app/time.js",
+      "lib/astro.js",
+      "lib/daycycle.js",
+      "lib/geom.js",
+      "lib/precess.js",
+      "lib/state.js",
+      "lib/sunmoon.js"
+    ],
+    "app/youngmoon.js": [
+      "app/find.js",
+      "app/i18n.js",
+      "app/search.js",
+      "app/sky_frame.js",
+      "app/time.js",
+      "lib/geom.js"
+    ]
+  }
+}

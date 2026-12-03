@@ -1,0 +1,399 @@
+PASS headless actual engine, Earth/Moon/geo, crossing/minimum/accept/classify, star resolver and value ownership
+{"x":47.76586694116942,"y":-62.447285325501994,"z":47.76586694116942,"moonAlt":19.096616647562787,"lunarSun":9.01746153900766,"starAlt":50.408248070968526,"hour":-1.5133744772275293,"g1":1786556880370,"g2":1786556880370,"e":1786557064129,"kind":"total","sunrise":1782075529980,"day":35897.461,"mars":0.7212449786385946,"node":-2.0282183003502614,"longitude":90.1489075207337}
+{
+  "instrumented": 183,
+  "observedVertices": 66,
+  "observedEdges": 103,
+  "vertices": [
+    {
+      "name": "сдвигДолготы",
+      "file": "lib/civil_time.js",
+      "line": 12
+    },
+    {
+      "name": "местныеСутки",
+      "file": "lib/civil_time.js",
+      "line": 13
+    },
+    {
+      "name": "местнаяПолночь",
+      "file": "lib/civil_time.js",
+      "line": 16
+    },
+    {
+      "name": "validateSearchDomain",
+      "file": "lib/sample.js",
+      "line": 96
+    },
+    {
+      "name": "findExtremum",
+      "file": "lib/sample.js",
+      "line": 138
+    },
+    {
+      "name": "searchTimeCrossing",
+      "file": "lib/event_search.js",
+      "line": 8
+    },
+    {
+      "name": "julianDay",
+      "file": "lib/astro.js",
+      "line": 6
+    },
+    {
+      "name": "gmst",
+      "file": "lib/astro.js",
+      "line": 10
+    },
+    {
+      "name": "lst",
+      "file": "lib/astro.js",
+      "line": 20
+    },
+    {
+      "name": "createEarthObserver",
+      "file": "lib/geom.js",
+      "line": 178
+    },
+    {
+      "name": "createMoonObserver",
+      "file": "lib/geom.js",
+      "line": 184
+    },
+    {
+      "name": "poleMatrix",
+      "file": "lib/geom.js",
+      "line": 233
+    },
+    {
+      "name": "computeObserverFrame",
+      "file": "lib/geom.js",
+      "line": 420
+    },
+    {
+      "name": "horizontalIn",
+      "file": "lib/geom.js",
+      "line": 749
+    },
+    {
+      "name": "_horizComp",
+      "file": "lib/geom.js",
+      "line": 759
+    },
+    {
+      "name": "_ofDateToHorizontal",
+      "file": "lib/geom.js",
+      "line": 771
+    },
+    {
+      "name": "obliq",
+      "file": "lib/sunmoon.js",
+      "line": 8
+    },
+    {
+      "name": "sunLambda",
+      "file": "lib/sunmoon.js",
+      "line": 10
+    },
+    {
+      "name": "solarLon",
+      "file": "lib/sunmoon.js",
+      "line": 11
+    },
+    {
+      "name": "sunPos",
+      "file": "lib/sunmoon.js",
+      "line": 14
+    },
+    {
+      "name": "fromRect",
+      "file": "lib/sunmoon.js",
+      "line": 44
+    },
+    {
+      "name": "sunSeen",
+      "file": "lib/sunmoon.js",
+      "line": 53
+    },
+    {
+      "name": "moonSeen",
+      "file": "lib/sunmoon.js",
+      "line": 62
+    },
+    {
+      "name": "moonPos",
+      "file": "lib/sunmoon.js",
+      "line": 72
+    },
+    {
+      "name": "observerVec",
+      "file": "lib/sunmoon.js",
+      "line": 115
+    },
+    {
+      "name": "_moonTopo",
+      "file": "lib/sunmoon.js",
+      "line": 122
+    },
+    {
+      "name": "moonTopo",
+      "file": "lib/sunmoon.js",
+      "line": 142
+    },
+    {
+      "name": "kepler",
+      "file": "lib/planets.js",
+      "line": 6
+    },
+    {
+      "name": "sunRect",
+      "file": "lib/planets.js",
+      "line": 18
+    },
+    {
+      "name": "moonOffset",
+      "file": "lib/planets.js",
+      "line": 51
+    },
+    {
+      "name": "earthHelio",
+      "file": "lib/planets.js",
+      "line": 62
+    },
+    {
+      "name": "требуетНаблюдателя",
+      "file": "lib/planets.js",
+      "line": 69
+    },
+    {
+      "name": "_obsHelio",
+      "file": "lib/planets.js",
+      "line": 73
+    },
+    {
+      "name": "planetPos",
+      "file": "lib/planets.js",
+      "line": 86
+    },
+    {
+      "name": "планетаЦели",
+      "file": "lib/find_engine.js",
+      "line": 109
+    },
+    {
+      "name": "экваториальныеЦели",
+      "file": "lib/find_engine.js",
+      "line": 116
+    },
+    {
+      "name": "локальныеКоординаты",
+      "file": "lib/find_engine.js",
+      "line": 143
+    },
+    {
+      "name": "гдеНаНебеIn",
+      "file": "lib/find_engine.js",
+      "line": 147
+    },
+    {
+      "name": "эклиптическаяДолгота",
+      "file": "lib/find_engine.js",
+      "line": 154
+    },
+    {
+      "name": "эклиптическаяШирота",
+      "file": "lib/find_engine.js",
+      "line": 163
+    },
+    {
+      "name": "createFindContext",
+      "file": "lib/find_engine.js",
+      "line": 179
+    },
+    {
+      "name": "findContextFor",
+      "file": "lib/find_engine.js",
+      "line": 185
+    },
+    {
+      "name": "дискЦели",
+      "file": "lib/find_engine.js",
+      "line": 194
+    },
+    {
+      "name": "расстояниеМежду",
+      "file": "lib/find_engine.js",
+      "line": 218
+    },
+    {
+      "name": "угловоеРасстояние",
+      "file": "lib/find_engine.js",
+      "line": 223
+    },
+    {
+      "name": "дискиВМигIn",
+      "file": "lib/find_engine.js",
+      "line": 224
+    },
+    {
+      "name": "evalValueIn",
+      "file": "lib/find_engine.js",
+      "line": 233
+    },
+    {
+      "name": "отклонение",
+      "file": "lib/find_engine.js",
+      "line": 241
+    },
+    {
+      "name": "findCrossingInstantIn",
+      "file": "lib/find_engine.js",
+      "line": 259
+    },
+    {
+      "name": "параллакс",
+      "file": "lib/find_engine.js",
+      "line": 347
+    },
+    {
+      "name": "поверхностныйЗапас",
+      "file": "lib/find_engine.js",
+      "line": 351
+    },
+    {
+      "name": "classifyEventIn",
+      "file": "lib/find_engine.js",
+      "line": 433
+    },
+    {
+      "name": "минимумПринят",
+      "file": "lib/find_engine.js",
+      "line": 439
+    },
+    {
+      "name": "findMinimumInstantIn",
+      "file": "lib/find_engine.js",
+      "line": 451
+    },
+    {
+      "name": "findEventIn",
+      "file": "lib/find_engine.js",
+      "line": 469
+    },
+    {
+      "name": "_пересечение",
+      "file": "lib/daycycle.js",
+      "line": 35
+    },
+    {
+      "name": "сутки",
+      "file": "lib/daycycle.js",
+      "line": 47
+    }
+  ],
+  "edges": {
+    "<fixture> -> createEarthObserver": 3,
+    "<fixture> -> createMoonObserver": 1,
+    "<fixture> -> createFindContext": 5,
+    "createFindContext -> требуетНаблюдателя": 9,
+    "<fixture> -> evalValueIn": 10,
+    "evalValueIn -> value:altitude": 269,
+    "value:altitude -> гдеНаНебеIn": 269,
+    "гдеНаНебеIn -> локальныеКоординаты": 269,
+    "локальныеКоординаты -> экваториальныеЦели": 269,
+    "экваториальныеЦели -> julianDay": 272,
+    "экваториальныеЦели -> sunSeen": 267,
+    "sunSeen -> требуетНаблюдателя": 598,
+    "sunSeen -> _obsHelio": 598,
+    "_obsHelio -> требуетНаблюдателя": 933,
+    "_obsHelio -> earthHelio": 933,
+    "earthHelio -> sunRect": 933,
+    "sunSeen -> sunPos": 598,
+    "sunPos -> obliq": 599,
+    "гдеНаНебеIn -> computeObserverFrame": 269,
+    "computeObserverFrame -> lst": 381,
+    "lst -> gmst": 381,
+    "gmst -> julianDay": 381,
+    "гдеНаНебеIn -> horizontalIn": 269,
+    "horizontalIn -> _ofDateToHorizontal": 269,
+    "_ofDateToHorizontal -> _horizComp": 269,
+    "локальныеКоординаты -> дискЦели": 1,
+    "дискЦели -> julianDay": 663,
+    "дискЦели -> moonSeen": 332,
+    "moonSeen -> требуетНаблюдателя": 333,
+    "moonSeen -> _obsHelio": 333,
+    "moonSeen -> moonPos": 333,
+    "moonPos -> obliq": 334,
+    "дискЦели -> computeObserverFrame": 112,
+    "дискЦели -> moonTopo": 112,
+    "moonTopo -> observerVec": 112,
+    "moonTopo -> _moonTopo": 112,
+    "_obsHelio -> moonOffset": 1,
+    "moonOffset -> moonPos": 1,
+    "sunSeen -> fromRect": 1,
+    "fromRect -> obliq": 1,
+    "computeObserverFrame -> julianDay": 1,
+    "computeObserverFrame -> poleMatrix": 1,
+    "evalValueIn -> value:hour-angle": 1,
+    "value:hour-angle -> локальныеКоординаты": 1,
+    "value:hour-angle -> computeObserverFrame": 1,
+    "<fixture> -> findEventIn": 4,
+    "findEventIn -> findContextFor": 6,
+    "findContextFor -> createFindContext": 2,
+    "findEventIn -> findMinimumInstantIn": 3,
+    "findMinimumInstantIn -> evalValueIn": 75,
+    "evalValueIn -> value:angular-separation": 327,
+    "value:angular-separation -> угловоеРасстояние": 327,
+    "угловоеРасстояние -> дискЦели": 654,
+    "дискЦели -> sunSeen": 331,
+    "угловоеРасстояние -> расстояниеМежду": 327,
+    "findMinimumInstantIn -> findExtremum": 3,
+    "findExtremum -> validateSearchDomain": 3,
+    "findExtremum -> evalValueIn": 252,
+    "findMinimumInstantIn -> минимумПринят": 3,
+    "минимумПринят -> accept:disc-overlap": 3,
+    "accept:disc-overlap -> дискиВМигIn": 3,
+    "дискиВМигIn -> дискЦели": 8,
+    "дискиВМигIn -> расстояниеМежду": 4,
+    "accept:disc-overlap -> поверхностныйЗапас": 2,
+    "поверхностныйЗапас -> параллакс": 4,
+    "<fixture> -> classifyEventIn": 1,
+    "classifyEventIn -> findContextFor": 1,
+    "classifyEventIn -> classify:disc-coverage": 1,
+    "classify:disc-coverage -> дискиВМигIn": 1,
+    "findEventIn -> findCrossingInstantIn": 3,
+    "findCrossingInstantIn -> searchTimeCrossing": 3,
+    "searchTimeCrossing -> validateSearchDomain": 3,
+    "searchTimeCrossing -> отклонение": 263,
+    "отклонение -> evalValueIn": 263,
+    "<fixture> -> сутки": 1,
+    "сутки -> местнаяПолночь": 1,
+    "местнаяПолночь -> местныеСутки": 1,
+    "местныеСутки -> сдвигДолготы": 1,
+    "местнаяПолночь -> сдвигДолготы": 1,
+    "сутки -> _пересечение": 2,
+    "_пересечение -> createFindContext": 2,
+    "_пересечение -> findEventIn": 2,
+    "evalValueIn -> value:ecliptic-longitude-rate": 1,
+    "value:ecliptic-longitude-rate -> эклиптическаяДолгота": 2,
+    "эклиптическаяДолгота -> экваториальныеЦели": 2,
+    "экваториальныеЦели -> планетаЦели": 2,
+    "планетаЦели -> planetPos": 2,
+    "planetPos -> требуетНаблюдателя": 2,
+    "planetPos -> kepler": 2,
+    "planetPos -> _obsHelio": 2,
+    "эклиптическаяДолгота -> julianDay": 2,
+    "эклиптическаяДолгота -> obliq": 2,
+    "evalValueIn -> value:ecliptic-latitude": 1,
+    "value:ecliptic-latitude -> эклиптическаяШирота": 1,
+    "эклиптическаяШирота -> экваториальныеЦели": 1,
+    "экваториальныеЦели -> moonSeen": 1,
+    "эклиптическаяШирота -> julianDay": 1,
+    "эклиптическаяШирота -> obliq": 1,
+    "evalValueIn -> value:solar-longitude": 1,
+    "value:solar-longitude -> solarLon": 1,
+    "solarLon -> julianDay": 1,
+    "solarLon -> sunLambda": 1,
+    "sunLambda -> sunPos": 1
+  }
+}

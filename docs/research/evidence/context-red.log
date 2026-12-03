@@ -1,0 +1,40 @@
+FAIL explicit Earth observer independent of active latitude experiment 38.6014238596237 != -62.44728532550202 ±1e-9
+FAIL daily cycle is independent of active latitude experiment Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    dayStartMs: 1781963760000,
++   daylightSeconds: 86400,
++   kind: 'polar-day',
++   nightSeconds: 0,
++   sunrise: null,
++   sunset: null
+-   daylightSeconds: 35897.461,
+-   kind: 'normal',
+-   nightSeconds: 50502.539,
+-   sunrise: 2026-06-20T20:58:36.738Z,
+-   sunset: 2026-06-21T06:56:54.199Z
+  }
+
+FAIL explicit local Moon altitude uses same topocentric geometry as frame 22.394552661974544 != 19.096616647562787 ±1e-9
+FAIL solar altitude from lunar observer uses displaced Sun 47.76586694116942 != 9.01746153900766 ±1e-9
+PASS geocentric event is independent of latitude lab and lunar display
+FAIL explicit geocentric and local disc geometry do not mix The expression evaluated to a falsy value:
+
+  assert.ok(Math.abs(a.separationDeg-g.separationDeg)>0.01)
+
+FAIL event body restriction uses the explicit observer Expected values to be strictly equal:
++ actual - expected
+
++ 2026-06-21T12:00:00.000Z
+- null
+
+FAIL no state.observer writes, including temporary replacement observer written
+FAIL explicit nested evaluation and exception do not leak context The input did not match the regular expression /intentional nested failure/. Input:
+
+'AssertionError [ERR_ASSERTION]: 47.76586694116942 != -62.44728532550202 ±1e-9'
+
+FAIL A B A order and observer value unchanged The expression evaluated to a falsy value:
+
+  assert.ok(Math.abs(x-y)>1)
+
