@@ -1,0 +1,13 @@
+панель: каждый элемент должен давать наблюдаемое следствие
+
+FAIL comparison scene belongs to explicit input rather than UI mark explicit historical mark ignored
+FAIL label metrics are owned by frame, not current UI setting Expected values to be strictly equal:
+
+48 !== 24
+
+FAIL published frame time does not alias caller Date Expected values to be strictly equal:
++ actual - expected
+
++ 2542741560000
+- 1785359160000
+

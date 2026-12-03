@@ -1,0 +1,5 @@
+панель: каждый элемент должен давать наблюдаемое следствие
+
+PASS comparison scene belongs to explicit input rather than UI mark
+PASS label metrics are owned by frame, not current UI setting
+PASS published frame time does not alias caller Date

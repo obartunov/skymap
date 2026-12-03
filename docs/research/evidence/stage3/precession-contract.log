@@ -1,0 +1,8 @@
+PASS interleaved epochs, both directions, fractional day
+PASS caller mutation cannot corrupt another context
+PASS old context survives new epoch
+ERFA max matrix delta 1.1102230246251565e-16
+PASS published ERFA eraLtp matrix at Julian epoch 1666.666
+observed cache misses 3
+PASS cache hit/miss via observed precMatrix calls
+PASS frame and headless science agree at the requested epoch
