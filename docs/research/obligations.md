@@ -33,3 +33,13 @@ Next graph frontier: F12 (ownership, explicit output and performance), then actu
 Next: F14c, explicit presentation policy/label context, then remaining hidden scene, star profile and picker dependencies. Do not reopen F12 without changed premises.
 
 Stage 5: F14c scoped GREEN (retained frame label policy/palette, absolute pad/stroke oracle, seven red/green probes); F15 GREEN scoped stellar profile and picker geometry on 160 positions, two DPR/profile settings. Evidence stage5, tests/presentation-context.mjs. F16 YELLOW: language and Canvas measurement dependencies remain; next minimal language interleaving probe. No browser acceptance.
+
+
+## Stage 6 (64263e8e23d2ae02db7509d70d4e2758b950d99f)
+
+| Edge / invariant | Dependency and preconditions | Source anchor | Oracle / workload | Evidence | State / scope |
+|---|---|---|---|---|---|
+| F16a I2/I4/I6 | explicit frame locale -> translated figure, ecliptic, horizon, apex and normalized marks, unchanged semantic IDs/geometry | app/sky_frame.js:deriveFrame/collectLabelMarks; app/i18n.js; app/sky_bright.js; app/labels.js | RU/EN interleaving, fresh EN while live RU, retained frame, exact identity/sky equality; i18n guard unchanged | evidence/stage6/red.log, green.log, audit-*.json | GREEN scoped; legacy adapter defaults, stable ID schema and cards open |
+| F16b I2/I4 | retained frame label geometry -> mark fonts | app/render.js:labelFont, scene-only mark producers, collectLabelMarks | change live DPR 1->3, scale .8->1.6; compare all 38 marks in retained fixture | evidence/stage6/red.log, green.log | GREEN scoped; meteor date dependency F17 RED |
+| F16c I4/I8 | published measured figure rectangles -> picker, no Canvas dependency after publication | app/sky_frame.js:buildFigureHitTargets/renderState; app/starinfo.js:pickObjectAt | same fresh-scene digests, 768 real/fallback picker queries, actual measurement counts (176->176 draw, 10128->0 pick) | evidence/stage6/audit-*.json, suite-summary.json | GREEN fake Canvas fixture; browser font/pixel/UX and performance YELLOW/HOLD |
+| F17 I2/I4 | retained frame instant -> shower activity/radiant/marks and renderer | app/showers.js:deriveMeteorStreamMarks/drawShowers | August 12 retained frame, change current UI date to February 15, observe same frame | evidence/stage6/shower-time-red.json; tools/architecture/shower-time-probe.mjs | RED for independent marks: 3 -> 0; renderer dependency static, next probe |

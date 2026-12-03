@@ -1,0 +1,70 @@
+FAIL explicit frame locale independent of live UI Expected values to be strictly equal:
++ actual - expected
+
++ 'Большая Медведица'
+- 'Ursa Major'
+
+FAIL retained figure scene locale Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    {
+      entityId: 'figure:Андромеда',
+      glyph: 'name',
+      hiddenReason: null,
+...
+      labelHeightPx:
+FAIL retained ecliptic locale Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    {
+      dec: 0,
+      l: 0,
++     name: 'весеннее равноденствие',
+-     name: 'vernal equinox',
+      ra: 0
+    },
+    {
+      d
+FAIL retained horizon locale Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    {
+      action: {
+        azimuthNorthDeg: 135,
+        type: 'SET_CAMERA_AZIMUTH'
+...
+      priority: 0,
++
+FAIL retained mark translation Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    {
+      action: null,
+      anchor: {
+        x: 95.51714428602389,
+...
+      sourceOrder: 0,
++     text: 'вес
+FAIL retained mark fonts after UI scale/DPR change Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      'ecliptic-0',
++     '11px ui-sans-serif,system-ui,sans-serif'
+-     '67px ui-sans-serif,system-ui,sans-serif'
+    ],
+
+PASS fresh locale changes presentation, not figure identity or sky
+FAIL picker uses published measurements Expected values to be strictly equal:
+
+2064 !== 0
+
+counts {"marks":38,"horizon":3,"apex":3,"picks":96,"figurePicks":80,"measureCalls":2064}

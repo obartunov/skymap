@@ -1,0 +1,20 @@
+{
+  "digest": "faaeebb14323abe595eb868ca87ff280903dd5f06b52629896208d6c82055db9",
+  "sites": [
+    {
+      "site": 0,
+      "ops": 21778,
+      "digest": "35fc3efd2f904ad1d291acc00b460d171b23a0b7bf4915030d5f8b076adcd39b"
+    },
+    {
+      "site": 1,
+      "ops": 13063,
+      "digest": "17319634ab6eaeb95babec12d5936d8d5f6e606464a9c0730008cc12521e903e"
+    },
+    {
+      "site": 2,
+      "ops": 23103,
+      "digest": "a432af7bab02e2c4e0309490d96d13dd65d3de8210575bf80942947bd959a62a"
+    }
+  ]
+}

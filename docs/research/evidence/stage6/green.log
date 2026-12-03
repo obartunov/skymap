@@ -1,0 +1,9 @@
+PASS explicit frame locale independent of live UI
+PASS retained figure scene locale
+PASS retained ecliptic locale
+PASS retained horizon locale
+PASS retained mark translation
+PASS retained mark fonts after UI scale/DPR change
+PASS fresh locale changes presentation, not figure identity or sky
+PASS picker uses published measurements
+counts {"marks":38,"horizon":3,"apex":3,"picks":96,"figurePicks":80,"measureCalls":0}

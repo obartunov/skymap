@@ -1,0 +1,40 @@
+{
+  "scenes": [
+    {
+      "lang": "ru",
+      "dpr": 1,
+      "drawMeasures": 44,
+      "pickMeasures": 0,
+      "picks": 192,
+      "figurePicks": 160,
+      "digest": "f0fc911c8f8bcb7b4dd216303d6ce0167c9beda6ba08dd6a0ffcfc3319471716"
+    },
+    {
+      "lang": "ru",
+      "dpr": 2,
+      "drawMeasures": 44,
+      "pickMeasures": 0,
+      "picks": 192,
+      "figurePicks": 120,
+      "digest": "a5d8b99796d615d99b5f654a894a978b9865c59017625985c61a314cc4eb46ca"
+    },
+    {
+      "lang": "en",
+      "dpr": 1,
+      "drawMeasures": 44,
+      "pickMeasures": 0,
+      "picks": 192,
+      "figurePicks": 166,
+      "digest": "942970284831dbfd6fa0fa84e4a4e29f5e125f36d426e7d7db7f99333f41ec93"
+    },
+    {
+      "lang": "en",
+      "dpr": 2,
+      "drawMeasures": 44,
+      "pickMeasures": 0,
+      "picks": 192,
+      "figurePicks": 132,
+      "digest": "4533bd0c51fefe1ece083f107439d78f0ef260df2e42adf72dd1299c26ef0105"
+    }
+  ]
+}
