@@ -267,42 +267,18 @@ const ШАГ_ПОИСКА_МС = 4*60000;          // грубый шаг: че�
 const ТОЧНОСТЬ_МС = 1000;               // до секунды — глазу и небу довольно
 
 function findCrossingInstant(spec, from){
-  const шаг = (spec.search && spec.search.stepSec) ? spec.search.stepSec*1000 : ШАГ_ПОИСКА_МС;
-  const предел = ((spec.search && spec.search.maxDays) || 400)*86400000;
-  const назад = spec.search && spec.search.direction === "past";
-  const знак = назад ? -1 : 1;
-  const цель = spec.target || 0;
-  let t0 = +from, f0 = отклонение(spec.value, t0, цель);
-  for (let t = t0 + знак*шаг; Math.abs(t - +from) <= предел; t += знак*шаг){
-    const f = отклонение(spec.value, t, цель);
-    const вверх = f0 < 0 && f >= 0, вниз = f0 > 0 && f <= 0;
-    const годится = spec.direction === "decreasing" ? вниз
-                  : spec.direction === "either" ? (вверх || вниз) : вверх;
-    if (годится && Math.abs(f - f0) < (ЗНАЧЕНИЯ[spec.value.op].period || Infinity)/4){
-      /* Делим пополам до секунды: дальше уточнять нечего — сцена
-         строится по мигу, а не по микросекунде.
-
-         Уточнение здесь не украшение, и это стоило проверить числами.
-         Взять сам узел выборки значило бы промахнуться на полшага, а у
-         горизонта время переводится в азимут круто: при десятиминутном
-         шаге промах доходит до девяти минут и почти двух градусов по
-         азимуту в равноденствие на высоких широтах. С делением пополам
-         ошибка мига меньше трети секунды — и не зависит от того, каким
-         шагом шли, хоть часовым. Числа и сама проба живут в стенде
-         find-precision; когда-то у солнечных путей ради этого держали
-         свой отдельный решатель. */
-      let a = Math.min(t0, t), b = Math.max(t0, t);
-      while (b - a > ТОЧНОСТЬ_МС){
-        const c = (a + b)/2;
-        const fc = отклонение(spec.value, c, цель);
-        const левое = отклонение(spec.value, a, цель);
-        if ((левое < 0) === (fc < 0)) a = c; else b = c;
-      }
-      return new Date(Math.round((a + b)/2));
-    }
-    t0 = t; f0 = f;
-  }
-  return null;
+  const шаг = spec.search?.stepSec === undefined ? ШАГ_ПОИСКА_МС : spec.search.stepSec*1000;
+  const предел = (spec.search?.maxDays ?? 400)*86400000;
+  const назад = spec.search?.direction === "past";
+  const цель = spec.target ?? 0;
+  const t = +from, end = t + (назад ? -предел : предел);
+  if (!Number.isFinite(предел) || предел < 0) throw new RangeError("invalid FIND search duration");
+  const v = ЗНАЧЕНИЯ[spec.value.op];
+  if (!v) return null;
+  const result = searchTimeCrossing({ from:t, to:end, step:шаг,
+    evaluate:x => отклонение(spec.value, x, цель), period:v.period,
+    direction:spec.direction ?? "increasing", tolerance:ТОЧНОСТЬ_МС });
+  return result === null ? null : new Date(Math.round(result));
 }
 
 /* Событие по описанию: op решает, что делать, и ветвиться по имени

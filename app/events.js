@@ -839,36 +839,9 @@ function траекторияКадра(опр, ctx){
   return кэшированное(опр.id, опр.ключ(опр, ctx), () => траекторияЯвления(опр, ctx));
 }
 
-/* Общие части ключей и местного времени: сутки и год этой карты идут от
-   МЕСТНОЙ средней солнечной полуночи, а не от гринвичской. */
-function сдвигДолготы(observer){ return (observer.longitudeEastDeg/360)*86400000; }
+/* Семантический ключ наблюдателя для кэша явлений. */
 function наблюдательКлюч(observer){
   return [observer.body, observer.latitudeDeg, observer.longitudeEastDeg].join(",");
-}
-function местныеСутки(observer, instant){
-  return Math.floor((instant.getTime() + сдвигДолготы(observer))/86400000);
-}
-function местнаяПолночь(observer, instant){
-  return местныеСутки(observer, instant)*86400000 - сдвигДолготы(observer);
-}
-function местныйГод(observer, instant){
-  return new Date(instant.getTime() + сдвигДолготы(observer)).getUTCFullYear();
-}
-function началоМестногоГода(observer, instant){
-  return Date.UTC(местныйГод(observer, instant), 0, 1) - сдвигДолготы(observer);
-}
-
-/* Переходник к астрономии: где Солнце в миг, заданный числом. Один на
-   всех потребителей — вторая и третья дословные копии этих пяти строк
-   и были бы тем местом, где однажды разойдутся рефракция или выбор
-   эфемерид. */
-function положениеСолнца(observer){
-  return (мс) => {
-    const t = new Date(мс);
-    const ctx = deriveSkyContext(t, observer);
-    const с = sunSeen(julianDay(t), observer);
-    return horizontalIn(ctx, с.ra, с.dec, true);
-  };
 }
 /* Видимость по высоте — общая для всех солнечных путей. Допуск равен
    точности решателя границ: конец дуги найден делением пополам и

@@ -415,7 +415,7 @@ function поднять(hash){
      `if (lang === "ru")` в астрономии не изменит ни одного числа сегодня
      и разведёт две карты завтра. */
   const АСТРОНОМИЯ = ["lib/astro.js", "lib/sunmoon.js", "lib/planets.js", "lib/precess.js",
-                      "lib/geom.js", "lib/sample.js", "app/find.js", "app/phenomena.js",
+                      "lib/geom.js", "lib/civil_time.js", "lib/trail.js", "lib/sample.js", "app/find.js", "app/phenomena.js",
                       "app/search.js", "app/showers.js"];
   const ЯЗЫК = /\btr\s*\(|state\.ui\.lang|\blang\b|toLocale|Intl\.DateTimeFormat/;
   for (const файл of АСТРОНОМИЯ){

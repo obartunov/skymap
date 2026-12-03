@@ -34,7 +34,10 @@ function аналеммаВыборки(){
   if (state.analemma.ключВыборок === ключ && state.analemma.выборки)
     return state.analemma.выборки;
   const п = показания(cam.date);
-  const год = Date.UTC(п.y, 0, 1);
+  /* The description selects its year by local mean solar time. At
+     western longitude UTC January 1 midnight is still December 31.
+     Anchor safely within the displayed year for every longitude. */
+  const год = utcDateMs(п.y, 6, 1);
   state.analemma.выборки = путиОписания("sun.analemma",
       { observer: наблюдательПоказа(state), instant: new Date(год) })[0].trace.samples
     .map(в => ({ ...в, ...(узловойЗнакПоДолготе(в.parameter,

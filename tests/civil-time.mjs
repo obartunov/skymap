@@ -177,7 +177,7 @@ const ПОЯСА = ["UTC", "Europe/Moscow", "America/Los_Angeles",
      строка `new Date(y, mo, dd)` или `.getHours()` в этих файлах вернёт
      гражданское время внутрь незаметно для любой числовой проверки. */
   const АСТРОНОМИЯ = ["lib/astro.js", "lib/sunmoon.js", "lib/planets.js", "lib/precess.js",
-                      "lib/geom.js", "lib/sample.js", "app/find.js", "app/phenomena.js",
+                      "lib/geom.js", "lib/civil_time.js", "lib/trail.js", "lib/sample.js", "app/find.js", "app/phenomena.js",
                       "app/search.js", "app/showers.js"];
   const ПОЯС = /displayOffsetMin|getTimezoneOffset|показания\s*\(|началоДатыПоказа|фиксированныйСдвиг|сДатой|сВременем|toLocale|Intl\.DateTimeFormat|process\.env\.TZ/;
   const МЕСТНЫЕ = /\.get(FullYear|Month|Date|Day|Hours|Minutes|Seconds|Milliseconds)\s*\(/;
