@@ -1,0 +1,5749 @@
+{
+  "method": "Conservative direct-call paths; defaults included even if callers pass explicit values. Function-wide binding approximation, no indirect/member-call resolution; constants, mutation and runtime scope need separate review.",
+  "files": 54,
+  "functions": 673,
+  "roots": [
+    {
+      "name": "activeShowers",
+      "anchor": "app/showers.js:39",
+      "reachable": 8,
+      "paths": []
+    },
+    {
+      "name": "buildFigureHitTargets",
+      "anchor": "app/sky_frame.js:140",
+      "reachable": 7,
+      "paths": [
+        {
+          "path": [
+            "buildFigureHitTargets",
+            "labelFont",
+            "labelPx"
+          ],
+          "anchor": "app/render.js:165",
+          "refs": {
+            "labelScale": [
+              165
+            ]
+          }
+        },
+        {
+          "path": [
+            "buildFigureHitTargets",
+            "labelFont",
+            "labelPx",
+            "px",
+            "dprNow"
+          ],
+          "anchor": "app/render.js:139",
+          "refs": {
+            "frame": [
+              139
+            ]
+          }
+        },
+        {
+          "path": [
+            "buildFigureHitTargets",
+            "labelFont",
+            "labelPx",
+            "px",
+            "zoomNow"
+          ],
+          "anchor": "app/render.js:140",
+          "refs": {
+            "frame": [
+              141,
+              142
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "buildHitTargets",
+      "anchor": "app/sky_frame.js:120",
+      "reachable": 24,
+      "paths": [
+        {
+          "path": [
+            "buildHitTargets",
+            "deriveApexMarks",
+            "tr"
+          ],
+          "anchor": "app/i18n.js:28",
+          "refs": {
+            "state": [
+              28
+            ]
+          }
+        },
+        {
+          "path": [
+            "buildHitTargets",
+            "deriveApexMarks",
+            "labelFont",
+            "labelPx"
+          ],
+          "anchor": "app/render.js:165",
+          "refs": {
+            "labelScale": [
+              165
+            ]
+          }
+        },
+        {
+          "path": [
+            "buildHitTargets",
+            "deriveApexMarks",
+            "labelFont",
+            "labelPx",
+            "px",
+            "dprNow"
+          ],
+          "anchor": "app/render.js:139",
+          "refs": {
+            "frame": [
+              139
+            ]
+          }
+        },
+        {
+          "path": [
+            "buildHitTargets",
+            "deriveApexMarks",
+            "labelFont",
+            "labelPx",
+            "px",
+            "zoomNow"
+          ],
+          "anchor": "app/render.js:140",
+          "refs": {
+            "frame": [
+              141,
+              142
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "buildTrace",
+      "anchor": "lib/sample.js:55",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "collectLabelMarks",
+      "anchor": "app/sky_frame.js:79",
+      "reachable": 31,
+      "paths": [
+        {
+          "path": [
+            "collectLabelMarks",
+            "appendLabelMarks"
+          ],
+          "anchor": "app/sky_frame.js:75",
+          "refs": {
+            "state": [
+              75
+            ]
+          }
+        },
+        {
+          "path": [
+            "collectLabelMarks",
+            "appendLabelMarks",
+            "normalizeMark"
+          ],
+          "anchor": "app/labels.js:36",
+          "refs": {
+            "state": [
+              36
+            ]
+          }
+        },
+        {
+          "path": [
+            "collectLabelMarks",
+            "deriveApexMarks",
+            "tr"
+          ],
+          "anchor": "app/i18n.js:28",
+          "refs": {
+            "state": [
+              28
+            ]
+          }
+        },
+        {
+          "path": [
+            "collectLabelMarks",
+            "labelFont",
+            "labelPx"
+          ],
+          "anchor": "app/render.js:165",
+          "refs": {
+            "labelScale": [
+              165
+            ]
+          }
+        },
+        {
+          "path": [
+            "collectLabelMarks",
+            "labelFont",
+            "labelPx",
+            "px",
+            "dprNow"
+          ],
+          "anchor": "app/render.js:139",
+          "refs": {
+            "frame": [
+              139
+            ]
+          }
+        },
+        {
+          "path": [
+            "collectLabelMarks",
+            "labelFont",
+            "labelPx",
+            "px",
+            "zoomNow"
+          ],
+          "anchor": "app/render.js:140",
+          "refs": {
+            "frame": [
+              141,
+              142
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "computeLayout",
+      "anchor": "lib/geom.js:247",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "computeObserverFrame",
+      "anchor": "lib/geom.js:412",
+      "reachable": 5,
+      "paths": []
+    },
+    {
+      "name": "computePrecession",
+      "anchor": "lib/geom.js:458",
+      "reachable": 6,
+      "paths": []
+    },
+    {
+      "name": "computeProjection",
+      "anchor": "lib/geom.js:255",
+      "reachable": 2,
+      "paths": []
+    },
+    {
+      "name": "computeSkyState",
+      "anchor": "app/sky_bright.js:23",
+      "reachable": 42,
+      "paths": []
+    },
+    {
+      "name": "createFindContext",
+      "anchor": "lib/find_engine.js:179",
+      "reachable": 2,
+      "paths": []
+    },
+    {
+      "name": "deriveAntitwilightPresentation",
+      "anchor": "app/sky_bright.js:187",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "deriveAntitwilightScene",
+      "anchor": "app/sky_bright.js:238",
+      "reachable": 13,
+      "paths": []
+    },
+    {
+      "name": "deriveApexMarks",
+      "anchor": "app/sky_bright.js:949",
+      "reachable": 8,
+      "paths": [
+        {
+          "path": [
+            "deriveApexMarks",
+            "tr"
+          ],
+          "anchor": "app/i18n.js:28",
+          "refs": {
+            "state": [
+              28
+            ]
+          }
+        },
+        {
+          "path": [
+            "deriveApexMarks",
+            "labelFont",
+            "labelPx"
+          ],
+          "anchor": "app/render.js:165",
+          "refs": {
+            "labelScale": [
+              165
+            ]
+          }
+        },
+        {
+          "path": [
+            "deriveApexMarks",
+            "labelFont",
+            "labelPx",
+            "px",
+            "dprNow"
+          ],
+          "anchor": "app/render.js:139",
+          "refs": {
+            "frame": [
+              139
+            ]
+          }
+        },
+        {
+          "path": [
+            "deriveApexMarks",
+            "labelFont",
+            "labelPx",
+            "px",
+            "zoomNow"
+          ],
+          "anchor": "app/render.js:140",
+          "refs": {
+            "frame": [
+              141,
+              142
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "deriveClusterMarks",
+      "anchor": "app/clusters.js:105",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "deriveClusterObjectTargets",
+      "anchor": "app/clusters.js:122",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "deriveClusterScene",
+      "anchor": "app/clusters.js:25",
+      "reachable": 4,
+      "paths": [
+        {
+          "path": [
+            "deriveClusterScene",
+            "имяНеба"
+          ],
+          "anchor": "app/i18n.js:292",
+          "refs": {
+            "state": [
+              292
+            ]
+          }
+        },
+        {
+          "path": [
+            "deriveClusterScene",
+            "имяНеба",
+            "tr"
+          ],
+          "anchor": "app/i18n.js:28",
+          "refs": {
+            "state": [
+              28
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "deriveCometScene",
+      "anchor": "lib/astro.js:464",
+      "reachable": 29,
+      "paths": []
+    },
+    {
+      "name": "deriveCompareScene",
+      "anchor": "app/constel.js:115",
+      "reachable": 6,
+      "paths": []
+    },
+    {
+      "name": "deriveDsoMarks",
+      "anchor": "app/dso.js:105",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "deriveDsoObjectTargets",
+      "anchor": "app/dso.js:123",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "deriveDsoScene",
+      "anchor": "app/dso.js:38",
+      "reachable": 5,
+      "paths": [
+        {
+          "path": [
+            "deriveDsoScene",
+            "имяНеба"
+          ],
+          "anchor": "app/i18n.js:292",
+          "refs": {
+            "state": [
+              292
+            ]
+          }
+        },
+        {
+          "path": [
+            "deriveDsoScene",
+            "имяНеба",
+            "tr"
+          ],
+          "anchor": "app/i18n.js:28",
+          "refs": {
+            "state": [
+              28
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "deriveEarthFromMoonScene",
+      "anchor": "lib/sunmoon.js:338",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "deriveEarthShadowBands",
+      "anchor": "lib/daycycle.js:183",
+      "reachable": 6,
+      "paths": []
+    },
+    {
+      "name": "deriveEclipticMarks",
+      "anchor": "app/sky_bright.js:690",
+      "reachable": 9,
+      "paths": [
+        {
+          "path": [
+            "deriveEclipticMarks",
+            "labelFont",
+            "labelPx"
+          ],
+          "anchor": "app/render.js:165",
+          "refs": {
+            "labelScale": [
+              165
+            ]
+          }
+        },
+        {
+          "path": [
+            "deriveEclipticMarks",
+            "эклиптическиеТочки",
+            "tr"
+          ],
+          "anchor": "app/i18n.js:28",
+          "refs": {
+            "state": [
+              28
+            ]
+          }
+        },
+        {
+          "path": [
+            "deriveEclipticMarks",
+            "labelFont",
+            "labelPx",
+            "px",
+            "dprNow"
+          ],
+          "anchor": "app/render.js:139",
+          "refs": {
+            "frame": [
+              139
+            ]
+          }
+        },
+        {
+          "path": [
+            "deriveEclipticMarks",
+            "labelFont",
+            "labelPx",
+            "px",
+            "zoomNow"
+          ],
+          "anchor": "app/render.js:140",
+          "refs": {
+            "frame": [
+              141,
+              142
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "deriveFigureMarks",
+      "anchor": "app/sky_bright.js:1301",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "deriveFigureObjectTargets",
+      "anchor": "app/sky_bright.js:1326",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "deriveFigureScene",
+      "anchor": "app/sky_bright.js:1265",
+      "reachable": 3,
+      "paths": [
+        {
+          "path": [
+            "deriveFigureScene",
+            "tr"
+          ],
+          "anchor": "app/i18n.js:28",
+          "refs": {
+            "state": [
+              28
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "deriveFrame",
+      "anchor": "app/sky_frame.js:6",
+      "reachable": 132,
+      "paths": [
+        {
+          "path": [
+            "deriveFrame",
+            "deriveClusterScene",
+            "имяНеба"
+          ],
+          "anchor": "app/i18n.js:292",
+          "refs": {
+            "state": [
+              292
+            ]
+          }
+        },
+        {
+          "path": [
+            "deriveFrame",
+            "deriveFigureScene",
+            "tr"
+          ],
+          "anchor": "app/i18n.js:28",
+          "refs": {
+            "state": [
+              28
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "deriveFrameGeometry",
+      "anchor": "lib/geom.js:477",
+      "reachable": 101,
+      "paths": []
+    },
+    {
+      "name": "deriveHoleMarks",
+      "anchor": "app/holes.js:65",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "deriveHoleObjectTargets",
+      "anchor": "app/holes.js:78",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "deriveHoleScene",
+      "anchor": "app/holes.js:13",
+      "reachable": 2,
+      "paths": [
+        {
+          "path": [
+            "deriveHoleScene",
+            "tr"
+          ],
+          "anchor": "app/i18n.js:28",
+          "refs": {
+            "state": [
+              28
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "deriveHorizonMarks",
+      "anchor": "app/sky_bright.js:524",
+      "reachable": 6,
+      "paths": [
+        {
+          "path": [
+            "deriveHorizonMarks",
+            "labelFont",
+            "labelPx"
+          ],
+          "anchor": "app/render.js:165",
+          "refs": {
+            "labelScale": [
+              165
+            ]
+          }
+        },
+        {
+          "path": [
+            "deriveHorizonMarks",
+            "labelFont",
+            "labelPx",
+            "px",
+            "dprNow"
+          ],
+          "anchor": "app/render.js:139",
+          "refs": {
+            "frame": [
+              139
+            ]
+          }
+        },
+        {
+          "path": [
+            "deriveHorizonMarks",
+            "labelFont",
+            "labelPx",
+            "px",
+            "zoomNow"
+          ],
+          "anchor": "app/render.js:140",
+          "refs": {
+            "frame": [
+              141,
+              142
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "deriveLuminaryMarks",
+      "anchor": "lib/sunmoon.js:866",
+      "reachable": 5,
+      "paths": []
+    },
+    {
+      "name": "deriveLuminaryScene",
+      "anchor": "lib/sunmoon.js:538",
+      "reachable": 7,
+      "paths": []
+    },
+    {
+      "name": "deriveMeridianMarks",
+      "anchor": "app/sky_bright.js:970",
+      "reachable": 8,
+      "paths": [
+        {
+          "path": [
+            "deriveMeridianMarks",
+            "labelFont",
+            "labelPx"
+          ],
+          "anchor": "app/render.js:165",
+          "refs": {
+            "labelScale": [
+              165
+            ]
+          }
+        },
+        {
+          "path": [
+            "deriveMeridianMarks",
+            "labelFont",
+            "labelPx",
+            "px",
+            "dprNow"
+          ],
+          "anchor": "app/render.js:139",
+          "refs": {
+            "frame": [
+              139
+            ]
+          }
+        },
+        {
+          "path": [
+            "deriveMeridianMarks",
+            "labelFont",
+            "labelPx",
+            "px",
+            "zoomNow"
+          ],
+          "anchor": "app/render.js:140",
+          "refs": {
+            "frame": [
+              141,
+              142
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "deriveMeteorScene",
+      "anchor": "app/showers.js:54",
+      "reachable": 10,
+      "paths": []
+    },
+    {
+      "name": "deriveMeteorStreamMarks",
+      "anchor": "app/showers.js:71",
+      "reachable": 6,
+      "paths": [
+        {
+          "path": [
+            "deriveMeteorStreamMarks",
+            "labelFont",
+            "labelPx"
+          ],
+          "anchor": "app/render.js:165",
+          "refs": {
+            "labelScale": [
+              165
+            ]
+          }
+        },
+        {
+          "path": [
+            "deriveMeteorStreamMarks",
+            "labelFont",
+            "labelPx",
+            "px",
+            "dprNow"
+          ],
+          "anchor": "app/render.js:139",
+          "refs": {
+            "frame": [
+              139
+            ]
+          }
+        },
+        {
+          "path": [
+            "deriveMeteorStreamMarks",
+            "labelFont",
+            "labelPx",
+            "px",
+            "zoomNow"
+          ],
+          "anchor": "app/render.js:140",
+          "refs": {
+            "frame": [
+              141,
+              142
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "derivePlanetMarks",
+      "anchor": "lib/planets.js:285",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "derivePlanetObjectTargets",
+      "anchor": "lib/planets.js:275",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "derivePlanetScene",
+      "anchor": "lib/planets.js:208",
+      "reachable": 3,
+      "paths": []
+    },
+    {
+      "name": "derivePlanetSky",
+      "anchor": "lib/planets.js:176",
+      "reachable": 11,
+      "paths": []
+    },
+    {
+      "name": "deriveSkyContext",
+      "anchor": "lib/geom.js:470",
+      "reachable": 11,
+      "paths": []
+    },
+    {
+      "name": "deriveSolarSystemTrailSamples",
+      "anchor": "lib/sunmoon.js:700",
+      "reachable": 13,
+      "paths": []
+    },
+    {
+      "name": "deriveSupernovaMarks",
+      "anchor": "app/supernovae.js:77",
+      "reachable": 2,
+      "paths": []
+    },
+    {
+      "name": "deriveSupernovaObjectTargets",
+      "anchor": "app/supernovae.js:93",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "deriveSupernovaScene",
+      "anchor": "app/supernovae.js:14",
+      "reachable": 3,
+      "paths": [
+        {
+          "path": [
+            "deriveSupernovaScene",
+            "tr"
+          ],
+          "anchor": "app/i18n.js:28",
+          "refs": {
+            "state": [
+              28
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "deriveTrailContextKey",
+      "anchor": "lib/geom.js:625",
+      "reachable": 5,
+      "paths": []
+    },
+    {
+      "name": "drawAntitwilightLayer",
+      "anchor": "app/sky_bright.js:275",
+      "reachable": 3,
+      "paths": []
+    },
+    {
+      "name": "drawApexLayer",
+      "anchor": "app/sky_bright.js:923",
+      "reachable": 2,
+      "paths": []
+    },
+    {
+      "name": "drawBoundariesLayer",
+      "anchor": "app/sky_frame.js:57",
+      "reachable": 3,
+      "paths": []
+    },
+    {
+      "name": "drawClusterLayer",
+      "anchor": "app/clusters.js:66",
+      "reachable": 2,
+      "paths": []
+    },
+    {
+      "name": "drawCometLayer",
+      "anchor": "app/sky_bright.js:381",
+      "reachable": 4,
+      "paths": [
+        {
+          "path": [
+            "drawCometLayer",
+            "drawCometNatural"
+          ],
+          "anchor": "app/comet_view.js:161",
+          "refs": {
+            "document": [
+              164,
+              165
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "drawCompareLayer",
+      "anchor": "app/constel.js:151",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "drawDsoLayer",
+      "anchor": "app/dso.js:86",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "drawEarthLayer",
+      "anchor": "lib/sunmoon.js:362",
+      "reachable": 2,
+      "paths": []
+    },
+    {
+      "name": "drawEclipticLayer",
+      "anchor": "app/sky_bright.js:617",
+      "reachable": 9,
+      "paths": [
+        {
+          "path": [
+            "drawEclipticLayer",
+            "labelPx"
+          ],
+          "anchor": "app/render.js:165",
+          "refs": {
+            "labelScale": [
+              165
+            ]
+          }
+        },
+        {
+          "path": [
+            "drawEclipticLayer",
+            "labelPx",
+            "px",
+            "dprNow"
+          ],
+          "anchor": "app/render.js:139",
+          "refs": {
+            "frame": [
+              139
+            ]
+          }
+        },
+        {
+          "path": [
+            "drawEclipticLayer",
+            "labelPx",
+            "px",
+            "zoomNow"
+          ],
+          "anchor": "app/render.js:140",
+          "refs": {
+            "frame": [
+              141,
+              142
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "drawEquatorLayer",
+      "anchor": "app/sky_bright.js:862",
+      "reachable": 4,
+      "paths": []
+    },
+    {
+      "name": "drawFiguresLayer",
+      "anchor": "app/sky_frame.js:51",
+      "reachable": 3,
+      "paths": []
+    },
+    {
+      "name": "drawGradientLayer",
+      "anchor": "app/sky_bright.js:133",
+      "reachable": 5,
+      "paths": []
+    },
+    {
+      "name": "drawGroundLayer",
+      "anchor": "app/sky_bright.js:498",
+      "reachable": 2,
+      "paths": []
+    },
+    {
+      "name": "drawHoleLayer",
+      "anchor": "app/holes.js:47",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "drawHorizonLineLayer",
+      "anchor": "app/sky_bright.js:506",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "drawMeridianLayer",
+      "anchor": "app/sky_bright.js:872",
+      "reachable": 3,
+      "paths": []
+    },
+    {
+      "name": "drawMilkyWayLayer",
+      "anchor": "app/milkyway.js:99",
+      "reachable": 7,
+      "paths": [
+        {
+          "path": [
+            "drawMilkyWayLayer",
+            "mwХолст"
+          ],
+          "anchor": "app/milkyway.js:93",
+          "refs": {
+            "document": [
+              94
+            ]
+          }
+        },
+        {
+          "path": [
+            "drawMilkyWayLayer",
+            "рисоватьМлечныйПуть",
+            "mwBlob",
+            "makeBlob"
+          ],
+          "anchor": "app/milkyway.js:25",
+          "refs": {
+            "document": [
+              26
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "drawMoonLayer",
+      "anchor": "lib/sunmoon.js:279",
+      "reachable": 3,
+      "paths": []
+    },
+    {
+      "name": "drawPhenomenonLayer",
+      "anchor": "app/sky_bright.js:767",
+      "reachable": 77,
+      "paths": [
+        {
+          "path": [
+            "drawPhenomenonLayer",
+            "путиЯвления",
+            "tr"
+          ],
+          "anchor": "app/i18n.js:28",
+          "refs": {
+            "state": [
+              28
+            ]
+          }
+        },
+        {
+          "path": [
+            "drawPhenomenonLayer",
+            "путиЯвления",
+            "путиОписания",
+            "ключУзла",
+            "целевойКлюч",
+            "выбраннаяЦель"
+          ],
+          "anchor": "app/search.js:20",
+          "refs": {
+            "target": [
+              20
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "drawPlanetLayer",
+      "anchor": "lib/planets.js:250",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "drawShowers",
+      "anchor": "app/showers.js:79",
+      "reachable": 6,
+      "paths": [
+        {
+          "path": [
+            "drawShowers",
+            "labelFont",
+            "labelPx"
+          ],
+          "anchor": "app/render.js:165",
+          "refs": {
+            "labelScale": [
+              165
+            ]
+          }
+        },
+        {
+          "path": [
+            "drawShowers",
+            "labelFont",
+            "labelPx",
+            "px",
+            "dprNow"
+          ],
+          "anchor": "app/render.js:139",
+          "refs": {
+            "frame": [
+              139
+            ]
+          }
+        },
+        {
+          "path": [
+            "drawShowers",
+            "labelFont",
+            "labelPx",
+            "px",
+            "zoomNow"
+          ],
+          "anchor": "app/render.js:140",
+          "refs": {
+            "frame": [
+              141,
+              142
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "drawStarsLayer",
+      "anchor": "app/sky_bright.js:1212",
+      "reachable": 11,
+      "paths": [
+        {
+          "path": [
+            "drawStarsLayer",
+            "звёздныйПрофиль"
+          ],
+          "anchor": "app/sky_bright.js:1179",
+          "refs": {
+            "state": [
+              1179
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "drawSunLayer",
+      "anchor": "lib/sunmoon.js:218",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "drawSunMarkerLayer",
+      "anchor": "lib/sunmoon.js:259",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "drawSupernovaLayer",
+      "anchor": "app/supernovae.js:49",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "drawTarget",
+      "anchor": "app/search.js:198",
+      "reachable": 29,
+      "paths": [
+        {
+          "path": [
+            "drawTarget"
+          ],
+          "anchor": "app/search.js:198",
+          "refs": {
+            "target": [
+              199,
+              200
+            ],
+            "ctx": [
+              205,
+              206,
+              207,
+              208,
+              210,
+              211,
+              212,
+              213,
+              215
+            ]
+          }
+        },
+        {
+          "path": [
+            "drawTarget",
+            "resolve"
+          ],
+          "anchor": "app/search.js:21",
+          "refs": {
+            "cam": [
+              23,
+              27,
+              34
+            ],
+            "state": [
+              23,
+              28,
+              29
+            ],
+            "frame": [
+              29
+            ]
+          }
+        },
+        {
+          "path": [
+            "drawTarget",
+            "px",
+            "dprNow"
+          ],
+          "anchor": "app/render.js:139",
+          "refs": {
+            "frame": [
+              139
+            ]
+          }
+        },
+        {
+          "path": [
+            "drawTarget",
+            "px",
+            "zoomNow"
+          ],
+          "anchor": "app/render.js:140",
+          "refs": {
+            "frame": [
+              141,
+              142
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "drawTrailLayer",
+      "anchor": "lib/sunmoon.js:773",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "evalValueIn",
+      "anchor": "lib/find_engine.js:233",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "findEventIn",
+      "anchor": "lib/find_engine.js:469",
+      "reachable": 12,
+      "paths": []
+    },
+    {
+      "name": "horizontalIn",
+      "anchor": "lib/geom.js:731",
+      "reachable": 5,
+      "paths": []
+    },
+    {
+      "name": "objectInfo",
+      "anchor": "app/starinfo.js:551",
+      "reachable": 93,
+      "paths": [
+        {
+          "path": [
+            "objectInfo"
+          ],
+          "anchor": "app/starinfo.js:551",
+          "refs": {
+            "state": [
+              602,
+              813
+            ],
+            "cam": [
+              620
+            ],
+            "frame": [
+              765,
+              793,
+              839,
+              846,
+              856
+            ]
+          }
+        },
+        {
+          "path": [
+            "objectInfo",
+            "cometCardRows"
+          ],
+          "anchor": "app/objects.js:310",
+          "refs": {
+            "cam": [
+              312,
+              341
+            ],
+            "state": [
+              312
+            ]
+          }
+        },
+        {
+          "path": [
+            "objectInfo",
+            "formatDate"
+          ],
+          "anchor": "app/time.js:25",
+          "refs": {
+            "state": [
+              26
+            ]
+          }
+        },
+        {
+          "path": [
+            "objectInfo",
+            "starInfo"
+          ],
+          "anchor": "app/starinfo.js:213",
+          "refs": {
+            "frame": [
+              233,
+              240
+            ]
+          }
+        },
+        {
+          "path": [
+            "objectInfo",
+            "шагХодаПодпись"
+          ],
+          "anchor": "app/timenav.js:734",
+          "refs": {
+            "state": [
+              735,
+              737
+            ]
+          }
+        },
+        {
+          "path": [
+            "objectInfo",
+            "cometCardRows",
+            "наЯзыке"
+          ],
+          "anchor": "app/i18n.js:51",
+          "refs": {
+            "state": [
+              53
+            ]
+          }
+        },
+        {
+          "path": [
+            "objectInfo",
+            "показания",
+            "displayOffsetMin"
+          ],
+          "anchor": "app/time.js:44",
+          "refs": {
+            "state": [
+              45
+            ]
+          }
+        },
+        {
+          "path": [
+            "objectInfo",
+            "cometCardRows",
+            "наЯзыке",
+            "tr"
+          ],
+          "anchor": "app/i18n.js:28",
+          "refs": {
+            "state": [
+              28
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "pickObjectAt",
+      "anchor": "app/starinfo.js:337",
+      "reachable": 18,
+      "paths": [
+        {
+          "path": [
+            "pickObjectAt",
+            "starRadius",
+            "звёздныйПрофиль"
+          ],
+          "anchor": "app/sky_bright.js:1179",
+          "refs": {
+            "state": [
+              1179
+            ]
+          }
+        },
+        {
+          "path": [
+            "pickObjectAt",
+            "эклиптическиеТочки",
+            "tr"
+          ],
+          "anchor": "app/i18n.js:28",
+          "refs": {
+            "state": [
+              28
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "renderCanvas",
+      "anchor": "app/sky_frame.js:314",
+      "reachable": 153,
+      "paths": [
+        {
+          "path": [
+            "renderCanvas"
+          ],
+          "anchor": "app/sky_frame.js:314",
+          "refs": {
+            "state": [
+              332,
+              377
+            ],
+            "opt": [
+              333
+            ],
+            "drawnView": [
+              333,
+              334
+            ],
+            "trailWipe": [
+              333,
+              335
+            ],
+            "trailEngine": [
+              335,
+              338,
+              363
+            ],
+            "ctx": [
+              341,
+              342,
+              357,
+              361,
+              363,
+              364,
+              365,
+              371,
+              373,
+              374,
+              375,
+              376,
+              377,
+              382,
+              383,
+              384,
+              385,
+              389,
+              391,
+              392,
+              403,
+              404,
+              405,
+              406,
+              412,
+              413,
+              418,
+              421,
+              422,
+              427,
+              428,
+              429
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderCanvas",
+            "drawTarget"
+          ],
+          "anchor": "app/search.js:198",
+          "refs": {
+            "target": [
+              199,
+              200
+            ],
+            "ctx": [
+              205,
+              206,
+              207,
+              208,
+              210,
+              211,
+              212,
+              213,
+              215
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderCanvas",
+            "fastPlay"
+          ],
+          "anchor": "app/render.js:160",
+          "refs": {
+            "state": [
+              161
+            ],
+            "playRate": [
+              162
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderCanvas",
+            "drawCometLayer",
+            "drawCometNatural"
+          ],
+          "anchor": "app/comet_view.js:161",
+          "refs": {
+            "document": [
+              164,
+              165
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderCanvas",
+            "drawEclipticLayer",
+            "labelPx"
+          ],
+          "anchor": "app/render.js:165",
+          "refs": {
+            "labelScale": [
+              165
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderCanvas",
+            "drawMilkyWayLayer",
+            "mwХолст"
+          ],
+          "anchor": "app/milkyway.js:93",
+          "refs": {
+            "document": [
+              94
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderCanvas",
+            "drawStarsLayer",
+            "звёздныйПрофиль"
+          ],
+          "anchor": "app/sky_bright.js:1179",
+          "refs": {
+            "state": [
+              1179
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderCanvas",
+            "drawTarget",
+            "resolve"
+          ],
+          "anchor": "app/search.js:21",
+          "refs": {
+            "cam": [
+              23,
+              27,
+              34
+            ],
+            "state": [
+              23,
+              28,
+              29
+            ],
+            "frame": [
+              29
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderCanvas",
+            "drawPhenomenonLayer",
+            "путиЯвления",
+            "tr"
+          ],
+          "anchor": "app/i18n.js:28",
+          "refs": {
+            "state": [
+              28
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderCanvas",
+            "drawTarget",
+            "px",
+            "dprNow"
+          ],
+          "anchor": "app/render.js:139",
+          "refs": {
+            "frame": [
+              139
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderCanvas",
+            "drawTarget",
+            "px",
+            "zoomNow"
+          ],
+          "anchor": "app/render.js:140",
+          "refs": {
+            "frame": [
+              141,
+              142
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderCanvas",
+            "drawMilkyWayLayer",
+            "рисоватьМлечныйПуть",
+            "mwBlob",
+            "makeBlob"
+          ],
+          "anchor": "app/milkyway.js:25",
+          "refs": {
+            "document": [
+              26
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderCanvas",
+            "drawPhenomenonLayer",
+            "путиЯвления",
+            "путиОписания",
+            "ключУзла",
+            "целевойКлюч",
+            "выбраннаяЦель"
+          ],
+          "anchor": "app/search.js:20",
+          "refs": {
+            "target": [
+              20
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "renderState",
+      "anchor": "app/sky_frame.js:242",
+      "reachable": 341,
+      "paths": [
+        {
+          "path": [
+            "renderState"
+          ],
+          "anchor": "app/sky_frame.js:242",
+          "refs": {
+            "state": [
+              243,
+              272,
+              273,
+              280,
+              281,
+              287,
+              291,
+              293
+            ],
+            "frame": [
+              245
+            ],
+            "ctx": [
+              256,
+              263,
+              273,
+              277,
+              281,
+              283,
+              287,
+              292,
+              300,
+              303
+            ],
+            "presented": [
+              304,
+              306
+            ],
+            "trailEngine": [
+              304
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "currentLabelPalette"
+          ],
+          "anchor": "app/labels.js:172",
+          "refs": {
+            "frame": [
+              172
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "currentLabelPolicy"
+          ],
+          "anchor": "app/labels.js:159",
+          "refs": {
+            "frame": [
+              159
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "drawАналемму"
+          ],
+          "anchor": "app/analemma.js:193",
+          "refs": {
+            "cam": [
+              196
+            ],
+            "state": [
+              196,
+              199
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "drawЗемляВрезка"
+          ],
+          "anchor": "app/earth.js:327",
+          "refs": {
+            "state": [
+              347
+            ],
+            "opt": [
+              356
+            ],
+            "trailEngine": [
+              356
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "drawПолосуСуток"
+          ],
+          "anchor": "app/daynight.js:56",
+          "refs": {
+            "state": [
+              57
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "drawСоседниеДуги"
+          ],
+          "anchor": "app/dayfan.js:39",
+          "refs": {
+            "state": [
+              40
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "fastPlay"
+          ],
+          "anchor": "app/render.js:160",
+          "refs": {
+            "state": [
+              161
+            ],
+            "playRate": [
+              162
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "rebuildFrame"
+          ],
+          "anchor": "lib/geom.js:684",
+          "refs": {
+            "state": [
+              693,
+              698,
+              699,
+              700,
+              701,
+              702,
+              709,
+              710,
+              715
+            ],
+            "frame": [
+              702,
+              710,
+              715
+            ],
+            "inputVp": [
+              702,
+              710,
+              715
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "renderCanvas"
+          ],
+          "anchor": "app/sky_frame.js:314",
+          "refs": {
+            "state": [
+              332,
+              377
+            ],
+            "opt": [
+              333
+            ],
+            "drawnView": [
+              333,
+              334
+            ],
+            "trailWipe": [
+              333,
+              335
+            ],
+            "trailEngine": [
+              335,
+              338,
+              363
+            ],
+            "ctx": [
+              341,
+              342,
+              357,
+              361,
+              363,
+              364,
+              365,
+              371,
+              373,
+              374,
+              375,
+              376,
+              377,
+              382,
+              383,
+              384,
+              385,
+              389,
+              391,
+              392,
+              403,
+              404,
+              405,
+              406,
+              412,
+              413,
+              418,
+              421,
+              422,
+              427,
+              428,
+              429
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "подавитьБыстрые"
+          ],
+          "anchor": "app/sky_frame.js:177",
+          "refs": {
+            "state": [
+              193,
+              239
+            ],
+            "_быстрые": [
+              202,
+              229
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "collectLabelMarks",
+            "appendLabelMarks"
+          ],
+          "anchor": "app/sky_frame.js:75",
+          "refs": {
+            "state": [
+              75
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "drawАналемму",
+            "аналеммаВидна"
+          ],
+          "anchor": "app/analemma.js:91",
+          "refs": {
+            "state": [
+              91
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "drawАналемму",
+            "аналеммаВыборки"
+          ],
+          "anchor": "app/analemma.js:32",
+          "refs": {
+            "state": [
+              34,
+              35,
+              41,
+              42,
+              44,
+              45,
+              46,
+              47
+            ],
+            "cam": [
+              36
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "drawАналемму",
+            "аналеммаПрямоугольник"
+          ],
+          "anchor": "app/analemma.js:60",
+          "refs": {
+            "document": [
+              67
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "drawПанораму",
+            "tr"
+          ],
+          "anchor": "app/i18n.js:28",
+          "refs": {
+            "state": [
+              28
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "drawПолосуСуток",
+            "полосаСутокДанные"
+          ],
+          "anchor": "app/daynight.js:19",
+          "refs": {
+            "state": [
+              20
+            ],
+            "cam": [
+              20,
+              26
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "drawПолосуСуток",
+            "полосаСутокПрямоугольник"
+          ],
+          "anchor": "app/daynight.js:42",
+          "refs": {
+            "document": [
+              43,
+              44
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "drawСоседниеДуги",
+            "соседниеДуги"
+          ],
+          "anchor": "app/dayfan.js:23",
+          "refs": {
+            "state": [
+              24
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "rebuildFrame",
+            "moving"
+          ],
+          "anchor": "app/render.js:155",
+          "refs": {
+            "state": [
+              155
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "rebuildFrame",
+            "пометитьСлед"
+          ],
+          "anchor": "lib/geom.js:723",
+          "refs": {
+            "frame": [
+              724
+            ],
+            "state": [
+              724
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "renderCanvas",
+            "drawTarget"
+          ],
+          "anchor": "app/search.js:198",
+          "refs": {
+            "target": [
+              199,
+              200
+            ],
+            "ctx": [
+              205,
+              206,
+              207,
+              208,
+              210,
+              211,
+              212,
+              213,
+              215
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "renderUI",
+            "updateHud"
+          ],
+          "anchor": "app/hud.js:39",
+          "refs": {
+            "cam": [
+              41,
+              52,
+              60,
+              66,
+              67
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "buildFigureHitTargets",
+            "labelFont",
+            "labelPx"
+          ],
+          "anchor": "app/render.js:165",
+          "refs": {
+            "labelScale": [
+              165
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "collectLabelMarks",
+            "appendLabelMarks",
+            "normalizeMark"
+          ],
+          "anchor": "app/labels.js:36",
+          "refs": {
+            "state": [
+              36
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "drawАналемму",
+            "аналеммаВидна",
+            "аналеммаПерекрытаМеню"
+          ],
+          "anchor": "app/analemma.js:81",
+          "refs": {
+            "document": [
+              82
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "drawАналемму",
+            "аналеммаВыборки",
+            "аналеммаКлюч"
+          ],
+          "anchor": "app/analemma.js:26",
+          "refs": {
+            "cam": [
+              27
+            ],
+            "state": [
+              28
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "renderCanvas",
+            "drawCometLayer",
+            "drawCometNatural"
+          ],
+          "anchor": "app/comet_view.js:161",
+          "refs": {
+            "document": [
+              164,
+              165
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "renderCanvas",
+            "drawMilkyWayLayer",
+            "mwХолст"
+          ],
+          "anchor": "app/milkyway.js:93",
+          "refs": {
+            "document": [
+              94
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "renderCanvas",
+            "drawStarsLayer",
+            "звёздныйПрофиль"
+          ],
+          "anchor": "app/sky_bright.js:1179",
+          "refs": {
+            "state": [
+              1179
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "renderCanvas",
+            "drawTarget",
+            "resolve"
+          ],
+          "anchor": "app/search.js:21",
+          "refs": {
+            "cam": [
+              23,
+              27,
+              34
+            ],
+            "state": [
+              23,
+              28,
+              29
+            ],
+            "frame": [
+              29
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "renderUI",
+            "updateHud",
+            "compass"
+          ],
+          "anchor": "app/hud.js:11",
+          "refs": {
+            "state": [
+              20
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "drawАналемму",
+            "аналеммаВыборки",
+            "показания",
+            "displayOffsetMin"
+          ],
+          "anchor": "app/time.js:44",
+          "refs": {
+            "state": [
+              45
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "rebuildFrame",
+            "deriveFrame",
+            "deriveClusterScene",
+            "имяНеба"
+          ],
+          "anchor": "app/i18n.js:292",
+          "refs": {
+            "state": [
+              292
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "renderCanvas",
+            "drawTarget",
+            "px",
+            "dprNow"
+          ],
+          "anchor": "app/render.js:139",
+          "refs": {
+            "frame": [
+              139
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "renderCanvas",
+            "drawTarget",
+            "px",
+            "zoomNow"
+          ],
+          "anchor": "app/render.js:140",
+          "refs": {
+            "frame": [
+              141,
+              142
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "renderCanvas",
+            "drawMilkyWayLayer",
+            "рисоватьМлечныйПуть",
+            "mwBlob",
+            "makeBlob"
+          ],
+          "anchor": "app/milkyway.js:25",
+          "refs": {
+            "document": [
+              26
+            ]
+          }
+        },
+        {
+          "path": [
+            "renderState",
+            "drawАналемму",
+            "аналеммаВыборки",
+            "путиОписания",
+            "ключУзла",
+            "целевойКлюч",
+            "выбраннаяЦель"
+          ],
+          "anchor": "app/search.js:20",
+          "refs": {
+            "target": [
+              20
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "resolve",
+      "anchor": "app/search.js:21",
+      "reachable": 24,
+      "paths": [
+        {
+          "path": [
+            "resolve"
+          ],
+          "anchor": "app/search.js:21",
+          "refs": {
+            "cam": [
+              23,
+              27,
+              34
+            ],
+            "state": [
+              23,
+              28,
+              29
+            ],
+            "frame": [
+              29
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "resolveFindStar",
+      "anchor": "app/find.js:17",
+      "reachable": 14,
+      "paths": []
+    },
+    {
+      "name": "snapshotDisplay",
+      "anchor": "app/sky_frame.js:103",
+      "reachable": 1,
+      "paths": []
+    },
+    {
+      "name": "starDecAt",
+      "anchor": "app/constel.js:101",
+      "reachable": 2,
+      "paths": []
+    },
+    {
+      "name": "starInfo",
+      "anchor": "app/starinfo.js:213",
+      "reachable": 19,
+      "paths": [
+        {
+          "path": [
+            "starInfo"
+          ],
+          "anchor": "app/starinfo.js:213",
+          "refs": {
+            "frame": [
+              233,
+              240
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "starRAAt",
+      "anchor": "app/constel.js:100",
+      "reachable": 2,
+      "paths": []
+    },
+    {
+      "name": "traceSpec",
+      "anchor": "lib/geom.js:617",
+      "reachable": 1,
+      "paths": []
+    }
+  ],
+  "allAmbientFunctions": [
+    {
+      "name": "вОбластиМодели",
+      "file": "lib/geom.js",
+      "line": 35,
+      "direct": {
+        "state": [
+          37
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "fovWholeSky",
+      "file": "lib/geom.js",
+      "line": 68,
+      "direct": {
+        "inputVp": [
+          71,
+          72
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "setBodyEarth",
+      "file": "lib/geom.js",
+      "line": 198,
+      "direct": {
+        "state": [
+          199
+        ]
+      },
+      "calls": [
+        "createEarthObserver"
+      ]
+    },
+    {
+      "name": "setInputViewport",
+      "file": "lib/geom.js",
+      "line": 672,
+      "direct": {
+        "inputVp": [
+          674,
+          678,
+          681
+        ]
+      },
+      "calls": [
+        "insetsFor"
+      ]
+    },
+    {
+      "name": "rebuildFrame",
+      "file": "lib/geom.js",
+      "line": 684,
+      "direct": {
+        "state": [
+          693,
+          698,
+          699,
+          700,
+          701,
+          702,
+          709,
+          710,
+          715
+        ],
+        "frame": [
+          702,
+          710,
+          715
+        ],
+        "inputVp": [
+          702,
+          710,
+          715
+        ]
+      },
+      "calls": [
+        "deriveFrame",
+        "moving",
+        "лабораторныйКадр",
+        "пометитьСлед",
+        "широтныйКадр"
+      ]
+    },
+    {
+      "name": "пометитьСлед",
+      "file": "lib/geom.js",
+      "line": 723,
+      "direct": {
+        "frame": [
+          724
+        ],
+        "state": [
+          724
+        ]
+      },
+      "calls": [
+        "traceSpec"
+      ]
+    },
+    {
+      "name": "лабОткрыть",
+      "file": "lib/moonlab.js",
+      "line": 331,
+      "direct": {
+        "state": [
+          332,
+          334,
+          335,
+          351,
+          354
+        ]
+      },
+      "calls": [
+        "лабБлижайшееРавноденствие",
+        "путиОписания",
+        "узловойЗнакПоДолготе"
+      ]
+    },
+    {
+      "name": "лабЗакрыть",
+      "file": "lib/moonlab.js",
+      "line": 356,
+      "direct": {
+        "state": [
+          357
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "j2000ToCamera",
+      "file": "lib/precess.js",
+      "line": 215,
+      "direct": {
+        "frame": [
+          215
+        ]
+      },
+      "calls": [
+        "_j2000ToCamera",
+        "createCameraVector"
+      ]
+    },
+    {
+      "name": "ofDateToCamera",
+      "file": "lib/precess.js",
+      "line": 222,
+      "direct": {
+        "frame": [
+          222
+        ]
+      },
+      "calls": [
+        "_ofDateToCamera",
+        "createCameraVector"
+      ]
+    },
+    {
+      "name": "horizontalToCamera",
+      "file": "lib/precess.js",
+      "line": 272,
+      "direct": {
+        "frame": [
+          272
+        ]
+      },
+      "calls": [
+        "_horizontalToCamera"
+      ]
+    },
+    {
+      "name": "project",
+      "file": "lib/precess.js",
+      "line": 279,
+      "direct": {
+        "frame": [
+          279
+        ]
+      },
+      "calls": [
+        "_project"
+      ]
+    },
+    {
+      "name": "almucantar",
+      "file": "lib/precess.js",
+      "line": 307,
+      "direct": {
+        "frame": [
+          307
+        ]
+      },
+      "calls": [
+        "_almucantar"
+      ]
+    },
+    {
+      "name": "fillRegion",
+      "file": "lib/precess.js",
+      "line": 338,
+      "direct": {
+        "ctx": [
+          338
+        ],
+        "frame": [
+          338
+        ]
+      },
+      "calls": [
+        "_fillRegion"
+      ]
+    },
+    {
+      "name": "strokeAlmucantar",
+      "file": "lib/precess.js",
+      "line": 352,
+      "direct": {
+        "ctx": [
+          352
+        ],
+        "frame": [
+          352
+        ]
+      },
+      "calls": [
+        "_strokeAlmucantar"
+      ]
+    },
+    {
+      "name": "аналеммаКлюч",
+      "file": "app/analemma.js",
+      "line": 26,
+      "direct": {
+        "cam": [
+          27
+        ],
+        "state": [
+          28
+        ]
+      },
+      "calls": [
+        "наблюдательПоказа",
+        "показания"
+      ]
+    },
+    {
+      "name": "аналеммаВыборки",
+      "file": "app/analemma.js",
+      "line": 32,
+      "direct": {
+        "state": [
+          34,
+          35,
+          41,
+          42,
+          44,
+          45,
+          46,
+          47
+        ],
+        "cam": [
+          36
+        ]
+      },
+      "calls": [
+        "utcDateMs",
+        "аналеммаКлюч",
+        "наблюдательПоказа",
+        "показания",
+        "путиОписания",
+        "узловойЗнакПоДолготе"
+      ]
+    },
+    {
+      "name": "аналеммаПрямоугольник",
+      "file": "app/analemma.js",
+      "line": 60,
+      "direct": {
+        "document": [
+          67
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "аналеммаПерекрытаМеню",
+      "file": "app/analemma.js",
+      "line": 81,
+      "direct": {
+        "document": [
+          82
+        ]
+      },
+      "calls": [
+        "getComputedStyle"
+      ]
+    },
+    {
+      "name": "аналеммаВидна",
+      "file": "app/analemma.js",
+      "line": 91,
+      "direct": {
+        "state": [
+          91
+        ]
+      },
+      "calls": [
+        "аналеммаПерекрытаМеню"
+      ]
+    },
+    {
+      "name": "аналеммаВрезка",
+      "file": "app/analemma.js",
+      "line": 112,
+      "direct": {
+        "state": [
+          118,
+          119,
+          121,
+          123
+        ]
+      },
+      "calls": [
+        "аналеммаВыборки",
+        "аналеммаПрямоугольник",
+        "врезкаАналеммы",
+        "сторонаАзимутаНаЭкране"
+      ]
+    },
+    {
+      "name": "аналеммаПоставитьДень",
+      "file": "app/analemma.js",
+      "line": 133,
+      "direct": {
+        "cam": [
+          135
+        ]
+      },
+      "calls": [
+        "renderNow",
+        "stopPlay",
+        "показания",
+        "сДатой"
+      ]
+    },
+    {
+      "name": "аналеммаВыбор",
+      "file": "app/analemma.js",
+      "line": 149,
+      "direct": {
+        "frame": [
+          150,
+          151,
+          153,
+          159
+        ]
+      },
+      "calls": [
+        "canvasPointFromClient",
+        "аналеммаВидна",
+        "аналеммаВрезка",
+        "выборПоВрезке"
+      ]
+    },
+    {
+      "name": "drawАналемму",
+      "file": "app/analemma.js",
+      "line": 193,
+      "direct": {
+        "cam": [
+          196
+        ],
+        "state": [
+          196,
+          199
+        ]
+      },
+      "calls": [
+        "drawЛабВрезку",
+        "аналеммаВидна",
+        "аналеммаВыборки",
+        "аналеммаПрямоугольник",
+        "сторонаАзимутаНаЭкране"
+      ]
+    },
+    {
+      "name": "аналеммаПереключить",
+      "file": "app/analemma.js",
+      "line": 202,
+      "direct": {
+        "state": [
+          203,
+          204,
+          207
+        ]
+      },
+      "calls": [
+        "renderNow",
+        "syncToggles"
+      ]
+    },
+    {
+      "name": "звёздныйПрофильПереключить",
+      "file": "app/analemma.js",
+      "line": 222,
+      "direct": {
+        "state": [
+          223,
+          224,
+          227
+        ]
+      },
+      "calls": [
+        "renderNow",
+        "syncToggles"
+      ]
+    },
+    {
+      "name": "drawCometNatural",
+      "file": "app/comet_view.js",
+      "line": 161,
+      "direct": {
+        "document": [
+          164,
+          165
+        ]
+      },
+      "calls": [
+        "cometPresentationField"
+      ]
+    },
+    {
+      "name": "соседниеДуги",
+      "file": "app/dayfan.js",
+      "line": 23,
+      "direct": {
+        "state": [
+          24
+        ]
+      },
+      "calls": [
+        "путиОписания"
+      ]
+    },
+    {
+      "name": "drawСоседниеДуги",
+      "file": "app/dayfan.js",
+      "line": 39,
+      "direct": {
+        "state": [
+          40
+        ]
+      },
+      "calls": [
+        "currentPathPalette",
+        "drawPolysWith",
+        "horizontalPolyTransform",
+        "tracePolys",
+        "наблюдательПоказа",
+        "соседниеДуги"
+      ]
+    },
+    {
+      "name": "кОпорнойДате",
+      "file": "app/dayfan.js",
+      "line": 69,
+      "direct": {
+        "cam": [
+          70,
+          72,
+          76
+        ]
+      },
+      "calls": [
+        "renderNow",
+        "stopPlay",
+        "syncTimeInputs",
+        "жцЧеловекТронул",
+        "показания",
+        "сДатой"
+      ]
+    },
+    {
+      "name": "полосаСутокДанные",
+      "file": "app/daynight.js",
+      "line": 19,
+      "direct": {
+        "state": [
+          20
+        ],
+        "cam": [
+          20,
+          26
+        ]
+      },
+      "calls": [
+        "наблюдательПоказа",
+        "сутки"
+      ]
+    },
+    {
+      "name": "полосаСутокПрямоугольник",
+      "file": "app/daynight.js",
+      "line": 42,
+      "direct": {
+        "document": [
+          43,
+          44
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "drawПолосуСуток",
+      "file": "app/daynight.js",
+      "line": 56,
+      "direct": {
+        "state": [
+          57
+        ]
+      },
+      "calls": [
+        "String",
+        "tr",
+        "полосаСутокДанные",
+        "полосаСутокПрямоугольник"
+      ]
+    },
+    {
+      "name": "drawЗемляВрезка",
+      "file": "app/earth.js",
+      "line": 327,
+      "direct": {
+        "state": [
+          347
+        ],
+        "opt": [
+          356
+        ],
+        "trailEngine": [
+          356
+        ]
+      },
+      "calls": [
+        "earthSourceRect",
+        "earthToScreen",
+        "врезкаПрямоугольник",
+        "точкаНаблюдения"
+      ]
+    },
+    {
+      "name": "drawEarth",
+      "file": "app/earth.js",
+      "line": 399,
+      "direct": {
+        "cam": [
+          429,
+          459
+        ],
+        "state": [
+          532
+        ]
+      },
+      "calls": [
+        "earthCityCandidates",
+        "earthSourceRect",
+        "earthToScreen",
+        "earthView",
+        "julianDay",
+        "subsolarPoint",
+        "terminatorLat",
+        "tr",
+        "земляЗапомни",
+        "земляПодпись",
+        "наклонЭклиптикиГрад",
+        "точкаНаблюдения"
+      ]
+    },
+    {
+      "name": "земляПодпись",
+      "file": "app/earth.js",
+      "line": 558,
+      "direct": {
+        "state": [
+          562
+        ]
+      },
+      "calls": [
+        "точкаНаблюдения"
+      ]
+    },
+    {
+      "name": "openEarth",
+      "file": "app/earth.js",
+      "line": 580,
+      "direct": {
+        "cam": [
+          583
+        ]
+      },
+      "calls": [
+        "renderNow",
+        "setMenu",
+        "земляПодпись"
+      ]
+    },
+    {
+      "name": "applyEarth",
+      "file": "app/earth.js",
+      "line": 602,
+      "direct": {
+        "state": [
+          608
+        ]
+      },
+      "calls": [
+        "applyCoords",
+        "closeEarth",
+        "createEarthObserver",
+        "createMoonObserver",
+        "note",
+        "tr"
+      ]
+    },
+    {
+      "name": "eventDate",
+      "file": "app/events.js",
+      "line": 145,
+      "direct": {
+        "cam": [
+          145
+        ]
+      },
+      "calls": [
+        "classifyEvent",
+        "eclipticNodeMoment",
+        "findEvent",
+        "observableInstant",
+        "solarLongitudeDate",
+        "sunHorizonMoment",
+        "гдеНаНебе",
+        "точностьСрока"
+      ]
+    },
+    {
+      "name": "bestHour",
+      "file": "app/events.js",
+      "line": 268,
+      "direct": {
+        "state": [
+          274
+        ]
+      },
+      "calls": [
+        "horizontalIn",
+        "julianDay",
+        "sunSeen",
+        "withDate"
+      ]
+    },
+    {
+      "name": "withDate",
+      "file": "app/events.js",
+      "line": 293,
+      "direct": {
+        "state": [
+          294
+        ]
+      },
+      "calls": [
+        "deriveSkyContext"
+      ]
+    },
+    {
+      "name": "подТелом",
+      "file": "app/events.js",
+      "line": 324,
+      "direct": {
+        "state": [
+          325,
+          326
+        ]
+      },
+      "calls": [
+        "gmst",
+        "julianDay",
+        "moonSeen",
+        "sunSeen"
+      ]
+    },
+    {
+      "name": "applyPlace",
+      "file": "app/events.js",
+      "line": 332,
+      "direct": {
+        "state": [
+          337,
+          344
+        ],
+        "cam": [
+          343
+        ]
+      },
+      "calls": [
+        "createEarthObserver",
+        "setPlaceLabel",
+        "жцРецептТронул",
+        "подТелом"
+      ]
+    },
+    {
+      "name": "applyFrame",
+      "file": "app/events.js",
+      "line": 349,
+      "direct": {
+        "cam": [
+          350
+        ]
+      },
+      "calls": [
+        "fovWholeSky",
+        "setDome",
+        "setFov",
+        "setZoom",
+        "zoomFloor"
+      ]
+    },
+    {
+      "name": "applyRun",
+      "file": "app/events.js",
+      "line": 363,
+      "direct": {
+        "state": [
+          381,
+          382
+        ]
+      },
+      "calls": [
+        "setSpan",
+        "setTimeScale",
+        "жцРецептТронул"
+      ]
+    },
+    {
+      "name": "сутокОтРецепта",
+      "file": "app/events.js",
+      "line": 449,
+      "direct": {
+        "state": [
+          452,
+          453,
+          454
+        ]
+      },
+      "calls": [
+        "жцРецептТронул"
+      ]
+    },
+    {
+      "name": "applyLayers",
+      "file": "app/events.js",
+      "line": 456,
+      "direct": {
+        "opt": [
+          459,
+          460,
+          461,
+          463,
+          507,
+          508,
+          513,
+          523
+        ],
+        "state": [
+          535,
+          553,
+          559,
+          562,
+          563
+        ],
+        "night": [
+          545
+        ],
+        "trailWipe": [
+          570
+        ]
+      },
+      "calls": [
+        "setLight",
+        "setPhenomenon",
+        "syncLayersN",
+        "syncToggles",
+        "жцРецептТронул",
+        "жцСлой",
+        "лабЗакрыть",
+        "лабОткрыть",
+        "латЗакрыть",
+        "латОткрыть",
+        "применитьДоговорСлоёв",
+        "сутокОтРецепта"
+      ]
+    },
+    {
+      "name": "applyGaze",
+      "file": "app/events.js",
+      "line": 576,
+      "direct": {
+        "cam": [
+          577,
+          578
+        ]
+      },
+      "calls": [
+        "clamp",
+        "norm360",
+        "syncAim"
+      ]
+    },
+    {
+      "name": "навестиНаУчебнуюЛуну",
+      "file": "app/events.js",
+      "line": 600,
+      "direct": {
+        "frame": [
+          602,
+          604
+        ]
+      },
+      "calls": [
+        "horizontalIn",
+        "rebuildFrame",
+        "syncAim",
+        "навестиНаНебо"
+      ]
+    },
+    {
+      "name": "мигРецепта",
+      "file": "app/events.js",
+      "line": 620,
+      "direct": {
+        "state": [
+          622
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "showEvent",
+      "file": "app/events.js",
+      "line": 628,
+      "direct": {
+        "cam": [
+          644,
+          674,
+          675
+        ],
+        "target": [
+          694,
+          702
+        ]
+      },
+      "calls": [
+        "aimAt",
+        "applyFrame",
+        "applyGaze",
+        "applyLayers",
+        "applyPlace",
+        "applyRun",
+        "bestHour",
+        "eventDate",
+        "markEpoch",
+        "note",
+        "renderNow",
+        "resolve",
+        "setMenu",
+        "setRefraction",
+        "stopPlay",
+        "syncAim",
+        "tr",
+        "жцРецептТронул",
+        "закрытьЯвление",
+        "имяЦелиРецепта",
+        "мигРецепта",
+        "навестиНаУчебнуюЛуну",
+        "начатьЯвление",
+        "обновитьПочему",
+        "опЗакрыть",
+        "опОткрыть",
+        "описаниеОпыта",
+        "сказатьПроЯвление"
+      ]
+    },
+    {
+      "name": "разместитьПочему",
+      "file": "app/events.js",
+      "line": 766,
+      "direct": {
+        "document": [
+          768
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "setPhenomenon",
+      "file": "app/events.js",
+      "line": 867,
+      "direct": {
+        "state": [
+          876
+        ]
+      },
+      "calls": [
+        "note",
+        "tr"
+      ]
+    },
+    {
+      "name": "опЗначение",
+      "file": "app/experiment.js",
+      "line": 37,
+      "direct": {
+        "state": [
+          40,
+          41
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "опПоставить",
+      "file": "app/experiment.js",
+      "line": 45,
+      "direct": {
+        "state": [
+          50
+        ]
+      },
+      "calls": [
+        "renderNow",
+        "латПоставить",
+        "опОбновить"
+      ]
+    },
+    {
+      "name": "опОбновить",
+      "file": "app/experiment.js",
+      "line": 54,
+      "direct": {
+        "opt": [
+          61
+        ],
+        "frame": [
+          62
+        ],
+        "state": [
+          63,
+          64
+        ]
+      },
+      "calls": [
+        "String",
+        "tr",
+        "держимСтроки",
+        "опЗначение",
+        "опОбновитьЗапросНеба",
+        "ручкаОпыта",
+        "форматДняОпыта"
+      ]
+    },
+    {
+      "name": "форматДняОпыта",
+      "file": "app/experiment.js",
+      "line": 79,
+      "direct": {
+        "state": [
+          81
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "опРодПодвала",
+      "file": "app/experiment.js",
+      "line": 110,
+      "direct": {
+        "window": [
+          111
+        ]
+      },
+      "calls": [
+        "getComputedStyle"
+      ]
+    },
+    {
+      "name": "опПолосаCss",
+      "file": "app/experiment.js",
+      "line": 115,
+      "direct": {
+        "window": [
+          121
+        ],
+        "document": [
+          121
+        ]
+      },
+      "calls": [
+        "опРодПодвала"
+      ]
+    },
+    {
+      "name": "опПрименитьПолитику",
+      "file": "app/experiment.js",
+      "line": 142,
+      "direct": {
+        "document": [
+          145
+        ]
+      },
+      "calls": [
+        "скрытьВОпыте"
+      ]
+    },
+    {
+      "name": "опОткрыть",
+      "file": "app/experiment.js",
+      "line": 152,
+      "direct": {
+        "opt": [
+          171
+        ]
+      },
+      "calls": [
+        "String",
+        "tr",
+        "забытьМестоВрезки",
+        "опЗначение",
+        "опОбновить",
+        "опОбновитьЗапросНеба",
+        "опПрименитьПолитику",
+        "ручкаОпыта"
+      ]
+    },
+    {
+      "name": "опСначалаЖать",
+      "file": "app/experiment.js",
+      "line": 191,
+      "direct": {
+        "trailEngine": [
+          194
+        ]
+      },
+      "calls": [
+        "draw",
+        "опОбновить",
+        "опПоставить"
+      ]
+    },
+    {
+      "name": "опВыйти",
+      "file": "app/experiment.js",
+      "line": 216,
+      "direct": {
+        "state": [
+          218,
+          219
+        ]
+      },
+      "calls": [
+        "draw",
+        "setPhenomenon",
+        "syncToggles",
+        "закрытьЯвление",
+        "лабЗакрыть",
+        "латЗакрыть",
+        "опЗакрыть"
+      ]
+    },
+    {
+      "name": "контекстПоиска",
+      "file": "app/find.js",
+      "line": 21,
+      "direct": {
+        "state": [
+          21
+        ]
+      },
+      "calls": [
+        "createFindContext",
+        "наблюдательПоказа"
+      ]
+    },
+    {
+      "name": "compass",
+      "file": "app/hud.js",
+      "line": 11,
+      "direct": {
+        "state": [
+          20
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "updateHud",
+      "file": "app/hud.js",
+      "line": 39,
+      "direct": {
+        "cam": [
+          41,
+          52,
+          60,
+          66,
+          67
+        ]
+      },
+      "calls": [
+        "compass",
+        "fmtH",
+        "fovShown",
+        "syncNav",
+        "tr"
+      ]
+    },
+    {
+      "name": "tr",
+      "file": "app/i18n.js",
+      "line": 28,
+      "direct": {
+        "state": [
+          28
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "наЯзыке",
+      "file": "app/i18n.js",
+      "line": 51,
+      "direct": {
+        "state": [
+          53
+        ]
+      },
+      "calls": [
+        "tr"
+      ]
+    },
+    {
+      "name": "setLang",
+      "file": "app/i18n.js",
+      "line": 74,
+      "direct": {
+        "state": [
+          76
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "имяНеба",
+      "file": "app/i18n.js",
+      "line": 292,
+      "direct": {
+        "state": [
+          292
+        ]
+      },
+      "calls": [
+        "tr",
+        "имяНебаПарой"
+      ]
+    },
+    {
+      "name": "fadeHint",
+      "file": "app/input.js",
+      "line": 10,
+      "direct": {
+        "document": [
+          11
+        ]
+      },
+      "calls": [
+        "setTimeout"
+      ]
+    },
+    {
+      "name": "singleTap",
+      "file": "app/input.js",
+      "line": 104,
+      "direct": {
+        "state": [
+          107
+        ],
+        "presented": [
+          111
+        ],
+        "cam": [
+          115,
+          116
+        ]
+      },
+      "calls": [
+        "clamp",
+        "dprNow",
+        "norm360",
+        "note",
+        "renderNow",
+        "showInfoCard",
+        "stopBlink",
+        "tr"
+      ]
+    },
+    {
+      "name": "endPtr",
+      "file": "app/input.js",
+      "line": 128,
+      "direct": {
+        "document": [
+          138,
+          150
+        ]
+      },
+      "calls": [
+        "clearTimeout",
+        "setMenu",
+        "setTimeout",
+        "singleTap",
+        "аналеммаОтпускание"
+      ]
+    },
+    {
+      "name": "zoomFloor",
+      "file": "app/input.js",
+      "line": 172,
+      "direct": {
+        "frame": [
+          175
+        ],
+        "cam": [
+          175
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "setZoom",
+      "file": "app/input.js",
+      "line": 177,
+      "direct": {
+        "cam": [
+          179,
+          180
+        ]
+      },
+      "calls": [
+        "clamp",
+        "renderNow",
+        "zoomFloor"
+      ]
+    },
+    {
+      "name": "syncAim",
+      "file": "app/input.js",
+      "line": 230,
+      "direct": {
+        "cam": [
+          231
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "setAltitude",
+      "file": "app/input.js",
+      "line": 241,
+      "direct": {
+        "cam": [
+          242,
+          243,
+          244,
+          245,
+          251
+        ]
+      },
+      "calls": [
+        "clamp",
+        "note",
+        "renderNow",
+        "setDome",
+        "tr"
+      ]
+    },
+    {
+      "name": "setFov",
+      "file": "app/input.js",
+      "line": 361,
+      "direct": {
+        "cam": [
+          362,
+          363,
+          364
+        ]
+      },
+      "calls": [
+        "clamp",
+        "fovWholeSky",
+        "renderNow"
+      ]
+    },
+    {
+      "name": "normalizeMark",
+      "file": "app/labels.js",
+      "line": 36,
+      "direct": {
+        "state": [
+          36
+        ]
+      },
+      "calls": [
+        "tr"
+      ]
+    },
+    {
+      "name": "currentLabelPolicy",
+      "file": "app/labels.js",
+      "line": 159,
+      "direct": {
+        "frame": [
+          159
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "currentLabelPalette",
+      "file": "app/labels.js",
+      "line": 172,
+      "direct": {
+        "frame": [
+          172
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "viewportSize",
+      "file": "app/labels.js",
+      "line": 270,
+      "direct": {
+        "document": [
+          273
+        ],
+        "window": [
+          274,
+          275,
+          277
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "relayout",
+      "file": "app/labels.js",
+      "line": 338,
+      "direct": {
+        "window": [
+          339
+        ],
+        "document": [
+          391
+        ],
+        "cam": [
+          399
+        ]
+      },
+      "calls": [
+        "String",
+        "dockHeightPx",
+        "forgetPresentation",
+        "fovWholeSky",
+        "insetsFor",
+        "setFov",
+        "setInputViewport",
+        "viewportSize",
+        "нижняяПолосаCss"
+      ]
+    },
+    {
+      "name": "латПодпись",
+      "file": "app/latitude.js",
+      "line": 24,
+      "direct": {
+        "state": [
+          25
+        ]
+      },
+      "calls": [
+        "tr"
+      ]
+    },
+    {
+      "name": "латПоставить",
+      "file": "app/latitude.js",
+      "line": 36,
+      "direct": {
+        "state": [
+          38
+        ]
+      },
+      "calls": [
+        "String",
+        "renderNow",
+        "латПодпись",
+        "латРиски",
+        "обновитьЗакреплённуюКарточку",
+        "опОбновить"
+      ]
+    },
+    {
+      "name": "наклонОси",
+      "file": "app/latitude.js",
+      "line": 67,
+      "direct": {
+        "cam": [
+          68
+        ]
+      },
+      "calls": [
+        "julianDay",
+        "obliq"
+      ]
+    },
+    {
+      "name": "латРиски",
+      "file": "app/latitude.js",
+      "line": 119,
+      "direct": {
+        "document": [
+          127,
+          146
+        ],
+        "state": [
+          143
+        ]
+      },
+      "calls": [
+        "String",
+        "tr",
+        "ближайшийОриентир",
+        "латПоставить",
+        "ориентирыШироты",
+        "экранШироты"
+      ]
+    },
+    {
+      "name": "латОткрыть",
+      "file": "app/latitude.js",
+      "line": 152,
+      "direct": {
+        "state": [
+          153,
+          154,
+          159
+        ]
+      },
+      "calls": [
+        "латПоставить"
+      ]
+    },
+    {
+      "name": "латЗакрыть",
+      "file": "app/latitude.js",
+      "line": 162,
+      "direct": {
+        "state": [
+          163,
+          164
+        ]
+      },
+      "calls": [
+        "renderNow"
+      ]
+    },
+    {
+      "name": "жцСнимокОбластей",
+      "file": "app/lifecycle.js",
+      "line": 37,
+      "direct": {
+        "cam": [
+          39
+        ],
+        "state": [
+          40,
+          41,
+          42,
+          43,
+          47,
+          48
+        ],
+        "trailEngine": [
+          44
+        ],
+        "opt": [
+          49
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "закрытьЯвление",
+      "file": "app/lifecycle.js",
+      "line": 79,
+      "direct": {
+        "cam": [
+          86
+        ],
+        "state": [
+          88,
+          96
+        ],
+        "trailEngine": [
+          95
+        ]
+      },
+      "calls": [
+        "createEarthObserver",
+        "createMoonObserver",
+        "setLayer",
+        "setNavSpan",
+        "setRefraction",
+        "syncToggles",
+        "жцСлой",
+        "подписатьМесто"
+      ]
+    },
+    {
+      "name": "makeBlob",
+      "file": "app/milkyway.js",
+      "line": 25,
+      "direct": {
+        "document": [
+          26
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "mwХолст",
+      "file": "app/milkyway.js",
+      "line": 93,
+      "direct": {
+        "document": [
+          94
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "selectComet",
+      "file": "app/objects.js",
+      "line": 230,
+      "direct": {
+        "cam": [
+          232,
+          235,
+          255
+        ],
+        "state": [
+          232,
+          253,
+          255,
+          259
+        ]
+      },
+      "calls": [
+        "canonicalComet",
+        "cometObservation",
+        "deriveSkyContext",
+        "horizontalIn",
+        "nearestApparition",
+        "observationReason",
+        "renderNow",
+        "закрепитьКарточку",
+        "наблюдательПоказа",
+        "навестиНаНебо"
+      ]
+    },
+    {
+      "name": "goToApparition",
+      "file": "app/objects.js",
+      "line": 285,
+      "direct": {
+        "cam": [
+          293,
+          294
+        ],
+        "state": [
+          294
+        ]
+      },
+      "calls": [
+        "canonicalComet",
+        "selectComet",
+        "stopPlay",
+        "syncTimeInputs"
+      ]
+    },
+    {
+      "name": "cometCardRows",
+      "file": "app/objects.js",
+      "line": 310,
+      "direct": {
+        "cam": [
+          312,
+          341
+        ],
+        "state": [
+          312
+        ]
+      },
+      "calls": [
+        "canonicalComet",
+        "cometObservation",
+        "nearestApparition",
+        "observationReason",
+        "наЯзыке",
+        "наблюдательПоказа"
+      ]
+    },
+    {
+      "name": "setMagnitudeLimit",
+      "file": "app/panel.js",
+      "line": 22,
+      "direct": {
+        "state": [
+          23,
+          24,
+          25
+        ]
+      },
+      "calls": [
+        "String",
+        "clamp",
+        "renderNow"
+      ]
+    },
+    {
+      "name": "applyCoords",
+      "file": "app/panel.js",
+      "line": 70,
+      "direct": {
+        "cam": [
+          74
+        ]
+      },
+      "calls": [
+        "note",
+        "renderNow",
+        "setPlaceLabel",
+        "tr",
+        "жцЧеловекТронул"
+      ]
+    },
+    {
+      "name": "имяБлизкогоМеста",
+      "file": "app/panel.js",
+      "line": 113,
+      "direct": {
+        "state": [
+          114
+        ]
+      },
+      "calls": [
+        "tr"
+      ]
+    },
+    {
+      "name": "placeMatch",
+      "file": "app/panel.js",
+      "line": 142,
+      "direct": {
+        "window": [
+          150
+        ]
+      },
+      "calls": [
+        "coverage",
+        "placeVariants",
+        "similarity",
+        "trigrams"
+      ]
+    },
+    {
+      "name": "pickPlace",
+      "file": "app/panel.js",
+      "line": 191,
+      "direct": {
+        "state": [
+          196
+        ]
+      },
+      "calls": [
+        "createEarthObserver",
+        "createMoonObserver",
+        "note",
+        "renderNow",
+        "setPlaceLabel",
+        "tr"
+      ]
+    },
+    {
+      "name": "nightColor",
+      "file": "app/render.js",
+      "line": 33,
+      "direct": {
+        "nightLevel": [
+          44
+        ]
+      },
+      "calls": [
+        "parseFloat",
+        "parseInt"
+      ]
+    },
+    {
+      "name": "dprNow",
+      "file": "app/render.js",
+      "line": 139,
+      "direct": {
+        "frame": [
+          139
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "zoomNow",
+      "file": "app/render.js",
+      "line": 140,
+      "direct": {
+        "frame": [
+          141,
+          142
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "moving",
+      "file": "app/render.js",
+      "line": 155,
+      "direct": {
+        "state": [
+          155
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "fastPlay",
+      "file": "app/render.js",
+      "line": 160,
+      "direct": {
+        "state": [
+          161
+        ],
+        "playRate": [
+          162
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "labelPx",
+      "file": "app/render.js",
+      "line": 165,
+      "direct": {
+        "labelScale": [
+          165
+        ]
+      },
+      "calls": [
+        "px"
+      ]
+    },
+    {
+      "name": "currentScene",
+      "file": "app/scene.js",
+      "line": 48,
+      "direct": {
+        "state": [
+          49,
+          62,
+          69,
+          83,
+          84,
+          85,
+          86,
+          87,
+          91,
+          98,
+          99
+        ],
+        "cam": [
+          55,
+          63,
+          64,
+          65,
+          66,
+          67
+        ],
+        "opt": [
+          70,
+          71,
+          92
+        ]
+      },
+      "calls": [
+        "currentDisplayOffsetMin",
+        "norm360",
+        "округл"
+      ]
+    },
+    {
+      "name": "applyScene",
+      "file": "app/scene.js",
+      "line": 339,
+      "direct": {
+        "state": [
+          351,
+          359,
+          385,
+          389,
+          398,
+          416
+        ],
+        "cam": [
+          364
+        ],
+        "opt": [
+          384,
+          433
+        ]
+      },
+      "calls": [
+        "applyFrame",
+        "applyGaze",
+        "applyLayers",
+        "createEarthObserver",
+        "createMoonObserver",
+        "renderNow",
+        "selectComet",
+        "setLang",
+        "setLayer",
+        "setMagnitudeLimit",
+        "setNavSpan",
+        "setRefraction",
+        "stopPlay",
+        "syncTimeInputs",
+        "syncToggles",
+        "аналеммаПереключить",
+        "закрытьЯвление",
+        "звёздныйПрофильПереключить",
+        "подписатьМесто"
+      ]
+    },
+    {
+      "name": "makeDefaultScene",
+      "file": "app/scene.js",
+      "line": 455,
+      "direct": {
+        "state": [
+          460,
+          461,
+          468
+        ]
+      },
+      "calls": [
+        "округл"
+      ]
+    },
+    {
+      "name": "кУмолчаниям",
+      "file": "app/scene.js",
+      "line": 483,
+      "direct": {
+        "state": [
+          489,
+          490,
+          491,
+          492,
+          493,
+          496,
+          497
+        ],
+        "trailEngine": [
+          495
+        ],
+        "opt": [
+          498
+        ]
+      },
+      "calls": [
+        "applyScene",
+        "makeDefaultScene",
+        "renderNow",
+        "setPhenomenon",
+        "syncToggles",
+        "закрытьЯвление",
+        "лабЗакрыть",
+        "латЗакрыть",
+        "опВыйти"
+      ]
+    },
+    {
+      "name": "можноПоделиться",
+      "file": "app/scene.js",
+      "line": 551,
+      "direct": {
+        "navigator": [
+          552
+        ]
+      },
+      "calls": [
+        "адресВСети"
+      ]
+    },
+    {
+      "name": "horizontal",
+      "file": "app/search.js",
+      "line": 10,
+      "direct": {
+        "frame": [
+          11
+        ]
+      },
+      "calls": [
+        "horizontalIn"
+      ]
+    },
+    {
+      "name": "ofDateToHorizontal",
+      "file": "app/search.js",
+      "line": 13,
+      "direct": {
+        "frame": [
+          13
+        ]
+      },
+      "calls": [
+        "_ofDateToHorizontal"
+      ]
+    },
+    {
+      "name": "j2000ToHorizontal",
+      "file": "app/search.js",
+      "line": 14,
+      "direct": {
+        "frame": [
+          14
+        ]
+      },
+      "calls": [
+        "_j2000ToHorizontal"
+      ]
+    },
+    {
+      "name": "выбраннаяЦель",
+      "file": "app/search.js",
+      "line": 20,
+      "direct": {
+        "target": [
+          20
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "resolve",
+      "file": "app/search.js",
+      "line": 21,
+      "direct": {
+        "cam": [
+          23,
+          27,
+          34
+        ],
+        "state": [
+          23,
+          28,
+          29
+        ],
+        "frame": [
+          29
+        ]
+      },
+      "calls": [
+        "julianDay",
+        "moonSeen",
+        "moonTopo",
+        "planetPos",
+        "showerRadiant",
+        "solarLon",
+        "sunSeen"
+      ]
+    },
+    {
+      "name": "навестиНаНебо",
+      "file": "app/search.js",
+      "line": 175,
+      "direct": {
+        "cam": [
+          176,
+          185
+        ],
+        "frame": [
+          184
+        ],
+        "state": [
+          184
+        ]
+      },
+      "calls": [
+        "aimCameraAltitude",
+        "clamp",
+        "norm360"
+      ]
+    },
+    {
+      "name": "aimAt",
+      "file": "app/search.js",
+      "line": 187,
+      "direct": {
+        "cam": [
+          191
+        ],
+        "state": [
+          191
+        ],
+        "target": [
+          194
+        ]
+      },
+      "calls": [
+        "deriveSkyContext",
+        "horizontalIn",
+        "renderNow",
+        "resolve",
+        "наблюдательПоказа",
+        "навестиНаНебо"
+      ]
+    },
+    {
+      "name": "drawTarget",
+      "file": "app/search.js",
+      "line": 198,
+      "direct": {
+        "target": [
+          199,
+          200
+        ],
+        "ctx": [
+          205,
+          206,
+          207,
+          208,
+          210,
+          211,
+          212,
+          213,
+          215
+        ]
+      },
+      "calls": [
+        "hair",
+        "px",
+        "resolve"
+      ]
+    },
+    {
+      "name": "shotCaptionParts",
+      "file": "app/shot.js",
+      "line": 21,
+      "direct": {
+        "document": [
+          22
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "snapshotCanvas",
+      "file": "app/shot.js",
+      "line": 68,
+      "direct": {
+        "document": [
+          84
+        ],
+        "night": [
+          106,
+          122
+        ]
+      },
+      "calls": [
+        "dockHeightPx",
+        "dprNow",
+        "shotCaptionParts",
+        "tr",
+        "карточкаМодель",
+        "нарисоватьАннотацию"
+      ]
+    },
+    {
+      "name": "нарисоватьАннотацию",
+      "file": "app/shot.js",
+      "line": 132,
+      "direct": {
+        "night": [
+          151,
+          154
+        ]
+      },
+      "calls": [
+        "String",
+        "наЯзыке"
+      ]
+    },
+    {
+      "name": "shotName",
+      "file": "app/shot.js",
+      "line": 165,
+      "direct": {
+        "cam": [
+          166
+        ]
+      },
+      "calls": [
+        "String",
+        "показания"
+      ]
+    },
+    {
+      "name": "shareShot",
+      "file": "app/shot.js",
+      "line": 175,
+      "direct": {
+        "navigator": [
+          183,
+          185,
+          186
+        ],
+        "document": [
+          192,
+          194
+        ]
+      },
+      "calls": [
+        "note",
+        "setTimeout",
+        "shotName",
+        "snapshotCanvas",
+        "tr"
+      ]
+    },
+    {
+      "name": "звёздныйПрофиль",
+      "file": "app/sky_bright.js",
+      "line": 1179,
+      "direct": {
+        "state": [
+          1179
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "scheduleRender",
+      "file": "app/sky_frame.js",
+      "line": 40,
+      "direct": {
+        "requestAnimationFrame": [
+          43
+        ]
+      },
+      "calls": [
+        "renderNow",
+        "requestAnimationFrame"
+      ]
+    },
+    {
+      "name": "appendLabelMarks",
+      "file": "app/sky_frame.js",
+      "line": 75,
+      "direct": {
+        "state": [
+          75
+        ]
+      },
+      "calls": [
+        "normalizeMark"
+      ]
+    },
+    {
+      "name": "forgetPresentation",
+      "file": "app/sky_frame.js",
+      "line": 150,
+      "direct": {
+        "presented": [
+          150
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "подавитьБыстрые",
+      "file": "app/sky_frame.js",
+      "line": 177,
+      "direct": {
+        "state": [
+          193,
+          239
+        ],
+        "_быстрые": [
+          202,
+          229
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "renderState",
+      "file": "app/sky_frame.js",
+      "line": 242,
+      "direct": {
+        "state": [
+          243,
+          272,
+          273,
+          280,
+          281,
+          287,
+          291,
+          293
+        ],
+        "frame": [
+          245
+        ],
+        "ctx": [
+          256,
+          263,
+          273,
+          277,
+          281,
+          283,
+          287,
+          292,
+          300,
+          303
+        ],
+        "presented": [
+          304,
+          306
+        ],
+        "trailEngine": [
+          304
+        ]
+      },
+      "calls": [
+        "buildFigureHitTargets",
+        "buildHitTargets",
+        "collectLabelMarks",
+        "createCanvasLabelMeasure",
+        "currentLabelPalette",
+        "currentLabelPolicy",
+        "drawАналемму",
+        "drawЗемляВрезка",
+        "drawЛабВрезку",
+        "drawПанораму",
+        "drawПолосуСуток",
+        "drawСоседниеДуги",
+        "fastPlay",
+        "rebuildFrame",
+        "renderCanvas",
+        "renderLabelsFor",
+        "renderUI",
+        "snapshotDisplay",
+        "зоныЛуны",
+        "подавитьБыстрые"
+      ]
+    },
+    {
+      "name": "draw",
+      "file": "app/sky_frame.js",
+      "line": 312,
+      "direct": {
+        "frame": [
+          312
+        ]
+      },
+      "calls": [
+        "drawEarth",
+        "renderState"
+      ]
+    },
+    {
+      "name": "renderCanvas",
+      "file": "app/sky_frame.js",
+      "line": 314,
+      "direct": {
+        "state": [
+          332,
+          377
+        ],
+        "opt": [
+          333
+        ],
+        "drawnView": [
+          333,
+          334
+        ],
+        "trailWipe": [
+          333,
+          335
+        ],
+        "trailEngine": [
+          335,
+          338,
+          363
+        ],
+        "ctx": [
+          341,
+          342,
+          357,
+          361,
+          363,
+          364,
+          365,
+          371,
+          373,
+          374,
+          375,
+          376,
+          377,
+          382,
+          383,
+          384,
+          385,
+          389,
+          391,
+          392,
+          403,
+          404,
+          405,
+          406,
+          412,
+          413,
+          418,
+          421,
+          422,
+          427,
+          428,
+          429
+        ]
+      },
+      "calls": [
+        "deriveSolarSystemTrailSamples",
+        "deriveTrailContextKey",
+        "drawAntitwilightLayer",
+        "drawApexLayer",
+        "drawBoundariesLayer",
+        "drawClusterLayer",
+        "drawCometLayer",
+        "drawCompareLayer",
+        "drawDsoLayer",
+        "drawEarthLayer",
+        "drawEclipticLayer",
+        "drawEquatorLayer",
+        "drawFiguresLayer",
+        "drawGradientLayer",
+        "drawGroundLayer",
+        "drawHoleLayer",
+        "drawHorizonLineLayer",
+        "drawMeridianLayer",
+        "drawMilkyWayLayer",
+        "drawMoonLayer",
+        "drawPhenomenonLayer",
+        "drawPlanetLayer",
+        "drawShowers",
+        "drawStarsLayer",
+        "drawSunLayer",
+        "drawSunMarkerLayer",
+        "drawSupernovaLayer",
+        "drawTarget",
+        "drawTrailLayer",
+        "fastPlay",
+        "lerp"
+      ]
+    },
+    {
+      "name": "ударить",
+      "file": "app/sound.js",
+      "line": 58,
+      "direct": {
+        "window": [
+          65
+        ]
+      },
+      "calls": [
+        "запланироватьУдар",
+        "страховка"
+      ]
+    },
+    {
+      "name": "starInfo",
+      "file": "app/starinfo.js",
+      "line": 213,
+      "direct": {
+        "frame": [
+          233,
+          240
+        ]
+      },
+      "calls": [
+        "String",
+        "constelRow",
+        "constellationAt",
+        "fmtDec",
+        "fmtRA",
+        "folkLabel",
+        "j2000ToOfDate",
+        "starDecAt",
+        "starLabel",
+        "starRAAt",
+        "координатыRow",
+        "слить"
+      ]
+    },
+    {
+      "name": "pickObject",
+      "file": "app/starinfo.js",
+      "line": 326,
+      "direct": {
+        "presented": [
+          328,
+          329,
+          330
+        ]
+      },
+      "calls": [
+        "canvasPointFromClient",
+        "pickObjectAt"
+      ]
+    },
+    {
+      "name": "objectInfo",
+      "file": "app/starinfo.js",
+      "line": 551,
+      "direct": {
+        "state": [
+          602,
+          813
+        ],
+        "cam": [
+          620
+        ],
+        "frame": [
+          765,
+          793,
+          839,
+          846,
+          856
+        ]
+      },
+      "calls": [
+        "String",
+        "cometCardRows",
+        "constelRow",
+        "fmtDec",
+        "fmtRA",
+        "folkLabel",
+        "formatDate",
+        "julianDay",
+        "obliq",
+        "starInfo",
+        "sunSeen",
+        "ИМЯ_ТЕЛА",
+        "дробь",
+        "имяНебаПарой",
+        "координатыRow",
+        "падеж",
+        "показания",
+        "слить",
+        "шагХодаПодпись"
+      ]
+    },
+    {
+      "name": "formatDate",
+      "file": "app/time.js",
+      "line": 25,
+      "direct": {
+        "state": [
+          26
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "displayOffsetMin",
+      "file": "app/time.js",
+      "line": 44,
+      "direct": {
+        "state": [
+          45
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "currentDisplayOffsetMin",
+      "file": "app/time.js",
+      "line": 50,
+      "direct": {
+        "cam": [
+          52
+        ]
+      },
+      "calls": [
+        "displayOffsetMin"
+      ]
+    },
+    {
+      "name": "syncRun",
+      "file": "app/time.js",
+      "line": 82,
+      "direct": {
+        "cam": [
+          83
+        ]
+      },
+      "calls": [
+        "p2",
+        "показания"
+      ]
+    },
+    {
+      "name": "syncTimeInputs",
+      "file": "app/time.js",
+      "line": 89,
+      "direct": {
+        "cam": [
+          90
+        ],
+        "document": [
+          95
+        ]
+      },
+      "calls": [
+        "p2",
+        "syncRun",
+        "показания"
+      ]
+    },
+    {
+      "name": "stopPlay",
+      "file": "app/time.js",
+      "line": 215,
+      "direct": {
+        "state": [
+          216,
+          217,
+          218
+        ]
+      },
+      "calls": [
+        "cancelAnimationFrame",
+        "syncRunButtons"
+      ]
+    },
+    {
+      "name": "startPlay",
+      "file": "app/time.js",
+      "line": 223,
+      "direct": {
+        "state": [
+          224,
+          226,
+          229
+        ],
+        "opt": [
+          229
+        ],
+        "cam": [
+          229
+        ],
+        "requestAnimationFrame": [
+          231
+        ]
+      },
+      "calls": [
+        "requestAnimationFrame",
+        "syncRunButtons"
+      ]
+    },
+    {
+      "name": "шагВыборкиСек",
+      "file": "app/time.js",
+      "line": 252,
+      "direct": {
+        "state": [
+          253,
+          254,
+          257,
+          264,
+          272,
+          275
+        ],
+        "inputVp": [
+          258
+        ],
+        "cam": [
+          263,
+          264,
+          274,
+          276
+        ]
+      },
+      "calls": [
+        "deriveFrame",
+        "узловыеДни"
+      ]
+    },
+    {
+      "name": "step",
+      "file": "app/time.js",
+      "line": 287,
+      "direct": {
+        "state": [
+          288,
+          295,
+          307,
+          308,
+          348,
+          350,
+          366,
+          368,
+          375,
+          378,
+          379
+        ],
+        "requestAnimationFrame": [
+          302,
+          310,
+          383
+        ],
+        "cam": [
+          308,
+          372,
+          375,
+          379
+        ],
+        "playRate": [
+          313,
+          330,
+          364,
+          368,
+          375,
+          379
+        ],
+        "opt": [
+          350
+        ]
+      },
+      "calls": [
+        "draw",
+        "renderNow",
+        "requestAnimationFrame",
+        "syncTimeInputs",
+        "шагВыборкиСек"
+      ]
+    },
+    {
+      "name": "renderRes",
+      "file": "app/time.js",
+      "line": 469,
+      "direct": {
+        "cam": [
+          471
+        ],
+        "state": [
+          471
+        ]
+      },
+      "calls": [
+        "deriveSkyContext",
+        "horizontalIn",
+        "resolve"
+      ]
+    },
+    {
+      "name": "syncLayersN",
+      "file": "app/time.js",
+      "line": 551,
+      "direct": {
+        "opt": [
+          552
+        ]
+      },
+      "calls": [
+        "tr"
+      ]
+    },
+    {
+      "name": "setLayer",
+      "file": "app/time.js",
+      "line": 575,
+      "direct": {
+        "opt": [
+          576
+        ]
+      },
+      "calls": [
+        "жцРецептТронул",
+        "жцСлой",
+        "жцЧеловекТронул"
+      ]
+    },
+    {
+      "name": "bindToggle",
+      "file": "app/time.js",
+      "line": 586,
+      "direct": {
+        "document": [
+          587
+        ],
+        "opt": [
+          593,
+          594,
+          597
+        ],
+        "trailWipe": [
+          597
+        ]
+      },
+      "calls": [
+        "String",
+        "draw",
+        "setLayer",
+        "syncLayersN"
+      ]
+    },
+    {
+      "name": "syncToggles",
+      "file": "app/time.js",
+      "line": 604,
+      "direct": {
+        "opt": [
+          605
+        ],
+        "document": [
+          614,
+          628
+        ],
+        "state": [
+          629
+        ]
+      },
+      "calls": [
+        "String",
+        "syncLayersN",
+        "tr",
+        "текущийВидНеба"
+      ]
+    },
+    {
+      "name": "markEpoch",
+      "file": "app/time.js",
+      "line": 691,
+      "direct": {
+        "state": [
+          692,
+          694,
+          695
+        ],
+        "cam": [
+          692
+        ],
+        "opt": [
+          693
+        ]
+      },
+      "calls": [
+        "note",
+        "renderNow",
+        "tr"
+      ]
+    },
+    {
+      "name": "текущийВидНеба",
+      "file": "app/time.js",
+      "line": 818,
+      "direct": {
+        "state": [
+          819
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "useHere",
+      "file": "app/time.js",
+      "line": 883,
+      "direct": {
+        "navigator": [
+          884,
+          895
+        ],
+        "cam": [
+          897,
+          898,
+          901,
+          903,
+          904
+        ]
+      },
+      "calls": [
+        "draw",
+        "note",
+        "tr",
+        "жцЧеловекТронул",
+        "подписатьМесто"
+      ]
+    },
+    {
+      "name": "orient",
+      "file": "app/time.js",
+      "line": 1033,
+      "direct": {
+        "state": [
+          1088,
+          1089
+        ],
+        "cam": [
+          1090,
+          1091
+        ]
+      },
+      "calls": [
+        "clamp",
+        "draw",
+        "norm360",
+        "syncAim",
+        "tr",
+        "альфаОтСевера",
+        "магнитноеСклонение",
+        "направлениеВзгляда",
+        "снятьСообщение"
+      ]
+    },
+    {
+      "name": "setCustomStep",
+      "file": "app/timenav.js",
+      "line": 176,
+      "direct": {
+        "state": [
+          181,
+          184
+        ]
+      },
+      "calls": [
+        "setNavSpan",
+        "setSpan",
+        "setTimeStep",
+        "syncNav",
+        "окноДляШага",
+        "секундыШага",
+        "шагПусто"
+      ]
+    },
+    {
+      "name": "setTimeScale",
+      "file": "app/timenav.js",
+      "line": 190,
+      "direct": {
+        "state": [
+          193,
+          194
+        ]
+      },
+      "calls": [
+        "setNavSpan",
+        "setSpan",
+        "setTimeStep",
+        "syncNav"
+      ]
+    },
+    {
+      "name": "привестиКФазе",
+      "file": "app/timenav.js",
+      "line": 210,
+      "direct": {
+        "state": [
+          211,
+          215
+        ]
+      },
+      "calls": [
+        "lst"
+      ]
+    },
+    {
+      "name": "блинкШагом",
+      "file": "app/timenav.js",
+      "line": 223,
+      "direct": {
+        "cam": [
+          224,
+          225
+        ],
+        "state": [
+          225,
+          226
+        ]
+      },
+      "calls": [
+        "startBlink",
+        "привестиКФазе",
+        "сдвинутьНаШаг"
+      ]
+    },
+    {
+      "name": "опорнаяТочка",
+      "file": "app/timenav.js",
+      "line": 258,
+      "direct": {
+        "frame": [
+          260
+        ]
+      },
+      "calls": [
+        "createCameraVector"
+      ]
+    },
+    {
+      "name": "совмещение",
+      "file": "app/timenav.js",
+      "line": 276,
+      "direct": {
+        "state": [
+          280
+        ],
+        "cam": [
+          293
+        ]
+      },
+      "calls": [
+        "deriveSkyContext",
+        "horizontalIn",
+        "опорнаяТочка"
+      ]
+    },
+    {
+      "name": "startBlink",
+      "file": "app/timenav.js",
+      "line": 297,
+      "direct": {
+        "state": [
+          298,
+          301,
+          308,
+          323
+        ],
+        "cam": [
+          300,
+          310
+        ],
+        "opt": [
+          308,
+          311
+        ],
+        "requestAnimationFrame": [
+          321
+        ]
+      },
+      "calls": [
+        "note",
+        "requestAnimationFrame",
+        "stopPlay",
+        "syncNav",
+        "tr",
+        "блинкОбстановка",
+        "поставитьПластинку",
+        "совмещение"
+      ]
+    },
+    {
+      "name": "stopBlink",
+      "file": "app/timenav.js",
+      "line": 325,
+      "direct": {
+        "state": [
+          326,
+          330
+        ],
+        "cam": [
+          332,
+          334
+        ],
+        "opt": [
+          333
+        ]
+      },
+      "calls": [
+        "cancelAnimationFrame",
+        "renderNow",
+        "syncNav",
+        "syncTimeInputs"
+      ]
+    },
+    {
+      "name": "поставитьПластинку",
+      "file": "app/timenav.js",
+      "line": 342,
+      "direct": {
+        "state": [
+          343
+        ],
+        "cam": [
+          346,
+          349,
+          350
+        ]
+      },
+      "calls": [
+        "clamp",
+        "norm360",
+        "renderNow",
+        "syncTimeInputs",
+        "блинкОбстановка"
+      ]
+    },
+    {
+      "name": "блинкОбстановка",
+      "file": "app/timenav.js",
+      "line": 364,
+      "direct": {
+        "state": [
+          365
+        ],
+        "cam": [
+          366,
+          367
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "blinkStep",
+      "file": "app/timenav.js",
+      "line": 369,
+      "direct": {
+        "state": [
+          370
+        ],
+        "requestAnimationFrame": [
+          378
+        ]
+      },
+      "calls": [
+        "requestAnimationFrame",
+        "stopBlink",
+        "блинкОбстановка",
+        "поставитьПластинку"
+      ]
+    },
+    {
+      "name": "setTimeStep",
+      "file": "app/timenav.js",
+      "line": 449,
+      "direct": {
+        "state": [
+          450,
+          453
+        ]
+      },
+      "calls": [
+        "syncNav"
+      ]
+    },
+    {
+      "name": "stepTime",
+      "file": "app/timenav.js",
+      "line": 455,
+      "direct": {
+        "state": [
+          456,
+          459,
+          466,
+          473
+        ],
+        "cam": [
+          456,
+          458,
+          470,
+          475,
+          477,
+          479
+        ]
+      },
+      "calls": [
+        "markEpoch",
+        "note",
+        "renderNow",
+        "stopBlink",
+        "stopPlay",
+        "syncTimeInputs",
+        "tr",
+        "крупныйШаг",
+        "привестиКФазе",
+        "сдвинутьНаШаг",
+        "шагПусто"
+      ]
+    },
+    {
+      "name": "navSpan",
+      "file": "app/timenav.js",
+      "line": 484,
+      "direct": {
+        "state": [
+          484
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "dockHeightPx",
+      "file": "app/timenav.js",
+      "line": 492,
+      "direct": {
+        "document": [
+          493
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "publishDockHeight",
+      "file": "app/timenav.js",
+      "line": 505,
+      "direct": {
+        "document": [
+          507
+        ]
+      },
+      "calls": [
+        "dockHeightPx",
+        "relayout",
+        "scheduleRender"
+      ]
+    },
+    {
+      "name": "фиксированныйСдвиг",
+      "file": "app/timenav.js",
+      "line": 547,
+      "direct": {
+        "state": [
+          548
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "navGrab",
+      "file": "app/timenav.js",
+      "line": 625,
+      "direct": {
+        "cam": [
+          626
+        ]
+      },
+      "calls": [
+        "navPage"
+      ]
+    },
+    {
+      "name": "navScrub",
+      "file": "app/timenav.js",
+      "line": 631,
+      "direct": {
+        "cam": [
+          633,
+          644,
+          647
+        ]
+      },
+      "calls": [
+        "navPage",
+        "renderNow",
+        "stopBlink",
+        "stopPlay",
+        "syncTimeInputs"
+      ]
+    },
+    {
+      "name": "setNavSpan",
+      "file": "app/timenav.js",
+      "line": 651,
+      "direct": {
+        "state": [
+          652,
+          654
+        ]
+      },
+      "calls": [
+        "syncNav"
+      ]
+    },
+    {
+      "name": "navSpanLabel",
+      "file": "app/timenav.js",
+      "line": 660,
+      "direct": {
+        "state": [
+          662,
+          663,
+          666
+        ]
+      },
+      "calls": [
+        "formatDuration",
+        "tr"
+      ]
+    },
+    {
+      "name": "солнечныйСдвигЗаОборот",
+      "file": "app/timenav.js",
+      "line": 713,
+      "direct": {
+        "state": [
+          714
+        ]
+      },
+      "calls": [
+        "солнечнаяФаза"
+      ]
+    },
+    {
+      "name": "шагХодаПодпись",
+      "file": "app/timenav.js",
+      "line": 734,
+      "direct": {
+        "state": [
+          735,
+          737
+        ]
+      },
+      "calls": []
+    },
+    {
+      "name": "ближайшийМолодойМесяц",
+      "file": "app/youngmoon.js",
+      "line": 63,
+      "direct": {
+        "cam": [
+          63
+        ]
+      },
+      "calls": [
+        "_серпПослеСоединения",
+        "_соединение"
+      ]
+    },
+    {
+      "name": "перейтиКМолодомуМесяцу",
+      "file": "app/youngmoon.js",
+      "line": 94,
+      "direct": {
+        "cam": [
+          95,
+          98
+        ]
+      },
+      "calls": [
+        "note",
+        "renderNow",
+        "stopPlay",
+        "tr",
+        "ближайшийМолодойМесяц",
+        "показания",
+        "сДатой"
+      ]
+    }
+  ]
+}

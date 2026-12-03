@@ -1,0 +1,17 @@
+{
+  "retainedCard": {
+    "first": {
+      "ru": "+23,4°",
+      "en": "+23.4°"
+    },
+    "later": {
+      "ru": "+24,1°",
+      "en": "+24.1°"
+    },
+    "changed": true
+  },
+  "cometDiagnostic": {
+    "live": true,
+    "snapshot": null
+  }
+}

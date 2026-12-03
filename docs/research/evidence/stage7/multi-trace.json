@@ -1,0 +1,192 @@
+{
+  "cases": [
+    {
+      "name": "Moscow",
+      "retainedDiff": [],
+      "freshDiff": [],
+      "counts": {
+        "marks": 65,
+        "meteor": 3,
+        "trail": 3,
+        "planets": 7,
+        "comet": true,
+        "stars": 32
+      },
+      "science": {
+        "value": -17.261671531937207,
+        "moon": -19.17929690121663,
+        "star": -29.188079620691227,
+        "ev": 1786586236963
+      },
+      "digests": {
+        "sky": "6967a93bb6152a0df5d483039ff6a86021df05b10ccd0b1546861779f9184687",
+        "comet": "cbacb0773934c16578bf5540c707a6fdd8dac64831aedaddcfe739f31a59dda5",
+        "coordinates": "3cc741685e6a54be423ed1b2837f68807251f95c7d6069853695bed6a4ef5bf7",
+        "event": "105fa4ecb09946d19f09b30a4df7a68f87d53e33e30a9957c36bedfd788bac30",
+        "luminaries": "2bb3823f1d00e74a377a8acd44879144584fa6b8209dfd934b883fd68b28f3a2",
+        "planets": "f1c119b0468951e4624a72221d0fd6f8f770d4009d69b4898128ec489feda58f",
+        "clusters": "3e4bf6bfe466843e93042176235615c8dac925396c1f84e7adca4a19d45aa2b4",
+        "dso": "176a10210d670bb050f029bf88f8cc6889193556bf2120066e9d56ac1793c4e6",
+        "holes": "7332dcd69db0d595140e9089dcf86f820641440e96a3d6577fc182c1f9a2abfc",
+        "supernovae": "bf1c93e6e886fc4e3ab80cc3563675772b92bb8422a81eb157195d216e5c8f5f",
+        "figures": "31371e1a16fd8aaafbb5a5eedb5b6ca2205618f24fc9fb8a2dc9e65998abf725",
+        "meteors": "443ae378c427fa6dbc8c0a59c46643d0cca6e895b47bcf1a7d41ddc48354b2cd",
+        "compare": "4fa50709a3e4eb0ef0a0e335949b85dc936d8594d6fcee5a9ca1a1eb898aee3a",
+        "marks": "e6b91eb1069a84e35eec7b73c178a7d063a48e0693a0ba3207a53999781acca5",
+        "meteorMarks": "a69ee32f4d310f90462d194ca3b35ad7b600166e0df4bf9306f8cec72328b546",
+        "targets": "26997ecd8730e8745460708b11f2630158050b60cfe7d1c48362aa4ad342b35b",
+        "trail": "26e301fec4227b0f4f32b92813fc8a173c47e357a699b56be1f0a9227d2b7c06"
+      }
+    },
+    {
+      "name": "Kathmandu-3000-BCE",
+      "retainedDiff": [],
+      "freshDiff": [],
+      "counts": {
+        "marks": 80,
+        "meteor": 0,
+        "trail": 3,
+        "planets": 7,
+        "comet": true,
+        "stars": 32
+      },
+      "science": {
+        "value": 12.715066633036264,
+        "moon": -43.69171567913322,
+        "star": -42.86811255034083,
+        "ev": -156791638180811
+      },
+      "digests": {
+        "sky": "3b946c08b8ba36edb5c2f6c73a2e4c233cb37036843ca865015f13459c7d9ff9",
+        "comet": "d403ab07f69cca9cf84eed4c8cd2870bbeb7106ba1279a5bf2e4958bd9d2543f",
+        "coordinates": "8acb1ed3f6e3657c8d2f42fff7f2188778a2c914f786435f65c4f15476b2fa85",
+        "event": "ebbfc857284977914a36262b0e79062a20f68cedbf397f4a2aaa1fece49febf6",
+        "luminaries": "177a22c8afb6cad262caa3e421de6cf5f73bad7a04bb379d2456863883f5ffe1",
+        "planets": "539100cee51b891211e93550af18efb2b4e0dd2d366263122ba93fafa5d46c97",
+        "clusters": "f72a1ccd3af51978c48c562313d3a2dc2894fa97d26e5e562d24548efc9812c2",
+        "dso": "1e7018235a81bc051204227657cd636debbc04f2eff5d3f9e3249f651c28250f",
+        "holes": "ef49c6e6137ca2dd90954367bdcd3b9529286d42206ace216dee7ae9509ead62",
+        "supernovae": "8e154554d936f5924991e53071b864c04a1501f83c02f7cae641f21bda3b2c82",
+        "figures": "cc8315b0c4198f408814f7a52481d1558d543a743303166e6e0a509b6f6f1b49",
+        "meteors": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "compare": "18530a01ba10347eb7f3182b6061af89bf61cfcabe2aef4c512ce715505146ba",
+        "marks": "7cedbe3dd371e094dcbfd62416a4cac330da7ed08bf62d1a103702ee049757eb",
+        "meteorMarks": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "targets": "a11eb6eaf6e0583215c7462df94a782a53f611a243e6e2fcbb758b283260c372",
+        "trail": "5f87cfd5cb970ea40d4a4c19786f8d6a07303bd9b7c5d1d7de8c260b7d086381"
+      }
+    },
+    {
+      "name": "South-Pole",
+      "retainedDiff": [],
+      "freshDiff": [],
+      "counts": {
+        "marks": 79,
+        "meteor": 0,
+        "trail": 2,
+        "planets": 7,
+        "comet": true,
+        "stars": 32
+      },
+      "science": {
+        "value": 21.049662188463493,
+        "moon": 1.676226955625338,
+        "star": 16.830312119506388,
+        "ev": null
+      },
+      "digests": {
+        "sky": "879e2eacab60afa0f4577a8d4af8cbf3903a6aa013108498e86aefbb5e172661",
+        "comet": "2e9366275217332ac83aec3272d7bf3b102bb01caaa7cc92a50a849d2ea38d08",
+        "coordinates": "74c1499fcb416cae3273783a6c35a89609303dd982e24ab86825463ed3d3e09d",
+        "event": "360a091d50c4498c3bc1b7268a40b6f4c57ac9f7bf1f022562c801b55af2135c",
+        "luminaries": "ab3964048cf964e0ea6dd7c8afd4c6cf90132a395077e4520c7ae1d6229dfc89",
+        "planets": "323468cd17ebbebba40cbc22eb2921dbd57fbe46270e3a8946bc866f6b6f991b",
+        "clusters": "a721ae937008d9cc75a6aebdfd501d644310990122e12369e0ff1d957672bd7d",
+        "dso": "c1320642cf827cc3f03971ec139b527cbb98a5af97a3b64588f2239d6a3fdbb4",
+        "holes": "ed86ce46c7d9b509d2d0cb54a75cfde8ef2c1f53d93f12dbbc980b5108ff22a1",
+        "supernovae": "def5cdbdcb5d302141fced2a9263ac426c1a33637556f3e86eff2b1e779e9d09",
+        "figures": "956fe3274b42eb56fa3dfce0d740af58ee7ba9f5aadbf75ad122e122e4b53009",
+        "meteors": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "compare": "afc7336deabcdcd6f5eb8cc3ce0f979e0003d1ea1bceb3a0f9a0bcb109c184dc",
+        "marks": "680e7d0d78b6cf13a41f14b40b091bf214bbee958f3411dd3b17c12e7adeff1d",
+        "meteorMarks": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "targets": "ed044284688a80311c217d9ce0896f7510ed32e8793808cf412ed38ad8c1a146",
+        "trail": "fea855ac232ce9be4086f937f82a730d33cabe1cc9d5c8f96395a4641c85904f"
+      }
+    },
+    {
+      "name": "Moon",
+      "retainedDiff": [],
+      "freshDiff": [],
+      "counts": {
+        "marks": 73,
+        "meteor": 3,
+        "trail": 0,
+        "planets": 7,
+        "comet": true,
+        "stars": 32
+      },
+      "science": {
+        "value": -64.94811675881496,
+        "moon": 15.332407374880065,
+        "star": -35.45408484168469,
+        "ev": null
+      },
+      "digests": {
+        "sky": "bce69385b4e591b236657558b096d16d0e239f4532edc0ecb9184c40f3cc7366",
+        "comet": "cbacb0773934c16578bf5540c707a6fdd8dac64831aedaddcfe739f31a59dda5",
+        "coordinates": "c8830de40a33f19d2092da87279d67aaa15b2a9a96e6123b6652261643d56499",
+        "event": "41043ce08f6e3ea07a90175bd75e478d7d9e2dce03c881192009281b63bca613",
+        "luminaries": "7bbeb2b315db5764911854943d3f5b817a646eb35adaedb9d424b03cae10959b",
+        "planets": "8fe43b18f2c3a2ac47768100d851e2676d024a5d513f8469335eb461eec23d69",
+        "clusters": "a3ece27374f2c9fb8e11fa56b18a1c4fb4f512dbc89d8a7bd2fb5595f1754619",
+        "dso": "b17b7c697564a68122dc4be21c51f107e6bf671936f6bffe57a6555e10d87d87",
+        "holes": "f8d91c9a854987f937cd0f9405184ea47d6998a44cdbb6884a5fa2216c9c6f2f",
+        "supernovae": "f8c4a2ae6f150e5e853c0eb859722384d868e12a4a64a594f4253c5583be30a0",
+        "figures": "e874e55cce1fbd9c6b509d8340218e6b6b6b7a0bdbd30a9938a927da2877bf53",
+        "meteors": "af45f21ca3ade0e450010d4dfb54167badb8843b3fd711cd76b5481a978d9c87",
+        "compare": "0ad695670911411dfb98799fe2bd9ba48065f84796f7c7aea27dab2f3947996b",
+        "marks": "cbd355c22098289ae7f646e5b682b1737a5fed58ff518ddfbe2c06ecb6da5425",
+        "meteorMarks": "33cf13f049d1d57453951a8ed83904c5f0dd4611c47a9eadcbfe2fe11aa7d1d5",
+        "targets": "730b2f7979c4cc08b72609ac11fb936f1092f3f4914745b9366db435e633341c",
+        "trail": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    }
+  ],
+  "trace": {
+    "deriveFrame <- at rebuildFrame": 8,
+    "deriveFrameGeometry <- at deriveFrame": 16,
+    "computeSkyState <- at deriveFrameGeometry": 16,
+    "derivePlanetSky <- at computeSkyState": 16,
+    "deriveCometScene <- at deriveFrameGeometry": 16,
+    "deriveLuminaryScene <- at deriveFrame": 16,
+    "derivePlanetScene <- at deriveFrame": 16,
+    "deriveClusterScene <- at deriveFrame": 16,
+    "имяНеба <- at deriveClusterScene": 3776,
+    "tr <- at имяНеба": 5968,
+    "deriveDsoScene <- at deriveFrame": 16,
+    "имяНеба <- at deriveDsoScene": 2192,
+    "deriveHoleScene <- at deriveFrame": 16,
+    "tr <- at deriveHoleScene": 208,
+    "deriveSupernovaScene <- at deriveFrame": 16,
+    "tr <- at deriveSupernovaScene": 160,
+    "deriveFigureScene <- at deriveFrame": 16,
+    "tr <- at deriveFigureScene": 1424,
+    "solarLon <- at deriveMeteorScene": 16,
+    "showerRadiant <- at deriveMeteorScene": 24,
+    "deriveCompareScene <- at deriveFrame": 16,
+    "deriveFrame <- at eval": 8,
+    "collectLabelMarks <- at snapshot": 12,
+    "tr <- at эклиптическиеТочки": 48,
+    "tr <- at normalizeMark": 891,
+    "deriveMeteorStreamMarks <- at collectLabelMarks": 12,
+    "evalValueIn <- at snapshot": 36,
+    "resolveFindStar <- at экваториальныеЦели": 12,
+    "findEventIn <- at snapshot": 12,
+    "evalValueIn <- at отклонение": 345,
+    "deriveSolarSystemTrailSamples <- at snapshot": 12,
+    "solarLon <- at evaluate": 5864,
+    "deriveMeteorStreamMarks <- at snapshot": 12,
+    "buildHitTargets <- at snapshot": 12
+  }
+}

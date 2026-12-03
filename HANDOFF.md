@@ -3675,3 +3675,9 @@ value API / явный выходной буфер, не ломая внутре
 GitHub и master не изменены.
 
 ARCH-AUDIT-5: see canonical STATE.md for current checkpoint, evidence, NEXT and HOLD.
+
+ARCH-AUDIT-7: canonical STATE.md now records the four-observer closure experiment,
+headless feasibility, shared meteor scene, remaining locale dependencies fixed,
+90/90 tests on both builds, source inventory and F20/F21/F22 frontiers.
+Next: narrow serializable science API for SkyCraft and independent science
+validation. No master or GitHub changes; browser and historical product HOLDs unchanged.

@@ -1,0 +1,12 @@
+64263e8 ARCH-AUDIT-6: bind presentation locale, fonts and measured hit targets to frame
+2047b48 Bind presentation metrics and stellar profile to retained frames
+80c4e93 ARCH-AUDIT-4: own camera transform results and reuse explicit hot-loop buffers
+3a8a678 ARCH-AUDIT-2: explicit observer FIND core and headless tests
+c8fb553 ARCH-AUDIT-1: isolate event search, trail, calendar and frame composition
+b240c08 COMETS-NATURAL-PRESENTATION-1: комета перестала быть схемой
+e2ec91b COMETS-1B: диагностическая сцена пыли — веер причин на одном кадре
+73b7d67 COMETS-1A-SCENE: комета доходит до сцены и экрана
+a54d656 Полоса у горизонта отделяется от тени: тон теплее, порог по снимку
+753f6d3 Антисумерки: дуга без фасеток и калибровка нижней части профиля
+4b4f7cb Антисумерки без ступеней: веса перетекают внутри клетки сетки
+5ed878b BELT-OF-VENUS-1: видимая структура антисумерек поверх поля
