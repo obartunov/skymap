@@ -301,3 +301,21 @@ IMO вместо гауссова: гауссов был слишком узок
 - Сведений новее 1991 года о звёздах — кроме тех, что внесены поправками
   в `data/amend.js` (см. выше). Всё остальное в карточке звезды — это
   BSC5 в редакции 1991 года.
+
+## SkyCraft: научные эксперименты и происхождение свидетельств
+
+Источники исследовательских прототипов отделены от данных production SkyMap.
+
+| Источник | Назначение и статус |
+|---|---|
+| [Herschel, Account of a Comet (1781)](https://doi.org/10.1098/rstl.1781.0056), [Royal Society AP/2/12](https://makingscience.royalsociety.org/items/ap_2_12/paper-account-of-a-comet-by-wm-william-herschel), [L&P/7/192](https://makingscience.royalsociety.org/items/l-and-p_7_192/paper-of-a-comet-uranus-seen-on-13-march-by-william-herschel) | Историческая основа URANUS-001; подлинная астрометрия не транскрибирована и не использована при подгонке. |
+| [Johan Stén, The Philosophical Age, p.106](https://citeseerx.ist.psu.edu/document?doi=1748e25f10615189e51cfe3a350d78288b12abc1&repid=rep1) | Исторический контекст круговой гипотезы Лекселя; не реконструкция его алгоритма. |
+| [Milani et al., Orbit determination with very short arcs II](https://doi.org/10.1016/j.icarus.2005.07.004) | Методологический контекст; профильная сетка URANUS-002 — собственный прототип. |
+| [Swiss Ephemeris](https://www.astro.com/swisseph/swephprg.htm) | Moshier 2.10.03: сравнительная модель и генератор синтетических наблюдений; не исторические измерения. |
+| [JPL Horizons API](https://ssd-api.jpl.nasa.gov/doc/horizons.html) | OPEN: данные для 1781 года не получены, сравнение не выполнено. |
+
+- [URANUS-001: отчёт, модели, единицы, ограничения и команды](docs/research/uranus-discovery.md); [запрос](docs/research/evidence/uranus/request.json), [результат](docs/research/evidence/uranus/result.json), [независимое сравнение](docs/research/evidence/uranus/oracle.json).
+- [URANUS-002: отчёт, методы, шум, системы координат и воспроизведение](docs/research/uranus-orbit.md); [входы и сырые результаты](docs/research/evidence/orbit2/), [сводка](docs/research/evidence/orbit2/summary.json), [контрольная истина (teacher)](docs/research/evidence/orbit2/teacher.json), [контрольные суммы](docs/research/evidence/orbit2/SHA256SUMS).
+- [Science API: версии моделей и контракт](docs/science-api.md).
+
+Этот индекс переносит сведения из уже сохранённых отчётов; внешние ссылки при его составлении повторно не проверялись. Новые научные проверки не проводились.
