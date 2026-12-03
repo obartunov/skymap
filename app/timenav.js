@@ -259,10 +259,10 @@ function опорнаяТочка(){
   /* Ярчайшая звезда ближе к середине поля: её и держим на месте. */
   const f = frame, цx = f.viewport.width/2, цy = f.viewport.height/2;
   let лучшая = null, лучше = Infinity;
-  const p = {x:0,y:0};
+  const p = {x:0,y:0}, scratch=createCameraVector();
   for (let i = 0; i < STARS.n; i++){
     if (STARS.mag[i] > 4.0) continue;
-    const v = f.xf.j2000ToCamera(STARS.ra[i], STARS.dec[i]);
+    const v = f.xf.j2000ToCamera(STARS.ra[i], STARS.dec[i], scratch);
     if (v.alt < 0 || v.y <= f.xf.cut) continue;
     f.xf.project(v, p);
     /* Только то, что ДЕЙСТВИТЕЛЬНО в поле: иначе опорой становится

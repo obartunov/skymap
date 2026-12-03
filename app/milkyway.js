@@ -138,13 +138,13 @@ function рисоватьМлечныйПуть(c, frame, display){
   const step = frame.render.quality === "interactive" ? 2 : 1;
   const f = frame.flat;
   const r = Math.max(6, f.K*Math.tan(1.9*D2R)) * (step > 1 ? Math.SQRT2 : 1);
-  const p={x:0,y:0};
+  const p={x:0,y:0}, scratch=createCameraVector();
   c.save();
   c.globalCompositeOperation = "lighter";
   const тускло = красный ? display.redBrightness : 1;
   let prevA=-1;
   for (let i=0;i<MW.n;i+=step){
-    const w = frame.xf.j2000ToCamera(MW.ra[i], MW.dec[i]);
+    const w = frame.xf.j2000ToCamera(MW.ra[i], MW.dec[i], scratch);
     if (w.alt < 0 || w.y <= frame.xf.cut) continue;
     frame.xf.project(w,p);
     if (p.x<-r||p.x>f.w+r||p.y<-r||p.y>f.h+r) continue;

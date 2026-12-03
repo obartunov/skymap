@@ -382,14 +382,14 @@ function drawCometLayer(c, frame, display){
   const к = frame.comet;
   if (!к) return;
   const диаг = !!(display.comet && display.comet.diagnostic);
-  const p = { x: 0, y: 0 }, q = { x: 0, y: 0 };
+  const p = { x: 0, y: 0 }, q = { x: 0, y: 0 }, scratch=createCameraVector();
   /* Единичный вектор J2000 -> экран через ту же дверь, что и звёзды:
      переводим в прямое восхождение и склонение и зовём j2000ToCamera. */
   const точка = (v, out) => {
     const r = Math.hypot(Math.hypot(v.x, v.y), v.z);
     const ra = (Math.atan2(v.y, v.x)*12/Math.PI + 24) % 24;
     const dec = Math.asin(Math.max(-1, Math.min(1, v.z/r)))*180/Math.PI;
-    const cam = frame.xf.j2000ToCamera(ra, dec);
+    const cam = frame.xf.j2000ToCamera(ra, dec, scratch);
     if (!cam || cam.y <= frame.xf.cut) return null;
     frame.xf.project(cam, out);
     return out;
@@ -1040,12 +1040,12 @@ function horizontalPolyTransform(xf){
 function drawPolysWith(c, xf, polys, style, width, transform){
   c.strokeStyle = style;
   c.lineWidth = width;
-  const p={x:0,y:0};
+  const p={x:0,y:0}, scratch=createCameraVector();
   for (const poly of polys){
     c.beginPath();
     let pen=false, px=0, py=0;
     for (let i=0;i<poly.ra.length;i++){
-      const v = transform(poly.ra[i], poly.dec[i]);
+      const v = transform(poly.ra[i], poly.dec[i], scratch);
       /* Рвём линию за спиной всегда, а под горизонтом — ТОЛЬКО в
          Горизонте: там показывают вид с земли, и линия ниже кромки
          означала бы то, чего не увидеть. В Карте небо показано как
@@ -1078,10 +1078,10 @@ function drawPolysWith(c, xf, polys, style, width, transform){
    дают точки и стиль. */
 function drawPointsWith(c, xf, polys, style, width, transform){
   c.fillStyle = style;
-  const p = { x: 0, y: 0 }, r = Math.max(2, width*1.6);
+  const p = { x: 0, y: 0 }, r = Math.max(2, width*1.6), scratch=createCameraVector();
   for (const poly of polys){
     for (let i = 0; i < poly.ra.length; i++){
-      const v = transform(poly.ra[i], poly.dec[i]);
+      const v = transform(poly.ra[i], poly.dec[i], scratch);
       if ((xf.dome && v.alt < -0.02) || v.y <= xf.cut) continue;
       xf.project(v, p);
       c.beginPath();
@@ -1227,7 +1227,7 @@ function drawStarsLayer(c, frame, display){
   // масштаб точки — от фактического K, а не от cam.fov: в режиме купола
   // K вписывается по холсту и с cam.fov не связан вовсе
   const scale = markerScale(f);      // тот же отклик, что у планет
-  const p={x:0,y:0};
+  const p={x:0,y:0}, scratch=createCameraVector();
   for (let i=0;i<STARS.n;i++){
     const m = STARS.mag[i];
     if (!starPassesUserLimit(m, mag)) continue;
@@ -1240,7 +1240,7 @@ function drawStarsLayer(c, frame, display){
        насыщена, а гасило их только небо. */
     const a = (звёздныйПрофиль().свет ? stellarLuminance(m) : 1)*видимость;
     if (a <= 0.02) continue;
-    const v = frame.xf.j2000ToCamera(starRAAt(i, years), starDecAt(i, years));
+    const v = frame.xf.j2000ToCamera(starRAAt(i, years), starDecAt(i, years), scratch);
     /* Отсев по ТОЙ ЖЕ высоте, по которой звезда рисуется. Прежде стояла
        истинная, и выходило противоречие внутри одного кадра: место
        посчитано над горизонтом, а пиксель не кладётся, потому что
@@ -1273,12 +1273,12 @@ function drawStarsLayer(c, frame, display){
    мелких, потому приоритет из него и растёт. */
 function deriveFigureScene(figures, frame){
   const f = frame.flat, out = [];
-  const p = {x:0,y:0};
+  const p = {x:0,y:0}, scratch=createCameraVector();
   for (const фиг of figures){
     let sx=0, sy=0, k=0, minx=1e9, maxx=-1e9, miny=1e9, maxy=-1e9;
     for (const poly of фиг.polys)
       for (let i=0;i<poly.ra.length;i++){
-        const v = frame.xf.j2000ToCamera(poly.ra[i], poly.dec[i]);
+        const v = frame.xf.j2000ToCamera(poly.ra[i], poly.dec[i], scratch);
         if (v.alt < 0 || v.y <= frame.xf.cut) continue;
         frame.xf.project(v, p);
         if (p.x < 0 || p.x > f.w || p.y < 0 || p.y > f.h) continue;

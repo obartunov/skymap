@@ -52,11 +52,11 @@ function cometPresentationField(frame){
   const кома = new Float32Array(W*H), пыль = new Float32Array(W*H), ион = new Float32Array(W*H);
   const градНаЯчейку = шаг/пикНаГрад;
   let поле_σпыли = 0;
-  const p = { x: 0, y: 0 };
+  const p = { x: 0, y: 0 }, scratch=createCameraVector();
   const наЭкран = (v) => {
     const ra = (Math.atan2(v.y, v.x)*12/Math.PI + 24) % 24;
     const dec = Math.asin(Math.max(-1, Math.min(1, v.z)))*180/Math.PI;
-    const cam = xf.j2000ToCamera(ra, dec);
+    const cam = xf.j2000ToCamera(ra, dec, scratch);
     if (!cam || cam.y <= xf.cut) return null;
     xf.project(cam, p);
     return { x: p.x/шаг, y: p.y/шаг };

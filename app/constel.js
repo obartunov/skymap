@@ -128,16 +128,16 @@ function deriveCompareScene(frame, display, markedInstant){
   out.dotPx = Math.max(1, frame.xf.hair(1.2));
   out.lineWidthPx = frame.xf.hair(0.7);
   const предел = Math.min(display.magnitudeLimit, 4.5);
-  const p = {x:0,y:0}, q = {x:0,y:0};
+  const p = {x:0,y:0}, q = {x:0,y:0}, scratch=createCameraVector();
   for (let i = 0; i < STARS.n; i++){
     if (STARS.mag[i] > предел) continue;
-    /* j2000ToCamera отдаёт общий буфер: проецируем каждый вектор сразу,
-       двух «векторов» одновременно не держим */
+    /* Повторно используем свой scratch: первый вектор уже спроецирован
+       к моменту второго вызова. */
     const vNow = frame.xf.j2000ToCamera(starRAAt(i, frame.time.yearsFromJ2000),
-                                        starDecAt(i, frame.time.yearsFromJ2000));
+                                        starDecAt(i, frame.time.yearsFromJ2000), scratch);
     if (vNow.alt < 0 || vNow.y <= frame.xf.cut) continue;
     frame.xf.project(vNow, p);
-    const vOld = frame.xf.j2000ToCamera(starRAAt(i, years), starDecAt(i, years));
+    const vOld = frame.xf.j2000ToCamera(starRAAt(i, years), starDecAt(i, years), scratch);
     if (vOld.alt < 0 || vOld.y <= frame.xf.cut) continue;
     frame.xf.project(vOld, q);
     if (Math.hypot(p.x-q.x, p.y-q.y) < 1.5) continue;

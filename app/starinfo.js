@@ -371,11 +371,11 @@ function pickObjectAt(x, y, показ){
      кадра, проекция кадра; общих настроек указателю больше не видно. Сумеречное угасание на кликабельность не влияет —
      так вело себя легаси. */
   const предел = display.magnitudeLimit;
-  const лет = frame.time.yearsFromJ2000;
+  const лет = frame.time.yearsFromJ2000, scratch=createCameraVector();
   for (let i=0;i<STARS.n;i++){
     const m = STARS.mag[i];
     if (!starPassesUserLimit(m, предел)) continue;
-    test(frame.xf.j2000ToCamera(starRAAt(i, лет), starDecAt(i, лет)),
+    test(frame.xf.j2000ToCamera(starRAAt(i, лет), starDecAt(i, лет), scratch),
          {kind:"звезда", i}, starRadius(m)*dpr);
   }
   /* галактика ловится по всему пятну: у Туманности Андромеды это три
