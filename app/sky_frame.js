@@ -14,6 +14,7 @@ function deriveFrame(state, viewport, runtime = { quality: "full" }){
                  holes: deriveHoleScene(HOLES, кадр),
                  supernovae: deriveSupernovaScene(SNE, кадр),
                  figures: deriveFigureScene(FIGS, кадр),
+                 meteors: deriveMeteorScene(кадр),
                  compare: deriveCompareScene(кадр, state.display, comparisonInstant) };
   return кадр;
 }
@@ -425,7 +426,7 @@ function renderCanvas(frame, display){
      бы просто чертой поперёк неба. */
   drawSupernovaLayer(ctx, frame.scene.supernovae, display);
   drawHoleLayer(ctx, frame.scene.holes, display);
-  if (opt.met) drawShowers(frame);
+  drawShowers(ctx, frame, display);
   drawTarget(frame);
 }
 /* Где на этом кадре стоит подпись Луны. Врезке Земли этого довольно:

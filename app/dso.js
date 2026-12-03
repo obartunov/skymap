@@ -42,7 +42,7 @@ function deriveDsoScene(catalog, frame){
   for (const d of catalog){
     const [имя, обозн, ra, dec, m, большой, малый, pa, тип] = d;
     const id = "dso:" + обозн;
-    const общее = { id, entityId: id, name: имяНеба(имя, обозн), designation: обозн,
+    const общее = { id, entityId: id, name: имяНеба(имя, обозн, frame.render.lang), designation: обозн,
                     magnitude: m, catalogType: тип,
                     styleKey: тип === "G" ? "galaxy" : "nebula" };
     const спрятано = (why) => out.push({ ...общее, glyph: "hidden",

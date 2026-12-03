@@ -7,8 +7,11 @@
    таблицах IMO. Максимум привязан к долготе, а не к календарю, поэтому
    сам смещается от года к году. */
 function showerStrength(sh, date){
+  return showerStrengthAtLongitude(sh, solarLon(date));
+}
+function showerStrengthAtLongitude(sh, lam){
   const lamMax = sh[4], B = sh[5], halfDeg = sh[6];
-  let d = solarLon(date) - lamMax;
+  let d = lam - lamMax;
   if (d >  180) d -= 360;
   if (d < -180) d += 360;
   if (Math.abs(d) > halfDeg) return 0;
@@ -34,71 +37,62 @@ function showerRadiant(sh, lam){
   return {ra: (a[1] + t*(b[1]-a[1]))/15, dec: a[2] + t*(b[2]-a[2])};
 }
 function activeShowers(date){
+  return activeShowersAtLongitude(solarLon(date));
+}
+function activeShowersAtLongitude(lam){
   const out=[];
   for (const sh of SHOWERS){
-    const s = showerStrength(sh, date);
+    const s = showerStrengthAtLongitude(sh, lam);
     if (s > 0.02) out.push({sh, s});
   }
   out.sort((a,b)=> b.s*b.sh[7] - a.s*a.sh[7]);
   return out;
 }
-/* L1b: подпись потока — обычная марка. Каталог, календарная активность,
-   радиант и проекция не тронуты: сюда переехала ровно строка подписи,
-   вместе с прежними кеглем 12 и приоритетом 3. */
-function deriveMeteorStreamMarks(frame, display){
-  if (!display.layers.met || !display.layers.nam) return [];
-  const act = activeShowers(cam.date);
-  const out = [], p = {x:0,y:0};
-  const lam = solarLon(cam.date);
-  for (const {sh, s} of act){
+/* One frame-owned scene for symbols and marks. Longitude, activity and
+   projection are evaluated once, with the time and geometry of this frame.
+   Keep the historical horizon and screen clipping rules. */
+function deriveMeteorScene(frame){
+  const lam = solarLon(frame.time.instant);
+  const out = [], p = {x:0,y:0}, scratch = createCameraVector();
+  for (const {sh, s} of activeShowersAtLongitude(lam)){
     const rad = showerRadiant(sh, lam);
-    const v = frame.xf.j2000ToCamera(rad.ra, rad.dec);
+    const v = frame.xf.j2000ToCamera(rad.ra, rad.dec, scratch);
     if (v.alt < 0 || v.y <= frame.xf.cut) continue;
     frame.xf.project(v, p);
     if (p.x < -40 || p.x > frame.viewport.width+40 ||
         p.y < -40 || p.y > frame.viewport.height+40) continue;
-    const r = frame.xf.px(8, 0.3);
-    out.push({ id: "shower-" + sh[0], kind: "shower-label",
-               /* Пара, а не готовая строка: астрономия языка не знает, переводит
-                  нормализатор марки. */
-               text: { ru: `${sh[0]} ${Math.round(s*100)}%`,
-                       en: `${sh[1]} ${Math.round(s*100)}%` },
-               anchor: { x: p.x, y: p.y }, offsetPx: { x: 0, y: -r*1.9 },
-               font: labelFont(12, frame), priority: 3,
-               colorRole: "shower-mark", action: null });
+    out.push({ id: "shower-" + sh[0], name: {ru: sh[0], en: sh[1]},
+      activity: s, radiant: rad, screen: {x:p.x,y:p.y},
+      radiusPx: frame.xf.px(8, 0.3), lineWidthPx: frame.xf.hair(0.8),
+      alpha: 0.30 + 0.55*s });
   }
   return out;
 }
-
-function drawShowers(frame){
-  const act = activeShowers(cam.date);
-  if (!act.length) return;
-  const p={x:0,y:0};
-  const lam = solarLon(cam.date);
-  ctx.save();
-  ctx.font = labelFont(12);
-  ctx.textAlign="center";
-  for (const {sh, s} of act){
-    const rad = showerRadiant(sh, lam);
-    const v = frame.xf.j2000ToCamera(rad.ra, rad.dec);
-    if (v.alt < 0 || v.y <= frame.xf.cut) continue;
-    frame.xf.project(v,p);
-    if (p.x < -40 || p.x > frame.viewport.width+40 ||
-        p.y < -40 || p.y > frame.viewport.height+40) continue;
-    const r = px(8, 0.3);
-    const a = 0.30 + 0.55*s;
-    ctx.globalAlpha = a;
-    ctx.strokeStyle = "rgba(120,225,255,.9)";
-    ctx.lineWidth = hair(0.8);
-    // радиант рисуем расходящимися штрихами: так он и выглядит на небе
+function deriveMeteorStreamMarks(frame, display){
+  if (!display.layers.met || !display.layers.nam) return [];
+  return frame.scene.meteors.map(m => ({ id: m.id, kind: "shower-label",
+    text: {ru: `${m.name.ru} ${Math.round(m.activity*100)}%`,
+           en: `${m.name.en} ${Math.round(m.activity*100)}%`},
+    anchor: {...m.screen}, offsetPx: {x:0,y:-m.radiusPx*1.9},
+    font: labelFont(12, frame), priority:3, colorRole:"shower-mark", action:null }));
+}
+function drawShowers(c, frame, display){
+  if (!display.layers.met || !frame.scene.meteors.length) return;
+  c.save();
+  c.font = labelFont(12, frame);
+  c.textAlign = "center";
+  for (const m of frame.scene.meteors){
+    const p = m.screen, r = m.radiusPx;
+    c.globalAlpha = m.alpha;
+    c.strokeStyle = "rgba(120,225,255,.9)";
+    c.lineWidth = m.lineWidthPx;
     for (let k=0;k<8;k++){
       const t = k*Math.PI/4 + 0.15;
-      ctx.beginPath();
-      ctx.moveTo(p.x + Math.cos(t)*r*0.55, p.y + Math.sin(t)*r*0.55);
-      ctx.lineTo(p.x + Math.cos(t)*r*1.5,  p.y + Math.sin(t)*r*1.5);
-      ctx.stroke();
+      c.beginPath();
+      c.moveTo(p.x + Math.cos(t)*r*0.55, p.y + Math.sin(t)*r*0.55);
+      c.lineTo(p.x + Math.cos(t)*r*1.5,  p.y + Math.sin(t)*r*1.5);
+      c.stroke();
     }
   }
-  ctx.restore();
+  c.restore();
 }
-

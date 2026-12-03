@@ -19,7 +19,7 @@ function deriveHoleScene(catalog, frame){
     const id = "hole:" + англ;
     /* У чёрных дыр второе поле — не обозначение, а английское имя
        («Лебедь X-1» и «Cygnus X-1»), и подпись просто берёт своё. */
-    const общее = { id, entityId: id, name: tr({ ru: имя, en: англ }), designation: англ,
+    const общее = { id, entityId: id, name: tr({ ru: имя, en: англ }, frame.render.lang), designation: англ,
                     styleKey: "black-hole" };
     const спрятано = (why) => out.push({ ...общее, glyph: "hidden",
       hiddenReason: why, screen: null, radiusPx: 0, ringRadiusPx: 0,
