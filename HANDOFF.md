@@ -3685,3 +3685,7 @@ validation. No master or GitHub changes; browser and historical product HOLDs un
 ### ARCH-AUDIT-8 — scientific API checkpoint
 
 See canonical STATE.md and [Science API v1](docs/science-api.md). `make science` produces standalone ES module; JSON requests explicitly bind observer, date, stable HR/body/planet ID, operation and exact source/catalog fingerprint. Independent process replay succeeded; existing 91 stands pass in both builds. Shared stellar coordinates fix name/catalog discrepancy in scoped tests. Twelve ambiguous named stars, scientific validity ranges, time scales, F20–F22 and browser HOLD remain open. Next: bounded time-series and first replayable SkyCraft experiment, not broad UI refactoring. No GitHub or master changes.
+
+### SKYCRAFT-URANUS-001 — first historical experiment
+
+See latest STATE.md section and docs/research/uranus-discovery.md. User approved Uranus instead of pole-motion experiment. `make uranus` reproduces the scoped wide-field experiment from actual science sources, renders a separate offline educational page. Nine chosen nights, 11 stars, anonymous moving planet; independent relative-displacement check passes; exact eyepiece reconstruction fails present absolute-position/catalog gate. Public Science API guard, old application and historical STOPs unchanged. 92/92 tests each mode, mock DOM only; browser HOLD retained. Next: primary measured offsets/instrument/deep catalog/JPL, then independently tested competing orbit fits. No GitHub/master changes.
