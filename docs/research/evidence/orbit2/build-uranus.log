@@ -1,0 +1,6 @@
+python3 tools/skycraft/build-uranus.py
+sha256:5609cc27380cabc4d05e055d549c5ffb134c7ae33ea482b173d11309f8f4b78a /mnt/data/skymap-orbit2/dist/skycraft-uranus.mjs
+/mnt/data/skymap-orbit2/dist/skycraft-uranus.mjs
+node tools/skycraft/uranus-replay.mjs --request > dist/skycraft-uranus-request.json
+node tools/skycraft/uranus-replay.mjs < dist/skycraft-uranus-request.json > dist/skycraft-uranus-result.json
+python3 tools/skycraft/uranus-view.py dist/skycraft-uranus.html < dist/skycraft-uranus-result.json

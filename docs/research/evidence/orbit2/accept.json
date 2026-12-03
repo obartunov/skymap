@@ -1,0 +1,353 @@
+{
+  "independentActualFitChecks": [
+    {
+      "arc": 7,
+      "sigma": 1,
+      "model": "circular",
+      "maxIndependentPredictionDifferenceArcsec": 7.15630263092425e-13
+    },
+    {
+      "arc": 7,
+      "sigma": 1,
+      "model": "parabolic",
+      "maxIndependentPredictionDifferenceArcsec": 2.8680845829468916e-12
+    },
+    {
+      "arc": 7,
+      "sigma": 1,
+      "model": "free",
+      "maxIndependentPredictionDifferenceArcsec": 1.1163997965816194e-09
+    },
+    {
+      "arc": 7,
+      "sigma": 10,
+      "model": "circular",
+      "maxIndependentPredictionDifferenceArcsec": 2.8680845829468924e-12
+    },
+    {
+      "arc": 7,
+      "sigma": 10,
+      "model": "parabolic",
+      "maxIndependentPredictionDifferenceArcsec": 1.4423987390840263e-12
+    },
+    {
+      "arc": 7,
+      "sigma": 10,
+      "model": "free",
+      "maxIndependentPredictionDifferenceArcsec": 3.6791056169011557e-09
+    },
+    {
+      "arc": 7,
+      "sigma": 60,
+      "model": "circular",
+      "maxIndependentPredictionDifferenceArcsec": 5.727804068111981e-12
+    },
+    {
+      "arc": 7,
+      "sigma": 60,
+      "model": "parabolic",
+      "maxIndependentPredictionDifferenceArcsec": 2.8680845829468916e-12
+    },
+    {
+      "arc": 7,
+      "sigma": 60,
+      "model": "free",
+      "maxIndependentPredictionDifferenceArcsec": 2.868133624890744e-12
+    },
+    {
+      "arc": 34,
+      "sigma": 1,
+      "model": "circular",
+      "maxIndependentPredictionDifferenceArcsec": 2.875138010058185e-12
+    },
+    {
+      "arc": 34,
+      "sigma": 1,
+      "model": "parabolic",
+      "maxIndependentPredictionDifferenceArcsec": 7.161297643853838e-12
+    },
+    {
+      "arc": 34,
+      "sigma": 1,
+      "model": "free",
+      "maxIndependentPredictionDifferenceArcsec": 2.868133624890744e-12
+    },
+    {
+      "arc": 34,
+      "sigma": 10,
+      "model": "circular",
+      "maxIndependentPredictionDifferenceArcsec": 2.8680845829468916e-12
+    },
+    {
+      "arc": 34,
+      "sigma": 10,
+      "model": "parabolic",
+      "maxIndependentPredictionDifferenceArcsec": 5.72780406811198e-12
+    },
+    {
+      "arc": 34,
+      "sigma": 10,
+      "model": "free",
+      "maxIndependentPredictionDifferenceArcsec": 4.007679986226968e-10
+    },
+    {
+      "arc": 34,
+      "sigma": 60,
+      "model": "circular",
+      "maxIndependentPredictionDifferenceArcsec": 2.8680900320931753e-12
+    },
+    {
+      "arc": 34,
+      "sigma": 60,
+      "model": "parabolic",
+      "maxIndependentPredictionDifferenceArcsec": 2.2900266694108246e-11
+    },
+    {
+      "arc": 34,
+      "sigma": 60,
+      "model": "free",
+      "maxIndependentPredictionDifferenceArcsec": 1.863502648242065e-09
+    },
+    {
+      "arc": 182,
+      "sigma": 1,
+      "model": "circular",
+      "maxIndependentPredictionDifferenceArcsec": 5.727804068111981e-12
+    },
+    {
+      "arc": 182,
+      "sigma": 1,
+      "model": "parabolic",
+      "maxIndependentPredictionDifferenceArcsec": 9.332566450806036e-10
+    },
+    {
+      "arc": 182,
+      "sigma": 1,
+      "model": "free",
+      "maxIndependentPredictionDifferenceArcsec": 5.7251539191699274e-11
+    },
+    {
+      "arc": 182,
+      "sigma": 10,
+      "model": "circular",
+      "maxIndependentPredictionDifferenceArcsec": 1.4312710088516908e-11
+    },
+    {
+      "arc": 182,
+      "sigma": 10,
+      "model": "parabolic",
+      "maxIndependentPredictionDifferenceArcsec": 9.389853565989389e-10
+    },
+    {
+      "arc": 182,
+      "sigma": 10,
+      "model": "free",
+      "maxIndependentPredictionDifferenceArcsec": 4.2939306633296084e-11
+    },
+    {
+      "arc": 182,
+      "sigma": 60,
+      "model": "circular",
+      "maxIndependentPredictionDifferenceArcsec": 2.8851225147851046e-12
+    },
+    {
+      "arc": 182,
+      "sigma": 60,
+      "model": "parabolic",
+      "maxIndependentPredictionDifferenceArcsec": 9.01816741346282e-10
+    },
+    {
+      "arc": 182,
+      "sigma": 60,
+      "model": "free",
+      "maxIndependentPredictionDifferenceArcsec": 7.44359218288467e-11
+    },
+    {
+      "arc": 365,
+      "sigma": 1,
+      "model": "circular",
+      "maxIndependentPredictionDifferenceArcsec": 2.290635074260354e-11
+    },
+    {
+      "arc": 365,
+      "sigma": 1,
+      "model": "parabolic",
+      "maxIndependentPredictionDifferenceArcsec": 5.894339234345301e-09
+    },
+    {
+      "arc": 365,
+      "sigma": 1,
+      "model": "free",
+      "maxIndependentPredictionDifferenceArcsec": 1.981012484564839e-09
+    },
+    {
+      "arc": 365,
+      "sigma": 10,
+      "model": "circular",
+      "maxIndependentPredictionDifferenceArcsec": 4.164988708934595e-10
+    },
+    {
+      "arc": 365,
+      "sigma": 10,
+      "model": "parabolic",
+      "maxIndependentPredictionDifferenceArcsec": 5.828485105630341e-09
+    },
+    {
+      "arc": 365,
+      "sigma": 10,
+      "model": "free",
+      "maxIndependentPredictionDifferenceArcsec": 6.571410336962211e-09
+    },
+    {
+      "arc": 365,
+      "sigma": 60,
+      "model": "circular",
+      "maxIndependentPredictionDifferenceArcsec": 1.7176058084963693e-11
+    },
+    {
+      "arc": 365,
+      "sigma": 60,
+      "model": "parabolic",
+      "maxIndependentPredictionDifferenceArcsec": 5.71103796163918e-09
+    },
+    {
+      "arc": 365,
+      "sigma": 60,
+      "model": "free",
+      "maxIndependentPredictionDifferenceArcsec": 1.019691037672605e-08
+    }
+  ],
+  "trace": {
+    "profileTotalCalls": 2309995,
+    "internalEdges": [
+      {
+        "caller": "fit.py:1:<module>",
+        "callee": "fit.py:7:run",
+        "calls": 1
+      },
+      {
+        "caller": "fit.py:7:run",
+        "callee": "orbit.py:120:fit",
+        "calls": 3
+      },
+      {
+        "caller": "fit.py:7:run",
+        "callee": "orbit.py:139:separation",
+        "calls": 4
+      },
+      {
+        "caller": "fit.py:7:run",
+        "callee": "orbit.py:142:predict",
+        "calls": 4
+      },
+      {
+        "caller": "fit.py:7:run",
+        "callee": "orbit.py:146:gauss",
+        "calls": 24
+      },
+      {
+        "caller": "fit.py:7:run",
+        "callee": "orbit.py:65:elements",
+        "calls": 3
+      },
+      {
+        "caller": "fit.py:7:run",
+        "callee": "orbit.py:73:__init__",
+        "calls": 1
+      },
+      {
+        "caller": "fit.py:7:run",
+        "callee": "orbit.py:86:state",
+        "calls": 3
+      },
+      {
+        "caller": "orbit.py:106:residual",
+        "callee": "orbit.py:12:unit",
+        "calls": 4030
+      },
+      {
+        "caller": "orbit.py:106:residual",
+        "callee": "orbit.py:29:propagate",
+        "calls": 4030
+      },
+      {
+        "caller": "orbit.py:106:residual",
+        "callee": "orbit.py:86:state",
+        "calls": 4030
+      },
+      {
+        "caller": "orbit.py:120:fit",
+        "callee": "orbit.py:114:bounds",
+        "calls": 3
+      },
+      {
+        "caller": "orbit.py:120:fit",
+        "callee": "orbit.py:99:seed",
+        "calls": 42
+      },
+      {
+        "caller": "orbit.py:142:predict",
+        "callee": "orbit.py:12:unit",
+        "calls": 4
+      },
+      {
+        "caller": "orbit.py:142:predict",
+        "callee": "orbit.py:29:propagate",
+        "calls": 4
+      },
+      {
+        "caller": "orbit.py:146:gauss",
+        "callee": "orbit.py:65:elements",
+        "calls": 1
+      },
+      {
+        "caller": "orbit.py:15:basis",
+        "callee": "orbit.py:12:unit",
+        "calls": 1568
+      },
+      {
+        "caller": "orbit.py:29:propagate",
+        "callee": "orbit.py:36:eq",
+        "calls": 27831
+      },
+      {
+        "caller": "orbit.py:36:eq",
+        "callee": "orbit.py:20:stumpff",
+        "calls": 27831
+      },
+      {
+        "caller": "orbit.py:73:__init__",
+        "callee": "orbit.py:15:basis",
+        "calls": 12
+      },
+      {
+        "caller": "orbit.py:86:state",
+        "callee": "orbit.py:12:unit",
+        "calls": 8066
+      },
+      {
+        "caller": "orbit.py:86:state",
+        "callee": "orbit.py:15:basis",
+        "calls": 1532
+      },
+      {
+        "caller": "orbit.py:99:seed",
+        "callee": "orbit.py:12:unit",
+        "calls": 24
+      },
+      {
+        "caller": "orbit.py:99:seed",
+        "callee": "orbit.py:15:basis",
+        "calls": 24
+      }
+    ],
+    "traceResultSha256": "af5228f05a0b8ea098bdcdd04a8a1bea44a97a36e7c981ba68b6309ba717aeee",
+    "scope": "Python cProfile caller/callee aggregate, not timing or full event order"
+  },
+  "negativeControls": [
+    "teacher_field",
+    "teacher_distance",
+    "zero_sigma",
+    "repeat_time"
+  ]
+}

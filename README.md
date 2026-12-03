@@ -166,3 +166,7 @@ presentation transform.
 ### SkyCraft: Uranus discovery (research, SKYCRAFT-URANUS-001)
 
 `make uranus` produces a standalone historical wide-field experiment in `dist/skycraft-uranus.html`, an independent calculation module and versioned request/result JSON. Compare nine nights in 1781, identify a moving object among real catalogue stars, then reveal the historical answer. This is not a telescope reconstruction; the existing Science API epoch guard is unchanged. See [research notes and numerical evidence](docs/research/uranus-discovery.md).
+
+### SkyCraft: orbit determination (research only)
+
+`SKYCRAFT-URANUS-002` is a standalone Python/SciPy feasibility experiment, not part of the production Science API. Fit circular, parabolic and unrestricted two-body orbits to anonymous synthetic angular observations; compare Gauss preliminary candidates, held-out predictions and finite likelihood profiles. See [report](docs/research/uranus-orbit.md) and [protocol checkpoint](STATE.md). Reproduce with `sh tools/skycraft/orbit2/reproduce.sh /tmp/orbit2` using the pinned already available environment; produces JSON evidence and an offline teacher-facing HTML viewer. No changes to the historical date guard or original UI.

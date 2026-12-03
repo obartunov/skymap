@@ -1,0 +1,195 @@
+{
+  "scope": "sampled candidate orbits only; maximize spread over next 180 days with minimum predicted solar elongation >=45 deg; no horizon, instrument or observing logistics; not an entropy optimum",
+  "nModels": 159,
+  "firstEligible": {
+    "day": 41,
+    "daysAfterLast": 7,
+    "minSolarElongationDeg": 51.48351818471688,
+    "maxPairwiseAngularSpreadDeg": 0.03908379341676854,
+    "eligible": true
+  },
+  "maxSpreadEligible": {
+    "day": 209,
+    "daysAfterLast": 175,
+    "minSolarElongationDeg": 80.16023829565563,
+    "maxPairwiseAngularSpreadDeg": 25.848172413559134,
+    "eligible": true
+  },
+  "rows": [
+    {
+      "day": 41,
+      "daysAfterLast": 7,
+      "minSolarElongationDeg": 51.48351818471688,
+      "maxPairwiseAngularSpreadDeg": 0.03908379341676854,
+      "eligible": true
+    },
+    {
+      "day": 48,
+      "daysAfterLast": 14,
+      "minSolarElongationDeg": 44.98092061789366,
+      "maxPairwiseAngularSpreadDeg": 0.0929121944077387,
+      "eligible": false
+    },
+    {
+      "day": 55,
+      "daysAfterLast": 21,
+      "minSolarElongationDeg": 38.52222960476225,
+      "maxPairwiseAngularSpreadDeg": 0.17610065551200585,
+      "eligible": false
+    },
+    {
+      "day": 62,
+      "daysAfterLast": 28,
+      "minSolarElongationDeg": 32.09756202344082,
+      "maxPairwiseAngularSpreadDeg": 0.29438706360036604,
+      "eligible": false
+    },
+    {
+      "day": 69,
+      "daysAfterLast": 35,
+      "minSolarElongationDeg": 25.69331703556563,
+      "maxPairwiseAngularSpreadDeg": 0.45718398396039117,
+      "eligible": false
+    },
+    {
+      "day": 76,
+      "daysAfterLast": 42,
+      "minSolarElongationDeg": 19.307853943587048,
+      "maxPairwiseAngularSpreadDeg": 0.6672584156719855,
+      "eligible": false
+    },
+    {
+      "day": 83,
+      "daysAfterLast": 49,
+      "minSolarElongationDeg": 12.938363513032172,
+      "maxPairwiseAngularSpreadDeg": 0.9299000793909129,
+      "eligible": false
+    },
+    {
+      "day": 90,
+      "daysAfterLast": 56,
+      "minSolarElongationDeg": 6.577102548595654,
+      "maxPairwiseAngularSpreadDeg": 1.2504044041163382,
+      "eligible": false
+    },
+    {
+      "day": 97,
+      "daysAfterLast": 63,
+      "minSolarElongationDeg": 0.2873179584750572,
+      "maxPairwiseAngularSpreadDeg": 1.6342605975424138,
+      "eligible": false
+    },
+    {
+      "day": 104,
+      "daysAfterLast": 70,
+      "minSolarElongationDeg": 4.083192038510944,
+      "maxPairwiseAngularSpreadDeg": 2.0872081985548494,
+      "eligible": false
+    },
+    {
+      "day": 111,
+      "daysAfterLast": 77,
+      "minSolarElongationDeg": 9.936486666383942,
+      "maxPairwiseAngularSpreadDeg": 2.6153097581749845,
+      "eligible": false
+    },
+    {
+      "day": 118,
+      "daysAfterLast": 84,
+      "minSolarElongationDeg": 15.726813278101561,
+      "maxPairwiseAngularSpreadDeg": 3.2252679184989845,
+      "eligible": false
+    },
+    {
+      "day": 125,
+      "daysAfterLast": 91,
+      "minSolarElongationDeg": 21.454776397261117,
+      "maxPairwiseAngularSpreadDeg": 3.924715448624812,
+      "eligible": false
+    },
+    {
+      "day": 132,
+      "daysAfterLast": 98,
+      "minSolarElongationDeg": 27.117198462931047,
+      "maxPairwiseAngularSpreadDeg": 4.722296540739533,
+      "eligible": false
+    },
+    {
+      "day": 139,
+      "daysAfterLast": 105,
+      "minSolarElongationDeg": 32.704966629475145,
+      "maxPairwiseAngularSpreadDeg": 5.627968909625537,
+      "eligible": false
+    },
+    {
+      "day": 146,
+      "daysAfterLast": 112,
+      "minSolarElongationDeg": 38.20996622392204,
+      "maxPairwiseAngularSpreadDeg": 6.653812066647584,
+      "eligible": false
+    },
+    {
+      "day": 153,
+      "daysAfterLast": 119,
+      "minSolarElongationDeg": 43.62577526044051,
+      "maxPairwiseAngularSpreadDeg": 7.8147222092813236,
+      "eligible": false
+    },
+    {
+      "day": 160,
+      "daysAfterLast": 126,
+      "minSolarElongationDeg": 48.939616039741274,
+      "maxPairwiseAngularSpreadDeg": 9.12896652724073,
+      "eligible": true
+    },
+    {
+      "day": 167,
+      "daysAfterLast": 133,
+      "minSolarElongationDeg": 54.12814312780284,
+      "maxPairwiseAngularSpreadDeg": 10.619386417625375,
+      "eligible": true
+    },
+    {
+      "day": 174,
+      "daysAfterLast": 140,
+      "minSolarElongationDeg": 59.16217663414159,
+      "maxPairwiseAngularSpreadDeg": 12.315776651430177,
+      "eligible": true
+    },
+    {
+      "day": 181,
+      "daysAfterLast": 147,
+      "minSolarElongationDeg": 64.00820490848123,
+      "maxPairwiseAngularSpreadDeg": 14.257450061141373,
+      "eligible": true
+    },
+    {
+      "day": 188,
+      "daysAfterLast": 154,
+      "minSolarElongationDeg": 68.61838915882119,
+      "maxPairwiseAngularSpreadDeg": 16.496439763168766,
+      "eligible": true
+    },
+    {
+      "day": 195,
+      "daysAfterLast": 161,
+      "minSolarElongationDeg": 72.92019665250821,
+      "maxPairwiseAngularSpreadDeg": 19.102947368739,
+      "eligible": true
+    },
+    {
+      "day": 202,
+      "daysAfterLast": 168,
+      "minSolarElongationDeg": 76.81248568079016,
+      "maxPairwiseAngularSpreadDeg": 22.174537357553827,
+      "eligible": true
+    },
+    {
+      "day": 209,
+      "daysAfterLast": 175,
+      "minSolarElongationDeg": 80.16023829565563,
+      "maxPairwiseAngularSpreadDeg": 25.848172413559134,
+      "eligible": true
+    }
+  ]
+}

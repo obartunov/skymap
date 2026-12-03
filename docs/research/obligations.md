@@ -73,3 +73,14 @@ Stage 5: F14c scoped GREEN (retained frame label policy/palette, absolute pad/st
 | U2 I1/I5 | common frame -> detectable relative motion | tools/skycraft/uranus-kernel.mjs | independent J2000 displacement, 9 dates, 11 comparison stars, max 0.0875′ displacement disagreement | evidence/uranus/oracle.json, result.json | GREEN wide educational sample, no independent absolute stellar validation/orbit |
 | U3 I2/I3/I4/I6 | exact recipe and science fingerprint -> reproducible standalone result | tools/skycraft/{build-uranus.py,uranus-kernel.mjs} | 2 independent processes, 6 changed-input rejections, alias/cache interleave, previous API guard, traced/untraced equality | evidence/uranus/request.json, experiment-test.log, trace.json | GREEN scoped feasibility, no public API range expansion or general DSL |
 | U4 I7/I8 | result -> offline learner view | tools/skycraft/uranus-view.py | actual inline script with mock DOM date/overlay/selection/reveal tests; no external script | evidence/uranus/experiment-test.log | GREEN script scope; real browser, mobile, children UX HOLD |
+
+## SKYCRAFT-URANUS-002 (ce1d663cadf0a6b872309ecb55985d96fdb34ad4)
+
+| Edge | Dependency / obligation | Source | Oracle / evidence | State |
+|---|---|---|---|---|
+| U5 I1/I5 | initial state -> universal Kepler propagation | tools/skycraft/orbit2/orbit.py | exact circle, Barker parabola, DOP853 independent 4 fixtures and all 36 fitted states, `evidence/orbit2/{verify,accept}.json` | GREEN tested scope; N-body/light-time/physical history open |
+| U6 I2/I6 | training-only angular file + Earth states -> reproducible competing fits | fit.py, run.py | 12 datasets x 3 models; training/held-out separated; independent directory byte replay and trace equality, 4 invalid requests | GREEN scoped; short-arc unique orbit RED, finite domain and multi-seed global search YELLOW |
+| U7 I1 | 3 angular observations -> usable Gauss preliminary orbit | orbit.py:gauss | clean inclined and historic geometry control; singular coplanar rejection; noisy 7-day no viable candidates, 34/10 poor | RED for robust recovery in sampled early arcs, not all implementations |
+| U8 I1/I6 | finite profile + Earth-only future schedule -> quantitative uncertainty/forecast | profile.py, next-observation.py | 3 finite scans, raw samples/accepted membership; visibility proxy and spread only | GREEN sample computation; complete confidence region/optimal scheduling YELLOW |
+| U9 I1/I5 | generator model -> absolute historical forecast | sensitivity.py, skymap-samples.mjs | paired source errors and heldout forecasts against Moshier; up to 174.86 arcsec; prior U1 | RED precise historical ephemeris; JPL, time and original observations open |
+| U10 I7/I8 | result -> offline teacher view; unchanged product | view.py, view-test.mjs | 12 mock DOM choices; old science/uranus tests in both builds; prior 4 artifacts byte-identical | GREEN tested scope; browser HOLD; full suite not rerun |
