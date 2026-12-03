@@ -356,7 +356,7 @@ azEl.addEventListener("input", ()=>{ cam.azimuthNorthDeg=norm360(+azEl.value); r
   bView.addEventListener("click", ()=> setDome(!cam.dome, true));
 }
 
-const norm360 = v => ((v%360)+360)%360;
+
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 function setFov(f){
   cam.fov = clamp(f, 10, fovWholeSky());

@@ -42,7 +42,7 @@ global.requestAnimationFrame = () => 0; global.cancelAnimationFrame = () => {};
 let src = (blocks[0] + "\n" + blocks[1]).replace(/^"use strict";/m, '')
             .replace('window.SKYDATA', 'globalThis.SKYDATA');
 src += `\nglobalThis.__p={state,cam,сутки,createEarthObserver,setInputViewport,rebuildFrame,
-        SUN_RISE_ALT_DEG,evalValue,сНаблюдателем,путиОписания,местнаяПолночь};`;
+        SUN_RISE_ALT_DEG,evalValue,путиОписания,местнаяПолночь};`;
 new Function(src)();
 const P = globalThis.__p;
 
@@ -53,8 +53,7 @@ P.setInputViewport({ w: 1200, h: 2000, dpr: 2, cssW: 600, cssH: 1000, topInset: 
 const наб = (φ, λ = 37.6167) => P.createEarthObserver({ latitudeDeg: φ, longitudeEastDeg: λ });
 const день = (м, д, год = 2026) => new Date(Date.UTC(год, м, д, 12, 0));
 const часы = (с) => (с/3600).toFixed(2);
-const высота = (t, о) => P.сНаблюдателем(о, () =>
-  P.evalValue({ op: "altitude", target: { kind: "body", name: "sun" } }, +t));
+const высота = (t, о) => P.evalValue({ op: "altitude", target: { kind: "body", name: "sun" } }, +t, о);
 
 /* ── S1: равноденствие — почти поровну, но не ровно ─────────────────── */
 console.log('S1. равноденствие: день и ночь почти равны:');

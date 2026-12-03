@@ -32,7 +32,7 @@ global.setTimeout=()=>0;global.clearTimeout=()=>{};
 global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 let src=(blocks[0]+"\n"+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA');
 src+=`\nglobalThis.__p={state,createEarthObserver,deriveSkyContext,horizontalIn,sunSeen,julianDay,
-                        findEvent,evalValue,дискиВМиг,classifyEvent,observableInstant,ПРИЁМКА,EVENTS:window.EVENTS};`;
+                        findEvent,evalValue,дискиВМиг,classifyEvent,observableInstant,ПРИЁМКА,createFindContext,EVENTS:window.EVENTS};`;
 new Function(src)();
 const P=globalThis.__p;
 let fails = 0;
@@ -255,7 +255,7 @@ const срок = (id, от) => P.findEvent(рецепт(id).find, new Date(от)
   const прежний = (g) => g.aRadiusDeg + g.bRadiusDeg + π(g.bDistAu);
   const принято = (t) => P.ПРИЁМКА["disc-overlap"](
     { value: { op: "angular-separation", a: sun, b: moon } }, t,
-    { op: "disc-overlap", front: "b", fromBody: "earth" });
+    { op: "disc-overlap", front: "b", fromBody: "earth" }, P.createFindContext(P.state.observer));
   /* ищем миг, где расстояние равно верному порогу */
   const мимо = (t) => геом(t).separationDeg - верный(геом(t));
   let a = Date.UTC(2026,7,12,17,48), b = Date.UTC(2026,7,13,6,0);

@@ -6,9 +6,6 @@
 /* Активность по солнечной долготе: ZHR ~ 10^(-B·|dlambda|), как в
    таблицах IMO. Максимум привязан к долготе, а не к календарю, поэтому
    сам смещается от года к году. */
-function solarLon(date){
-  return sunLambda(julianDay(date));
-}
 function showerStrength(sh, date){
   const lamMax = sh[4], B = sh[5], halfDeg = sh[6];
   let d = solarLon(date) - lamMax;

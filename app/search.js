@@ -7,48 +7,10 @@
    ══════════════════════════════════════════════════════════════════ */
 let target = null;         // на что наведено: {name, kind, ra, dec} либо планета
 
-/* горизонтальные координаты объекта: азимут ОТ СЕВЕРА, как
-   cam.azimuthNorthDeg; внутренний счёт от юга обращается здесь */
-/* Высота и азимут в ЯВНОМ контексте: миг и наблюдатель приходят
-   контекстом, а не «настроенным» общим видом (V5c). */
-function horizontalIn(ctx, raH, decDeg, now){
-  const v = now ? _ofDateToHorizontal(raH, decDeg, ctx)
-                : _j2000ToHorizontal(raH, decDeg, ctx);
-  return { alt: Math.asin(Math.max(-1,Math.min(1,v.z)))/D2R,
-           az:  norm360(Math.atan2(v.x, v.y)/D2R + 180) };
-}
 function horizontal(raH, decDeg, now){
-  const v = now ? ofDateToHorizontal(raH, decDeg) : j2000ToHorizontal(raH, decDeg);
-  return { alt: Math.asin(Math.max(-1,Math.min(1,v.z)))/D2R,
-           az:  norm360(Math.atan2(v.x, v.y)/D2R + 180) };
-}
-/* горизонтальные составляющие без поворота камеры.
-   Тот же счёт, что в _vecToCamera, и поворот в систему тела наблюдателя
-   обязан быть тем же: иначе с Луны карта показывала бы одно, а поиск и
-   показания — другое. У Земли матрицы нет, и строка ничего не стоит. */
-function _horizComp(xe, ye, ze, f){
-  const R = f.bodyR;
-  if (R){
-    const x = R[0]*xe + R[1]*ye + R[2]*ze;
-    const y = R[3]*xe + R[4]*ye + R[5]*ze;
-    const z = R[6]*xe + R[7]*ye + R[8]*ze;
-    xe = x; ye = y; ze = z;
-  }
-  const cH = f.cth*xe + f.sth*ye;
-  const sH = f.sth*xe - f.cth*ye;
-  return { x: sH, y: cH*f.slat - ze*f.clat, z: cH*f.clat + ze*f.slat };
-}
-function _ofDateToHorizontal(raH, decDeg, f){
-  const a=raH*15*D2R, d=decDeg*D2R, cd=Math.cos(d);
-  return _horizComp(cd*Math.cos(a), cd*Math.sin(a), Math.sin(d), f);
+  return horizontalIn(frame.flat, raH, decDeg, now);
 }
 function ofDateToHorizontal(raH, decDeg){ return _ofDateToHorizontal(raH, decDeg, frame.flat); }
-function _j2000ToHorizontal(raH, decDeg, f){
-  const a=raH*15*D2R, d=decDeg*D2R, cd=Math.cos(d);
-  const x0=cd*Math.cos(a), y0=cd*Math.sin(a), z0=Math.sin(d), P=f.prec;
-  return _horizComp(P[0]*x0+P[1]*y0+P[2]*z0, P[3]*x0+P[4]*y0+P[5]*z0,
-                    P[6]*x0+P[7]*y0+P[8]*z0, f);
-}
 function j2000ToHorizontal(raH, decDeg){ return _j2000ToHorizontal(raH, decDeg, frame.flat); }
 /* положение записи каталога на текущий момент */
 /* Возвращает координаты и систему, в которой они даны: движущиеся тела
@@ -74,7 +36,6 @@ function resolve(e){
   }
   return {ra:e.ra, dec:e.dec, now:false};
 }
-const PLANETS_EN = ["Mercury","Venus","Mars","Jupiter","Saturn","Uranus","Neptune"];
 
 /* ── Триграммы как в pg_trgm: слово дополняется двумя пробелами слева и
    одним справа, мера сходства — пересечение делить на объединение.
@@ -202,7 +163,7 @@ function searchMatch(q){
     scored.push({e, s: bonus + sim, sim});
   }
   scored.sort((a,b)=> b.s - a.s || a.e.name.length - b.e.name.length);
-  return scored.slice(0,8).map(x=>{ x.e.sim = x.sim; return x.e; });
+  return scored.slice(0,8).map(x=>({ ...x.e, sim:x.sim }));
 }
 /* Повернуть камеру в НАПРАВЛЕНИЕ. Отделено от aimAt нарочно: наводиться
    приходится не только на то, что есть в указателе. Учебная Луна опыта
