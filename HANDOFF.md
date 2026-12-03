@@ -3673,3 +3673,5 @@ value API / явный выходной буфер, не ломая внутре
 Следующий RED — F14c: политика подписей читает чужой текущий кадр и масштаб.
 Ревью моделируемое, браузерный и исторические HOLD сохранены. Локальная ветка,
 GitHub и master не изменены.
+
+ARCH-AUDIT-5: see canonical STATE.md for current checkpoint, evidence, NEXT and HOLD.

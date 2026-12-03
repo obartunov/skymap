@@ -1,0 +1,57 @@
+FAIL retained policy Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    ascentFactor: 0.85,
+    clampMaxPriority: 2,
+    collisionGapPx: 0,
+    descentFactor: 0.35,
++   fallbackHei
+FAIL retained palette Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    roles: {
+      'cluster-mark': {
+        fillStyle: 'rgba(200,214,196,.9)',
+        lineJoin: 'round',
++    
+FAIL policy absolute pad Expected values to be strictly equal:
+
+6 !== 2
+
+FAIL palette absolute stroke Expected values to be strictly equal:
+
+6.24 !== 1.04
+
+FAIL display owns stellar profile Expected values to be strictly equal:
++ actual - expected
+
++ undefined
+- 'learning'
+
+FAIL retained star commands Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      809.7484373846328,
+      663.2556182181411,
++     0.6749880169400696,
++     0.4999999999999997
+-    
+FAIL retained picker results Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    {
+      i: 4064,
+      kind: 'звезда'
+    },
+...
+    },
++   null,
++   null,
+    {
+-     i:

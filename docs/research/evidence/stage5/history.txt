@@ -1,0 +1,4 @@
+80c4e93 ARCH-AUDIT-4: own camera transform results and reuse explicit hot-loop buffers
+48c0d64 SKY-UI-COMPOSITION-1: аннотация входит в снимок, слои названы
+d17fdea Карточка кометы едет за переносом по широте
+e3faada COMET-FINDER-UI: ответ поиска закрепляется, а не гаснет

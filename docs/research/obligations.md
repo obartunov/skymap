@@ -31,3 +31,5 @@ Next graph frontier: F12 (ownership, explicit output and performance), then actu
 | F15 I8 | changed source -> readable/release assembled app | build.py; tests/*.mjs | exact 85 members both modes, all exit 0; 3 app scene/Canvas command digests identical | evidence/stage4/suite-summary.json, tested-builds.sha256, audit-*.json | GREEN Node regressions, browser HOLD |
 
 Next: F14c, explicit presentation policy/label context, then remaining hidden scene, star profile and picker dependencies. Do not reopen F12 without changed premises.
+
+Stage 5: F14c scoped GREEN (retained frame label policy/palette, absolute pad/stroke oracle, seven red/green probes); F15 GREEN scoped stellar profile and picker geometry on 160 positions, two DPR/profile settings. Evidence stage5, tests/presentation-context.mjs. F16 YELLOW: language and Canvas measurement dependencies remain; next minimal language interleaving probe. No browser acceptance.
