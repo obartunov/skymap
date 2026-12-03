@@ -102,7 +102,7 @@ function drawDsoLayer(c, dsoScene, display){
 }
 /* Метки DSO (D3): единый договор — anchor, action:null; право на
    подпись решено сценой (labelEligible), здесь ворота слоёв. */
-function deriveDsoMarks(dsoScene, display){
+function deriveDsoMarks(dsoScene, display, fontFor = labelFont){
   const marks = [];
   if (!display.layers.dso || !display.layers.nam) return marks;
   for (const о of dsoScene){
@@ -110,7 +110,7 @@ function deriveDsoMarks(dsoScene, display){
     marks.push({ id: "mark:" + о.id, entityId: о.entityId, kind: "dso-label",
                  text: о.name, anchor: { ...о.screen },
                  offsetPx: { ...о.labelOffsetPx },
-                 colorRole: "dso-mark", font: labelFont(11),
+                 colorRole: "dso-mark", font: fontFor(11),
                  priority: 4, action: null });
   }
   return marks;

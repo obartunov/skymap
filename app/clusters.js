@@ -102,7 +102,7 @@ function drawClusterLayer(c, clusterScene, display){
    открывает объектный указатель; канала нажатий у подписей не было).
    Право на подпись решено сценой (labelEligible), здесь только ворота
    слоёв. */
-function deriveClusterMarks(clusterScene, display){
+function deriveClusterMarks(clusterScene, display, fontFor = labelFont){
   const marks = [];
   if (!display.layers.cl || !display.layers.nam) return marks;
   for (const к of clusterScene){
@@ -110,7 +110,7 @@ function deriveClusterMarks(clusterScene, display){
     marks.push({ id: "mark:" + к.id, entityId: к.entityId, kind: "cluster-label",
                  text: к.name, anchor: { ...к.screen },
                  offsetPx: { ...к.labelOffsetPx },
-                 colorRole: "cluster-mark", font: labelFont(11),
+                 colorRole: "cluster-mark", font: fontFor(11),
                  priority: 4, action: null });
   }
   return marks;

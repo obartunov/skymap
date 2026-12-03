@@ -64,7 +64,7 @@ function deriveMeteorStreamMarks(frame, display){
                text: { ru: `${sh[0]} ${Math.round(s*100)}%`,
                        en: `${sh[1]} ${Math.round(s*100)}%` },
                anchor: { x: p.x, y: p.y }, offsetPx: { x: 0, y: -r*1.9 },
-               font: labelFont(12), priority: 3,
+               font: labelFont(12, frame), priority: 3,
                colorRole: "shower-mark", action: null });
   }
   return out;

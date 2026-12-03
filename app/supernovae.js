@@ -74,7 +74,7 @@ function formatSupernovaMark(item){
     ? `${item.name} · ${item.peakMagnitude > 0 ? "+" : ""}${item.peakMagnitude}ᵐ`
     : item.name;
 }
-function deriveSupernovaMarks(supernovaScene, display){
+function deriveSupernovaMarks(supernovaScene, display, fontFor = labelFont){
   const marks = [];
   if (!display.layers.sn || !display.layers.nam) return marks;
   for (const S of supernovaScene){
@@ -82,7 +82,7 @@ function deriveSupernovaMarks(supernovaScene, display){
     marks.push({ id: "mark:" + S.id, entityId: S.entityId, kind: "supernova-label",
                  text: formatSupernovaMark(S), anchor: { ...S.screen },
                  offsetPx: { ...S.labelOffsetPx },
-                 colorRole: "supernova-mark", font: labelFont(12),
+                 colorRole: "supernova-mark", font: fontFor(12),
                  priority: 5, action: null });
   }
   return marks;

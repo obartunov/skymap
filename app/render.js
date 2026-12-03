@@ -163,8 +163,8 @@ function fastPlay(){
   return сутокЗаКадр*(360/365.2422) > 5;
 }
 function labelPx(cssPx){ return Math.max(8, Math.round(px(cssPx*labelScale))); }
-function labelFont(cssPx){
-  return `${labelPx(cssPx)}px ui-sans-serif,system-ui,sans-serif`;
+function labelFont(cssPx, кадр){
+  return `${кадр ? кадр.xf.labelPx(cssPx) : labelPx(cssPx)}px ui-sans-serif,system-ui,sans-serif`;
 }
 function hair(cssPx){ return Math.max(1, px(cssPx === undefined ? 0.7 : cssPx, 0)); }
 

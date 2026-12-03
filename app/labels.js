@@ -33,7 +33,7 @@ const LUMINARY_MARK_STYLE = {
    принимает только полную форму и падает на неполной: молча
    разложенная метка без шрифта или с NaN-приоритетом — это тихий сдвиг
    картинки, а не мелочь. */
-function normalizeMark(mark){
+function normalizeMark(mark, lang = state.ui.lang){
   const плохо = (что) => { throw new Error(`метка ${mark && mark.id}: ${что}`); };
   if (!mark || typeof mark.id !== "string" || !mark.id) плохо("нет id");
   /* Текст — строка ИЛИ пара {ru, en}: производитель из чистой астрономии
@@ -54,7 +54,7 @@ function normalizeMark(mark){
   /* Текст марки может прийти ПАРОЙ {ru, en}: производителю из чистой
      астрономии знать язык нельзя, а подписи всё равно нужны слова. Тут
      их и переводят — на выходе, в одном месте на всех. */
-  return { id: mark.id, kind: mark.kind, text: tr(mark.text),
+  return { id: mark.id, kind: mark.kind, text: tr(mark.text, lang),
            anchor: { x: mark.anchor.x, y: mark.anchor.y },
            offsetPx: { x: mark.offsetPx.x, y: mark.offsetPx.y },
            font: mark.font, priority: mark.priority, colorRole: mark.colorRole,
@@ -221,9 +221,9 @@ function labelBoxesFromPlaced(placed){
    результат возвращается вызывающему, который и решает, публиковать ли
    его. Сама функция не сортирует, не измеряет, не зажимает, не считает
    рамок и не отдаёт холсту текстовых команд. */
-function renderLabelsFor(c, marks, viewport, policy, palette){
+function renderLabelsFor(c, marks, viewport, policy, palette, measure = createCanvasLabelMeasure(c)){
   if (_labelDebug) _labelStats = {cand: marks.map(l => [l.text, l.priority]), placed: []};
-  const layout = layoutLabels(marks, viewport, policy, createCanvasLabelMeasure(c));
+  const layout = layoutLabels(marks, viewport, policy, measure);
   drawLabels(c, layout.placed, palette);
   if (_labelDebug) _labelStats.placed = layout.placed.map(п => п.text);
   return { layout, labelBoxes: labelBoxesFromPlaced(layout.placed) };

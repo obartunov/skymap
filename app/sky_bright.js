@@ -521,7 +521,7 @@ function drawHorizonLineLayer(c, frame, display){
    cam.azimuthNorthDeg — нажатие на «С» поворачивало на юг; модель с
    декларативным действием этот перевёртыш закрывает, стенд держит
    семантику: наведение по action ставит метку в центр экрана. */
-function deriveHorizonMarks(frame, display, lang = state.ui.lang){
+function deriveHorizonMarks(frame, display, lang = frame.render.lang){
   if (!display.layers.nam) return [];
   const f = frame.flat, out = [], p = {x:0,y:0};
   /* Стороны света берутся по языку из одного места: буквы на горизонте и
@@ -548,7 +548,7 @@ function deriveHorizonMarks(frame, display, lang = state.ui.lang){
                   добавлял renderer при вызове движка */
                offsetPx: { x: 0, y: frame.xf.px(4.5, 0.2) },
                hitRadiusPx: frame.xf.px(22, 0.2),          // радиус цели — свойство метки
-               font: labelFont(15),
+               font: labelFont(15, frame),
                /* L1a: главные стороны ярче — это РОЛЬ, а не число в
                   priority; priority теперь значит только ключ раскладки */
                colorRole: text.length === 1 ? "horizon-mark" : "horizon-mark-dim",
@@ -674,10 +674,10 @@ function эклиптическиеТочки(frame){
      человек стоит в Москве, а опыт перенёс наблюдателя за экватор. */
   const юг = frame.observerFrame.latitudeDeg < 0;
   const подписи = {
-    0:   tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.осень : ТОЧКИ_ЭКЛИПТИКИ.весна),
-    90:  tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.зима  : ТОЧКИ_ЭКЛИПТИКИ.лето),
-    180: tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.весна : ТОЧКИ_ЭКЛИПТИКИ.осень),
-    270: tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.лето  : ТОЧКИ_ЭКЛИПТИКИ.зима),
+    0:   tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.осень : ТОЧКИ_ЭКЛИПТИКИ.весна, frame.render.lang),
+    90:  tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.зима  : ТОЧКИ_ЭКЛИПТИКИ.лето, frame.render.lang),
+    180: tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.весна : ТОЧКИ_ЭКЛИПТИКИ.осень, frame.render.lang),
+    270: tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.лето  : ТОЧКИ_ЭКЛИПТИКИ.зима, frame.render.lang),
   };
   return [0, 90, 180, 270].map(l => {
     const рад = l*D2R, sl = Math.sin(рад), cl = Math.cos(рад);
@@ -689,9 +689,6 @@ function эклиптическиеТочки(frame){
 
 function deriveEclipticMarks(frame, display){
   if (!display.layers.ecl || !display.layers.nam) return [];
-  const jd = frame.precession.jd;
-  const eps = obliq((jd - 2451545)/36525);
-  const se = Math.sin(eps), ce = Math.cos(eps);
   const xfT = frame.xf[ECLIPTIC_SYSTEM];
   const out = [], p = {x:0,y:0};
   /* Четыре опорные точки эклиптики. Равноденствия (0° и 180°) —
@@ -710,13 +707,6 @@ function deriveEclipticMarks(frame, display){
      равноденствие, южнее экватора осеннее. Смотрим на широту
      наблюдателя и не врём ни тем, ни другим. Широта берётся из КАДРА:
      подпись обязана отвечать тому небу, которое нарисовано. */
-  const юг = frame.observerFrame.latitudeDeg < 0;
-  const подписи = {
-    0:   tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.осень : ТОЧКИ_ЭКЛИПТИКИ.весна),
-    90:  tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.зима  : ТОЧКИ_ЭКЛИПТИКИ.лето),
-    180: tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.весна : ТОЧКИ_ЭКЛИПТИКИ.осень),
-    270: tr(юг ? ТОЧКИ_ЭКЛИПТИКИ.лето  : ТОЧКИ_ЭКЛИПТИКИ.зима),
-  };
   const точки = эклиптическиеТочки(frame);
   for (const т of точки){
     const l = т.l, имя = т.name;
@@ -729,7 +719,7 @@ function deriveEclipticMarks(frame, display){
                   прежнего отступа в пять пикселей не хватало — слово
                   налезало на знак */
                offsetPx: { x: 0, y: -frame.xf.px(15, 0.2) },
-               font: labelFont(13), priority: 3,
+               font: labelFont(13, frame), priority: 3,
                colorRole: "ecliptic-mark",
                /* по entityId клик по надписи находит карточку точки:
                   без него зона попадания не публикуется вовсе */
@@ -963,11 +953,11 @@ function deriveApexMarks(frame, display){
     const т = _полётТочка(frame, н.raH, н.dec);
     if (!т) continue;
     if (т.x < 0 || т.x > f.width || т.y < 0 || т.y > f.height) continue;
-    метки.push({ id: н.id, kind: "apex-label", text: tr(н.слово),
+    метки.push({ id: н.id, kind: "apex-label", text: tr(н.слово, frame.render.lang),
       anchor: { x: т.x, y: т.y },
       offsetPx: { x: 0, y: -frame.xf.px(11, 0.25) },
       hitRadiusPx: frame.xf.px(20, 0.2),
-      font: labelFont(12),
+      font: labelFont(12, frame),
       colorRole: "horizon-mark-dim",
       priority: 0 });
   }
@@ -991,7 +981,7 @@ function deriveMeridianMarks(frame, display){
             anchor: { x: p.x, y: p.y },
             offsetPx: { x: 0, y: -frame.xf.px(6, 0.2) },
             hitRadiusPx: frame.xf.px(20, 0.2),
-            font: labelFont(13),
+            font: labelFont(13, frame),
             colorRole: "horizon-mark-dim",
             priority: 0,
             action: { type: "SHOW_SIDEREAL" } }];
@@ -1288,7 +1278,7 @@ function deriveFigureScene(figures, frame){
         if (p.y < miny) miny = p.y; if (p.y > maxy) maxy = p.y;
       }
     const id = "figure:" + фиг.ru;          // имя объекта — русское, оно устойчиво
-    const подпись = tr({ ru: фиг.ru, en: фиг.en });
+    const подпись = tr({ ru: фиг.ru, en: фиг.en }, frame.render.lang);
     if (k < 2){
       out.push({ id, entityId: id, name: подпись, glyph: "hidden",
                  hiddenReason: "too-few-vertices", screen: null, spreadPx: 0,
@@ -1308,7 +1298,7 @@ function deriveFigureScene(figures, frame){
 
 /* Метки фигур (F2): единый договор. action:null — карточку созвездия
    открывает объектный указатель, у надписи своего канала нет. */
-function deriveFigureMarks(figureScene, display){
+function deriveFigureMarks(figureScene, display, fontFor = labelFont){
   const marks = [];
   /* НАЗВАНИЕ СОЗВЕЗДИЯ — САМОСТОЯТЕЛЬНЫЙ ПОКАЗ. Прежде оно требовало и
      общих названий (nam), и фигур (fig): «погасили фигуры — гасим и
@@ -1321,7 +1311,7 @@ function deriveFigureMarks(figureScene, display){
     if (ф.glyph === "hidden") continue;
     marks.push({ id: "mark:" + ф.id, entityId: ф.entityId, kind: "figure-label",
                  text: ф.name, anchor: { ...ф.screen }, offsetPx: { x: 0, y: 0 },
-                 colorRole: "figure-mark", font: labelFont(13),
+                 colorRole: "figure-mark", font: fontFor(13),
                  /* приоритет фигуры считает производитель — он зависит от
                     углового размера созвездия на экране */
                  priority: ф.priority, action: null });

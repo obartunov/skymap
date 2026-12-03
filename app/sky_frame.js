@@ -1,6 +1,23 @@
 /* ── Композиция кадра и публикация ── */
 /* Сборка презентации: кадр → слои → подписи → UI → атомарная публикация.
    Не астрономический каталог; не владеет состоянием наблюдателя. */
+/* Geometry and physical state are computed without locale. Compose the
+   presentation scene here, using an explicit locale from the input state. */
+function deriveFrame(state, viewport, runtime = { quality: "full" }){
+  const кадр = deriveFrameGeometry(state, viewport, runtime);
+  кадр.render.lang = state.ui?.lang ?? "ru";
+  const comparisonInstant = state.time.comparisonInstant ?? null;
+  кадр.scene = { luminaries: deriveLuminaryScene(кадр, state.display),
+                 planets: derivePlanetScene(кадр, кадр.sky.planets, state.display),
+                 clusters: deriveClusterScene(CLUSTERS, кадр),
+                 dso: deriveDsoScene(DSO, кадр),
+                 holes: deriveHoleScene(HOLES, кадр),
+                 supernovae: deriveSupernovaScene(SNE, кадр),
+                 figures: deriveFigureScene(FIGS, кадр),
+                 compare: deriveCompareScene(кадр, state.display, comparisonInstant) };
+  return кадр;
+}
+
 /* ── Один маршрут отображения (шаг 7) ────────────────────────────────
    Любое изменение состояния приводит к одному пути: кадр (draw сам
    выводит rebuildFrame), затем показания — время и прицел.
@@ -54,26 +71,27 @@ function drawBoundariesLayer(c, frame, display){
    кого вытеснит при равном приоритете.
    Условия тоже прежние: светила и планеты не собираются на быстром
    ходе, потоки — только при своём слое. */
-function appendLabelMarks(target, batch){
+function appendLabelMarks(target, batch, lang = state.ui.lang){
   for (const mark of batch)
-    target.push(normalizeMark({ ...mark, sourceOrder: target.length }));
+    target.push(normalizeMark({ ...mark, sourceOrder: target.length }, lang));
 }
 function collectLabelMarks(frame, display, opts){
   const marks = [];
-  appendLabelMarks(marks, deriveEclipticMarks(frame, display));
-  appendLabelMarks(marks, deriveDsoMarks(frame.scene.dso, display));
-  appendLabelMarks(marks, deriveClusterMarks(frame.scene.clusters, display));
+  const lang = frame.render.lang, fontFor = size => labelFont(size, frame);
+  appendLabelMarks(marks, deriveEclipticMarks(frame, display), lang);
+  appendLabelMarks(marks, deriveDsoMarks(frame.scene.dso, display, fontFor), lang);
+  appendLabelMarks(marks, deriveClusterMarks(frame.scene.clusters, display, fontFor), lang);
   if (!opts.fastPlay){
-    appendLabelMarks(marks, derivePlanetMarks(frame.scene.planets, display));
-    appendLabelMarks(marks, deriveLuminaryMarks(frame.scene.luminaries, display));
+    appendLabelMarks(marks, derivePlanetMarks(frame.scene.planets, display, fontFor), lang);
+    appendLabelMarks(marks, deriveLuminaryMarks(frame.scene.luminaries, display, fontFor), lang);
   }
-  appendLabelMarks(marks, deriveHorizonMarks(frame, display));
-  appendLabelMarks(marks, deriveMeridianMarks(frame, display));
-  appendLabelMarks(marks, deriveApexMarks(frame, display));
-  appendLabelMarks(marks, deriveFigureMarks(frame.scene.figures, display));
-  appendLabelMarks(marks, deriveSupernovaMarks(frame.scene.supernovae, display));
-  appendLabelMarks(marks, deriveHoleMarks(frame.scene.holes, display));
-  if (display.layers.met) appendLabelMarks(marks, deriveMeteorStreamMarks(frame, display));
+  appendLabelMarks(marks, deriveHorizonMarks(frame, display), lang);
+  appendLabelMarks(marks, deriveMeridianMarks(frame, display), lang);
+  appendLabelMarks(marks, deriveApexMarks(frame, display), lang);
+  appendLabelMarks(marks, deriveFigureMarks(frame.scene.figures, display, fontFor), lang);
+  appendLabelMarks(marks, deriveSupernovaMarks(frame.scene.supernovae, display, fontFor), lang);
+  appendLabelMarks(marks, deriveHoleMarks(frame.scene.holes, display, fontFor), lang);
+  if (display.layers.met) appendLabelMarks(marks, deriveMeteorStreamMarks(frame, display), lang);
   return marks;
 }
 
@@ -115,6 +133,13 @@ function buildHitTargets(frame, display){
   return цели.map(ц => ({ ...ц,
     anchor: ц.anchor ? { ...ц.anchor } : undefined,
     action: ц.action ? { ...ц.action } : null }));
+}
+/* Preserve the legacy fallback hit rectangles, including those of labels
+   rejected by layout. Measure once on publication; the picker has no Canvas. */
+function buildFigureHitTargets(frame, display, measure){
+  const font = labelFont(13, frame);
+  return deriveFigureObjectTargets(frame.scene.figures, display,
+                                   name => measure(name, font).width);
 }
 let presented = null, presentationSeq = 0;
 /* Показанного изображения больше нет — забываем презентацию (V4).
@@ -225,8 +250,17 @@ function renderState(){
   renderCanvas(кадр, display);
   /* подписи кадра: окно, обстановка и палитра — аргументами; результат
      возвращается сюда и публикуется вместе с остальной презентацией */
+  // One frame-local measurement cache, shared by layout and legacy figure
+  // hit rectangles. No stale font metrics retained across presentations.
+  const measure = createCanvasLabelMeasure(ctx), measurements = new Map();
+  const measureOnce = (text, font) => {
+    let widths = measurements.get(font);
+    if (!widths) measurements.set(font, widths = new Map());
+    if (!widths.has(text)) widths.set(text, measure(text, font));
+    return widths.get(text);
+  };
   const подписи = renderLabelsFor(ctx, марки, кадр.viewport,
-                                  currentLabelPolicy(кадр), currentLabelPalette(кадр));
+                                  currentLabelPolicy(кадр), currentLabelPalette(кадр), measureOnce);
   /* Врезка-календарь лаборатории — поверх неба и до публикации: она
      часть показанного изображения, и указатель должен видеть её в том
      же кадре, что и человек. */
@@ -262,7 +296,11 @@ function renderState(){
   /* След кладём в презентацию РЯДОМ с кадром: точки следа — история
      опыта, а не часть неба, и кадр их не считает. Но указателю они
      нужны: у каждой свой день, и человек вправе спросить «а это когда?». */
-  presented = { frame: кадр, display, hitTargets: цели, trail: trailEngine.snapshot(),
+  ctx.save();
+  let figureTargets;
+  try { figureTargets = buildFigureHitTargets(кадр, display, measureOnce); }
+  finally { ctx.restore(); }
+  presented = { frame: кадр, display, hitTargets: цели, figureTargets, trail: trailEngine.snapshot(),
                 labelBoxes: подписи.labelBoxes, id: ++presentationSeq };
   return presented;
 }

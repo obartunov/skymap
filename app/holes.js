@@ -62,7 +62,7 @@ function drawHoleLayer(c, holeScene, display){
 
 /* Метки чёрных дыр (S3) и объектные цели (S4): единый договор. Легаси:
    ворота слоя bh есть у обоих, nam гасит только подписи. */
-function deriveHoleMarks(holeScene, display){
+function deriveHoleMarks(holeScene, display, fontFor = labelFont){
   const marks = [];
   if (!display.layers.bh || !display.layers.nam) return marks;
   for (const H of holeScene){
@@ -70,7 +70,7 @@ function deriveHoleMarks(holeScene, display){
     marks.push({ id: "mark:" + H.id, entityId: H.entityId, kind: "hole-label",
                  text: H.name, anchor: { ...H.screen },
                  offsetPx: { ...H.labelOffsetPx },
-                 colorRole: "hole-mark", font: labelFont(12),
+                 colorRole: "hole-mark", font: fontFor(12),
                  priority: 5, action: null });
   }
   return marks;

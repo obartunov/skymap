@@ -531,10 +531,9 @@ function pickObjectAt(x, y, показ){
     const вид = ОБЪЕКТ_ПО_ПРЕФИКСУ[б.entityId.split(":")[0]];
     if (вид) return { kind: вид, entityId: б.entityId, name: б.text };
   }
-  /* надписи созвездий — из сцены кадра (F3); измеритель ширины
-     передаётся явно, шрифт держит холст */
-  for (const ц of deriveFigureObjectTargets(frame.scene.figures, display,
-         имя => { ctx.font = `${frame.xf.labelPx(13)}px ui-sans-serif,system-ui,sans-serif`; return ctx.measureText(имя).width; })){
+  /* Запасные цели созвездий измерены и опубликованы вместе с кадром.
+     Для неполного синтетического снимка без целей их нет. */
+  for (const ц of (показ.figureTargets || [])){
     if (Math.abs(x - ц.anchor.x) > ц.boxPx.w/2 + 4 ||
         Math.abs(y - ц.anchor.y) > ц.boxPx.h*0.8) continue;
     return {kind:"созвездие", entityId: ц.entityId, name: ц.name};

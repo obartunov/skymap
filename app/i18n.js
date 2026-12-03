@@ -25,10 +25,9 @@ const ЯЗЫКИ = ["ru", "en"];
 
 /* Перевод значения. Строка остаётся строкой: не всякий текст в дереве
    уже переведён, и честный откат лучше пустого места. */
-function tr(v){
+function tr(v, язык = state.ui.lang){
   if (v === null || v === undefined) return "";
   if (typeof v === "string") return v;
-  const язык = state.ui.lang;
   if (v[язык] !== undefined) return v[язык];
   return v.ru !== undefined ? v.ru : "";
 }
