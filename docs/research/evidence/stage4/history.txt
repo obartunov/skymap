@@ -1,0 +1,4 @@
+b060f56 Дерево исходников: данные, библиотека и код разделены
+0907d5f Подъём в воздухе — одной функцией, а не строкой внутри камеры
+6ef389a Шаг 8, слой первый: границы созвездий на drawLayer(ctx, frame, display)
+405aea86963be630bc2c57e8e05583fd66235b46 ARCH-AUDIT-3 checkpoint: obligations, review, regression evidence and next gate

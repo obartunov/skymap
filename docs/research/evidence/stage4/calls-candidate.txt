@@ -1,0 +1,50 @@
+app/clusters.js:39:    const v = frame.xf.j2000ToCamera(ra, dec);
+app/comet_view.js:59:    const cam = xf.j2000ToCamera(ra, dec, scratch);
+app/constel.js:136:    const vNow = frame.xf.j2000ToCamera(starRAAt(i, frame.time.yearsFromJ2000),
+app/constel.js:140:    const vOld = frame.xf.j2000ToCamera(starRAAt(i, years), starDecAt(i, years), scratch);
+app/dso.js:22:  xf.project(xf.j2000ToCamera(ra, dec), p);
+app/dso.js:23:  const north = xf.j2000ToCamera(ra, Math.min(89.9, dec + 0.25));
+app/dso.js:53:    const v = frame.xf.j2000ToCamera(ra, dec);
+app/holes.js:28:    const v = frame.xf.j2000ToCamera(ra, dec);
+app/milkyway.js:147:    const w = frame.xf.j2000ToCamera(MW.ra[i], MW.dec[i], scratch);
+app/search.js:201:  const v = c.now ? frame.xf.ofDateToCamera(c.ra, c.dec) : frame.xf.j2000ToCamera(c.ra, c.dec);
+app/showers.js:55:    const v = frame.xf.j2000ToCamera(rad.ra, rad.dec);
+app/showers.js:83:    const v = frame.xf.j2000ToCamera(rad.ra, rad.dec);
+app/sky_bright.js:26:  const v = xf.ofDateToCamera(S.ra, S.dec);
+app/sky_bright.js:36:    const w = xf.ofDateToCamera(ra, dec);
+app/sky_bright.js:387:     переводим в прямое восхождение и склонение и зовём j2000ToCamera. */
+app/sky_bright.js:392:    const cam = frame.xf.j2000ToCamera(ra, dec, scratch);
+app/sky_bright.js:591:   (широта ноль, наклон на jd). Рисуется поэтому через ofDateToCamera:
+app/sky_bright.js:592:   прогон через j2000ToCamera применял бы прецессию J2000→дата ВТОРОЙ раз.
+app/sky_bright.js:598:   а не из cam; преобразование — ofDateToCamera кадра, и выбор системы
+app/sky_bright.js:603:const ECLIPTIC_SYSTEM = "ofDateToCamera";   // координаты ДАТЫ; эклиптика в них определена
+app/sky_bright.js:742:   данные (фигуры, границы) идут с j2000ToCamera, построения на дату — с
+app/sky_bright.js:743:   ofDateToCamera. */
+app/sky_bright.js:869:   координатах ДАТЫ и той же дверью ofDateToCamera. Иначе две линии,
+app/sky_bright.js:928:  const v = frame.xf.j2000ToCamera(raH, decDeg);
+app/sky_bright.js:1243:    const v = frame.xf.j2000ToCamera(starRAAt(i, years), starDecAt(i, years), scratch);
+app/sky_bright.js:1281:        const v = frame.xf.j2000ToCamera(poly.ra[i], poly.dec[i], scratch);
+app/sky_frame.js:36:                "rgba(70,190,110,.72)", frame.xf.hair(1.0), frame.xf.j2000ToCamera);
+app/sky_frame.js:42:                "rgba(90,150,110,.5)", frame.xf.hair(0.7), frame.xf.j2000ToCamera);
+app/starinfo.js:378:    test(frame.xf.j2000ToCamera(starRAAt(i, лет), starDecAt(i, лет), scratch),
+app/supernovae.js:30:    const v = frame.xf.j2000ToCamera(ra, dec);
+app/time.js:260:    к.xf.cameraToHorizontal(к.xf.ofDateToCamera(т.ra, т.dec), v);
+app/timenav.js:265:    const v = f.xf.j2000ToCamera(STARS.ra[i], STARS.dec[i], scratch);
+lib/geom.js:502:    j2000ToCamera:  (ra, dec, out = createCameraVector()) => _j2000ToCamera(ra, dec, flat, out),
+lib/geom.js:503:    ofDateToCamera: (ra, dec, out = createCameraVector()) => _ofDateToCamera(ra, dec, flat, out),
+lib/moonlab.js:137:                кадр.xf.ofDateToCamera(луна.ra, луна.dec).alt)))/D2R;
+lib/planets.js:218:    const w = frame.xf.ofDateToCamera(п.ra, п.dec);
+lib/precess.js:190:function _j2000ToCamera(raH, decDeg, f, out){
+lib/precess.js:215:function j2000ToCamera(raH, decDeg, out = createCameraVector()){ return _j2000ToCamera(raH, decDeg, frame.flat, out); }
+lib/precess.js:217:function _ofDateToCamera(raH, decDeg, f, out){
+lib/precess.js:222:function ofDateToCamera(raH, decDeg, out = createCameraVector()){ return _ofDateToCamera(raH, decDeg, frame.flat, out); }
+lib/sunmoon.js:114:   вызовов — тот же идиом, что _j2000ToCamera / drawPolysWith. */
+lib/sunmoon.js:169:  const vN=xf.ofDateToCamera(M.ra, Math.min(89.5, M.dec+d)); xf.project(vN,pn);
+lib/sunmoon.js:170:  const vE=xf.ofDateToCamera(M.ra + d/15/Math.cos(M.dec*D2R), M.dec); xf.project(vE,pe);
+lib/sunmoon.js:181:  frame.xf.project(frame.xf.ofDateToCamera(moon.ra, moon.dec), p);
+lib/sunmoon.js:341:  const w = frame.xf.ofDateToCamera(earthSky.ra, earthSky.dec);
+lib/sunmoon.js:437:  xf.cameraToHorizontal(xf.ofDateToCamera(b.ra, b.dec), _крайГ);
+lib/sunmoon.js:467:  xf.cameraToHorizontal(xf.ofDateToCamera(b.ra, b.dec), _гор);
+lib/sunmoon.js:499:  xf.cameraToHorizontal(xf.ofDateToCamera(b.ra, b.dec), _гор);
+lib/sunmoon.js:542:    const w = frame.xf.ofDateToCamera(b.ra, b.dec);
+lib/sunmoon.js:726:    frame.xf.cameraToHorizontal(frame.xf.ofDateToCamera(тело.ra, тело.dec), _следВ);

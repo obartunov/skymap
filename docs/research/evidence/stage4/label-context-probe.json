@@ -1,0 +1,32 @@
+{
+  "before": {
+    "oldLabelPx": 11,
+    "expectedPadPx": 2,
+    "policy": {
+      "padPx": 2,
+      "collisionGapPx": 0,
+      "fallbackHeightPx": 12.921990395193305,
+      "ascentFactor": 0.85,
+      "descentFactor": 0.35,
+      "clampMaxPriority": 2,
+      "hitPadPx": 4,
+      "hitHalfHeight": 0.8
+    },
+    "stroke": 1.04
+  },
+  "after": {
+    "oldLabelPx": 11,
+    "expectedPadPx": 2,
+    "policy": {
+      "padPx": 6,
+      "collisionGapPx": 0,
+      "fallbackHeightPx": 38.765971185579915,
+      "ascentFactor": 0.85,
+      "descentFactor": 0.35,
+      "clampMaxPriority": 2,
+      "hitPadPx": 4,
+      "hitHalfHeight": 0.8
+    },
+    "stroke": 6.24
+  }
+}

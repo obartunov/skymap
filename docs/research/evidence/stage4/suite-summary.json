@@ -1,0 +1,856 @@
+{
+  "readable": [
+    {
+      "test": "tests/analemma.mjs",
+      "exit": 0,
+      "elapsed": 2.115
+    },
+    {
+      "test": "tests/antitwilight.mjs",
+      "exit": 0,
+      "elapsed": 7.879
+    },
+    {
+      "test": "tests/apparent-altitude.mjs",
+      "exit": 0,
+      "elapsed": 0.27
+    },
+    {
+      "test": "tests/baselines.mjs",
+      "exit": 0,
+      "elapsed": 1.512
+    },
+    {
+      "test": "tests/bsc.mjs",
+      "exit": 0,
+      "elapsed": 2.493
+    },
+    {
+      "test": "tests/build-clean.mjs",
+      "exit": 0,
+      "elapsed": 1.284
+    },
+    {
+      "test": "tests/card.mjs",
+      "exit": 0,
+      "elapsed": 0.666
+    },
+    {
+      "test": "tests/civil-time.mjs",
+      "exit": 0,
+      "elapsed": 1.321
+    },
+    {
+      "test": "tests/comet-dust.mjs",
+      "exit": 0,
+      "elapsed": 0.582
+    },
+    {
+      "test": "tests/comet-natural.mjs",
+      "exit": 0,
+      "elapsed": 2.845
+    },
+    {
+      "test": "tests/comet-photo-observation.mjs",
+      "exit": 0,
+      "elapsed": 2.102
+    },
+    {
+      "test": "tests/comet-weight-recon.mjs",
+      "exit": 0,
+      "elapsed": 2.143
+    },
+    {
+      "test": "tests/comets.mjs",
+      "exit": 0,
+      "elapsed": 0.446
+    },
+    {
+      "test": "tests/composition.mjs",
+      "exit": 0,
+      "elapsed": 0.367
+    },
+    {
+      "test": "tests/data-phenomena.mjs",
+      "exit": 0,
+      "elapsed": 1.298
+    },
+    {
+      "test": "tests/date-parse.mjs",
+      "exit": 0,
+      "elapsed": 0.323
+    },
+    {
+      "test": "tests/day-fan.mjs",
+      "exit": 0,
+      "elapsed": 1.144
+    },
+    {
+      "test": "tests/daycycle.mjs",
+      "exit": 0,
+      "elapsed": 0.629
+    },
+    {
+      "test": "tests/display-observer.mjs",
+      "exit": 0,
+      "elapsed": 0.573
+    },
+    {
+      "test": "tests/earth-shadow.mjs",
+      "exit": 0,
+      "elapsed": 1.82
+    },
+    {
+      "test": "tests/earth.mjs",
+      "exit": 0,
+      "elapsed": 2.7
+    },
+    {
+      "test": "tests/ecl-nodes.mjs",
+      "exit": 0,
+      "elapsed": 1.356
+    },
+    {
+      "test": "tests/engine-boundaries.mjs",
+      "exit": 0,
+      "elapsed": 0.116
+    },
+    {
+      "test": "tests/engine-regressions.mjs",
+      "exit": 0,
+      "elapsed": 0.74
+    },
+    {
+      "test": "tests/experiment-sky.mjs",
+      "exit": 0,
+      "elapsed": 2.096
+    },
+    {
+      "test": "tests/find-context.mjs",
+      "exit": 0,
+      "elapsed": 0.496
+    },
+    {
+      "test": "tests/find-headless.mjs",
+      "exit": 0,
+      "elapsed": 0.165
+    },
+    {
+      "test": "tests/find-minimum.mjs",
+      "exit": 0,
+      "elapsed": 0.886
+    },
+    {
+      "test": "tests/find-precision.mjs",
+      "exit": 0,
+      "elapsed": 0.78
+    },
+    {
+      "test": "tests/frame-input-contract.mjs",
+      "exit": 0,
+      "elapsed": 0.373
+    },
+    {
+      "test": "tests/frame-vector-contract.mjs",
+      "exit": 0,
+      "elapsed": 0.433
+    },
+    {
+      "test": "tests/frame.mjs",
+      "exit": 0,
+      "elapsed": 1.705
+    },
+    {
+      "test": "tests/golden.mjs",
+      "exit": 0,
+      "elapsed": 0.279
+    },
+    {
+      "test": "tests/h13.mjs",
+      "exit": 0,
+      "elapsed": 2.356
+    },
+    {
+      "test": "tests/h14.mjs",
+      "exit": 0,
+      "elapsed": 0.78
+    },
+    {
+      "test": "tests/h16.mjs",
+      "exit": 0,
+      "elapsed": 0.598
+    },
+    {
+      "test": "tests/h18.mjs",
+      "exit": 0,
+      "elapsed": 0.325
+    },
+    {
+      "test": "tests/h21.mjs",
+      "exit": 0,
+      "elapsed": 0.473
+    },
+    {
+      "test": "tests/h22.mjs",
+      "exit": 0,
+      "elapsed": 0.428
+    },
+    {
+      "test": "tests/h23.mjs",
+      "exit": 0,
+      "elapsed": 0.37
+    },
+    {
+      "test": "tests/h24.mjs",
+      "exit": 0,
+      "elapsed": 0.728
+    },
+    {
+      "test": "tests/h25.mjs",
+      "exit": 0,
+      "elapsed": 0.669
+    },
+    {
+      "test": "tests/h26.mjs",
+      "exit": 0,
+      "elapsed": 0.52
+    },
+    {
+      "test": "tests/h27.mjs",
+      "exit": 0,
+      "elapsed": 0.719
+    },
+    {
+      "test": "tests/h28.mjs",
+      "exit": 0,
+      "elapsed": 0.541
+    },
+    {
+      "test": "tests/h29.mjs",
+      "exit": 0,
+      "elapsed": 1.003
+    },
+    {
+      "test": "tests/h7.mjs",
+      "exit": 0,
+      "elapsed": 0.374
+    },
+    {
+      "test": "tests/h9.mjs",
+      "exit": 0,
+      "elapsed": 0.586
+    },
+    {
+      "test": "tests/hor.mjs",
+      "exit": 0,
+      "elapsed": 0.417
+    },
+    {
+      "test": "tests/horizon-recon.mjs",
+      "exit": 0,
+      "elapsed": 0.674
+    },
+    {
+      "test": "tests/i18n.mjs",
+      "exit": 0,
+      "elapsed": 2.728
+    },
+    {
+      "test": "tests/labels.mjs",
+      "exit": 0,
+      "elapsed": 1.29
+    },
+    {
+      "test": "tests/latitude-scale.mjs",
+      "exit": 0,
+      "elapsed": 0.803
+    },
+    {
+      "test": "tests/latitude.mjs",
+      "exit": 0,
+      "elapsed": 0.898
+    },
+    {
+      "test": "tests/layout.mjs",
+      "exit": 0,
+      "elapsed": 0.939
+    },
+    {
+      "test": "tests/lifecycle.mjs",
+      "exit": 0,
+      "elapsed": 0.644
+    },
+    {
+      "test": "tests/local-sky-field.mjs",
+      "exit": 0,
+      "elapsed": 0.625
+    },
+    {
+      "test": "tests/magnetic.mjs",
+      "exit": 0,
+      "elapsed": 0.115
+    },
+    {
+      "test": "tests/marker-size.mjs",
+      "exit": 0,
+      "elapsed": 0.625
+    },
+    {
+      "test": "tests/menu-manifest.mjs",
+      "exit": 0,
+      "elapsed": 0.117
+    },
+    {
+      "test": "tests/menu.mjs",
+      "exit": 0,
+      "elapsed": 26.03
+    },
+    {
+      "test": "tests/moon-analemma.mjs",
+      "exit": 0,
+      "elapsed": 3.667
+    },
+    {
+      "test": "tests/moon-latitude.mjs",
+      "exit": 0,
+      "elapsed": 12.468
+    },
+    {
+      "test": "tests/mw-raster.mjs",
+      "exit": 0,
+      "elapsed": 0.372
+    },
+    {
+      "test": "tests/object-finder.mjs",
+      "exit": 0,
+      "elapsed": 1.595
+    },
+    {
+      "test": "tests/observer-value.mjs",
+      "exit": 0,
+      "elapsed": 0.542
+    },
+    {
+      "test": "tests/panorama.mjs",
+      "exit": 0,
+      "elapsed": 1.16
+    },
+    {
+      "test": "tests/precession-contract.mjs",
+      "exit": 0,
+      "elapsed": 0.266
+    },
+    {
+      "test": "tests/sampler.mjs",
+      "exit": 0,
+      "elapsed": 0.282
+    },
+    {
+      "test": "tests/scene-extend.mjs",
+      "exit": 0,
+      "elapsed": 2.392
+    },
+    {
+      "test": "tests/scene.mjs",
+      "exit": 0,
+      "elapsed": 3.349
+    },
+    {
+      "test": "tests/sky-view-presets.mjs",
+      "exit": 0,
+      "elapsed": 1.253
+    },
+    {
+      "test": "tests/sky1.mjs",
+      "exit": 0,
+      "elapsed": 0.165
+    },
+    {
+      "test": "tests/star-motion.mjs",
+      "exit": 0,
+      "elapsed": 0.318
+    },
+    {
+      "test": "tests/sun-day-bounds.mjs",
+      "exit": 0,
+      "elapsed": 0.465
+    },
+    {
+      "test": "tests/sun-phenomenon.mjs",
+      "exit": 0,
+      "elapsed": 0.63
+    },
+    {
+      "test": "tests/sun-shape.mjs",
+      "exit": 0,
+      "elapsed": 0.932
+    },
+    {
+      "test": "tests/tilt-heading.mjs",
+      "exit": 0,
+      "elapsed": 0.535
+    },
+    {
+      "test": "tests/timenav.mjs",
+      "exit": 0,
+      "elapsed": 2.784
+    },
+    {
+      "test": "tests/trace-parameter.mjs",
+      "exit": 0,
+      "elapsed": 0.986
+    },
+    {
+      "test": "tests/trace-projection.mjs",
+      "exit": 0,
+      "elapsed": 0.375
+    },
+    {
+      "test": "tests/trace.mjs",
+      "exit": 0,
+      "elapsed": 0.519
+    },
+    {
+      "test": "tests/trail-horizon.mjs",
+      "exit": 0,
+      "elapsed": 0.416
+    },
+    {
+      "test": "tests/trail-restore.mjs",
+      "exit": 0,
+      "elapsed": 0.419
+    },
+    {
+      "test": "tests/young-moon.mjs",
+      "exit": 0,
+      "elapsed": 0.32
+    }
+  ],
+  "release": [
+    {
+      "test": "tests/analemma.mjs",
+      "exit": 0,
+      "elapsed": 1.328
+    },
+    {
+      "test": "tests/antitwilight.mjs",
+      "exit": 0,
+      "elapsed": 6.634
+    },
+    {
+      "test": "tests/apparent-altitude.mjs",
+      "exit": 0,
+      "elapsed": 0.58
+    },
+    {
+      "test": "tests/baselines.mjs",
+      "exit": 0,
+      "elapsed": 2.224
+    },
+    {
+      "test": "tests/bsc.mjs",
+      "exit": 0,
+      "elapsed": 1.947
+    },
+    {
+      "test": "tests/build-clean.mjs",
+      "exit": 0,
+      "elapsed": 1.243
+    },
+    {
+      "test": "tests/card.mjs",
+      "exit": 0,
+      "elapsed": 0.316
+    },
+    {
+      "test": "tests/civil-time.mjs",
+      "exit": 0,
+      "elapsed": 1.286
+    },
+    {
+      "test": "tests/comet-dust.mjs",
+      "exit": 0,
+      "elapsed": 0.421
+    },
+    {
+      "test": "tests/comet-natural.mjs",
+      "exit": 0,
+      "elapsed": 2.416
+    },
+    {
+      "test": "tests/comet-photo-observation.mjs",
+      "exit": 0,
+      "elapsed": 1.727
+    },
+    {
+      "test": "tests/comet-weight-recon.mjs",
+      "exit": 0,
+      "elapsed": 0.317
+    },
+    {
+      "test": "tests/comets.mjs",
+      "exit": 0,
+      "elapsed": 0.992
+    },
+    {
+      "test": "tests/composition.mjs",
+      "exit": 0,
+      "elapsed": 0.372
+    },
+    {
+      "test": "tests/data-phenomena.mjs",
+      "exit": 0,
+      "elapsed": 1.744
+    },
+    {
+      "test": "tests/date-parse.mjs",
+      "exit": 0,
+      "elapsed": 0.515
+    },
+    {
+      "test": "tests/day-fan.mjs",
+      "exit": 0,
+      "elapsed": 0.903
+    },
+    {
+      "test": "tests/daycycle.mjs",
+      "exit": 0,
+      "elapsed": 0.516
+    },
+    {
+      "test": "tests/display-observer.mjs",
+      "exit": 0,
+      "elapsed": 0.318
+    },
+    {
+      "test": "tests/earth-shadow.mjs",
+      "exit": 0,
+      "elapsed": 2.84
+    },
+    {
+      "test": "tests/earth.mjs",
+      "exit": 0,
+      "elapsed": 1.594
+    },
+    {
+      "test": "tests/ecl-nodes.mjs",
+      "exit": 0,
+      "elapsed": 1.038
+    },
+    {
+      "test": "tests/engine-boundaries.mjs",
+      "exit": 0,
+      "elapsed": 0.12
+    },
+    {
+      "test": "tests/engine-regressions.mjs",
+      "exit": 0,
+      "elapsed": 0.472
+    },
+    {
+      "test": "tests/experiment-sky.mjs",
+      "exit": 0,
+      "elapsed": 1.409
+    },
+    {
+      "test": "tests/find-context.mjs",
+      "exit": 0,
+      "elapsed": 0.37
+    },
+    {
+      "test": "tests/find-headless.mjs",
+      "exit": 0,
+      "elapsed": 0.115
+    },
+    {
+      "test": "tests/find-minimum.mjs",
+      "exit": 0,
+      "elapsed": 0.772
+    },
+    {
+      "test": "tests/find-precision.mjs",
+      "exit": 0,
+      "elapsed": 0.874
+    },
+    {
+      "test": "tests/frame-input-contract.mjs",
+      "exit": 0,
+      "elapsed": 0.268
+    },
+    {
+      "test": "tests/frame-vector-contract.mjs",
+      "exit": 0,
+      "elapsed": 0.471
+    },
+    {
+      "test": "tests/frame.mjs",
+      "exit": 0,
+      "elapsed": 2.46
+    },
+    {
+      "test": "tests/golden.mjs",
+      "exit": 0,
+      "elapsed": 0.469
+    },
+    {
+      "test": "tests/h13.mjs",
+      "exit": 0,
+      "elapsed": 2.956
+    },
+    {
+      "test": "tests/h14.mjs",
+      "exit": 0,
+      "elapsed": 0.987
+    },
+    {
+      "test": "tests/h16.mjs",
+      "exit": 0,
+      "elapsed": 0.941
+    },
+    {
+      "test": "tests/h18.mjs",
+      "exit": 0,
+      "elapsed": 0.234
+    },
+    {
+      "test": "tests/h21.mjs",
+      "exit": 0,
+      "elapsed": 0.594
+    },
+    {
+      "test": "tests/h22.mjs",
+      "exit": 0,
+      "elapsed": 0.374
+    },
+    {
+      "test": "tests/h23.mjs",
+      "exit": 0,
+      "elapsed": 0.577
+    },
+    {
+      "test": "tests/h24.mjs",
+      "exit": 0,
+      "elapsed": 0.474
+    },
+    {
+      "test": "tests/h25.mjs",
+      "exit": 0,
+      "elapsed": 0.392
+    },
+    {
+      "test": "tests/h26.mjs",
+      "exit": 0,
+      "elapsed": 0.577
+    },
+    {
+      "test": "tests/h27.mjs",
+      "exit": 0,
+      "elapsed": 0.482
+    },
+    {
+      "test": "tests/h28.mjs",
+      "exit": 0,
+      "elapsed": 0.374
+    },
+    {
+      "test": "tests/h29.mjs",
+      "exit": 0,
+      "elapsed": 1.398
+    },
+    {
+      "test": "tests/h7.mjs",
+      "exit": 0,
+      "elapsed": 0.47
+    },
+    {
+      "test": "tests/h9.mjs",
+      "exit": 0,
+      "elapsed": 0.398
+    },
+    {
+      "test": "tests/hor.mjs",
+      "exit": 0,
+      "elapsed": 0.327
+    },
+    {
+      "test": "tests/horizon-recon.mjs",
+      "exit": 0,
+      "elapsed": 0.974
+    },
+    {
+      "test": "tests/i18n.mjs",
+      "exit": 0,
+      "elapsed": 1.879
+    },
+    {
+      "test": "tests/labels.mjs",
+      "exit": 0,
+      "elapsed": 0.806
+    },
+    {
+      "test": "tests/latitude-scale.mjs",
+      "exit": 0,
+      "elapsed": 0.696
+    },
+    {
+      "test": "tests/latitude.mjs",
+      "exit": 0,
+      "elapsed": 1.091
+    },
+    {
+      "test": "tests/layout.mjs",
+      "exit": 0,
+      "elapsed": 1.174
+    },
+    {
+      "test": "tests/lifecycle.mjs",
+      "exit": 0,
+      "elapsed": 0.618
+    },
+    {
+      "test": "tests/local-sky-field.mjs",
+      "exit": 0,
+      "elapsed": 0.421
+    },
+    {
+      "test": "tests/magnetic.mjs",
+      "exit": 0,
+      "elapsed": 0.129
+    },
+    {
+      "test": "tests/marker-size.mjs",
+      "exit": 0,
+      "elapsed": 0.527
+    },
+    {
+      "test": "tests/menu-manifest.mjs",
+      "exit": 0,
+      "elapsed": 0.067
+    },
+    {
+      "test": "tests/menu.mjs",
+      "exit": 0,
+      "elapsed": 23.987
+    },
+    {
+      "test": "tests/moon-analemma.mjs",
+      "exit": 0,
+      "elapsed": 4.397
+    },
+    {
+      "test": "tests/moon-latitude.mjs",
+      "exit": 0,
+      "elapsed": 7.704
+    },
+    {
+      "test": "tests/mw-raster.mjs",
+      "exit": 0,
+      "elapsed": 0.279
+    },
+    {
+      "test": "tests/object-finder.mjs",
+      "exit": 0,
+      "elapsed": 0.989
+    },
+    {
+      "test": "tests/observer-value.mjs",
+      "exit": 0,
+      "elapsed": 0.463
+    },
+    {
+      "test": "tests/panorama.mjs",
+      "exit": 0,
+      "elapsed": 0.843
+    },
+    {
+      "test": "tests/precession-contract.mjs",
+      "exit": 0,
+      "elapsed": 0.543
+    },
+    {
+      "test": "tests/sampler.mjs",
+      "exit": 0,
+      "elapsed": 0.342
+    },
+    {
+      "test": "tests/scene-extend.mjs",
+      "exit": 0,
+      "elapsed": 1.608
+    },
+    {
+      "test": "tests/scene.mjs",
+      "exit": 0,
+      "elapsed": 3.667
+    },
+    {
+      "test": "tests/sky-view-presets.mjs",
+      "exit": 0,
+      "elapsed": 1.191
+    },
+    {
+      "test": "tests/sky1.mjs",
+      "exit": 0,
+      "elapsed": 0.115
+    },
+    {
+      "test": "tests/star-motion.mjs",
+      "exit": 0,
+      "elapsed": 0.215
+    },
+    {
+      "test": "tests/sun-day-bounds.mjs",
+      "exit": 0,
+      "elapsed": 0.578
+    },
+    {
+      "test": "tests/sun-phenomenon.mjs",
+      "exit": 0,
+      "elapsed": 0.475
+    },
+    {
+      "test": "tests/sun-shape.mjs",
+      "exit": 0,
+      "elapsed": 0.92
+    },
+    {
+      "test": "tests/tilt-heading.mjs",
+      "exit": 0,
+      "elapsed": 0.492
+    },
+    {
+      "test": "tests/timenav.mjs",
+      "exit": 0,
+      "elapsed": 2.347
+    },
+    {
+      "test": "tests/trace-parameter.mjs",
+      "exit": 0,
+      "elapsed": 1.603
+    },
+    {
+      "test": "tests/trace-projection.mjs",
+      "exit": 0,
+      "elapsed": 0.433
+    },
+    {
+      "test": "tests/trace.mjs",
+      "exit": 0,
+      "elapsed": 0.32
+    },
+    {
+      "test": "tests/trail-horizon.mjs",
+      "exit": 0,
+      "elapsed": 0.322
+    },
+    {
+      "test": "tests/trail-restore.mjs",
+      "exit": 0,
+      "elapsed": 0.166
+    },
+    {
+      "test": "tests/young-moon.mjs",
+      "exit": 0,
+      "elapsed": 0.418
+    }
+  ]
+}

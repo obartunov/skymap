@@ -1,0 +1,11 @@
+панель: каждый элемент должен давать наблюдаемое следствие
+
+PASS j2000ToCamera retains value across calls on same and other frame
+PASS j2000ToCamera supports independent caller-owned buffers
+PASS j2000ToCamera geometric altitude matches horizontal science with or without refraction
+PASS ofDateToCamera retains value across calls on same and other frame
+PASS ofDateToCamera supports independent caller-owned buffers
+PASS ofDateToCamera geometric altitude matches horizontal science with or without refraction
+PASS horizontal rotations support in-place output and round-trip
+PASS apparent horizontal transform supports input/output aliasing
+PASS legacy global wrapper returns owned values too

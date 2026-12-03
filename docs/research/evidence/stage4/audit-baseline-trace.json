@@ -1,0 +1,162 @@
+{
+  "digest": "faaeebb14323abe595eb868ca87ff280903dd5f06b52629896208d6c82055db9",
+  "sites": [
+    {
+      "site": 0,
+      "ops": 21778,
+      "digest": "35fc3efd2f904ad1d291acc00b460d171b23a0b7bf4915030d5f8b076adcd39b"
+    },
+    {
+      "site": 1,
+      "ops": 13063,
+      "digest": "17319634ab6eaeb95babec12d5936d8d5f6e606464a9c0730008cc12521e903e"
+    },
+    {
+      "site": 2,
+      "ops": 23103,
+      "digest": "a432af7bab02e2c4e0309490d96d13dd65d3de8210575bf80942947bd959a62a"
+    }
+  ],
+  "trace": {
+    "ofDate <- Object.ofDateToCamera <- computeSkyState <- deriveFrame": {
+      "calls": 4,
+      "uniqueOutputs": 1
+    },
+    "ofDate <- Object.ofDateToCamera <- альт <- computeSkyState": {
+      "calls": 8,
+      "uniqueOutputs": 1
+    },
+    "ofDate <- Object.ofDateToCamera <- естьВидимаяЧасть <- deriveLuminaryScene": {
+      "calls": 4,
+      "uniqueOutputs": 1
+    },
+    "cameraToHorizontal <- Object.cameraToHorizontal <- естьВидимаяЧасть <- deriveLuminaryScene": {
+      "calls": 4,
+      "uniqueOutputs": 1
+    },
+    "horizontal <- _horizontalViewToCamera <- file:///mnt/data/skymap-audit/tools/architecture/frame-vector-audit.mjs:12:18 <- Object.horizontalViewToCamera": {
+      "calls": 10,
+      "uniqueOutputs": 2
+    },
+    "horizontalView <- Object.horizontalViewToCamera <- естьВидимаяЧасть <- deriveLuminaryScene": {
+      "calls": 4,
+      "uniqueOutputs": 1
+    },
+    "ofDate <- Object.ofDateToCamera <- посадка <- deriveLuminaryScene": {
+      "calls": 8,
+      "uniqueOutputs": 1
+    },
+    "ofDate <- Object.ofDateToCamera <- limbAngleOnScreen <- deriveLuminaryScene": {
+      "calls": 3,
+      "uniqueOutputs": 1
+    },
+    "ofDate <- Object.ofDateToCamera <- _brightLimbAngle <- limbAngleOnScreen": {
+      "calls": 6,
+      "uniqueOutputs": 1
+    },
+    "ofDate <- Object.ofDateToCamera <- eval <- Array.map": {
+      "calls": 28,
+      "uniqueOutputs": 1
+    },
+    "j2000 <- Object.j2000ToCamera <- deriveClusterScene <- deriveFrame": {
+      "calls": 474,
+      "uniqueOutputs": 1
+    },
+    "j2000 <- Object.j2000ToCamera <- deriveDsoScene <- deriveFrame": {
+      "calls": 58,
+      "uniqueOutputs": 1
+    },
+    "j2000 <- Object.j2000ToCamera <- deriveHoleScene <- deriveFrame": {
+      "calls": 52,
+      "uniqueOutputs": 1
+    },
+    "j2000 <- Object.j2000ToCamera <- deriveSupernovaScene <- deriveFrame": {
+      "calls": 40,
+      "uniqueOutputs": 1
+    },
+    "j2000 <- Object.j2000ToCamera <- deriveFigureScene <- deriveFrame": {
+      "calls": 3724,
+      "uniqueOutputs": 1
+    },
+    "ofDate <- ofDateToCamera <- deriveEclipticMarks <- collectLabelMarks": {
+      "calls": 16,
+      "uniqueOutputs": 1
+    },
+    "j2000 <- Object.j2000ToCamera <- deriveMeteorStreamMarks <- collectLabelMarks": {
+      "calls": 10,
+      "uniqueOutputs": 1
+    },
+    "j2000 <- Object.j2000ToCamera <- рисоватьМлечныйПуть <- drawMilkyWayLayer": {
+      "calls": 10364,
+      "uniqueOutputs": 1
+    },
+    "ofDate <- ofDateToCamera <- drawPolysWith <- drawEclipticLayer": {
+      "calls": 724,
+      "uniqueOutputs": 1
+    },
+    "ofDate <- ofDateToCamera <- drawEclipticLayer <- renderCanvas": {
+      "calls": 16,
+      "uniqueOutputs": 1
+    },
+    "j2000 <- j2000ToCamera <- drawPolysWith <- drawFiguresLayer": {
+      "calls": 3724,
+      "uniqueOutputs": 1
+    },
+    "j2000 <- Object.j2000ToCamera <- drawStarsLayer <- renderCanvas": {
+      "calls": 27550,
+      "uniqueOutputs": 1
+    },
+    "j2000 <- Object.j2000ToCamera <- drawShowers <- renderCanvas": {
+      "calls": 10,
+      "uniqueOutputs": 1
+    },
+    "ofDate <- Object.ofDateToCamera <- поперечныйРадиусPx <- deriveLuminaryScene": {
+      "calls": 3,
+      "uniqueOutputs": 1
+    },
+    "cameraToHorizontal <- Object.cameraToHorizontal <- поперечныйРадиусPx <- deriveLuminaryScene": {
+      "calls": 3,
+      "uniqueOutputs": 1
+    },
+    "horizontalView <- Object.horizontalViewToCamera <- точка <- поперечныйРадиусPx": {
+      "calls": 6,
+      "uniqueOutputs": 1
+    },
+    "j2000 <- Object.j2000ToCamera <- j2000PositionAngleOnScreen <- deriveDsoScene": {
+      "calls": 30,
+      "uniqueOutputs": 1
+    },
+    "j2000 <- Object.j2000ToCamera <- deriveCompareScene <- deriveFrame": {
+      "calls": 4250,
+      "uniqueOutputs": 1
+    },
+    "j2000 <- j2000ToCamera <- drawPolysWith <- drawBoundariesLayer": {
+      "calls": 38871,
+      "uniqueOutputs": 1
+    },
+    "ofDate <- ofDateToCamera <- drawPolysWith <- drawEquatorLayer": {
+      "calls": 579,
+      "uniqueOutputs": 1
+    },
+    "j2000 <- Object.j2000ToCamera <- pickObjectAt <- eval": {
+      "calls": 25821,
+      "uniqueOutputs": 1
+    },
+    "ofDate <- Object.ofDateToCamera <- pickObjectAt <- eval": {
+      "calls": 12,
+      "uniqueOutputs": 1
+    },
+    "j2000 <- Object.j2000ToCamera <- опорнаяТочка <- eval": {
+      "calls": 1656,
+      "uniqueOutputs": 1
+    },
+    "ofDate <- Object.ofDateToCamera <- альт <- eval": {
+      "calls": 1,
+      "uniqueOutputs": 1
+    },
+    "ofDate <- Object.ofDateToCamera <- deriveEarthFromMoonScene <- deriveLuminaryScene": {
+      "calls": 1,
+      "uniqueOutputs": 1
+    }
+  }
+}

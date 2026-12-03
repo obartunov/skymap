@@ -1,4 +1,4 @@
-# Typed obligation graph — stage 3 (stage 2 evidence retained)
+# Typed obligation graph — stage 4 (earlier evidence retained)
 
 Stage 2 code `3a8a6785cb4a2d5473568fc7422d75dfe0cf93c4`; stage 3 code `bcd158305cf6ac7297874b6db51d14643b13eb72`. Edges below are semantic dependencies, not merely dynamic call edges. Evidence paths relative to this document. GREEN is scoped, not a whole-invariant acceptance. RED = witnessed counterexample; YELLOW = open.
 
@@ -16,7 +16,18 @@ Stage 2 code `3a8a6785cb4a2d5473568fc7422d75dfe0cf93c4`; stage 3 code `bcd158305
 
 | F10 I2 | exact representable JD -> computePrecession -> context/frame; independent consumer ownership | lib/geom.js:computePrecession, deriveSkyContext, deriveFrame | interleave near/far epochs in both directions, mutate returned matrix, compare uncached model; observed calls; ERFA validation vector | evidence/stage3/precession-red.log, precession-contract.log, precession-order-green.log | GREEN scoped; historical RED retained; invalid dates/full physical time scale YELLOW |
 | F11 I3/I4/I6 | explicit state.time.comparisonInstant + labelScale -> comparison scene and label metric; caller Date ownership | lib/geom.js:deriveFrame; lib/state.js; app/time.js, app/timenav.js | separate mark, live UI mutations, retained frame date; old blink/menu checks | evidence/stage3/frame-red.log, frame-input-contract.log | GREEN scoped to tested frame inputs; label pipeline and serialized link YELLOW |
-| F12 I2/I3 | frame.xf camera transform -> owned vector result for future external API | lib/precess.js:_vecToCamera; lib/geom.js:_v | preserve returned vector across calls on two frames | evidence/stage3/frame-scratch.log | RED for proposed owned-value API; current internal scratch contract documented, no new regression alleged |
+| F12 I2/I3 | frame.xf camera transform -> owned vector result for future external API | lib/precess.js:_vecToCamera; lib/geom.js:_v | preserve returned vector across calls on two frames | evidence/stage3/frame-scratch.log | Historical RED for proposed owned-value API; scoped GREEN on stage 4, see F14a; old internal scratch contract documented |
 | F13 I8 | changed source -> comparable assembled builds | build.py; tests/*.mjs | exact membership 84 stands, raw per-file exits both modes | evidence/stage3/suite-summary.json, tested-builds.sha256 | GREEN Node regression scope; browser HOLD |
 
 Next graph frontier: F12 (ownership, explicit output and performance), then actual label policy/rendering dependencies and independent stellar/planetary/event-time reference checks. UI composition from prior HANDOFF is not silently approved. No whole-project invariants marked green.
+
+## Stage 4 (80c4e93bc233ec7583ac6829bc87384f13f4e46c)
+
+| Edge / invariant | Dependency and preconditions | Source anchor | Oracle / workload | Evidence | State / scope |
+|---|---|---|---|---|---|
+| F14a I2/I3 | camera transforms -> independent result or explicit mutable caller-owned out; no shared scratch | lib/precess.js; lib/geom.js:deriveFrame | 9 checks, 6 baseline RED; interleaved Earth/Moon, same frame, mutation, in-place rotation, unit norm, geometric altitude | evidence/stage4/vector-red.log, vector-green.log, scratch-green.log | GREEN tested owned value API, supersedes F12 RED in scope; arbitrary caller mutation not covered |
+| F14b I8 | actual render and picker -> reuse local output buffer | app/sky_bright.js, app/starinfo.js, app/milkyway.js, app/constel.js, app/timenav.js, app/comet_view.js | actual call-path trace, distinct references, 3 scenes, baseline/candidate & traced/untraced identical digest | evidence/stage4/audit-*.json, vector-bench.json | GREEN scoped to fixture; smaller loops allocate; browser performance YELLOW |
+| F14c I4/I8 | retained frame -> label layout policy/palette independent of subsequent UI/DPR | app/labels.js:currentLabelPolicy/currentLabelPalette, app/render.js:px, app/sky_frame.js:renderState | retain frame A, change global DPR 1->3 and scale .8->1.6, compare pad & stroke | evidence/stage4/label-context-probe.json | RED for future independent presentation contract; current adapters intentionally ambient; fix next |
+| F15 I8 | changed source -> readable/release assembled app | build.py; tests/*.mjs | exact 85 members both modes, all exit 0; 3 app scene/Canvas command digests identical | evidence/stage4/suite-summary.json, tested-builds.sha256, audit-*.json | GREEN Node regressions, browser HOLD |
+
+Next: F14c, explicit presentation policy/label context, then remaining hidden scene, star profile and picker dependencies. Do not reopen F12 without changed premises.

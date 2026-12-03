@@ -1,0 +1,78 @@
+панель: каждый элемент должен давать наблюдаемое следствие
+
+FAIL j2000ToCamera retains value across calls on same and other frame Expected "actual" not to be reference-equal to "expected":
+
+{
+  alt: 0.45950512618143,
+  altView: 0.4600075844475244,
+  x: -0.12754795291781196,
+  y: -0.5309780777757287,
+  z: 0.8377313415577023
+}
+
+FAIL j2000ToCamera supports independent caller-owned buffers Expected "actual" to be reference-equal to "expected":
++ actual - expected
+
+  {
++   alt: -0.18312305087240843,
++   altView: -0.18312305087240843,
++   x: 0.8371940865665684,
++   y: -0.5378562792064714,
++   z: 0.09907918215316558
+-   alt: 0,
+-   altView: 0,
+-   x: 0,
+-   y: 0,
+-   z: 0
+  }
+
+PASS j2000ToCamera geometric altitude matches horizontal science with or without refraction
+FAIL ofDateToCamera retains value across calls on same and other frame Expected "actual" not to be reference-equal to "expected":
+
+{
+  alt: 0.461294662156832,
+  altView: 0.4617941684048582,
+  x: -0.13266473946081803,
+  y: -0.5286156936349777,
+  z: 0.8384303878955036
+}
+
+FAIL ofDateToCamera supports independent caller-owned buffers Expected "actual" to be reference-equal to "expected":
++ actual - expected
+
+  {
++   alt: -0.1826253875607599,
++   altView: -0.1826253875607599,
++   x: 0.8338962560221929,
++   y: -0.542365630261054,
++   z: 0.10225730929229154
+-   alt: 0,
+-   altView: 0,
+-   x: 0,
+-   y: 0,
+-   z: 0
+  }
+
+PASS ofDateToCamera geometric altitude matches horizontal science with or without refraction
+FAIL horizontal rotations support in-place output and round-trip Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    x: 0.5143003804212674,
++   y: 0.629396513687845,
++   z: 0.290629128744147
+-   y: 0.6676216340730037,
+-   z: 0.5383089005545348
+  }
+
+PASS apparent horizontal transform supports input/output aliasing
+FAIL legacy global wrapper returns owned values too Expected "actual" not to be reference-equal to "expected":
+
+{
+  alt: -0.45536921968920274,
+  altView: -0.45536921968920274,
+  x: 0.8628393437354541,
+  y: 0.2194245671337134,
+  z: -0.45536921968920274
+}
+
