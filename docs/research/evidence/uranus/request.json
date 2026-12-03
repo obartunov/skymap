@@ -1,0 +1,27 @@
+{
+  "schema": "skycraft.uranus-discovery/1",
+  "model": "sha256:5609cc27380cabc4d05e055d549c5ffb134c7ae33ea482b173d11309f8f4b78a",
+  "experiment": "sha256:7944a9caa05713662c6adb514f9a289cca7ee71481631cac8f1118cde92a56f5",
+  "observer": {
+    "body": "earth",
+    "latitudeDeg": 51.38,
+    "longitudeEastDeg": -2.36
+  },
+  "instants": [
+    "1781-03-13T22:40:00.000Z",
+    "1781-03-17T22:40:00.000Z",
+    "1781-03-24T22:40:00.000Z",
+    "1781-03-29T22:40:00.000Z",
+    "1781-03-30T22:40:00.000Z",
+    "1781-04-01T22:40:00.000Z",
+    "1781-04-02T22:40:00.000Z",
+    "1781-04-06T22:40:00.000Z",
+    "1781-04-16T22:40:00.000Z"
+  ],
+  "field": {
+    "raHours": 5.6,
+    "decDeg": 23.5,
+    "radiusDeg": 3.5,
+    "limitingMag": 6.5
+  }
+}

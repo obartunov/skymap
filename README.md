@@ -162,3 +162,7 @@ presentation transform.
 ### Science API (research, ARCH-AUDIT-8)
 
 `make science` builds the autonomous `dist/skymap-science.mjs` ES module for SkyCraft; the single-HTML build remains unchanged as a delivery format. JSON requests contain observer, instant, stable catalog target, operation and exact model fingerprint. See [Science API contract and replay](docs/science-api.md). This is a feasibility API, not full scientific/browser acceptance.
+
+### SkyCraft: Uranus discovery (research, SKYCRAFT-URANUS-001)
+
+`make uranus` produces a standalone historical wide-field experiment in `dist/skycraft-uranus.html`, an independent calculation module and versioned request/result JSON. Compare nine nights in 1781, identify a moving object among real catalogue stars, then reveal the historical answer. This is not a telescope reconstruction; the existing Science API epoch guard is unchanged. See [research notes and numerical evidence](docs/research/uranus-discovery.md).

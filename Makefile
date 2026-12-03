@@ -27,6 +27,13 @@ $(OUT): src/index.html src/style.css src/banner.txt \
 science:
 	$(PY) tools/build-science.py
 
+# Scoped SkyCraft historical experiment; does not change the SkyMap release.
+uranus:
+	$(PY) tools/skycraft/build-uranus.py
+	node tools/skycraft/uranus-replay.mjs --request > dist/skycraft-uranus-request.json
+	node tools/skycraft/uranus-replay.mjs < dist/skycraft-uranus-request.json > dist/skycraft-uranus-result.json
+	$(PY) tools/skycraft/uranus-view.py dist/skycraft-uranus.html < dist/skycraft-uranus-result.json
+
 release:
 	$(PY) build.py release
 	@fail=0; for t in tests/*.mjs; do \
@@ -119,4 +126,4 @@ dist: check
 clean:
 	rm -rf dist .pkg
 
-.PHONY: all science release check mobile-check panorama-shot data verify-data dist clean
+.PHONY: all science uranus release check mobile-check panorama-shot data verify-data dist clean

@@ -1,0 +1,994 @@
+{
+  "schema": "skycraft.uranus-discovery/1",
+  "model": "sha256:5609cc27380cabc4d05e055d549c5ffb134c7ae33ea482b173d11309f8f4b78a",
+  "experiment": "sha256:7944a9caa05713662c6adb514f9a289cca7ee71481631cac8f1118cde92a56f5",
+  "request": {
+    "schema": "skycraft.uranus-discovery/1",
+    "model": "sha256:5609cc27380cabc4d05e055d549c5ffb134c7ae33ea482b173d11309f8f4b78a",
+    "experiment": "sha256:7944a9caa05713662c6adb514f9a289cca7ee71481631cac8f1118cde92a56f5",
+    "observer": {
+      "body": "earth",
+      "latitudeDeg": 51.38,
+      "longitudeEastDeg": -2.36
+    },
+    "instants": [
+      "1781-03-13T22:40:00.000Z",
+      "1781-03-17T22:40:00.000Z",
+      "1781-03-24T22:40:00.000Z",
+      "1781-03-29T22:40:00.000Z",
+      "1781-03-30T22:40:00.000Z",
+      "1781-04-01T22:40:00.000Z",
+      "1781-04-02T22:40:00.000Z",
+      "1781-04-06T22:40:00.000Z",
+      "1781-04-16T22:40:00.000Z"
+    ],
+    "field": {
+      "raHours": 5.6,
+      "decDeg": 23.5,
+      "radiusDeg": 3.5,
+      "limitingMag": 6.5
+    }
+  },
+  "provenance": {
+    "sourcesSha256": {
+      "data/embedded.js": "44fcf381b75cd6f566cbd90bcc6a4fb3d3d5a0ab69c6491f8888c305cad956b9",
+      "data/bsc.js": "8590101de062b8684489ae104156289f83c688918315e9495dcd06b17061be68",
+      "data/catalog.js": "582e431af83f088ea317018a1a7c9fa4f7192732e31228582d9c9c4804c555d0",
+      "data/comets.js": "626010a94d031472d5e54ee9cc14f7eb49bf94712362e5ee3df57f429259b4be",
+      "lib/civil_time.js": "5b9bc0208c573e32e1ded5cd2a45d2b8fb0e0baec7cd4f0f9d1493f1dae24fb2",
+      "lib/sample.js": "86e24e5ab1ea4ed6b2a656f803f7b6c34412fdb06c0f86be7b8aba3637b0efa8",
+      "lib/event_search.js": "46fb0a7c5a308cdd52d9ecf7187617152f04315f9bcb5061e1278a8a65d8d05f",
+      "lib/astro.js": "4760dce308c7f0b67a6fa185d66e17856b440025aaa089a4032003a823b3ef83",
+      "lib/geom.js": "05afaee80102c2f005b252c20158fbbfb95a35d4433388902754338efa0f3aa0",
+      "lib/precess.js": "474d37d2ec498f9aac53e14a2e22e8ffff4ef60396725bac28bdf67e3c55682b",
+      "lib/stellar.js": "51b7e934ca5f6765463c1b17bf54ca71ef21bffe6b678bbe6e3435420ac805da",
+      "lib/sunmoon.js": "0508e0e8874c25d852349ea54756000bc9772d494ec106af5e3b81bdc303da56",
+      "lib/planets.js": "d01f1d8c77cf1e255538785222ef94f557081ec5fb8d2a490356c421c266e2fc",
+      "lib/find_engine.js": "b4422ee82c336ef719fcf8bbaaf87070e5e9b8a38af08209c8ceff872729b6c7",
+      "lib/science_api.js": "47eeadec5749a47a3aa352a16d1bddcc5b2c0d7678c85862e50b5837649f8d31",
+      "tools/build-science.py": "f433c7c2ce396c96ac618426bfc642cc37e7a00679cd4d1623d5620145851a2d"
+    },
+    "catalog": "BSC5 V/50; AstroNet quantized J2000 positions; BSC proper motions",
+    "time": "ECMAScript ISO proleptic Gregorian / POSIX-like milliseconds; UT≈UTC; no leap seconds or TT/ΔT correction",
+    "coordinates": "model equatorial mean of date; geometric horizontal, azimuth north through east; lunar parallax on Earth only, solar/planet positions centre-based; zenith azimuth convention not physical",
+    "models": "SkyMap Meeus/Schlyter approximations; Vondrak long-term precession; linear stellar motion with zero unknown radial velocity; simplified lunar rotation",
+    "validity": "v1 input limits: star Earth years -10000..10000; solar-system or Moon observer 1800..2200. Input limits are not accuracy guarantees. Ancient Earth rotation and lunar observer accuracy unvalidated."
+  },
+  "frame": "fixed mean equator/equinox of first sample; angular tangent coordinates east/north, arcminutes",
+  "scope": "educational wide field, not a reconstruction of eyepiece or historical measured positions; this fixed recipe is a separate exploratory evaluation outside v1 solar-system input limits, not an extension of those limits",
+  "objects": [
+    {
+      "id": "O01",
+      "source": "hr:1875"
+    },
+    {
+      "id": "O02",
+      "source": "hr:1929"
+    },
+    {
+      "id": "O03",
+      "source": "hr:1928"
+    },
+    {
+      "id": "O04",
+      "source": "hr:1954"
+    },
+    {
+      "id": "O05",
+      "source": "hr:1961"
+    },
+    {
+      "id": "O06",
+      "source": "hr:1997"
+    },
+    {
+      "id": "O07",
+      "source": "hr:2002"
+    },
+    {
+      "id": "O08",
+      "source": "planet:uranus"
+    },
+    {
+      "id": "O09",
+      "source": "hr:2074"
+    },
+    {
+      "id": "O10",
+      "source": "hr:2084"
+    },
+    {
+      "id": "O11",
+      "source": "hr:2116"
+    },
+    {
+      "id": "O12",
+      "source": "hr:2134"
+    }
+  ],
+  "targetId": "O08",
+  "frames": [
+    {
+      "instant": "1781-03-13T22:40:00.000Z",
+      "jdUtcLike": 2371629.4444444445,
+      "points": [
+        {
+          "id": "O01",
+          "xArcmin": -190.52619000900214,
+          "yArcmin": 24.812509459408034,
+          "magnitude": 5.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O02",
+          "xArcmin": -135.48029946143433,
+          "yArcmin": -111.98204772721597,
+          "magnitude": 6.300000190734863,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O03",
+          "xArcmin": -132.8727278290745,
+          "yArcmin": 136.02673335175,
+          "magnitude": 5.199999809265137,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O04",
+          "xArcmin": -99.24781383778279,
+          "yArcmin": -57.62287636786979,
+          "magnitude": 6.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O05",
+          "xArcmin": -82.21524645879691,
+          "yArcmin": -25.00723038494751,
+          "magnitude": 6.199999809265137,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O06",
+          "xArcmin": -9.735967339826171,
+          "yArcmin": -163.58402471117503,
+          "magnitude": 6.099999904632568,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O07",
+          "xArcmin": -5.497817195550509,
+          "yArcmin": 58.563860458960036,
+          "magnitude": 4.900000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O08",
+          "xArcmin": -5.386055596455444,
+          "yArcmin": 2.5988782744530585,
+          "magnitude": 5.589244420262202,
+          "displacementArcmin": 3.8758422570381465e-13
+        },
+        {
+          "id": "O09",
+          "xArcmin": 103.2131150752524,
+          "yArcmin": 42.58452166619691,
+          "magnitude": 6,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O10",
+          "xArcmin": 113.25617354949914,
+          "yArcmin": 145.089938262438,
+          "magnitude": 4.800000190734863,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O11",
+          "xArcmin": 172.94879890842844,
+          "yArcmin": -65.77905133720247,
+          "magnitude": 6.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O12",
+          "xArcmin": 203.6934201954779,
+          "yArcmin": -12.257152955068372,
+          "magnitude": 4.199999809265137,
+          "displacementArcmin": 0
+        }
+      ],
+      "targetTruth": {
+        "raHours": 5.593472103655438,
+        "decDeg": 23.54328399815516,
+        "altDeg": 33.23443426921676,
+        "azDeg": 266.8416212152621,
+        "distanceAU": 18.945058307849838,
+        "meanDiameterArcsec": 3.6916223679151203
+      }
+    },
+    {
+      "instant": "1781-03-17T22:40:00.000Z",
+      "jdUtcLike": 2371633.4444444445,
+      "points": [
+        {
+          "id": "O01",
+          "xArcmin": -190.52619000900214,
+          "yArcmin": 24.812509459408034,
+          "magnitude": 5.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O02",
+          "xArcmin": -135.48029946143433,
+          "yArcmin": -111.98204772721597,
+          "magnitude": 6.300000190734863,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O03",
+          "xArcmin": -132.8727278290745,
+          "yArcmin": 136.02673335175,
+          "magnitude": 5.199999809265137,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O04",
+          "xArcmin": -99.24781383778279,
+          "yArcmin": -57.62287636786979,
+          "magnitude": 6.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O05",
+          "xArcmin": -82.21524645879691,
+          "yArcmin": -25.00723038494751,
+          "magnitude": 6.199999809265137,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O06",
+          "xArcmin": -9.735967339826171,
+          "yArcmin": -163.58402471117503,
+          "magnitude": 6.099999904632568,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O07",
+          "xArcmin": -5.497817195550509,
+          "yArcmin": 58.563860458960036,
+          "magnitude": 4.900000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O08",
+          "xArcmin": -2.4458736433031567,
+          "yArcmin": 2.716983322524754,
+          "magnitude": 5.596887997627303,
+          "displacementArcmin": 2.9425523177342865
+        },
+        {
+          "id": "O09",
+          "xArcmin": 103.2131150752524,
+          "yArcmin": 42.58452166619691,
+          "magnitude": 6,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O10",
+          "xArcmin": 113.25617354949914,
+          "yArcmin": 145.089938262438,
+          "magnitude": 4.800000190734863,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O11",
+          "xArcmin": 172.94879890842844,
+          "yArcmin": -65.77905133720247,
+          "magnitude": 6.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O12",
+          "xArcmin": 203.69341962824672,
+          "yArcmin": -12.257171288986683,
+          "magnitude": 4.199999809265137,
+          "displacementArcmin": 0.000018310652705615927
+        }
+      ],
+      "targetTruth": {
+        "raHours": 5.59704666210766,
+        "decDeg": 23.545283161443574,
+        "altDeg": 30.80983924921402,
+        "azDeg": 269.92497380429677,
+        "distanceAU": 19.012586297670712,
+        "meanDiameterArcsec": 3.6785106410944377
+      }
+    },
+    {
+      "instant": "1781-03-24T22:40:00.000Z",
+      "jdUtcLike": 2371640.4444444445,
+      "points": [
+        {
+          "id": "O01",
+          "xArcmin": -190.52619000900214,
+          "yArcmin": 24.812509459408034,
+          "magnitude": 5.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O02",
+          "xArcmin": -135.48029946143433,
+          "yArcmin": -111.98204772721597,
+          "magnitude": 6.300000190734863,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O03",
+          "xArcmin": -132.8727278290745,
+          "yArcmin": 136.02673335175,
+          "magnitude": 5.199999809265137,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O04",
+          "xArcmin": -99.24781383778279,
+          "yArcmin": -57.62287636786979,
+          "magnitude": 6.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O05",
+          "xArcmin": -82.21524645879691,
+          "yArcmin": -25.00723038494751,
+          "magnitude": 6.199999809265137,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O06",
+          "xArcmin": -9.735967339826171,
+          "yArcmin": -163.58402471117503,
+          "magnitude": 6.099999904632568,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O07",
+          "xArcmin": -5.497817195550509,
+          "yArcmin": 58.563860458960036,
+          "magnitude": 4.900000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O08",
+          "xArcmin": 4.701282910149324,
+          "yArcmin": 3.007655594013757,
+          "magnitude": 5.610104287723845,
+          "displacementArcmin": 10.095614373187162
+        },
+        {
+          "id": "O09",
+          "xArcmin": 103.2131150752524,
+          "yArcmin": 42.58452166619691,
+          "magnitude": 6,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O10",
+          "xArcmin": 113.25617354949914,
+          "yArcmin": 145.089938262438,
+          "magnitude": 4.800000190734863,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O11",
+          "xArcmin": 172.94879890842844,
+          "yArcmin": -65.77905133720247,
+          "magnitude": 6.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O12",
+          "xArcmin": 203.69341863559163,
+          "yArcmin": -12.257203373344307,
+          "magnitude": 4.199999809265137,
+          "displacementArcmin": 0.00005035429584025044
+        }
+      ],
+      "targetTruth": {
+        "raHours": 5.6057287861084815,
+        "decDeg": 23.550121531744665,
+        "altDeg": 26.593899984052403,
+        "azDeg": 275.11820571541045,
+        "distanceAU": 19.129930440247392,
+        "meanDiameterArcsec": 3.6559464358299163
+      }
+    },
+    {
+      "instant": "1781-03-29T22:40:00.000Z",
+      "jdUtcLike": 2371645.4444444445,
+      "points": [
+        {
+          "id": "O01",
+          "xArcmin": -190.52619000900214,
+          "yArcmin": 24.812509459408034,
+          "magnitude": 5.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O02",
+          "xArcmin": -135.48029946143433,
+          "yArcmin": -111.98204772721597,
+          "magnitude": 6.300000190734863,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O03",
+          "xArcmin": -132.8727278290745,
+          "yArcmin": 136.02673335175,
+          "magnitude": 5.199999809265137,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O04",
+          "xArcmin": -99.24781383778279,
+          "yArcmin": -57.62287636786979,
+          "magnitude": 6.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O05",
+          "xArcmin": -82.21524645879691,
+          "yArcmin": -25.00723038494751,
+          "magnitude": 6.199999809265137,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O06",
+          "xArcmin": -9.735967339826171,
+          "yArcmin": -163.58402471117503,
+          "magnitude": 6.099999904632568,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O07",
+          "xArcmin": -5.497817195550509,
+          "yArcmin": 58.563860458960036,
+          "magnitude": 4.900000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O08",
+          "xArcmin": 11.322907491335574,
+          "yArcmin": 3.2794038371880783,
+          "magnitude": 5.619334245196442,
+          "displacementArcmin": 16.722808904455544
+        },
+        {
+          "id": "O09",
+          "xArcmin": 103.2131150752524,
+          "yArcmin": 42.58452166619691,
+          "magnitude": 6,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O10",
+          "xArcmin": 113.25617354949914,
+          "yArcmin": 145.089938262438,
+          "magnitude": 4.800000190734863,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O11",
+          "xArcmin": 172.94879890842844,
+          "yArcmin": -65.77905133720247,
+          "magnitude": 6.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O12",
+          "xArcmin": 203.69341792655243,
+          "yArcmin": -12.257226290742583,
+          "magnitude": 4.199999809265137,
+          "displacementArcmin": 0.00007324261221795431
+        }
+      ],
+      "targetTruth": {
+        "raHours": 5.613768955208821,
+        "decDeg": 23.554545883482003,
+        "altDeg": 23.61880611155117,
+        "azDeg": 278.7093233223138,
+        "distanceAU": 19.21233038273718,
+        "meanDiameterArcsec": 3.6402664131536127
+      }
+    },
+    {
+      "instant": "1781-03-30T22:40:00.000Z",
+      "jdUtcLike": 2371646.4444444445,
+      "points": [
+        {
+          "id": "O01",
+          "xArcmin": -190.52619000900214,
+          "yArcmin": 24.812509459408034,
+          "magnitude": 5.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O02",
+          "xArcmin": -135.48029946143433,
+          "yArcmin": -111.98204772721597,
+          "magnitude": 6.300000190734863,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O03",
+          "xArcmin": -132.8727278290745,
+          "yArcmin": 136.02673335175,
+          "magnitude": 5.199999809265137,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O04",
+          "xArcmin": -99.24781383778279,
+          "yArcmin": -57.62287636786979,
+          "magnitude": 6.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O05",
+          "xArcmin": -82.21524645879691,
+          "yArcmin": -25.00723038494751,
+          "magnitude": 6.199999809265137,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O06",
+          "xArcmin": -9.735967339826171,
+          "yArcmin": -163.58402471117503,
+          "magnitude": 6.099999904632568,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O07",
+          "xArcmin": -5.497817195550509,
+          "yArcmin": 58.563860458960036,
+          "magnitude": 4.900000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O08",
+          "xArcmin": 12.794662316133355,
+          "yArcmin": 3.340028440495661,
+          "magnitude": 5.621152566365326,
+          "displacementArcmin": 18.195810779583827
+        },
+        {
+          "id": "O09",
+          "xArcmin": 103.2131150752524,
+          "yArcmin": 42.58452166619691,
+          "magnitude": 6,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O10",
+          "xArcmin": 113.25617354949914,
+          "yArcmin": 145.089938262438,
+          "magnitude": 4.800000190734863,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O11",
+          "xArcmin": 172.94879890842844,
+          "yArcmin": -65.77905133720247,
+          "magnitude": 6.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O12",
+          "xArcmin": 203.69341778474723,
+          "yArcmin": -12.257230874221587,
+          "magnitude": 4.199999809265137,
+          "displacementArcmin": 0.00007782027491711864
+        }
+      ],
+      "targetTruth": {
+        "raHours": 5.615555767052153,
+        "decDeg": 23.555520194612612,
+        "altDeg": 23.028538827612813,
+        "azDeg": 279.41854208260213,
+        "distanceAU": 19.22860787289902,
+        "meanDiameterArcsec": 3.637184837975638
+      }
+    },
+    {
+      "instant": "1781-04-01T22:40:00.000Z",
+      "jdUtcLike": 2371648.4444444445,
+      "points": [
+        {
+          "id": "O01",
+          "xArcmin": -190.52619000900214,
+          "yArcmin": 24.812509459408034,
+          "magnitude": 5.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O02",
+          "xArcmin": -135.48029946143433,
+          "yArcmin": -111.98204772721597,
+          "magnitude": 6.300000190734863,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O03",
+          "xArcmin": -132.8727278290745,
+          "yArcmin": 136.02673335175,
+          "magnitude": 5.199999809265137,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O04",
+          "xArcmin": -99.24781383778279,
+          "yArcmin": -57.62287636786979,
+          "magnitude": 6.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O05",
+          "xArcmin": -82.21524645879691,
+          "yArcmin": -25.00723038494751,
+          "magnitude": 6.199999809265137,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O06",
+          "xArcmin": -9.735967339826171,
+          "yArcmin": -163.58402471117503,
+          "magnitude": 6.099999904632568,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O07",
+          "xArcmin": -5.497817195550509,
+          "yArcmin": 58.563860458960036,
+          "magnitude": 4.900000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O08",
+          "xArcmin": 15.88265599504754,
+          "yArcmin": 3.4674527597582174,
+          "magnitude": 5.624757626626107,
+          "displacementArcmin": 21.286429975538752
+        },
+        {
+          "id": "O09",
+          "xArcmin": 103.2131150752524,
+          "yArcmin": 42.58452166619691,
+          "magnitude": 6,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O10",
+          "xArcmin": 113.25617354949914,
+          "yArcmin": 145.089938262438,
+          "magnitude": 4.800000190734863,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O11",
+          "xArcmin": 172.94879890842844,
+          "yArcmin": -65.77905133720247,
+          "magnitude": 6.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O12",
+          "xArcmin": 203.693417501132,
+          "yArcmin": -12.257240041180939,
+          "magnitude": 4.199999809265137,
+          "displacementArcmin": 0.000086975601626608
+        }
+      ],
+      "targetTruth": {
+        "raHours": 5.619304617837065,
+        "decDeg": 23.55755310281887,
+        "altDeg": 21.853400189442013,
+        "azDeg": 280.82953680263904,
+        "distanceAU": 19.260924087401616,
+        "meanDiameterArcsec": 3.631082324675691
+      }
+    },
+    {
+      "instant": "1781-04-02T22:40:00.000Z",
+      "jdUtcLike": 2371649.4444444445,
+      "points": [
+        {
+          "id": "O01",
+          "xArcmin": -190.52619000900214,
+          "yArcmin": 24.812509459408034,
+          "magnitude": 5.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O02",
+          "xArcmin": -135.48029946143433,
+          "yArcmin": -111.98204772721597,
+          "magnitude": 6.300000190734863,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O03",
+          "xArcmin": -132.8727278290745,
+          "yArcmin": 136.02673335175,
+          "magnitude": 5.199999809265137,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O04",
+          "xArcmin": -99.24781383778279,
+          "yArcmin": -57.62287636786979,
+          "magnitude": 6.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O05",
+          "xArcmin": -82.21524645879691,
+          "yArcmin": -25.00723038494751,
+          "magnitude": 6.199999809265137,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O06",
+          "xArcmin": -9.735967339826171,
+          "yArcmin": -163.58402471117503,
+          "magnitude": 6.099999904632568,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O07",
+          "xArcmin": -5.497817195550509,
+          "yArcmin": 58.563860458960036,
+          "magnitude": 4.900000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O08",
+          "xArcmin": 17.498110020422544,
+          "yArcmin": 3.534225394909992,
+          "magnitude": 5.626543415417367,
+          "displacementArcmin": 22.903262008192108
+        },
+        {
+          "id": "O09",
+          "xArcmin": 103.2131150752524,
+          "yArcmin": 42.58452166619691,
+          "magnitude": 6,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O10",
+          "xArcmin": 113.25617354949914,
+          "yArcmin": 145.089938262438,
+          "magnitude": 4.800000190734863,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O11",
+          "xArcmin": 172.94879890842844,
+          "yArcmin": -65.77905133720247,
+          "magnitude": 6.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O12",
+          "xArcmin": 203.69341735932048,
+          "yArcmin": -12.257244624660519,
+          "magnitude": 4.199999809265137,
+          "displacementArcmin": 0.00009155326478726814
+        }
+      ],
+      "targetTruth": {
+        "raHours": 5.621265710603954,
+        "decDeg": 23.558610330797492,
+        "altDeg": 21.268684486991756,
+        "azDeg": 281.53167981502816,
+        "distanceAU": 19.276953928304327,
+        "meanDiameterArcsec": 3.6280628812414646
+      }
+    },
+    {
+      "instant": "1781-04-06T22:40:00.000Z",
+      "jdUtcLike": 2371653.4444444445,
+      "points": [
+        {
+          "id": "O01",
+          "xArcmin": -190.52619000900214,
+          "yArcmin": 24.812509459408034,
+          "magnitude": 5.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O02",
+          "xArcmin": -135.48029946143433,
+          "yArcmin": -111.98204772721597,
+          "magnitude": 6.300000190734863,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O03",
+          "xArcmin": -132.8727278290745,
+          "yArcmin": 136.02673335175,
+          "magnitude": 5.199999809265137,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O04",
+          "xArcmin": -99.24781383778279,
+          "yArcmin": -57.62287636786979,
+          "magnitude": 6.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O05",
+          "xArcmin": -82.21524645879691,
+          "yArcmin": -25.00723038494751,
+          "magnitude": 6.199999809265137,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O06",
+          "xArcmin": -9.735967339826171,
+          "yArcmin": -163.58402471117503,
+          "magnitude": 6.099999904632568,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O07",
+          "xArcmin": -5.497817195550509,
+          "yArcmin": 58.563860458960036,
+          "magnitude": 4.900000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O08",
+          "xArcmin": 24.426681239766815,
+          "yArcmin": 3.821382480484426,
+          "magnitude": 5.633564167849426,
+          "displacementArcmin": 29.837774411050006
+        },
+        {
+          "id": "O09",
+          "xArcmin": 103.2131150752524,
+          "yArcmin": 42.58452166619691,
+          "magnitude": 6,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O10",
+          "xArcmin": 113.25617354949914,
+          "yArcmin": 145.089938262438,
+          "magnitude": 4.800000190734863,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O11",
+          "xArcmin": 172.94879890842844,
+          "yArcmin": -65.77905133720247,
+          "magnitude": 6.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O12",
+          "xArcmin": 203.69341679209217,
+          "yArcmin": -12.257262958579405,
+          "magnitude": 4.199999809265137,
+          "displacementArcmin": 0.00010986391805088413
+        }
+      ],
+      "targetTruth": {
+        "raHours": 5.629676257239998,
+        "decDeg": 23.563094350432287,
+        "altDeg": 18.950615918053277,
+        "azDeg": 284.3219529505468,
+        "distanceAU": 19.34011655245154,
+        "meanDiameterArcsec": 3.616214039920643
+      }
+    },
+    {
+      "instant": "1781-04-16T22:40:00.000Z",
+      "jdUtcLike": 2371663.4444444445,
+      "points": [
+        {
+          "id": "O01",
+          "xArcmin": -190.52619000900214,
+          "yArcmin": 24.812509459408034,
+          "magnitude": 5.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O02",
+          "xArcmin": -135.48029946143433,
+          "yArcmin": -111.98204772721597,
+          "magnitude": 6.300000190734863,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O03",
+          "xArcmin": -132.8727278290745,
+          "yArcmin": 136.02673335175,
+          "magnitude": 5.199999809265137,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O04",
+          "xArcmin": -99.24781383778279,
+          "yArcmin": -57.62287636786979,
+          "magnitude": 6.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O05",
+          "xArcmin": -82.21524645879691,
+          "yArcmin": -25.00723038494751,
+          "magnitude": 6.199999809265137,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O06",
+          "xArcmin": -9.735967339826171,
+          "yArcmin": -163.58402471117503,
+          "magnitude": 6.099999904632568,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O07",
+          "xArcmin": -5.497817195550509,
+          "yArcmin": 58.563860458960036,
+          "magnitude": 4.900000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O08",
+          "xArcmin": 44.857374397413125,
+          "yArcmin": 4.674088113412197,
+          "magnitude": 5.6501068632354245,
+          "displacementArcmin": 50.28622290713856
+        },
+        {
+          "id": "O09",
+          "xArcmin": 103.2131150752524,
+          "yArcmin": 42.58452166619691,
+          "magnitude": 6,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O10",
+          "xArcmin": 113.25617354949914,
+          "yArcmin": 145.089938262438,
+          "magnitude": 4.800000190734863,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O11",
+          "xArcmin": 172.94879890842844,
+          "yArcmin": -65.77905133720247,
+          "magnitude": 6.400000095367432,
+          "displacementArcmin": 0
+        },
+        {
+          "id": "O12",
+          "xArcmin": 203.69341537401363,
+          "yArcmin": -12.257308793375383,
+          "magnitude": 4.199999809265137,
+          "displacementArcmin": 0.0001556405504292423
+        }
+      ],
+      "targetTruth": {
+        "raHours": 5.654475241709538,
+        "decDeg": 23.575819615402903,
+        "altDeg": 13.326496080968711,
+        "azDeg": 291.22440507773683,
+        "distanceAU": 19.489869689890885,
+        "meanDiameterArcsec": 3.5884283539842756
+      }
+    }
+  ]
+}

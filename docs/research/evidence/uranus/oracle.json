@@ -1,0 +1,132 @@
+{
+  "oracle": "Swiss Ephemeris 2.10.03 Moshier; geometric geocentric non-nutated, mean-of-date positions; J2000 relative displacement",
+  "budget": {
+    "widePositionArcmin": 5,
+    "relativeDisplacementArcmin": 0.3,
+    "eyepiecePositionArcmin": 0.1
+  },
+  "maxPositionErrorArcmin": 2.791564556800558,
+  "maxDisplacementErrorArcmin": 0.08746219862284477,
+  "widePositionPass": true,
+  "displacementPass": true,
+  "eyepiecePositionPass": false,
+  "rows": [
+    {
+      "instant": "1781-03-13T22:40:00.000Z",
+      "positionErrorArcmin": 2.791564556800558,
+      "modelDisplacementArcmin": 3.8758422570381465e-13,
+      "oracleDisplacementArcmin": 0.0,
+      "displacementErrorArcmin": 3.8758422570381465e-13,
+      "oracleMeanOfDateRaDeg": 83.95269688828115,
+      "oracleMeanOfDateDecDeg": 23.546687242197915,
+      "oracleJ2000RaDeg": 87.28474154498481,
+      "oracleJ2000DecDeg": 23.639774719588335,
+      "flags": 3668,
+      "flagsJ2000": 3700
+    },
+    {
+      "instant": "1781-03-17T22:40:00.000Z",
+      "positionErrorArcmin": 2.776224294784779,
+      "modelDisplacementArcmin": 2.9425523177342865,
+      "oracleDisplacementArcmin": 2.9272286640670293,
+      "displacementErrorArcmin": 0.015323653667257187,
+      "oracleMeanOfDateRaDeg": 84.00603959437237,
+      "oracleMeanOfDateDecDeg": 23.548646211249913,
+      "oracleJ2000RaDeg": 87.33799027106106,
+      "oracleJ2000DecDeg": 23.640598836844273,
+      "flags": 3668,
+      "flagsJ2000": 3700
+    },
+    {
+      "instant": "1781-03-24T22:40:00.000Z",
+      "positionErrorArcmin": 2.754047908029902,
+      "modelDisplacementArcmin": 10.095614373187162,
+      "oracleDisplacementArcmin": 10.05811697127132,
+      "displacementErrorArcmin": 0.03749740191584294,
+      "oracleMeanOfDateRaDeg": 84.13587410283894,
+      "oracleMeanOfDateDecDeg": 23.553420600804767,
+      "oracleJ2000RaDeg": 87.46770836248666,
+      "oracleJ2000DecDeg": 23.64261303903597,
+      "flags": 3668,
+      "flagsJ2000": 3700
+    },
+    {
+      "instant": "1781-03-29T22:40:00.000Z",
+      "positionErrorArcmin": 2.7456274085907557,
+      "modelDisplacementArcmin": 16.722808904455544,
+      "oracleDisplacementArcmin": 16.676883081383544,
+      "displacementErrorArcmin": 0.04592582307200033,
+      "oracleMeanOfDateRaDeg": 84.25632812544967,
+      "oracleMeanOfDateDecDeg": 23.557802693919108,
+      "oracleJ2000RaDeg": 87.5881130649899,
+      "oracleJ2000DecDeg": 23.64443538767589,
+      "flags": 3668,
+      "flagsJ2000": 3700
+    },
+    {
+      "instant": "1781-03-30T22:40:00.000Z",
+      "positionErrorArcmin": 2.7444585946253675,
+      "modelDisplacementArcmin": 18.195810779583827,
+      "oracleDisplacementArcmin": 18.148715224003674,
+      "displacementErrorArcmin": 0.0470955555801531,
+      "oracleMeanOfDateRaDeg": 84.2831100766122,
+      "oracleMeanOfDateDecDeg": 23.558767856651137,
+      "oracleJ2000RaDeg": 87.6148881595794,
+      "oracleJ2000DecDeg": 23.644831480343722,
+      "flags": 3668,
+      "flagsJ2000": 3700
+    },
+    {
+      "instant": "1781-04-01T22:40:00.000Z",
+      "positionErrorArcmin": 2.7422374971442562,
+      "modelDisplacementArcmin": 21.286429975538752,
+      "oracleDisplacementArcmin": 21.237113400126375,
+      "displacementErrorArcmin": 0.04931657541237655,
+      "oracleMeanOfDateRaDeg": 84.33930466712383,
+      "oracleMeanOfDateDecDeg": 23.56078076920511,
+      "oracleJ2000RaDeg": 87.67107177537498,
+      "oracleJ2000DecDeg": 23.645650408673813,
+      "flags": 3668,
+      "flagsJ2000": 3700
+    },
+    {
+      "instant": "1781-04-02T22:40:00.000Z",
+      "positionErrorArcmin": 2.7410577594656993,
+      "modelDisplacementArcmin": 22.903262008192108,
+      "oracleDisplacementArcmin": 22.852766892585656,
+      "displacementErrorArcmin": 0.050495115606452146,
+      "oracleMeanOfDateRaDeg": 84.36870080609127,
+      "oracleMeanOfDateDecDeg": 23.561826932587934,
+      "oracleJ2000RaDeg": 87.70046372611587,
+      "oracleJ2000DecDeg": 23.64607200648561,
+      "flags": 3668,
+      "flagsJ2000": 3700
+    },
+    {
+      "instant": "1781-04-06T22:40:00.000Z",
+      "positionErrorArcmin": 2.734410502592431,
+      "modelDisplacementArcmin": 29.837774411050006,
+      "oracleDisplacementArcmin": 29.780644198057217,
+      "displacementErrorArcmin": 0.05713021299278864,
+      "oracleMeanOfDateRaDeg": 84.49474354051894,
+      "oracleMeanOfDateDecDeg": 23.566258495019145,
+      "oracleJ2000RaDeg": 87.82649755603657,
+      "oracleJ2000DecDeg": 23.64782572532894,
+      "flags": 3668,
+      "flagsJ2000": 3700
+    },
+    {
+      "instant": "1781-04-16T22:40:00.000Z",
+      "positionErrorArcmin": 2.704044963256218,
+      "modelDisplacementArcmin": 50.28622290713856,
+      "oracleDisplacementArcmin": 50.198760708515714,
+      "displacementErrorArcmin": 0.08746219862284477,
+      "oracleMeanOfDateRaDeg": 84.86619165188984,
+      "oracleMeanOfDateDecDeg": 23.578821936524857,
+      "oracleJ2000RaDeg": 88.19796655143641,
+      "oracleJ2000DecDeg": 23.652498018748403,
+      "flags": 3668,
+      "flagsJ2000": 3700
+    }
+  ]
+}
