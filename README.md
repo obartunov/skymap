@@ -158,3 +158,7 @@ presentation transform.
 Договор преобразований камеры: без `out` возвращается независимый вектор;
 с `out` перезаписывается объект вызывающего. Горячие циклы создают рабочий
 вектор вне цикла (`createCameraVector()`). См. [граф обязательств](docs/research/obligations.md).
+
+### Science API (research, ARCH-AUDIT-8)
+
+`make science` builds the autonomous `dist/skymap-science.mjs` ES module for SkyCraft; the single-HTML build remains unchanged as a delivery format. JSON requests contain observer, instant, stable catalog target, operation and exact model fingerprint. See [Science API contract and replay](docs/science-api.md). This is a feasibility API, not full scientific/browser acceptance.

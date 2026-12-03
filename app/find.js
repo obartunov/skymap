@@ -5,18 +5,14 @@
    нельзя, иначе найденный миг не совпадёт с тем, что видно. */
 function звездаНаДату(запись, д){
   const jd = julianDay(д);
-  const лет = (jd - 2451545.0)/365.25;
-  const i = запись.i;
-  const ra = (i !== undefined && typeof starRAAt === "function")
-    ? starRAAt(i, лет) : запись.ra;
-  const dec = (i !== undefined && typeof starDecAt === "function")
-    ? starDecAt(i, лет) : запись.dec;
-  return j2000ToOfDate(ra, dec, jd);
+  const i = запись.starIndex ?? запись.i;
+  if (i !== undefined) return stellarOfDateAt(i, jd);
+  return j2000ToOfDate(запись.ra, запись.dec, jd);
 }
 
 function resolveFindStar(name, date){
   const entry = searchMatch(name)[0];
-  return entry && entry.ra !== undefined ? звездаНаДату(entry, date) : null;
+  return entry && entry.kind === "звезда" && entry.ra !== undefined ? звездаНаДату(entry, date) : null;
 }
 function контекстПоиска(observer = наблюдательПоказа(state)){
   return createFindContext(observer, resolveFindStar);

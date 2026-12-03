@@ -24,6 +24,9 @@ $(OUT): src/index.html src/style.css src/banner.txt \
 # остаются целиком — это история решений; человеку на телефоне они не
 # нужны и стоят треть файла. Стенды обязаны проходить и здесь: очистка
 # не имеет права менять поведение.
+science:
+	$(PY) tools/build-science.py
+
 release:
 	$(PY) build.py release
 	@fail=0; for t in tests/*.mjs; do \
@@ -116,4 +119,4 @@ dist: check
 clean:
 	rm -rf dist .pkg
 
-.PHONY: all release check mobile-check panorama-shot data verify-data dist clean
+.PHONY: all science release check mobile-check panorama-shot data verify-data dist clean

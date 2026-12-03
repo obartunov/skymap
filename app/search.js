@@ -34,6 +34,10 @@ function resolve(e){
     const q = showerRadiant(SHOWERS[e.i], solarLon(cam.date));
     return {ra:q.ra, dec:q.dec, now:true};
   }
+  if (e.kind==="звезда" && e.starIndex !== undefined){
+    const q=stellarJ2000At(e.starIndex,julianDay(cam.date));
+    return {ra:q.ra,dec:q.dec,now:false};
+  }
   return {ra:e.ra, dec:e.dec, now:false};
 }
 
@@ -79,7 +83,7 @@ function buildIndex(){
   ix.push({name:"Солнце", en:"Sun",  kind:"светило", i:0});
   ix.push({name:"Луна",   en:"Moon", kind:"светило", i:1});
   PLANETS.forEach((P,i)=> ix.push({name:P[0], en:PLANETS_EN[i], kind:"планета", i}));
-  NAMED_STARS.forEach(([n,en,ra,dec])=> ix.push({name:n, en, kind:"звезда", ra, dec}));
+  NAMED_STARS.forEach(s=> ix.push({name:s[0], en:s[1], kind:"звезда", ra:s[2], dec:s[3], starIndex:namedStarIndex(s)}));
   /* DEEPSKY в указатель не идёт: все 44 его записи теперь есть в DSO или
      CLUSTERS, и Туманность Андромеды находилась дважды. Список остался
      источником русских имён для dso_extract, не более. */
@@ -96,7 +100,7 @@ function buildIndex(){
       if (c) ix.push({name:f[3], en:c[0], kind:"созвездие", ra:c[2], dec:c[3]});
     } else if (f[1] === "звезда"){
       const s = NAMED_STARS.find(x => x[0] === f[2]);
-      if (s) ix.push({name:f[3], en:s[0], kind:"звезда", ra:s[2], dec:s[3]});
+      if (s) ix.push({name:f[3], en:s[0], kind:"звезда", ra:s[2], dec:s[3], starIndex:namedStarIndex(s)});
     } else if (f[1] === "скопление"){
       const c = CLUSTERS.find(x => x[0] === f[2]);
       if (c) ix.push({name:f[3], en:c[0], kind:"скопление", ra:c[2], dec:c[3], mag:c[4]});

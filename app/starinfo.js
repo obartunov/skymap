@@ -45,49 +45,6 @@ const СПЕКТР_ЦВЕТ = {
   M: { ru: "красная",      en: "red" },
 };
 
-const BSC = (()=>{
-  /* без префикса, как читается SKYDATA: в браузере window.BSCDATA и есть
-     глобальная переменная, а стенды подменяют присваивание на globalThis */
-  const D = typeof BSCDATA === "undefined" ? null : BSCDATA;
-  if (!D) return null;
-  const raw = k => b64(D[k]);
-  /* HR: зигзаг-варинт по разностям — порядок bs.bin почти возрастающий */
-  const hb = new Uint8Array(raw("hr").buffer);
-  const hr = new Uint16Array(STARS.n);
-  for (let p=0, i=0, acc=0, sh=0, prev=0; p<hb.length; p++){
-    acc |= (hb[p] & 0x7f) << sh;
-    if (hb[p] & 0x80){ sh += 7; continue; }
-    prev += (acc >>> 1) ^ -(acc & 1);
-    hr[i++] = prev; acc = 0; sh = 0;
-  }
-  const spv = raw("sp"), sp = new Uint16Array(STARS.n);
-  for (let i=0;i<STARS.n;i++) sp[i] = spv.getUint16(i*2, true);
-  const spTab = new TextDecoder().decode(new Uint8Array(raw("spTab").buffer)).split("\n");
-  /* обозначения и параллаксы лежат разрежённо: они есть у трети звёзд */
-  const nv = raw("name"), names = new Map();
-  for (let k=0, n=nv.getUint16(0,true); k<n; k++){
-    const o = 2 + 5*k, i = nv.getUint16(o,true), pk = nv.getUint16(o+2,true);
-    names.set(i, {bay: pk & 31, sup: (pk>>5) & 15, cns: pk>>9, flam: nv.getUint8(o+4)});
-  }
-  /* собственные движения: разрежённо в файле, плотно в памяти — так
-     цикл отрисовки читает массив, а не ищет по таблице */
-  const pmr = new Float32Array(STARS.n), pmd = new Float32Array(STARS.n);
-  const mv = raw("pm");
-  for (let k=0, n=mv.getUint16(0,true); k<n; k++){
-    const o = 2 + 6*k, i = mv.getUint16(o,true);
-    pmr[i] = mv.getInt16(o+2,true)/1000;      // мю_альфа·cos(дельта), "/год
-    pmd[i] = mv.getInt16(o+4,true)/1000;      // мю_дельта, "/год
-  }
-  const pv = raw("plx"), plx = new Map();
-  for (let k=0, n=pv.getUint16(0,true); k<n; k++)
-    plx.set(pv.getUint16(2+4*k,true), pv.getUint16(4+4*k,true));
-  const fb = new Uint8Array(raw("flags").buffer);
-  return {hr, sp, spTab, names, plx, pmr, pmd,
-          flag: i => (fb[i>>2] >> (2*(i&3))) & 3,
-          cns: D.cns.split(","), cnsRu: D.cnsRu.split(","),
-          cnsLat: D.cnsLat.split(",")};
-})();
-
 /* Поправки к BSC по индексу звезды. Величина, если задана, подменяет
    каталожную сразу при загрузке: она решает, рисуется звезда или нет.
    Каталожную запоминаем — карточка показывает обе. */
@@ -295,22 +252,10 @@ function starInfo(i){
   return out;
 }
 
-/* Именованные звёзды пришиваются к индексу каталога один раз: у них
-   в NAMED_STARS только координаты, а величина и спектр — в BSC. */
-const NAMED_BY_STAR = (()=>{
-  const m = new Map();
-  for (const s of NAMED_STARS){
-    let best = -1, bd = 1e9;
-    for (let i=0;i<STARS.n;i++){
-      if (Math.abs(STARS.dec[i]-s[3]) > 0.1) continue;
-      const dra = (STARS.ra[i]-s[2])*15*Math.cos(s[3]*Math.PI/180);
-      const d = Math.hypot(dra, STARS.dec[i]-s[3]);
-      if (d < bd){ bd = d; best = i; }
-    }
-    if (best >= 0 && bd < 0.06) m.set(best, s);
-  }
-  return m;
-})();
+/* Historical card crossmatch uses the same candidates as named search;
+   retain the old nearest candidate for ambiguous names, but do not grant
+   such a name a stable component identity in FIND. */
+const NAMED_BY_STAR = new Map([...namedStarMatches()].filter(([, m])=>m.length).map(([s,m])=>[m[0].i,s]));
 
 /* ── что под указателем: ближайший объект в экранных координатах ──
    Кандидаты — звёзды до предела неба, дипскай, планеты, Солнце и Луна.
