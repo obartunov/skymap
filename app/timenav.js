@@ -223,7 +223,7 @@ function привестиКФазе(миг, образец){
 function блинкШагом(dir){
   const A = cam.date.getTime();
   const B = привестиКФазе(+сдвинутьНаШаг(cam.date, state.time.step, dir), A);
-  cmpDate = new Date(Math.round(B));      // вторая пластинка
+  state.time.comparisonInstant = new Date(Math.round(B));      // вторая пластинка
   return startBlink();
 }
 
@@ -298,7 +298,7 @@ function startBlink(){
   if (state.time.blink) return state.time.blink;
   stopPlay();
   const b = cam.date.getTime();
-  const a = (cmpDate ? cmpDate.getTime() : null);
+  const a = (state.time.comparisonInstant ? state.time.comparisonInstant.getTime() : null);
   if (a === null || a === b){
     note(tr({ ru: "Сначала отметьте вторую эпоху: «Отметить» или шаг эпохи «+»",
               en: "Mark a second epoch first: “Mark” or the epoch step “+”" }), 4000);

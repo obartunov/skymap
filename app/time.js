@@ -226,7 +226,7 @@ function startPlay(){
   state.playback.running=true; playPrev=null; tapPaused=false;
   /* начало хода запоминается как точка сравнения — но только пока
      сравнение не включено: явную «Отметить» пуск хода не затирает */
-  if (!opt.cmp) cmpDate = new Date(cam.date);
+  if (!opt.cmp) state.time.comparisonInstant = new Date(cam.date);
   syncRunButtons();
   playRaf=requestAnimationFrame(step);
 }
@@ -689,10 +689,10 @@ syncLayersN();
    нажать две кнопки в правильном порядке и потому ушли. Хозяин отметки
    один, и слой сравнения по-прежнему включается вместе с ней. */
 function markEpoch(quiet){
-  cmpDate = new Date(cam.date);
+  state.time.comparisonInstant = new Date(cam.date);
   opt.cmp = true;
-  if (!quiet) note(tr({ ru: `Отмечено: ${cmpDate.getFullYear()} год. Сравнение включено`,
-                        en: `Marked: year ${cmpDate.getFullYear()}. Comparison is on` }), 2200);
+  if (!quiet) note(tr({ ru: `Отмечено: ${state.time.comparisonInstant.getFullYear()} год. Сравнение включено`,
+                        en: `Marked: year ${state.time.comparisonInstant.getFullYear()}. Comparison is on` }), 2200);
   renderNow();
 }
 

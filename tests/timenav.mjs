@@ -58,7 +58,7 @@ function поднять(hash, пояс){
           navGrab,navRelease,
           parseTimeSpan,startPlay,stopPlay,setSpan,playing:()=>state.playback.running,
           lst,showEvent,setTimeScale,блинкШагом,крупныйШаг,разобратьШаг,startBlink,stopBlink,ШАГИ,navSpanLabel,tr,setLang,formatDuration,setTimeStep,stepTime,шагПодпись,сдвинутьНаШаг,
-          EVENTS:window.EVENTS,opt,cmpDate:()=>cmpDate,
+          EVENTS:window.EVENTS,opt,cmpDate:()=>state.time.comparisonInstant,
           кадр:()=>frame,
           rebuildFrame,draw,note:(t)=>t,последняяЗаметка:()=>_заметка,EVENTS:window.EVENTS,
           showEvent,SCENE_LAYER_KEYS};`;
