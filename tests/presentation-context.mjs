@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {blocks, FakeCtx} from './menu/lib/fake-dom.mjs';
+const src=(blocks[0]+'\n'+blocks[1]).replace(/^"use strict";/m,'').replace('window.SKYDATA','globalThis.SKYDATA').replace('window.BSCDATA','globalThis.BSCDATA');
+const results=new Function('FakeCtx',src+`
+setInputViewport({cssW:1000,cssH:700,dpr:1,topInset:0,botInset:0});
+state.time.instant=new Date('2026-07-29T21:06:00Z');state.display.labelScale=.8;state.display.starProfile='learning';state.display.lighting='catalog';state.display.layers.stars=true;rebuildFrame();
+const A=frame, display=snapshotDisplay(state.display);
+const stars=()=>{const c=new FakeCtx(), ops=[];c.arc=(x,y,r)=>ops.push([x,y,r,c.globalAlpha]);drawStarsLayer(c,A,display);return ops;};
+const snapshot=()=>({policy:currentLabelPolicy(A),palette:currentLabelPalette(A),stars:stars()});
+const before=snapshot();
+const shown={frame:A,display,labelBoxes:[],trail:[]};
+const picks=()=>{const out=[];for(const [x,y] of before.stars.slice(0,40))for(const dx of [0,4,9,15])out.push(pickObjectAt(x+dx,y,shown));return out;};
+const picksBefore=picks();
+state.display.labelScale=1.6;state.display.starProfile='eye';setInputViewport({cssW:500,cssH:350,dpr:3,topInset:0,botInset:0});rebuildFrame();
+const after=snapshot();
+return {before,after,picksBefore,picksAfter:picks(),profile:display.starProfile,expectedPad:A.xf.px(2,0),expectedStroke:A.xf.px(1.3*.8,0)};
+`)(FakeCtx);
+let failed=0;const check=(n,f)=>{try{f();console.log('PASS',n)}catch(e){failed++;console.log('FAIL',n,e.message.slice(0,180))}};
+check('retained policy',()=>assert.deepEqual(results.before.policy,results.after.policy));
+check('retained palette',()=>assert.deepEqual(results.before.palette,results.after.palette));
+check('policy absolute pad',()=>assert.equal(results.after.policy.padPx,results.expectedPad));
+check('palette absolute stroke',()=>assert.equal(results.after.palette.roles['sun-mark'].lineWidth,results.expectedStroke));
+check('display owns stellar profile',()=>assert.equal(results.profile,'learning'));
+check('retained star commands',()=>{assert.ok(results.before.stars.length>0);assert.deepEqual(results.before.stars,results.after.stars)});
+check('retained picker results',()=>{assert.ok(results.picksBefore.some(Boolean));assert.deepEqual(results.picksBefore,results.picksAfter)});
+process.exitCode=failed?1:0;

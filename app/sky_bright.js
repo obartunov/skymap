@@ -1186,8 +1186,8 @@ const ЗВЕЗДА_ПРОФИЛИ = {
   eye:      { r0: 1.5, рост: 1.15, свет: true  },
   learning: { легаси: true,                свет: false },
 };
-const звёздныйПрофиль = () =>
-  ЗВЕЗДА_ПРОФИЛИ[state.display.starProfile] || ЗВЕЗДА_ПРОФИЛИ.eye;
+const звёздныйПрофиль = (profile = state.display.starProfile) =>
+  ЗВЕЗДА_ПРОФИЛИ[profile] || ЗВЕЗДА_ПРОФИЛИ.eye;
 function stellarLuminance(mag){
   return Math.min(1, Math.pow(10, -0.4*ЗВЕЗДА_ГАММА*(mag - ЗВЕЗДА_ОПОРА_СВЕТА)));
 }
@@ -1197,8 +1197,8 @@ function stellarLuminance(mag){
    отвечает на ОДИН вопрос: показывать ли звезду. Каким ей быть — вопрос
    её блеска, и опора у этого вопроса постоянная, как уже сделано у
    планет. */
-function starRadius(mag){
-  const п = звёздныйПрофиль();
+function starRadius(mag, profile){
+  const п = звёздныйПрофиль(profile);
   /* Старая ступень — дословно comp_radius из stmagf.h, но с постоянной
      опорой вместо пользовательского предела. */
   if (п.легаси) return markerRadius(mag, ЗВЕЗДА_ЛЕГАСИ_ОПОРА);
@@ -1223,6 +1223,7 @@ function drawStarsLayer(c, frame, display){
   if (!display.layers.stars) return;
   const f = frame.flat, mag = display.magnitudeLimit;
   const years = frame.time.yearsFromJ2000;
+  const profile = display.starProfile ?? frame.render.starProfile;
   c.save();
   // масштаб точки — от фактического K, а не от cam.fov: в режиме купола
   // K вписывается по холсту и с cam.fov не связан вовсе
@@ -1238,7 +1239,7 @@ function drawStarsLayer(c, frame, display){
     /* В учебном языке величина уже закодирована РАЗМЕРОМ, и второй раз её
        кодировать светом нельзя: у старой карты яркость видимых звёзд была
        насыщена, а гасило их только небо. */
-    const a = (звёздныйПрофиль().свет ? stellarLuminance(m) : 1)*видимость;
+    const a = (звёздныйПрофиль(profile).свет ? stellarLuminance(m) : 1)*видимость;
     if (a <= 0.02) continue;
     const v = frame.xf.j2000ToCamera(starRAAt(i, years), starDecAt(i, years), scratch);
     /* Отсев по ТОЙ ЖЕ высоте, по которой звезда рисуется. Прежде стояла
@@ -1250,7 +1251,7 @@ function drawStarsLayer(c, frame, display){
     if (v.altView < 0 || v.y <= frame.xf.cut) continue;
     frame.xf.project(v,p);
     if (p.x<-20||p.x>f.w+20||p.y<-20||p.y>f.h+20) continue;
-    const r = starRadius(m)*scale;
+    const r = starRadius(m, profile)*scale;
     c.globalAlpha = a;
     c.fillStyle = display.layers.col ? SPECTR[Math.min(6, STARS.spec[i])] : "#ffffff";
     c.beginPath();

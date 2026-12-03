@@ -340,7 +340,7 @@ function pickObjectAt(x, y, показ){
   const frame = показ.frame, display = показ.display;
   const зоныПодписей = показ.labelBoxes;
   const dpr = frame.viewport.dpr;
-  const lim = px(18, 0.16);
+  const lim = frame.xf.px(18, 0.16);
   let best = null, bd = lim*lim, bestExtra = 0;
   const p = {x:0, y:0};
   const test = (v, cand, extra) => {
@@ -376,7 +376,7 @@ function pickObjectAt(x, y, показ){
     const m = STARS.mag[i];
     if (!starPassesUserLimit(m, предел)) continue;
     test(frame.xf.j2000ToCamera(starRAAt(i, лет), starDecAt(i, лет), scratch),
-         {kind:"звезда", i}, starRadius(m)*dpr);
+         {kind:"звезда", i}, starRadius(m, display.starProfile ?? frame.render.starProfile)*dpr);
   }
   /* галактика ловится по всему пятну: у Туманности Андромеды это три
      градуса, точкой в неё не попасть */
@@ -433,7 +433,7 @@ function pickObjectAt(x, y, показ){
      Соревнование при этом честное: победитель по-прежнему определяется
      РАССТОЯНИЕМ, поэтому звезда под самым остриём указателя перебьёт
      точку следа в десяти пикселях, а не наоборот. */
-  const limСлед = px(12, 0.16);
+  const limСлед = frame.xf.px(12, 0.16);
   if (display.layers.trail && показ.trail)
     for (const т of показ.trail){
       const в = frame.xf.horizontalToCamera(т.sky, {x:0,y:0,z:0});
@@ -473,7 +473,7 @@ function pickObjectAt(x, y, показ){
   for (const [сц, вид] of [[сцС, "солнце"], [сцЛ, "луна"]]){
     if (!сц.inProjection) continue;
     const d2 = (сц.screen.x-x)*(сц.screen.x-x) + (сц.screen.y-y)*(сц.screen.y-y);
-    const r = px(14, 0.12);
+    const r = frame.xf.px(14, 0.12);
     if (d2 < (lim+r)*(lim+r) && d2 < bd){
       bd = d2; best = { kind: вид, jd, entityId: вид }; bestExtra = r;
     }
@@ -487,7 +487,7 @@ function pickObjectAt(x, y, показ){
   const земля = frame.scene.luminaries.earth;
   if (земля && земля.glyph !== "hidden"){
     const d2 = (земля.screen.x-x)*(земля.screen.x-x) + (земля.screen.y-y)*(земля.screen.y-y);
-    const r = Math.max(px(14,0.12), земля.glyphRadiusPx);
+    const r = Math.max(frame.xf.px(14,0.12), земля.glyphRadiusPx);
     if (d2 < (lim + r)*(lim + r) && d2 < bd){
       bd = d2; best = {kind:"земля", jd, entityId:"earth"}; bestExtra = r;
     }
@@ -503,7 +503,7 @@ function pickObjectAt(x, y, показ){
      Правило общее для указателя: мелкая цель выигрывает у крупной,
      когда попали именно в мелкую. */
   if (display.layers.ecl){
-    const близко = px(12, 0.12);
+    const близко = frame.xf.px(12, 0.12);
     for (const т of эклиптическиеТочки(frame)){
       const v = frame.xf[ECLIPTIC_SYSTEM](т.ra, т.dec);
       if (v.alt < 0 || v.y <= frame.xf.cut) continue;
@@ -519,7 +519,7 @@ function pickObjectAt(x, y, показ){
      указатель на Арктуре отдавал карточку Волопаса, потому что подпись
      накрыла звезду. Но поле захвата вокруг объекта (те же 18 px) подписи
      не перебивает: там человек целился в надпись, а звезда просто рядом. */
-  if (best && bd <= (bestExtra + px(3,0.03))*(bestExtra + px(3,0.03))) return best;
+  if (best && bd <= (bestExtra + frame.xf.px(3,0.03))*(bestExtra + frame.xf.px(3,0.03))) return best;
   /* Надпись объекта — тоже цель. Внутри большого пятна (Туманность
      Ориона на увеличении — радиус в пол-экрана) всегда выигрывал
      ближайший ЦЕНТР, то есть мелкий сосед вроде Верха Меча, и объемлющий
@@ -534,7 +534,7 @@ function pickObjectAt(x, y, показ){
   /* надписи созвездий — из сцены кадра (F3); измеритель ширины
      передаётся явно, шрифт держит холст */
   for (const ц of deriveFigureObjectTargets(frame.scene.figures, display,
-         имя => { ctx.font = labelFont(13); return ctx.measureText(имя).width; })){
+         имя => { ctx.font = `${frame.xf.labelPx(13)}px ui-sans-serif,system-ui,sans-serif`; return ctx.measureText(имя).width; })){
     if (Math.abs(x - ц.anchor.x) > ц.boxPx.w/2 + 4 ||
         Math.abs(y - ц.anchor.y) > ц.boxPx.h*0.8) continue;
     return {kind:"созвездие", entityId: ц.entityId, name: ц.name};

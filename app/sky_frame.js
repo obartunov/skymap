@@ -85,6 +85,7 @@ function snapshotDisplay(display){
   const с = display.trail || {};
   return { magnitudeLimit: display.magnitudeLimit,
            lighting: display.lighting,
+           starProfile: display.starProfile,
            redBrightness: display.redBrightness,
            layers: { ...display.layers },
            /* Кому вести след — тоже показание кадра, а не глобаль:
@@ -225,7 +226,7 @@ function renderState(){
   /* подписи кадра: окно, обстановка и палитра — аргументами; результат
      возвращается сюда и публикуется вместе с остальной презентацией */
   const подписи = renderLabelsFor(ctx, марки, кадр.viewport,
-                                  currentLabelPolicy(), currentLabelPalette());
+                                  currentLabelPolicy(кадр), currentLabelPalette(кадр));
   /* Врезка-календарь лаборатории — поверх неба и до публикации: она
      часть показанного изображения, и указатель должен видеть её в том
      же кадре, что и человек. */

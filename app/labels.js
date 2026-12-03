@@ -156,8 +156,8 @@ function createCanvasLabelMeasure(c){
 /* Обстановка раскладки: только те числа, что читает алгоритм. Таблицы
    кеглей, приоритетов и цветов сюда не возвращаются — с L1 они
    принадлежат производителям. */
-function currentLabelPolicy(){
-  return { padPx: px(2, 0), collisionGapPx: 0, fallbackHeightPx: px(12),
+function currentLabelPolicy(кадр = frame){
+  return { padPx: кадр.xf.px(2, 0), collisionGapPx: 0, fallbackHeightPx: кадр.xf.px(12),
            ascentFactor: 0.85, descentFactor: 0.35, clampMaxPriority: 2,
            hitPadPx: 4, hitHalfHeight: 0.8 };
 }
@@ -169,9 +169,9 @@ function currentLabelPolicy(){
    цвета взяты из старого тела рисования дословно. Ночной режим на
    подписи влияет через тот же холст, что и раньше (пересчёт цвета
    живёт в обёртке холста), поэтому здесь его читать не нужно. */
-function currentLabelPalette(){
+function currentLabelPalette(кадр = frame){
   const обводка = { strokeStyle: "rgba(0,0,0,.72)",
-                    lineWidth: px(1.3*labelScale, 0), lineJoin: "round" };
+                    lineWidth: кадр.xf.px(1.3*кадр.render.labelScale, 0), lineJoin: "round" };
   const roles = {};
   for (const роль of Object.keys(LUMINARY_MARK_STYLE))
     roles[роль] = { fillStyle: LUMINARY_MARK_STYLE[роль], ...обводка };
