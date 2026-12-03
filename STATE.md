@@ -144,3 +144,7 @@ ARTIFACTS: `docs/research/uranus-orbit.md`, `evidence/orbit2/`, `tools/skycraft/
 ## Documentation checkpoint (2026-12-03)
 
 Documentation-only follow-up to 768a43d: root SOURCES.md now indexes the historical and numerical sources, evidence and reproduction reports for URANUS-001/002. No changes to tested code, data, obligations, NEXT or HOLD. External URLs not revalidated; historical astrometry and JPL remain open. No new runtime claims. GitHub unchanged.
+
+## Protocol v7 checkpoint
+
+Active SkyMap protocol: `docs/research/protocols/SKYMAP-RESEARCH-PROTOCOL-v7.md` (R0–R8 retained, R9 knowledge provenance added). RCP unchanged. Documentation-only change; no new runtime tests or scientific claims. NEXT and HOLD unchanged. Publication requested; no remote writes performed.
